@@ -1,7 +1,7 @@
 const fs = require('fs')
 const host = '127.0.0.1:47831'
 const url = 'http://' + host
-const systemVersion='2.3.0'
+const systemVersion='2.4.0'
 process.chdir(__dirname)
 fs.mkdirSync('campanhas',{recursive:true})
 const hash = data => require('crypto').createHash('sha256').update(data).digest('hex')
@@ -25,7 +25,7 @@ const server = require('http').createServer(async (req,res)=>{
         const d=JSON.parse(fs.readFileSync(filename(id)))
         const p=d.people.find(x=>x.name==='Wyrdal')||d.people[0]
         const turns=d.log.filter(l=>l.turn)
-        return {id,title:d.title||'Limiar · Wyrdal',system:d.system,name:p.name,scene:turns[0]?.turn.scene||p.scene,tests:turns.filter(l=>l.turn.metrics).map(l=>l.turn.metrics)}
+        return {id,title:d.title||'Limiar · Wyrdal',system:d.system,name:p.name,scene:turns[0]?.turn.scene||p.scene,corrections:d.log.filter(l=>l.correction).length,pendingRewards:require('./mundo')(d).records.filter(r=>r.status==='Consequência pendente').length,tests:turns.filter(l=>l.turn.metrics).map(l=>l.turn.metrics)}
       })})
     }
     if(req.url==='/opcoes')return json(require('./livros').options)
@@ -45,7 +45,7 @@ const server = require('http').createServer(async (req,res)=>{
       if(req.method!=='POST'||req.headers.origin!==url)return fail(403)
       return await require('./narrador')(req,res,fs.readFileSync(file,'utf8'),hash)
     }
-    if(['/jogo.js','/ponte.png','/arena.png','/painel.js','/tema.css','/portal.js','/criacao.js','/classe.js','/dados.js','/evolucao.js','/viajante.png'].includes(req.url)){
+    if(['/jogo.js','/ponte.png','/arena.png','/painel.js','/tema.css','/portal.js','/criacao.js','/classe.js','/dados.js','/atlas.js','/mundo.js','/evolucao.js','/viajante.png'].includes(req.url)){
       res.setHeader('Content-Type',req.url.endsWith('.css')?'text/css; charset=utf-8':req.url.endsWith('.js')?'text/javascript; charset=utf-8':'image/png')
       return res.end(fs.readFileSync(req.url.slice(1)))
     }

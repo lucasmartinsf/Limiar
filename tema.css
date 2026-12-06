@@ -126,3 +126,13 @@ dialog:has(.diceStage){width:min(485px,94vw);padding:9px;background:linear-gradi
 #verdict h2{color:#ffdf9d;font-size:40px;margin:0}
 #editor:has(.diceStage) footer{bottom:0;background:#101d24;text-align:center;border:0;padding:14px 0 6px}
 #editor:has(.diceStage)[inert] footer{display:none}
+
+.director{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.director button,.readTurn{font-size:12px;padding:4px 9px;background:transparent}.director .selected{color:#f0cf8f;border-color:#a88b56;background:#403828}
+.avatar{display:inline-grid;place-items:center;width:38px;height:38px;object-fit:cover;border-radius:50%;background:#263e43;color:var(--voice,#f1cb86);border:1px solid currentColor;font:21px Georgia;margin-right:9px;vertical-align:middle}
+.speaker,.speaker:disabled{opacity:1;padding:0 0 7px;border:0;background:none;color:var(--voice);font-weight:bold}
+.worldTile{text-align:left;padding:18px;border-radius:12px;background:linear-gradient(135deg,#243d40,#14252a)}.worldTile h3{margin-top:6px}.worldTile p{font-size:13px}
+.route{padding:24px;background:linear-gradient(#07182188,#08151ac4),url('/ponte.png') center/cover;border-radius:14px;border:1px solid #7d6946}.dnd .route{background-image:linear-gradient(#07182188,#08151ac4),url('/mapas/000-01-001.adventure-cover.webp')}
+.route button{border-color:#8e774b;background:#11232be8}.route button h3:before{content:'◇ ';color:#e5bf78}
+.round{scroll-margin:10px}.round .event button{margin:4px}.readTurn{color:#b9cfcb}
+
+.journey{overflow:auto;white-space:nowrap;padding:12px 0;color:var(--gold)}.journey button{border-radius:24px;font-size:13px}

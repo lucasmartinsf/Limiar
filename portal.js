@@ -12,7 +12,7 @@ const choose=(id,values,selected)=>'<select id="'+id+'">'+list(values,v=>'<optio
 const findOption=(kind,id)=>catalog[kind].find(x=>x.name===document.getElementById(id).value)
 async function boot(){
  meta=await get('/campanhas')
- if(new URLSearchParams(campaignQuery).has('c')){await init();return}
+ if(new URLSearchParams(campaignQuery).has('c')){await init();if(dnd())catalog??=await get('/opcoes');return}
  home()
 }
 function home(){
@@ -68,7 +68,7 @@ function dndSheet(){
  return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa',value('dex')+alertBonus(c))+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
  '<div class="tiles">'+list(Object.keys(abilityNames),k=>'<div class="box"><h3>'+abilityNames[k]+' · '+esc(c.stats.find(x=>x[0]===abilityNames[k])?.[1])+'</h3>'+roll(k,value(k))+' '+roll('Salva '+k,value(k)+(has('saves',k)?bonus:0))+'</div>')+'</div><h2>Perícias</h2><div class="row">'+list(Object.keys(proficiency),k=>roll(k,skill(k)))+'</div>'+
  (abilityNames[a.magic]?'<h2>Magia · CD '+(8+bonus+value(a.magic))+'</h2>'+roll('Ataque mágico',bonus+value(a.magic)):'')+
- '<div class="tiles">'+list(Object.keys(labels),k=>panel(labels[k],String(a[k]||'')))+panel('Inventário',c.items)+panel('Cena',c.scene)+panel('História',c.bonds)+'</div>'+list(c.milestones||[],milestoneCard)
+ '<div class="tiles">'+list(Object.keys(labels),k=>panel(labels[k],String(a[k]||'')))+inventoryView()+panel('Cena',c.scene)+panel('História',c.bonds)+'</div>'+list(c.milestones||[],milestoneCard)
 }
 function testRoll(name,bonus){
  diceWindow({name:pt(name),bonus,adjustable:true})
@@ -107,7 +107,7 @@ async function versions(){
   const key=[x.system||'limiar',t.system,t.narrator,t.mode].join(' · ')
   ;(groups[key]??=[]).push(t)
  }
- show('<h2>Versões e testes</h2><p>Mesa '+meta.systemVersion+' · Narrador '+meta.direction.version+'</p>'+list(Object.entries(meta.direction.history),([v,n])=>panel('Narrador '+v,n))+'<h3>Sistema · Mesa · Narrador · Modo</h3>'+list(Object.entries(groups),([k,rows])=>panel(k,rows.length+' turnos · média '+(rows.reduce((a,t)=>a+t.ms,0)/rows.length/1000).toFixed(1)+' s\n'+rows.filter(x=>x.rating).map(x=>x.rating).join(' · '))),()=>modal.close(),'Fechar')
+ show('<h2>Versões e testes</h2><p>Mesa '+meta.systemVersion+' · Narrador '+meta.direction.version+'</p>'+list(Object.entries(meta.direction.history),([v,n])=>panel('Narrador '+v,n))+list(meta.campaigns,x=>panel(esc(x.title),x.corrections+' correções aplicadas · '+x.pendingRewards+' consequências pendentes · '+x.tests.filter(t=>t.rating?.startsWith('Cena estagnada')).length+' cenas estagnadas · '+x.tests.filter(t=>t.rating?.startsWith('Perda de continuidade')).length+' perdas de continuidade'))+'<h3>Sistema · Mesa · Narrador · Modo</h3>'+list(Object.entries(groups),([k,rows])=>panel(k,rows.length+' turnos · média '+(rows.reduce((a,t)=>a+t.ms,0)/rows.length/1000).toFixed(1)+' s\n'+rows.filter(x=>x.rating).map(x=>x.rating).join(' · '))),()=>modal.close(),'Fechar')
 }
 function rateTurn(){
  show('<h2>Avaliar último turno</h2>'+choose('rating',['Fluiu bem','Cena estagnada','Erro de regra','Perda de continuidade'])+field('Observação','','id="feedback"'),()=>{

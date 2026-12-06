@@ -51,7 +51,7 @@ nav{gap:5px;margin-bottom:15px}nav button{padding:9px 10px}.active{background:#d
 .arena .enemy{background:radial-gradient(#a44847,#471930);border-color:#f59686}.arena .current{outline:3px solid #ffd36f}.arena .picked{box-shadow:0 0 16px 5px white}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}nav button{padding:6px}.waiting{bottom:0;left:4px}}</style><link rel="stylesheet" href="/tema.css">
 <div id="app"></div><dialog id="modal"><form id="editor"></form></dialog>
-<script src="/portal.js"></script><script src="/evolucao.js"></script><script src="/dados.js"></script><script src="/classe.js"></script><script src="/criacao.js"></script><script src="/painel.js"></script><script src="/jogo.js"></script><script>
+<script src="/portal.js"></script><script src="/evolucao.js"></script><script src="/mundo.js"></script><script src="/atlas.js"></script><script src="/dados.js"></script><script src="/classe.js"></script><script src="/criacao.js"></script><script src="/painel.js"></script><script src="/jogo.js"></script><script>
 const blank=()=>({name:'',role:'',photo:'',stats:[],resources:[],skills:[],conditions:'',items:''})
 const demo={...blank(),name:'Lia Vilar',role:'Batedora · Demonstração',photo:'/lia.png',
 stats:[['Corpo','2'],['Instinto','4'],['Mente','3']],
@@ -90,13 +90,14 @@ function undo(){
  save(next,Math.min(last.i,next.people.length-1))
 }
 function render(){
+ atlas=buildWorld(db)
  c=db.people[index]
  document.body.classList.toggle("dnd",dnd())
  app.innerHTML=`<header><div class="row"><a href="/" onclick="return !pending">← Campanhas</a><button onclick="library()">Biblioteca</button><button onclick="musicPanel()">♫ Música</button></div><div class="row"><select aria-label="Personagem" onchange="index=+this.value;render()">${list(db.people,(p,i)=>`<option value="${i}" ${i===index?'selected':''}>${esc(p.name)}</option>`)}</select><button onclick="edit(true)">＋ Nova ficha</button><button class="gold" onclick="edit(false)">Editar ficha</button></div></header>
  <main><aside><article id="portrait"><small>${c.level?"Nível "+esc(c.level)+" · ":""}${esc(c.role)}</small><h1>${esc(c.name)}</h1>${c.specialization?'<small>✦ '+esc(c.specialization)+'</small>':''}</article>${vitals()}${dnd()?progressBar():""}
- <div class="box"><small>Estado atual</small>${conditions()}</div></aside>
- <section><nav><button class="${page===6?'active':''}" onclick="page=6;unread=false;render()">✦ Jogar ${unread?"●":""}</button>${list([dnd()?'Ficha':'Estado','Corpo','Repertório','Grupo','Diário','Histórico'],(n,i)=>`<button class="${i===page?'active':''}" onclick="page=${i};render()">${n}</button>`)}<button class="${page===7?'active':''}" onclick="page=7;render()">Atributos</button><button class="${page===8?'active':''}" onclick="page=8;render()">Combate</button></nav>${checkBanner()}
- ${[statusView,woundMap,sheet,group,journal,historyView,chat,statsView,arena][page]()}
+ <div class="box"><small>Estado atual</small>${conditions()}${recordIndex('Estado',c.name+' · Condições')>=0?btn('Histórico das condições','worldDetail('+recordIndex('Estado',c.name+' · Condições')+')'):''}</div></aside>
+ <section><nav><button class="${page===6?'active':''}" onclick="page=6;unread=false;render()">✦ Jogar ${unread?"●":""}</button>${list([dnd()?'Ficha':'Estado','Corpo','Repertório','Grupo','Diário','Histórico'],(n,i)=>`<button class="${i===page?'active':''}" onclick="page=${i};render()">${n}</button>`)}<button class="${page===7?'active':''}" onclick="page=7;render()">Atributos</button><button class="${page===8?'active':''}" onclick="page=8;render()">Combate</button><button class="${page===9?'active':''}" onclick="page=9;render()">Mundo</button></nav>${checkBanner()}
+ ${[statusView,woundMap,sheet,group,journal,historyView,chat,statsView,arena,worldView][page]()}
  <div class="box row"><select hidden id="die" aria-label="Dado">${list([4,6,8,10,12,20,100],v=>`<option value="${v}" ${v===sides?'selected':''}>d${v}</option>`)}</select><p class="grow">${esc(db.log[0]?.message||'Nenhuma ação registrada')}</p><button onclick="undo()" ${db.log.length&&!pending?'':'disabled'}>↶ Desfazer</button></div></section></main>`
  if(c.photo) portrait.style.backgroundImage='linear-gradient(transparent 45%,#091415ed),url("'+(db.photos[c.photo]||c.photo)+'")'
 }
@@ -198,12 +199,12 @@ function statusView(){
  if(dnd())return dndSheet()
  return list(c.milestones||[],milestoneCard)+(c.event||c.scene?'<div class="box event"><small>Cena atual</small><h2>'+esc(c.event||'Cena')+'</h2><p>'+esc(c.scene||'')+'</p></div>':'')+
  (Object.keys(metrics).some(k=>c[k])?'<h2>Aether</h2><div class="grid">'+list(Object.keys(metrics),k=>panel(metrics[k],c[k]))+'</div>':'')+
- panel(profile.discover,c.discover)+panel(profile.bonds,c.bonds)+panel('Inventário',c.items)
+ panel(profile.discover,c.discover)+panel(profile.bonds,c.bonds)+inventoryView()
 }
 function sheet(){
  return `<div class="grid">${list(c.resources,([n,v,m],i)=>`<div class="box"><small>${esc(n)}</small><div class="row"><h3 style="flex:1">${v} / ${m}</h3>${list([-1,1],d=>`<button class="mini" ${v+d<0||v+d>m?'disabled':''} onclick="adjust(${i},${d})">${d<0?'−':'+'}</button>`)}</div><div class="track"><div style="height:100%;width:${100*v/m}%;background:${['#df8575','#62bba6','#dfbd79'][i%3]}"></div></div></div>`)}</div>
  ${repertoire()}
- <details class="box"><summary style="cursor:pointer">Inventário</summary><p>${esc(c.items)||'Vazio'}</p></details>`
+ <details class="box"><summary style="cursor:pointer">Inventário</summary>${inventoryView()}</details>`
 }
 function adjust(i,d){
  const p=structuredClone(c),r=p.resources[i]

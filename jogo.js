@@ -63,13 +63,13 @@ const draftKey=()=>'limiar-draft-'+campaignQuery+index
 function bubble(speaker,text,mine=false){
  const kind=mine?'mine':speaker==='Narrador'?'prose':speaker==='Sistema'?'system':'speech'
  const hue=Array.from(speaker).reduce((v,ch)=>v+ch.charCodeAt(0)*11,0)%360
- return '<div class="line '+kind+'" style="--voice:hsl('+hue+' 60% 76%)">'+(kind==='prose'?'':'<small>'+esc(speaker)+'</small>')+'<div>'+esc(text)+'</div></div>'
+ return '<div class="line '+kind+'" style="--voice:hsl('+hue+' 60% 76%)">'+(kind==='prose'?'':kind==='speech'?speakerLink(speaker):'<small>'+esc(speaker)+'</small>')+'<div>'+esc(text)+'</div></div>'
 }
 function chat(){
  const turn=latest()
  const feed=list(db.log.filter(l=>l.turn||l.dice).reverse(),l=>{
   const t=l.turn
-  return t?'<div class="round">'+(t.action&&!t.resolved?bubble(t.name,t.action,true):'')+turnCards(t)+milestoneCard(t.milestone)+list(t.lines,line=>bubble(line.speaker,line.text))+'</div>':bubble('Sistema',l.message)
+  return t?'<div class="round" id="turn-'+esc(t.id)+'">'+btn('♫ Ler / parar','readTurn('+db.log.indexOf(l)+')','class="readTurn"')+(t.outside?'<small>Fora de cena</small>':'')+(t.action&&!t.resolved?bubble(t.name,t.action,true):'')+turnCards(t)+questCards(t)+milestoneCard(t.milestone)+list(t.lines,line=>bubble(line.speaker,line.text))+'</div>':bubble('Sistema',l.message)
  })
  requestAnimationFrame(()=>{
   const box=document.getElementById('feed')
@@ -81,8 +81,8 @@ function chat(){
  return '<div class="stage"><small>'+esc(mood())+'</small><h2>'+esc(turn?.scene||db.title||'Nhal-Veyr · A prova da Lâmina')+'</h2></div>'+
  '<div class="mix row"><select aria-label="Contexto do narrador" onchange="full=this.selectedIndex===2;fast=this.selectedIndex===1"><option>Narrativo</option><option '+(fast?'selected':'')+'>Ágil</option><option '+(full?'selected':'')+'>Cânone completo</option></select><button onclick="toggleMusic()">'+(music?'Ⅱ Pausar':'♫ Sintetizador')+'</button><select aria-label="Ambiente" onchange="override=this.value;render()"><option value="">Automático</option>'+list(Object.keys(moods),m=>'<option '+(override===m?'selected':'')+'>'+m+'</option>')+'</select><button onclick="fx=!fx;render()">Efeitos '+(fx?'✓':'×')+'</button><input aria-label="Volume" type="range" min="0" max="1" step=".01" value="'+volume+'" oninput="volume=+this.value;if(bus)bus.gain.value=volume"></div>'+
  '<div id="feed" role="log">'+(db.title?bubble('Sistema',db.title+' · Descreva sua entrada em cena ou peça ao mestre para abrir a jornada.'):bubble('Narrador','Uma plataforma atravessa o vazio negro. A cinquenta metros, a figura ergue a espada. Atrás dela, dezenas de silhuetas ocupam a passagem. Nenhuma corre ainda.')+bubble('Sistema','Fase III · Continuidade\nAlcance a saída sem interromper a ofensiva.'))+feed+'</div>'+
- (turn?.changes.length&&turn.actor===index&&!db.log.some(l=>l.applied===turn.id)?'<button onclick="review()">Revisar mudanças na ficha · '+turn.changes.length+'</button>':'')+
- (turn?.metrics?'<button onclick="rateTurn()">Avaliar turno · '+(turn.metrics.ms/1000).toFixed(1)+' s</button>':'')+'<div class="box composer"><textarea id="actionText" maxlength="8000" aria-label="Ação · Enter envia, Shift + Enter quebra linha" placeholder="O que '+esc(c.name)+' faz ou diz?" oninput="sessionStorage.setItem(draftKey(),this.value)" onkeydown="actionKey(event)">'+esc(sessionStorage.getItem(draftKey())||'')+'</textarea><div class="row"><select aria-label="Inserir técnica" style="max-width:180px" onchange="insertSkill(this)"><option selected disabled>＋ Técnica</option>'+list(c.skills,([n])=>'<option>'+esc(n)+'</option>')+'</select><button onclick="diceDialog()">⚄ Rolar</button><span class="keyhint">Shift + Enter · nova linha</span><button class="gold" style="margin-left:auto" title="Enter envia · Shift + Enter quebra linha" onclick="sendTurn()" '+(pending?'disabled':'')+'>Enviar ↵</button></div></div>'
+ (turn?.outside&&turn.actor===index?correctionButton(turn):'')+(turn?.changes.length&&turn.actor===index&&!db.log.some(l=>l.applied===turn.id)?'<button onclick="review()">Revisar mudanças na ficha · '+turn.changes.length+'</button>':'')+
+ (turn?.metrics?'<button onclick="rateTurn()">Avaliar turno · '+(turn.metrics.ms/1000).toFixed(1)+' s</button>':'')+'<div class="box composer">'+directionBar()+'<textarea id="actionText" maxlength="8000" aria-label="Ação · Enter envia, Shift + Enter quebra linha" placeholder="O que '+esc(c.name)+' faz ou diz?" oninput="sessionStorage.setItem(draftKey(),this.value)" onkeydown="actionKey(event)">'+esc(sessionStorage.getItem(draftKey())||'')+'</textarea><div class="row"><select aria-label="Inserir técnica" style="max-width:180px" onchange="insertSkill(this)"><option selected disabled>＋ Técnica</option>'+list(c.skills,([n])=>'<option>'+esc(n)+'</option>')+'</select><button onclick="diceDialog()">⚄ Rolar</button><span class="keyhint">Shift + Enter · nova linha</span><button class="gold" style="margin-left:auto" title="Enter envia · Shift + Enter quebra linha" onclick="sendTurn()" '+(pending?'disabled':'')+'>Enviar ↵</button></div></div>'
 }
 function insertSkill(select){
  actionText.setRangeText(select.value+' ',actionText.selectionStart,actionText.selectionEnd,'end')
@@ -150,7 +150,8 @@ async function sendTurn(result){
  if(!result&&latest()?.check)return openCheck()
  let committed=false
  const draft=actionText.value
- const action=result?'Resultado local confirmado · '+result.message+'. Resolva a ação pendente.':draft.trim()
+ const steering=result?'Jogar':intent
+ const action=result?'Resultado local confirmado · '+result.message+'. Resolva a ação pendente.':draft.trim()||(['Aprofundar','Avançar até a próxima decisão'].includes(steering)?steering:'')
  if(!action||pending||app.inert)return
  const actor=index,before=c,key=draftKey(),controller=new AbortController()
  const wait=document.createElement('div'),start=Date.now()
@@ -167,7 +168,7 @@ async function sendTurn(result){
  try{
   const skill=before.skills.find(([n])=>action.toLowerCase().includes(parts(n)[0].toLowerCase()))
   if(skill)cue(skill[0])
-  const r=await fetch('/jogar'+campaignQuery,{method:'POST',headers:{'X-Version':version},signal:controller.signal,body:JSON.stringify({action,passive:before.dnd?10+checkBonus(before,"skill","perception"):null,index:actor,full,fast,regions:regions.map(x=>x[0])})})
+  const r=await fetch('/jogar'+campaignQuery,{method:'POST',headers:{'X-Version':version},signal:controller.signal,body:JSON.stringify({action,intent:steering,passive:before.dnd?10+checkBonus(before,"skill","perception"):null,index:actor,full,fast,regions:regions.map(x=>x[0])})})
   if(!r.ok)throw Error(await r.text()||'Falha ao consultar o narrador.')
   const turn={...await r.json(),action,resolved:result?.checkId,actor,name:before.name,id:crypto.randomUUID()}
   clearInterval(clock)
@@ -175,10 +176,15 @@ async function sendTurn(result){
   while((modal.open||app.inert)&&!controller.signal.aborted)await new Promise(r=>setTimeout(r,120))
   if(controller.signal.aborted)return
   wait.remove()
-  const person=syncTurn(turn,before,db.people[actor])
+  turn.outside=steering==='Fora de cena'
+  if(turn.outside){
+   turn.proposals=turn.world;turn.world=[]
+   Object.assign(turn,{scene:latest()?.scene||before.scene,memory:latest()?.memory||'',mood:latest()?.mood||'Mistério',used:[],explored:[],milestone:null,check:null,xpAward:null})
+  }
+  const person=turn.outside?db.people[actor]:syncTurn(turn,before,db.people[actor])
   await change(before.name+' · '+turn.scene,person,actor,db.notes,{turn})
   if(latest()?.id===turn.id){
-   committed=true
+   committed=true;if(intent===steering)intent='Jogar'
    if(!result&&sessionStorage.getItem(key)===draft)sessionStorage.removeItem(key)
    if(page!==6)unread=true
   }else show('<label>Copie a resposta antes de recarregar<textarea rows="12">'+esc(turn.lines.map(l=>l.speaker+' · '+l.text).join('\n'))+'</textarea></label>',()=>modal.close(),'Fechar')
@@ -206,7 +212,7 @@ function review(){
     p.hp=hp.n
    }else p[key]=value
   }
-  change(c.name+' · revisão de '+t.scene,p,index,db.notes,{applied:t.id})
+  change(c.name+' · revisão de '+t.scene,p,index,db.notes,{applied:t.id,correction:!!t.outside})
  },'Concluir revisão')
 }
 
