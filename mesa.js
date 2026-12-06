@@ -1,7 +1,7 @@
 const fs = require('fs')
 const host = '127.0.0.1:47831'
 const url = 'http://' + host
-const systemVersion='2.4.0'
+const systemVersion='2.5.0'
 process.chdir(__dirname)
 fs.mkdirSync('campanhas',{recursive:true})
 const hash = data => require('crypto').createHash('sha256').update(data).digest('hex')

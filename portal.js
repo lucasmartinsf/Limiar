@@ -107,7 +107,7 @@ async function versions(){
   const key=[x.system||'limiar',t.system,t.narrator,t.mode].join(' · ')
   ;(groups[key]??=[]).push(t)
  }
- show('<h2>Versões e testes</h2><p>Mesa '+meta.systemVersion+' · Narrador '+meta.direction.version+'</p>'+list(Object.entries(meta.direction.history),([v,n])=>panel('Narrador '+v,n))+list(meta.campaigns,x=>panel(esc(x.title),x.corrections+' correções aplicadas · '+x.pendingRewards+' consequências pendentes · '+x.tests.filter(t=>t.rating?.startsWith('Cena estagnada')).length+' cenas estagnadas · '+x.tests.filter(t=>t.rating?.startsWith('Perda de continuidade')).length+' perdas de continuidade'))+'<h3>Sistema · Mesa · Narrador · Modo</h3>'+list(Object.entries(groups),([k,rows])=>panel(k,rows.length+' turnos · média '+(rows.reduce((a,t)=>a+t.ms,0)/rows.length/1000).toFixed(1)+' s\n'+rows.filter(x=>x.rating).map(x=>x.rating).join(' · '))),()=>modal.close(),'Fechar')
+ show('<h2>Versões e testes</h2><p>Mesa '+meta.systemVersion+' · Narrador '+meta.direction.version+'</p>'+list(Object.entries(meta.direction.history),([v,n])=>panel('Narrador '+v,n))+list(meta.campaigns,x=>panel(esc(x.title),x.corrections+' correções aplicadas · '+x.pendingRewards+' consequências pendentes · '+x.tests.filter(t=>t.rating?.startsWith('Cena estagnada')).length+' cenas estagnadas · '+x.tests.filter(t=>t.rating?.startsWith('Perda de continuidade')).length+' perdas de continuidade'))+'<h3>Sistema · Mesa · Narrador · Modo</h3>'+list(Object.entries(groups),([k,rows])=>panel(k,rows.length+' turnos · média '+(rows.reduce((a,t)=>a+t.ms,0)/rows.length/1000).toFixed(1)+' s\n'+usageSummary(rows)+'\n'+rows.filter(x=>x.rating).map(x=>x.rating).join(' · '))),()=>modal.close(),'Fechar')
 }
 function rateTurn(){
  show('<h2>Avaliar último turno</h2>'+choose('rating',['Fluiu bem','Cena estagnada','Erro de regra','Perda de continuidade'])+field('Observação','','id="feedback"'),()=>{
@@ -170,4 +170,20 @@ function learn(i){
  const k=r.kind==='spell'?'spells':'feat'
  p.dnd[k]=[p.dnd[k],r.name].filter(Boolean).join('\n')
  change(p.name+' · '+r.name,p)
+}
+
+function usageSummary(rows){
+ const known=rows.filter(t=>t.usage)
+ const sum=k=>known.reduce((total,t)=>total+(t.usage[k]||0),0)
+ return known.length?known.length+' turnos medidos · tokens de entrada '+sum('input_tokens')+' (cache '+sum('cached_input_tokens')+') · saída '+sum('output_tokens'):'Sem medição de tokens'
+}
+
+function damageDialog(){
+ show(field('Dano final após resistências',1,'id="damageValue" type="number" required min="1" max="99999"'),()=>{
+  const p=structuredClone(c),damage=Number(damageValue.value)
+  const absorbed=Math.min(Number(p.dnd.temp),damage)
+  p.dnd.temp-=absorbed
+  p.hp=Math.max(0,p.hp-damage+absorbed)
+  change(p.name+' · dano '+damage+' · absorvido '+absorbed+' · PV '+p.hp,p)
+ },'Aplicar')
 }

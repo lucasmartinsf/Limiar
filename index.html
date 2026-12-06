@@ -122,7 +122,7 @@ function vitals(){
   const fill=n==null?'<span class="pool unknown"></span>':'<span class="pool"><i style="width:'+Math.max(0,Math.min(100,n))+'%"></i></span>'
   return '<button class="vital '+(name==='HP'?'ruby':'azure')+'" onclick="'+action+'"><small>'+name+'</small> <b>'+esc(label)+'</b>'+fill+'</button>'
  }
- if(dnd())return '<div class="box">'+bar('HP',100*c.hp/c.dnd.max,c.hp+' / '+c.dnd.max+' PV','#de4857','editDnd()')+'<button onclick="page=0;render()">CA '+esc(c.dnd.ac)+' · PV temporários '+esc(c.dnd.temp)+'</button></div>'
+ if(dnd())return '<div class="box">'+bar('HP',100*c.hp/c.dnd.max,c.hp+' / '+c.dnd.max+' PV','#de4857','editDnd()')+'<button onclick="page=0;render()">CA '+esc(c.dnd.ac)+' · PV temporários '+esc(c.dnd.temp)+'</button> <button onclick="damageDialog()">Dano</button></div>'
  return '<div class="box">'+bar('HP',c.hp,c.hp==null?'Definir %':c.hp+'%','#ed786d','editHP()')+
  bar('Aether',ratio,r?c.reserve+(r.percent?'':max?.n?' / '+c.maximum:' · definir máximo'):'Sem leitura','#55c8cf','editAether()')+
  '<button style="width:100%" onclick="page=1;render();document.querySelector(\'nav\').scrollIntoView()">Ferimentos · '+Object.keys(c.wounds||{}).length+' &nbsp; Fadiga · '+Object.keys(c.fatigue||{}).length+'</button></div>'
