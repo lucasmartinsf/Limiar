@@ -34,9 +34,22 @@ options.count=records.length
 const chapters=adventure.map(clean)
 const names=new Set(Array.from(JSON.stringify(adventure).matchAll(/\{@creature ([^|}]+)/gi),m=>m[1].toLowerCase()))
 const monsters=records.filter(r=>r.kind==='monster'&&names.has(r.name.toLowerCase())).map(r=>r.text)
-function context(db,index,action,turn){
+const {indexAdventure,retrieve}=require('./src/borderlands')
+const chunks=indexAdventure(adventure,clean)
+function context(db,index,action,turn,full=false,fast=false){
  const p=db.people[index]
  const q=[action,turn?.scene,p.scene,p.role,p.dnd?.species,p.dnd?.background,p.items,p.skills.map(s=>s[0])].join(' ').toLowerCase()
+ if(!full){
+  const scene=[turn?.scene,p.scene,turn?.action].filter(Boolean).join(' ')
+  const excerpt=retrieve(chunks,action,scene,fast?14000:25000)
+  const direct=(action+' '+scene).toLowerCase()
+  const nearby=excerpt.toLowerCase()
+  const refs=records.filter(r=>r.kind!=='Livro').map(r=>{
+   const name=r.name.toLowerCase()
+   return {r,score:direct.includes(name)?3:r.kind==='monster'&&nearby.includes(name)?2:q.includes(name)?1:0}
+  }).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.r.text.slice(0,3000))
+  return [chapters[0],excerpt,refs.join('\n').slice(0,fast?8000:14000)].join('\n')
+ }
  const refs=records.filter(r=>r.kind!=='Livro'&&q.includes(r.name.toLowerCase())).map(r=>r.text.slice(0,3500))
  return [...chapters.slice(0,8),...monsters,refs.join('\n').slice(0,26000)].join('\n')
 }
