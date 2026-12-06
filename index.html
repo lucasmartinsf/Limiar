@@ -1,0 +1,300 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Limiar · Mesa</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;padding:0 4% 60px;background:radial-gradient(ellipse at top left,#213932,#0d1719 65%);min-height:100vh;color:#f1ead9;font:15px/1.5 "Segoe UI",sans-serif;color-scheme:dark}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #526057;justify-content:space-between}strong{font:25px Georgia;letter-spacing:6px;color:#edd096}
+button,select,input,textarea{font:inherit;color:inherit;background:#19292a;border:1px solid #465651;border-radius:6px;padding:8px 13px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#e4c483;color:#ffe3ab}button:disabled{opacity:.4;cursor:default}.gold{background:#e3c182;color:#182323;font-weight:650}.gold:hover{background:#ffdc99;color:#101818}
+main{display:grid;grid-template-columns:32% 1fr;gap:4%;margin-top:30px}section,aside{min-width:0;overflow-wrap:anywhere}
+article,.box,fieldset{background:#192829;border:1px solid #384945;border-radius:12px;padding:18px;margin:0 0 12px;min-width:0}
+article{height:390px;display:flex;flex-direction:column;justify-content:end;background-size:cover;background-position:center 30%;border-color:#867858;padding:24px}
+h1,h2,h3{font:40px Georgia;margin:6px 0}h2{font-size:27px;margin:22px 0 14px}h3{font-size:20px;margin:0}
+small,legend{color:#e1bd79}small{letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:bold}
+p{margin:5px 0;color:#b9cac4;white-space:pre-wrap}.grow{flex:1;min-width:120px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.track{height:6px;background:#0c1718;border-radius:9px;overflow:hidden;margin-top:14px}.mini{padding:2px 10px}
+nav{border-bottom:1px solid #394945;margin-bottom:22px}nav button{background:none;border:none;border-radius:0;padding:10px 6px}.active{color:#edce91;border-bottom:2px solid}
+.icon{font:32px Georgia;color:#e3c182;background:#283531;border:1px solid #615c45;border-radius:50%;width:48px;line-height:46px;text-align:center}
+dialog{background:#122021;color:inherit;border:1px solid #796c50;border-radius:14px;width:min(620px,95vw);max-height:88vh;padding:24px;overflow-wrap:anywhere}dialog::backdrop{background:#060e10bd}label{display:block;color:#b9cac4;margin-bottom:10px}input,textarea{display:block;width:100%;color:white}textarea{min-height:85px}footer{position:sticky;bottom:-24px;background:#122021;padding:16px 0;text-align:right}
+@media(max-width:760px){main{display:block}article{height:340px}nav{margin-top:20px}}
+article:not([style]){height:240px;background:repeating-radial-gradient(circle at 75% 25%,transparent 0 35px,#cfb87538 36px,transparent 37px),linear-gradient(135deg,#101c22,#306054)}
+aside .row>div{min-width:42%} .event{border-left:3px solid #e3c182;background:linear-gradient(120deg,#30453d,#182729)}
+.vital,.wound{display:block;width:100%;text-align:left;margin-bottom:10px;overflow-wrap:anywhere}
+.vital b{float:right;font-weight:500}.vital span{display:block;clear:both;height:11px;border-radius:8px;margin:8px 0 3px}
+svg path{cursor:pointer;stroke:#92aca2;stroke-width:1}svg path:hover,svg path:focus{stroke:#ffe3ab;stroke-width:2;filter:brightness(1.35)}
+
+.stage{background:linear-gradient(90deg,#081719db,transparent 82%),url('/ponte.png') center 52%/cover;border:1px solid #635d47;border-radius:13px;padding:24px;min-height:140px;display:flex;flex-direction:column;justify-content:end}
+.stage h2{margin:6px 0;text-shadow:0 2px 8px black}
+.mix{margin:10px 0;gap:7px}.mix button,.mix select{font-size:13px;padding:5px 9px}.mix input{width:90px;padding:0;accent-color:#dfbd79}
+#feed{position:relative;overflow:auto;max-height:48vh;min-height:188px;padding:4px 14px;scrollbar-color:#54655c transparent}
+.line{white-space:pre-wrap;margin:14px 0;line-height:1.6}
+.prose{font:18px/1.65 Georgia;color:#e2dfd2}
+.speech,.mine{width:fit-content;max-width:88%;background:#243638;border-radius:16px 16px 16px 2px;padding:12px 18px;border-left:3px solid var(--voice)}
+.speech small{color:var(--voice)}.mine{margin-left:auto;background:#354234;border-radius:16px 16px 2px;border:1px solid #66704f}
+.system{border-left:2px solid #dfbd79;padding:8px 16px;background:linear-gradient(90deg,#dfbd7914,transparent);color:#dfd4b6}
+.composer{margin-top:12px;padding:12px}.composer textarea{resize:vertical;background:#101e20;margin-bottom:10px}
+.waiting{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);box-shadow:0 0 0 100vmax #06101190;width:max-content;max-width:95vw;border-color:#dfbd79}
+@media(prefers-reduced-motion:no-preference){.round:last-child .line{animation:rise .42s ease-out}@keyframes rise{from{opacity:0;transform:translateY(12px)}}}
+@media(max-width:760px){main:has(#feed){display:flex;flex-direction:column-reverse}}
+body{max-width:1480px;background:radial-gradient(ellipse at 12% 0,#234341,transparent 52%),#0b1419}
+main{grid-template-columns:minmax(270px,27%) 1fr;gap:3%;margin-top:20px}
+article:not([style]){height:170px;background:linear-gradient(30deg,#09171ae8,transparent),url('/ponte.png') center/cover}
+.box{background:linear-gradient(125deg,#203335,#142326);box-shadow:0 6px 18px #050e121f}
+nav{gap:5px;margin-bottom:15px}nav button{padding:9px 10px}.active{background:#d5b37213}
+.condition,.delta{padding:6px 10px;border-left:2px solid #6dbbb0;background:#71dacc0b;margin-top:6px;color:#c3e9df;font-size:14px}
+.off{color:#b8bbc0;border-color:#848d94;background:#ffffff07}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px;margin:16px 0;align-items:start}
+.tiles .box{margin:0;border-top-color:#776b4b}.stat b,.talent b{float:right;color:#ecd292;font:32px Georgia}.stat p{margin-top:18px}.talent b,.badge small{font:13px sans-serif;border:1px solid #88754a;padding:3px 7px;border-radius:12px}
+.talent h3{margin:14px 0}.talent details{margin:12px 0;color:#abc8c2}.talent button{font-size:14px}summary{cursor:pointer}
+.moves{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.badge{display:inline-block;padding:9px 14px;color:#ffdf9b;border:1px solid #967845;border-radius:8px;background:linear-gradient(120deg,#584325,#222c29);font:18px Georgia}
+.waiting{left:16px;bottom:8px;transform:none;padding:9px 12px;box-shadow:0 5px 30px #0009;z-index:5}.waiting span{color:#f2ce86}
+.arena{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:3/2;background:url('/arena.png') center/cover;margin:18px 0;border:1px solid #998153;border-radius:10px;overflow:hidden}
+.arena button{background:transparent;border:1px solid #dbecd61f;border-radius:0;padding:0;min-height:0;display:grid;place-items:center}
+.arena button:hover{background:#ffe3a433}.arena b{display:grid;place-items:center;width:72%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#247d78,#093336);border:2px solid #85ddd7;box-shadow:0 3px 9px black;font-size:clamp(10px,1.4vw,20px)}
+.arena .enemy{background:radial-gradient(#a44847,#471930);border-color:#f59686}.arena .current{outline:3px solid #ffd36f}.arena .picked{box-shadow:0 0 16px 5px white}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse}nav button{padding:6px}.waiting{bottom:0;left:4px}}</style><link rel="stylesheet" href="/tema.css">
+<div id="app"></div><dialog id="modal"><form id="editor"></form></dialog>
+<script src="/portal.js"></script><script src="/painel.js"></script><script src="/jogo.js"></script><script>
+const blank=()=>({name:'',role:'',photo:'',stats:[],resources:[],skills:[],conditions:'',items:''})
+const demo={...blank(),name:'Lia Vilar',role:'Batedora · Demonstração',photo:'/lia.png',
+stats:[['Corpo','2'],['Instinto','4'],['Mente','3']],
+resources:[['Vitalidade',16,20],['Fôlego',8,10]],
+skills:[['Passo de névoa','Atravesse um trecho curto sem deixar rastros.','Fôlego',2,'Oculta'],['Ecos da mata','Perceba a direção do movimento mais próximo.','Fôlego',1,''],['Olhar de vigia','Escolha um ponto distante e observe seus detalhes.','',0,'Atenta']],items:'Bússola de latão\nMapa do vale\nCapa de viagem'}
+const wyrdal={"name":"Wyrdal","role":"Tecelão de Fronteiras","level":"9","photo":"","stats":[["Força",11],["Agilidade",17],["Resistência",13],["Percepção",19],["Intelecto",16],["Vontade",15],["Aether",17]],"resources":[],"skills":[["Arquitetura de Formas · Lv. 2","Ancoragem. Treino de transições entre Canção da Lâmina, Canto Profundo e Abertura.","",0,"","Arquitetura"],["Forma Zero","Leitura simultânea de referências e transições. Variações térmica e elétrica em desenvolvimento.","",0,"","Arquitetura"],["Aether Step","Transposição por referência estável.","",0,"","Técnica"],["Golpe do Vento de Aço","Encadeia Steps em geometrias de âncoras.","",0,"","Técnica"],["Golden Flash","Ataque curto e preciso na abertura.","",0,"","Técnica"],["Golden Sun","Núcleo concentrado. Expandir compromete a reserva disponível.","",0,"","Técnica"],["Dança Flamejante","Forma combinada funcional. Compatível com Golden Sun compacto.","",0,"","Combinação"],["Dançarina Fantasma","Manto elétrico e Canção da Lâmina. Atenção à sobrecarga neuromuscular.","",0,"","Combinação"]],"conditions":"Antes da prova · boa condição física, fadiga baixa, Strain 17% estável. Sem nova medição na Fase III.","items":"Agulhas usadas como referências. Quantidade disponível a confirmar.","event":"Prova da Lâmina do Limiar","scene":"Nhal-Veyr · Fase III · Continuidade\nAlcance a saída sem interromper a ofensiva. Adversários crescentes. Tempo limite e critério de extermínio desconhecidos.","reserve":"Alta antes da prova. Saldo atual desconhecido.","capacity":"≈123 pts","maximum":"≈126 pts","efficiency":"≈94%","regen":"≈9,3 pts/h · ≈10,5 em condições favoráveis","flow":"Sem medição atual","discover":"Âncoras oportunistas · Na Fase II, o próprio Aether em contato com lâminas adversárias serviu de referência. Estabilidade necessária e limites ainda em investigação.","bonds":"Auren · Atua como observador e origem secundária de ataques. Desenvolve aplicações próprias com fragmentos."}
+let db,version,index=0,page=6,c
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const list=(arr,fn)=>arr.map(fn).join('')
+async function save(next,selected=index){
+ app.inert=editor.inert=true
+ try{
+  const r=await fetch('/dados'+campaignQuery,{method:'POST',headers:{'X-Version':version},body:JSON.stringify(next)})
+  if(!r.ok) throw Error(r.status===409?'A campanha mudou em outra janela. Copie suas alterações e recarregue a página.':'Falha ao salvar.')
+  version=r.headers.get('X-Version')
+  db=next
+  index=selected
+  modal.close()
+  render()
+ }catch(e){alert(e.message)}finally{app.inert=editor.inert=false}
+}
+function change(message,person=c,i=index,notes=db.notes,extra={},boardState=db.board){
+ const next=structuredClone(db)
+ next.log.unshift({...extra,message,time:new Date().toLocaleString('pt-BR'),i,previous:db.people[i],notes:db.notes})
+ next.people[i]=person
+ next.notes=notes;next.board=boardState
+ return save(next,extra.turn?index:i)
+}
+function undo(){
+ if(pending)return; picked=null
+ const next=structuredClone(db),last=next.log.shift()
+ if(last.previous) next.people[last.i]=last.previous
+ else next.people.pop()
+ next.notes=last.notes
+ if('previousBoard' in last)next.board=last.previousBoard
+ save(next,Math.min(last.i,next.people.length-1))
+}
+function render(){
+ c=db.people[index]
+ document.body.classList.toggle("dnd",dnd())
+ app.innerHTML=`<header><div class="row"><a href="/" onclick="return !pending">← Campanhas</a><button onclick="library()">Biblioteca</button><button onclick="musicPanel()">♫ Música</button></div><div class="row"><select aria-label="Personagem" onchange="index=+this.value;render()">${list(db.people,(p,i)=>`<option value="${i}" ${i===index?'selected':''}>${esc(p.name)}</option>`)}</select><button onclick="edit(true)">＋ Nova ficha</button><button class="gold" onclick="edit(false)">Editar ficha</button></div></header>
+ <main><aside><article id="portrait"><small>${c.level?"Nível "+esc(c.level)+" · ":""}${esc(c.role)}</small><h1>${esc(c.name)}</h1>${c.specialization?'<small>✦ '+esc(c.specialization)+'</small>':''}</article>${vitals()}
+ <div class="box"><small>Estado atual</small>${conditions()}</div></aside>
+ <section><nav><button class="${page===6?'active':''}" onclick="page=6;unread=false;render()">✦ Jogar ${unread?"●":""}</button>${list([dnd()?'Ficha':'Estado','Corpo','Repertório','Grupo','Diário','Histórico'],(n,i)=>`<button class="${i===page?'active':''}" onclick="page=${i};render()">${n}</button>`)}<button class="${page===7?'active':''}" onclick="page=7;render()">Atributos</button><button class="${page===8?'active':''}" onclick="page=8;render()">Combate</button></nav>
+ ${[statusView,woundMap,sheet,group,journal,historyView,chat,statsView,arena][page]()}
+ <div class="box row"><select hidden id="die" aria-label="Dado">${list([4,6,8,10,12,20,100],v=>`<option value="${v}" ${v===sides?'selected':''}>d${v}</option>`)}</select><p class="grow">${esc(db.log[0]?.message||'Nenhuma ação registrada')}</p><button onclick="undo()" ${db.log.length&&!pending?'':'disabled'}>↶ Desfazer</button></div></section></main>`
+ if(c.photo) portrait.style.backgroundImage='linear-gradient(transparent 45%,#091415ed),url("'+(db.photos[c.photo]||c.photo)+'")'
+}
+let sides=20
+function roll(){
+ sides=+die.value
+ change(c.name+' · d'+sides+' → '+(1+Math.floor(Math.random()*sides)))
+}
+const metrics={reserve:'Reserva disponível',maximum:'Máximo funcional',capacity:'Capacidade estrutural',regen:'Regeneração',efficiency:'Eficiência',flow:'Vazão'}
+const profile={level:'Nível',event:'Evento em andamento',scene:'Cena e objetivo',...metrics,discover:'Possibilidades emergentes',bonds:'Vínculos'}
+function panel(label,value){
+ return value?'<div class="box"><small>'+label+'</small><p>'+esc(value)+'</p></div>':''
+}
+function reading(value){
+ const m=String(value??'').trim().match(/^[≈~]?\s*(\d+(?:[.,]\d+)?)\s*(%|pts?|pontos?)?$/i)
+ return m?{n:Number(m[1].replace(',','.')),percent:m[2]==='%'}:null
+}
+function vitals(){
+ const r=reading(c.reserve),max=reading(c.maximum)
+ const ratio=r?(r.percent?r.n:max?.n&&!max.percent?100*r.n/max.n:r.n===0?0:null):null
+ function bar(name,n,label,color,action){
+  const fill=n==null?'<span class="pool unknown"></span>':'<span class="pool"><i style="width:'+Math.max(0,Math.min(100,n))+'%"></i></span>'
+  return '<button class="vital '+(name==='HP'?'ruby':'azure')+'" onclick="'+action+'"><small>'+name+'</small> <b>'+esc(label)+'</b>'+fill+'</button>'
+ }
+ if(dnd())return '<div class="box">'+bar('HP',100*c.hp/c.dnd.max,c.hp+' / '+c.dnd.max+' PV','#de4857','editDnd()')+'<button onclick="page=0;render()">CA '+esc(c.dnd.ac)+' · PV temporários '+esc(c.dnd.temp)+'</button></div>'
+ return '<div class="box">'+bar('HP',c.hp,c.hp==null?'Definir %':c.hp+'%','#ed786d','editHP()')+
+ bar('Aether',ratio,r?c.reserve+(r.percent?'':max?.n?' / '+c.maximum:' · definir máximo'):'Sem leitura','#55c8cf','editAether()')+
+ '<button style="width:100%" onclick="page=1;render();document.querySelector(\'nav\').scrollIntoView()">Ferimentos · '+Object.keys(c.wounds||{}).length+' &nbsp; Fadiga · '+Object.keys(c.fatigue||{}).length+'</button></div>'
+}
+function editHP(){
+ show(field('HP em % · deixe vazio para remover a leitura',c.hp??'','id="health" type="number" min="0" max="100" step="0.1"'),()=>{
+  const hp=health.value===''?null:+health.value
+  change(c.name+' · HP '+(hp==null?'sem leitura':hp+'%'),{...c,hp})
+ })
+}
+function editAether(){
+ show(field('Reserva pessoal · pontos, % ou descrição',c.reserve,'id="balance"')+field('Máximo funcional em pontos',c.maximum,'id="ceiling"'),()=>{
+  const reserve=balance.value.trim(),maximum=ceiling.value.trim()
+  change(c.name+' · Aether · '+(reserve||'sem leitura'),{...c,reserve,maximum})
+ })
+}
+const regions=[
+ ['Cabeça','M103 27 Q103 7 120 7 Q137 7 137 27 L134 43 L126 52 H114 L106 43Z'],
+ ['Pescoço','M110 50 L115 54 H125 L130 50 L133 61 L120 69 L107 61Z'],
+ ['Tórax','M106 62 L120 71 L134 62 L154 70 L151 111 L144 125 H96 L89 111 L86 70Z'],
+ ['Abdômen','M96 127 H144 L142 148 L148 168 L120 175 L92 168 L98 148Z'],
+ ['Pelve','M92 170 L120 177 L148 170 L151 191 L120 205 L89 191Z']
+]
+for(const [name,path] of [
+ ['Ombro','M84 70 Q70 72 69 93 L86 98Z'],
+ ['Braço','M69 95 L86 100 L77 137 L62 134Z'],
+ ['Antebraço','M62 136 L77 139 L59 186 L49 183Z'],
+ ['Mão','M49 185 L59 188 L59 203 L55 201 L51 213 L43 209 L43 199Z'],
+ ['Coxa','M89 193 L118 206 L111 264 L90 264 Q84 219 89 193Z'],
+ ['Joelho','M90 266 H111 L109 283 H91Z'],
+ ['Perna','M91 285 H109 Q113 303 102 349 H91 Q84 306 91 285Z'],
+ ['Pé','M91 351 H102 L103 368 Q90 374 76 370 L77 364Z']
+]){
+ const ending=['Mão','Coxa','Perna'].includes(name)?'a':'o'
+ regions.push([name+' direit'+ending,path],[name+' esquerd'+ending,path,true])
+}
+const grades=['Sem registro','Leve','Moderado','Grave','Crítico']
+const colors=['#446560','#e6c66d','#ed924e','#e65349','#a42658']
+let layer='wounds'
+const layers={
+ wounds:{title:'Ferimentos',grades,colors,scale:'Gravidade',notes:'Ferimentos e cuidados',empty:'Nenhum ferimento registrado.'},
+ fatigue:{title:'Fadiga',grades:['Sem registro','Leve','Moderada','Intensa','Exaustão'],colors:['#446560','#87d9ed','#639efa','#9673ed','#dd65c6'],scale:'Intensidade',notes:'Esforço, sintomas e recuperação',empty:'Nenhuma fadiga localizada registrada.'}
+}
+function woundMap(){
+ const {grades,colors,title,empty}=layers[layer]
+ const wounds=c[layer]||{}
+ const tabs=list(Object.keys(layers),key=>'<button aria-pressed="'+(key===layer)+'" class="'+(key===layer?'gold':'')+'" data-layer="'+key+'" onclick="layer=this.dataset.layer;render()">'+layers[key].title+' · '+Object.keys(c[key]||{}).length+'</button>')
+ const body=list(regions,([name,path,mirror],i)=>{
+  const grade=wounds[name]?.grade||0
+  const label=name+' · '+grades[grade]
+  return '<path tabindex="0" role="button" aria-label="'+label+'" onclick="injury('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();injury('+i+')}" fill="'+colors[grade]+'" transform="'+(mirror?'translate(240 0) scale(-1 1)':'translate(0)')+'" d="'+path+'"><title>'+label+'</title></path>'
+ })
+ const entries=list(regions,([name],i)=>{
+  const w=wounds[name]
+  return w?'<button class="wound" style="border-left:4px solid '+colors[w.grade]+'" onclick="injury('+i+')">'+name+' · '+grades[w.grade]+'<p>'+esc(w.note)+'</p></button>':''
+ })
+ return '<div class="row">'+tabs+'</div><h2>Mapa de '+title.toLowerCase()+'</h2><p>Toque numa região. Direita e esquerda são do personagem.</p><div class="grid box"><svg viewBox="0 0 240 380" style="width:100%;max-height:450px"><g fill="#e3c182"><text x="38" y="65">D</text><text x="192" y="65">E</text></g>'+body+'</svg><div><select aria-label="Região" onchange="injury(+this.value);this.selectedIndex=0"><option disabled selected>Selecionar região</option>'+list(regions,([n],i)=>'<option value="'+i+'">'+n+'</option>')+'</select><p>'+list(grades,(g,i)=>'<span style="display:inline-block;margin:5px"><b style="color:'+colors[i]+'">●</b> '+g+'</span>')+'</p>'+(entries||empty)+'</div></div>'
+}
+function injury(i){
+ const {grades,title,scale,notes}=layers[layer]
+ const name=regions[i][0],w=c[layer]?.[name]
+ const other=layer==='fatigue'?'wounds':'fatigue'
+ const related=c[other]?.[name]
+ const context=related?panel(layers[other].title,layers[other].grades[related.grade]+' · '+related.note):''
+ show('<small>'+title+'</small><h2>'+name+'</h2>'+context+'<label>'+scale+' <select id="severity">'+list(grades,(g,j)=>'<option value="'+j+'" '+(j===(w?.grade||1)?'selected':'')+'>'+(j?g:'Limpar região')+'</option>')+'</select></label><label>'+notes+'<textarea id="injuryNote">'+esc(w?.note||'')+'</textarea></label>',()=>{
+  const wounds={...c[layer]},grade=+severity.value,note=injuryNote.value.trim()
+  if(grade) wounds[name]={grade,note}
+  else delete wounds[name]
+  change(c.name+' · '+title+' · '+name+' · '+grades[grade]+(grade&&note?' · '+note:''),{...c,[layer]:wounds})
+ })
+}
+
+function statusView(){
+ if(dnd())return dndSheet()
+ return list(c.milestones||[],milestoneCard)+(c.event||c.scene?'<div class="box event"><small>Cena atual</small><h2>'+esc(c.event||'Cena')+'</h2><p>'+esc(c.scene||'')+'</p></div>':'')+
+ (Object.keys(metrics).some(k=>c[k])?'<h2>Aether</h2><div class="grid">'+list(Object.keys(metrics),k=>panel(metrics[k],c[k]))+'</div>':'')+
+ panel(profile.discover,c.discover)+panel(profile.bonds,c.bonds)+panel('Inventário',c.items)
+}
+function sheet(){
+ return `<div class="grid">${list(c.resources,([n,v,m],i)=>`<div class="box"><small>${esc(n)}</small><div class="row"><h3 style="flex:1">${v} / ${m}</h3>${list([-1,1],d=>`<button class="mini" ${v+d<0||v+d>m?'disabled':''} onclick="adjust(${i},${d})">${d<0?'−':'+'}</button>`)}</div><div class="track"><div style="height:100%;width:${100*v/m}%;background:${['#df8575','#62bba6','#dfbd79'][i%3]}"></div></div></div>`)}</div>
+ ${repertoire()}
+ <details class="box"><summary style="cursor:pointer">Inventário</summary><p>${esc(c.items)||'Vazio'}</p></details>`
+}
+function adjust(i,d){
+ const p=structuredClone(c),r=p.resources[i]
+ r[1]+=d
+ change(p.name+' · '+r[0]+' → '+r[1],p)
+}
+function group(){
+ return list(db.people,(p,i)=>`<div class="box row"><div class="grow"><h3>${esc(p.name)}</h3><p>${esc(p.resources.map(([n,v,m])=>n+' '+v+'/'+m).join(' · '))}</p>${esc(p.conditions)}</div><button onclick="index=${i};page=0;render()">Abrir</button></div>`)
+}
+function journal(){return '<button onclick="notes()">Editar diário</button><h2>Diário da campanha</h2><p class="box">'+esc(db.notes||'Registre cenas, pistas e encontros aqui.')+'</p>'}
+function historyView(){return '<div style="max-height:480px;overflow:auto">'+list(db.log,l=>'<div class="box"><small>'+esc(l.time)+'</small><p>'+esc(l.message)+'</p></div>')+'</div>'}
+function show(html,submit,label='Salvar'){
+ editor.innerHTML=html+'<footer><button type="button" onclick="modal.close()">Cancelar</button> <button class="gold">'+label+'</button></footer>'
+ editor.onsubmit=e=>{e.preventDefault();submit()}
+ modal.showModal()
+ modal.scrollTop=0
+}
+function notes(){
+ show('<label>Diário<textarea id="entry" rows="14">'+esc(db.notes)+'</textarea></label>',()=>change('Diário atualizado',c,index,entry.value))
+}
+function useSkill(i){
+ const p=structuredClone(c),[n,e,r,k,t]=p.skills[i],pool=p.resources.find(x=>x[0]===r)
+ if(k&&(!pool||pool[1]<k)) return alert(r+' insuficiente.')
+ let effect=k?r+' '+pool[1]+' → '+(pool[1]-=k):'Custo conforme a cena'
+ if(t&&!p.conditions.split('\n').includes(t)){
+  p.conditions=[p.conditions,t].filter(Boolean).join('\n')
+  effect+=' · + '+t
+ }
+ show('<h2>'+esc(n)+'</h2><details><summary>Consultar registro</summary><p>'+esc(e)+'</p></details><b>'+esc(effect)+'</b><label>Gasto de Aether <select id="quality" onchange="expense.disabled=!this.value;expense.required=!!this.value"><option value="">Sem medição</option><option>Estimado</option><option>Medido</option></select></label><label>Gasto pessoal em pts ou % do máximo · desconto automático na mesma unidade<input id="expense" disabled placeholder="Ex. 2 pts"></label><label>Condições de uso e resultado narrado<textarea id="outcome"></textarea></label>'+field('Reserva pessoal após a ação (manual)', '','id="remaining"'),()=>{const cost=reading(expense.disabled?'':expense.value),base=reading(p.reserve)
+ const comparable=cost&&base&&cost.percent===base.percent
+ p.reserve=remaining.value.trim()||(comparable?(quality.value==='Estimado'||/[≈~]/.test(p.reserve+expense.value)?'≈':'')+Math.max(0,+(base.n-cost.n).toFixed(2))+(base.percent?'%':' pts'):'Sem leitura após a última ação')
+ effect+=' · Aether '+(quality.value?quality.value.toLowerCase()+' '+expense.value:'sem medição')+' · Reserva '+p.reserve
+ cue(n);change(p.name+' · '+n+' · '+effect+' · '+outcome.value,p)},'Registrar uso')
+}
+
+const fields={stats:['Atributo','Valor'],resources:['Recurso','Atual','Máximo'],skills:['Habilidade','Efeito e requisitos','Nome do recurso','Custo','Condição aplicada a si','Categoria']}
+function field(label,value='',attrs=''){
+ return '<label>'+label+'<input '+attrs+' value="'+esc(value)+'"></label>'
+}
+function block(key,values=[]){
+ return '<fieldset><div class="grid">'+list(fields[key],(label,i)=>{
+  const numeric=key==='resources'&&i>0||key==='skills'&&i===3
+  if(key==='skills'&&i===1)return '<label>'+label+'<textarea>'+esc(values[i]||'')+'</textarea></label>'
+  return field(label,values[i]??(numeric?i===2?1:0:''),numeric?'type="number" required min="0" max="999999"':i?'':'required')
+ })+'</div><button type="button" onclick="this.parentElement.remove()">Remover</button></fieldset>'
+}
+function add(key){document.getElementById(key).insertAdjacentHTML('beforeend',block(key))}
+function edit(fresh){
+ if(dnd())return fresh?createHero(true,true):editDnd()
+ const p=fresh?blank():structuredClone(c)
+ show(field('Nome',p.name,'id="who" required maxlength="60"')+field('Classe ou papel',p.role,'id="job"')+
+ '<label>Retrato (PNG, JPG ou WebP até 2 MB)<input id="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+ list(Object.keys(profile),k=>'<label>'+profile[k]+'<textarea name="'+k+'" style="min-height:40px" rows="2">'+esc(p[k]||'')+'</textarea></label>')+
+ list(Object.keys(fields),(key,i)=>`<h2>${['Atributos','Recursos','Habilidades'][i]}</h2><div id="${key}">${list(p[key],v=>block(key,v))}</div><button type="button" onclick="add('${key}')">＋ ${fields[key][0]}</button>`)+
+ '<hr><label>Condições (uma por linha)<textarea id="states">'+esc(p.conditions)+'</textarea></label><label>Inventário<textarea id="bag">'+esc(p.items)+'</textarea></label>',()=>{
+ p.name=who.value.trim()
+ p.role=job.value
+ for(const k of Object.keys(profile)) p[k]=editor.elements.namedItem(k).value
+ p.items=bag.value
+ p.conditions=states.value.trim()
+ for(const key of Object.keys(fields)){
+  p[key]=Array.from(document.getElementById(key).children,row=>Array.from(row.querySelectorAll('input,textarea'),x=>x.type==='number'?+x.value:x.value.trim()))
+  if(!p.name||p[key].some(row=>!row[0])) return alert('Preencha os nomes.')
+ }
+ const names=new Set(p.resources.map(r=>r[0]))
+ if(names.size!==p.resources.length||p.resources.some(([,v,m])=>!m||v>m)) return alert('Use nomes únicos para os recursos e máximo positivo igual ou maior que o valor atual.')
+ if(p.skills.some(([, ,r,k])=>k&&!names.has(r))) return alert('Em cada habilidade com custo, copie o nome exato de um recurso da ficha.')
+ const finish=()=>change(p.name+(fresh?' · ficha criada':' · ficha editada'),p,fresh?db.people.length:index)
+ const file=upload.files[0]
+ if(!file) return finish()
+ if(file.size>2000000||!['image/png','image/jpeg','image/webp'].includes(file.type)) return alert('Escolha PNG, JPG ou WebP até 2 MB.')
+ const reader=new FileReader()
+ editor.inert=true
+ reader.onerror=()=>{editor.inert=false;alert('Erro ao ler imagem.')}
+ reader.onload=()=>{
+  p.photo=crypto.randomUUID()
+  db.photos[p.photo]=reader.result
+  finish()
+ }
+ reader.readAsDataURL(file)
+ })
+}
+modal.oncancel=e=>{if(editor.inert)e.preventDefault()}
+async function init(){
+ const r=await fetch('/dados'+campaignQuery)
+ version=r.headers.get('X-Version')
+ db=await r.json()
+ if(db) index=Math.max(0,db.people.findIndex(p=>p.name==="Wyrdal"))
+ if(!db)return location.replace("/")
+ render()
+}
+boot().catch(()=>app.textContent='Abra pelo Limiar.cmd e recarregue a página.')
+</script></html>
+
