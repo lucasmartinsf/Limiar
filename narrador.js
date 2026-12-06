@@ -15,7 +15,7 @@ module.exports=async function narrate(req,res,data,hash){
  const {action,index,regions,full,fast}=JSON.parse(input)
  const db=JSON.parse(data)
  const turns=db.log.filter(l=>l.turn).map(l=>l.turn)
- const recent=turns.slice(0,full?14:10).reverse().map(({name,action,lines})=>({name,action,lines}))
+ const recent=turns.slice(0,full?14:10).reverse().map(({name,action,lines,check})=>({name,action,lines,check}))
  const direction=JSON.parse(read('direcao.json')),started=Date.now()
  const dnd=db.system==='dnd'
  const docs=dnd?[]:fs.readdirSync('.').filter(n=>/^Limiar_(Canon|Diretrizes).*\.md$/i.test(n)).sort().reverse().map(n=>full||n.includes('Diretrizes')?read(n):require('./contexto')(read(n),action+' '+(turns[0]?.scene||'Nhal-Veyr')))
@@ -27,7 +27,7 @@ Conduza um mundo ativo. Resolva a intenção inteira até a próxima decisão si
 `+docs.join('\n')+'\nHistória Atual, antes da mesa:\n'+ (db.title?'Campanha independente. Wyrdal e seus eventos são referências históricas, nunca o jogador atual.':full||!turns.length?read('continuidade.txt'):read('continuidade.txt').slice(-3500))
  const prompt=direction.common+'\n'+campaign+'\nMesa local:\n'+JSON.stringify({
  memory:turns[0]?.memory,recent,people:db.people.map(({photo,...p})=>full?p:{...p,skills:p.skills.map(([n,e,...rest])=>[n,action.toLowerCase().includes(n.toLowerCase())?e:e.slice(0,120),...rest])}),board:db.board,active:index,regions,notes:db.notes,
- events:db.log.slice(0,35).reverse().map(l=>l.message),action})+'\nAntes de responder, verifique a sequência recente. Se já houve espera ou inspeções sem progresso, faça a situação evoluir até uma oportunidade, consequência ou obstáculo concreto que mude as opções do jogador. Uma alteração meramente decorativa seguida de mais silêncio não resolve a espera. Respeite perguntas fora da cena.'
+ passivePerception:JSON.parse(input).passive,events:db.log.slice(0,35).reverse().map(l=>l.message),action})+'\nAntes de responder, verifique a sequência recente. Se já houve espera ou inspeções sem progresso, faça a situação evoluir até uma oportunidade, consequência ou obstáculo concreto que mude as opções do jogador. Uma alteração meramente decorativa seguida de mais silêncio não resolve a espera. Respeite perguntas fora da cena.'
  const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'limiar-'))
  const output=path.join(dir,'reply.json')
  busy=true
