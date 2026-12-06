@@ -104,3 +104,15 @@ dialog:has(.forge){width:min(1440px,97vw);max-height:96dvh;padding:0;background:
 #creationHint{margin-right:auto;color:#eed198;font-size:14px;text-align:left}
 @media(max-width:1000px){.forge{height:auto;grid-template-columns:1fr 1.45fr}.heroArt{grid-column:1/-1;grid-row:1;background-position:center 45%;min-height:145px}.heroArt #preview{background:#09161780;padding:12px}}
 @media(max-width:760px){.forge{display:flex;flex-direction:column}.heroArt{order:-1}.identity,.builder{padding:12px}.scoreRow>span:first-child{font-size:13px}.scoreRow button{width:24px}.scoreRow strong{font-size:16px}#editor:has(.forge) footer{flex-wrap:wrap;padding:9px}#creationHint{width:100%}}
+
+.pickGroup{margin-top:9px;border:1px solid #435353;border-radius:9px;padding:10px;background:#111e24}
+.pickGroup>summary{color:#f1d59f}.pickGroup>summary b{float:right;color:#92ded2}
+.pickGroup input{margin:8px 0}.pickList{max-height:29vh;overflow:auto}
+.pickRow:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px}
+.pickRow button{flex:1;text-align:left}.pickRow summary{list-style:none;color:#daba82;padding:4px 10px}.pickRow details[open]{width:100%;overflow-wrap:anywhere}
+#creationHint{cursor:pointer}.buildTabs button{padding:6px 4px}
+
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.chips button{font:14px Georgia;color:#edce95;border-color:#726142;padding:6px 9px}
+#featureTip{position:fixed;inset:auto;margin:0;width:min(390px,92vw);max-height:42vh;overflow:auto;background:linear-gradient(130deg,#24383b,#101920);border:1px solid #c4a066;border-radius:12px;padding:17px;box-shadow:0 16px 40px #000a}
+#featureTip h3{color:#efd499;border-bottom:1px solid #736346;padding-bottom:9px}#featureTip p{font:15px/1.55 Georgia;color:#e5e0d4;overflow-wrap:anywhere}
+#levelSummary~label{margin-top:16px}

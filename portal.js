@@ -5,7 +5,7 @@ const get=async url=>{const r=await fetch(url);if(!r.ok)throw Error('Erro ao car
 const dnd=()=>db?.system==='dnd'
 const abilityNames={str:'Força',dex:'Destreza',con:'Constituição',int:'Inteligência',wis:'Sabedoria',cha:'Carisma'}
 const proficiency={athletics:'str',acrobatics:'dex','sleight of hand':'dex',stealth:'dex',arcana:'int',history:'int',investigation:'int',nature:'int',religion:'int','animal handling':'wis',insight:'wis',medicine:'wis',perception:'wis',survival:'wis',deception:'cha',intimidation:'cha',performance:'cha',persuasion:'cha'}
-const labels={species:'Espécie',background:'Antecedente',max:'PV máximos',temp:'PV temporários',ac:'Classe de armadura',speed:'Deslocamento (pés)',hitDice:'Dados de vida',saves:'Salvaguardas proficientes (siglas)',trained:'Perícias proficientes',expert:'Especializações em perícias',feat:'Talentos e traços',attacks:'Ataques e maestrias',spells:'Magias e truques',slots:'Espaços disponíveis / máximos',magic:'Atributo de conjuração (sigla)',resources:'Recursos de classe',concentration:'Concentração',death:'Salvaguardas de morte',inspiration:'Inspiração heroica',money:'Moedas',xp:'XP',details:'Idiomas, ferramentas, vínculos e detalhes'}
+const labels={subclass:'Subclasse',species:'Espécie',background:'Antecedente',max:'PV máximos',temp:'PV temporários',ac:'Classe de armadura',speed:'Deslocamento (pés)',hitDice:'Dados de vida',saves:'Salvaguardas proficientes (siglas)',trained:'Perícias proficientes',expert:'Especializações em perícias',feat:'Talentos e traços',attacks:'Ataques e maestrias',spells:'Magias e truques',slots:'Espaços disponíveis / máximos',magic:'Atributo de conjuração (sigla)',resources:'Recursos de classe',concentration:'Concentração',death:'Salvaguardas de morte',inspiration:'Inspiração heroica',money:'Moedas',xp:'XP',details:'Idiomas, ferramentas, vínculos e detalhes'}
 const mod=n=>Math.floor((Number(n)-10)/2)
 const sign=n=>n>=0?'+'+n:String(n)
 const choose=(id,values,selected)=>'<select id="'+id+'">'+list(values,v=>'<option '+(v===selected?'selected':'')+'>'+esc(v)+'</option>')+'</select>'
@@ -29,7 +29,7 @@ async function createHero(isDnd,additional=false){
  '<label>História e escolhas iniciais<textarea id="backstory"></textarea></label>',async()=>{
  const p={...blank(),name:heroName.value.trim(),role:profession.value,level:'1',scene:isDnd?'Keep on the Borderlands':'Início da jornada',bonds:backstory.value}
  if(!p.name)return
- if(isDnd){if(forge.mode==="buy"&&remainingPoints()!==0)return;buildDnd(p)}
+ if(isDnd){if(missingGroup())return;if(forge.mode==="buy"&&remainingPoints()!==0)return;buildDnd(p)}
  else p.stats=Object.keys(attributes).map((n,i)=>[n,document.getElementById('stat'+i).value||'A definir'])
  if(additional)return change(p.name+' · ficha criada',p,db.people.length)
  const id=crypto.randomUUID(),url='/dados?c='+id
@@ -56,13 +56,14 @@ function buildDnd(p){
  p.dnd.details=tool(bg)
  equip(p,job,bg)
  p.skills=job.classFeatures.map(x=>(x.classFeature||x).split('|')).filter(x=>x[3]==='1').map(([name])=>[name,'Consulte a biblioteca · '+job.name,'',0,'','Classe'])
+ applyFeatures(p)
  return true
 }
 function dndSheet(){
  const a=c.dnd,bonus=2+Math.floor((Number(c.level)-1)/4)
  const value=k=>mod(c.stats.find(x=>x[0]===abilityNames[k])?.[1]||10)
  const has=(field,k)=>String(a[field]).toLowerCase().split(/[,;\n]/).some(x=>x.trim()===k)
- const skill=k=>value(proficiency[k])+bonus*(has('expert',k)?2:has('trained',k)?1:0)
+ const skill=k=>orderBonus(c,k,value("wis"))+value(proficiency[k])+bonus*(has('expert',k)?2:has('trained',k)?1:0)
  const roll=(n,v)=>'<button data-name="'+esc(n)+'" onclick="testRoll(this.dataset.name,'+v+')">'+esc(n)+' '+sign(v)+'</button>'
  return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa',value('dex')+alertBonus(c))+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
  '<div class="tiles">'+list(Object.keys(abilityNames),k=>'<div class="box"><h3>'+abilityNames[k]+' · '+esc(c.stats.find(x=>x[0]===abilityNames[k])?.[1])+'</h3>'+roll(k,value(k))+' '+roll('Salva '+k,value(k)+(has('saves',k)?bonus:0))+'</div>')+'</div><h2>Perícias</h2><div class="row">'+list(Object.keys(proficiency),k=>roll(k,skill(k)))+'</div>'+
@@ -80,7 +81,7 @@ function editDnd(){
  const p=structuredClone(c)
  const num=(label,id,v,min,max)=>field(label,v,'id="'+id+'" type="number" required min="'+min+'" max="'+max+'"')
  const area=(label,id,v)=>'<label>'+label+'<textarea id="'+id+'">'+esc(v)+'</textarea></label>'
- show('<h2>Ficha D&D 2024</h2>'+field('Nome',p.name,'id="pcName" required')+field('Classe',p.role,'id="pcClass" required')+'<div class="grid">'+num('Nível','pcLevel',p.level,1,20)+num('PV','pcHealth',p.hp,0,9999)+list(p.stats,([n,v],i)=>num(n,'attr'+i,v,1,30))+'</div>'+
+ show('<h2>Ficha D&D 2024</h2>'+field('Nome',p.name,'id="pcName" required')+field('Classe',p.role,'id="pcClass" readonly')+'<div class="grid">'+field('Nível',p.level,'id="pcLevel" readonly')+num('PV','pcHealth',p.hp,0,9999)+list(p.stats,([n,v],i)=>num(n,'attr'+i,v,1,30))+'</div>'+
  list(Object.keys(labels),k=>['max','temp','ac','speed','xp'].includes(k)?num(labels[k],'pc_'+k,p.dnd[k],k==='max'?1:0,9999999):area(labels[k],'pc_'+k,p.dnd[k]))+area('Inventário','gear',p.items)+area('Condições','effects',p.conditions)+area('História','historyPC',p.bonds),()=>{
  for(const k of Object.keys(labels))p.dnd[k]=document.getElementById('pc_'+k).value
  if(+pcHealth.value>+p.dnd.max)return alert('PV acima do máximo.')

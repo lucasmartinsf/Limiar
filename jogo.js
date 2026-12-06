@@ -104,8 +104,18 @@ let pending=false,full=false,fast=false
 function syncTurn(turn,before,current){
  const p=structuredClone(current)
  turn.updates=[]
+ const award=turn.xpAward
+ if(p.dnd&&xpMode(p)&&xpMode(before)&&award&&Number.isSafeInteger(award.amount)&&award.amount>0&&award.amount<=999999){
+  const id=award.encounter.trim().toLowerCase()
+  p.awards??=[]
+  if(id&&!p.awards.includes(id)){
+   p.awards.push(id)
+   p.dnd.xp=Number(p.dnd.xp)+award.amount
+   turn.updates.push('+'+award.amount+' XP → '+p.dnd.xp+' · '+award.reason)
+  }
+ }
  if(p.dnd)for(const {key,value} of turn.dndUpdates||[]){
-   if(!Object.hasOwn(labels,key))continue
+   if(!Object.hasOwn(labels,key)||key==='subclass'||key==='xp')continue
    if(current.dnd[key]!==before.dnd[key]){turn.updates.push('Conferir '+labels[key]+' · '+value);continue}
    if(['max','temp','ac','speed','xp'].includes(key)&&(!/^\d+$/.test(value)||key==='max'&&+value<1))continue
    p.dnd[key]=value
@@ -171,7 +181,7 @@ async function sendTurn(){
    if(page!==6)unread=true
   }else show('<label>Copie a resposta antes de recarregar<textarea rows="12">'+esc(turn.lines.map(l=>l.speaker+' · '+l.text).join('\n'))+'</textarea></label>',()=>modal.close(),'Fechar')
  }catch(e){if(!controller.signal.aborted)alert(e.message)}
- finally{clearInterval(clock);pending=false;wait.remove();render()}
+ finally{clearInterval(clock);pending=false;wait.remove();render();offerLevel()}
 }
 let unread=false
 function review(){

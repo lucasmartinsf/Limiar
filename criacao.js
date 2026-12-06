@@ -2,7 +2,7 @@ const keys=Object.keys(abilityNames)
 const standard=[15,14,13,12,10,8]
 const prices=[0,1,2,3,4,5,7,9]
 const dictionary={
- Barbarian:'Bárbaro',Bard:'Bardo',Cleric:'Clérigo',Druid:'Druida',Fighter:'Guerreiro',Monk:'Monge',Paladin:'Paladino',Ranger:'Guardião',Rogue:'Ladino',Sorcerer:'Feiticeiro',Warlock:'Bruxo',Wizard:'Mago',
+ 'Ability Score Improvement':'Aumento de atributo (+2 ou +1/+1)',Barbarian:'Bárbaro',Bard:'Bardo',Cleric:'Clérigo',Druid:'Druida',Fighter:'Guerreiro',Monk:'Monge',Paladin:'Paladino',Ranger:'Guardião',Rogue:'Ladino',Sorcerer:'Feiticeiro',Warlock:'Bruxo',Wizard:'Mago',
  Acolyte:'Acólito',Artisan:'Artesão',Charlatan:'Charlatão',Criminal:'Criminoso',Entertainer:'Artista',Farmer:'Fazendeiro',Guard:'Guarda',Guide:'Guia',Hermit:'Eremita',Merchant:'Mercador',Noble:'Nobre',Sage:'Sábio',Sailor:'Marinheiro',Scribe:'Escriba',Soldier:'Soldado',Wayfarer:'Viajante',
  Human:'Humano',Dwarf:'Anão',Elf:'Elfo',Gnome:'Gnomo',Goliath:'Golias',Dragonborn:'Draconato',
  athletics:'Atletismo',acrobatics:'Acrobacia','sleight of hand':'Prestidigitação',stealth:'Furtividade',arcana:'Arcanismo',history:'História',investigation:'Investigação',nature:'Natureza',religion:'Religião','animal handling':'Lidar com animais',insight:'Intuição',medicine:'Medicina',perception:'Percepção',survival:'Sobrevivência',deception:'Enganação',intimidation:'Intimidação',performance:'Atuação',persuasion:'Persuasão',
@@ -43,7 +43,7 @@ function startForge(){
  const bio=fields.pop()
  const shell=document.createElement('div')
  shell.className='forge'
- shell.innerHTML='<div class="identity"><small>Origem</small><div id="identityFields"></div><div id="recommendations"></div><div id="benefits"></div></div><div class="heroArt"><div id="preview"></div></div><div class="builder"><div class="buildTabs">'+btn('Atributos','buildTab(0)')+btn('Perícias e itens','buildTab(1)')+btn('História','buildTab(2)')+'</div><div id="scores"></div><div id="loadout"></div><div id="biography"></div></div>'
+ shell.innerHTML='<div class="identity"><small>Origem</small><div id="identityFields"></div><div id="recommendations"></div><div id="benefits"></div><small>Habilidades iniciais</small><div id="initialFeatures"></div></div><div class="heroArt"><div id="preview"></div></div><div class="builder"><div class="buildTabs">'+btn('Atributos','buildTab(0)')+btn('Perícias e itens','buildTab(1)')+btn('Classe','buildTab(2)')+btn('História','buildTab(3)')+'</div><div id="scores"></div><div id="loadout"></div><div id="classOptions"></div><div id="biography"></div></div>'
  editor.querySelector('h2').after(shell)
  identityFields.append(...fields)
  biography.append(bio)
@@ -58,11 +58,12 @@ function startForge(){
  heroChoices(true)
 }
 function buildTab(i){
- ;[scores,loadout,biography].forEach((el,j)=>el.hidden=i!==j)
+ ;[scores,loadout,classOptions,biography].forEach((el,j)=>el.hidden=i!==j)
  document.querySelectorAll('.buildTabs button').forEach((el,j)=>el.classList.toggle('selected',i===j))
 }
 function heroChoices(newClass=false){
  const job=jobNow(),bg=bgNow(),skills=job.startingProficiencies.skills[0]
+ initialFeatures.innerHTML=chips(featureList(job,1))
  const rank=b=>eligible(b).reduce((sum,k)=>sum+(prime().includes(k)?5:k==='con'?2:k==='dex'?1:0),0)
  const picks=[...catalog.background].sort((a,b)=>rank(b)-rank(a)).slice(0,3)
  recommendations.innerHTML='<small>Sugestões · '+prime().map(k=>abilityNames[k]).join(' / ')+'</small><div>'+list(picks,b=>btn(pt(b.name),"originChoice.value='"+b.name+"';heroChoices()",b===bg?'class="selected"':''))+'</div>'
@@ -73,15 +74,16 @@ function heroChoices(newClass=false){
  const old=Array.from(choices.querySelectorAll('[id^=training]'),x=>x.value)
  const selected=[...new Set([...old.filter(x=>pool.includes(x)),...pool])]
  const pack=document.getElementById('classPack')?.value
- choices.innerHTML='<h3>Perícias da classe</h3><p>Do antecedente · '+trainedBy(bg).map(pt).join(', ')+'</p><div class="grid">'+list(selected.slice(0,count),(v,i)=>choose('training'+i,pool,v))+'</div><h3>Equipamento</h3>'+equipmentOptions('Classe','classPack',job.startingEquipment.defaultData[0])+equipmentOptions('Antecedente','originPack',bg.startingEquipment[0])+'<p>Finalize escolhas de talentos, ferramentas e magias com o mestre.</p>'
+ choices.innerHTML='<h3>Perícias da classe</h3><p>Do antecedente · '+trainedBy(bg).map(pt).join(', ')+'</p><div class="grid">'+list(selected.slice(0,count),(v,i)=>choose('training'+i,pool,v))+'</div><h3>Equipamento</h3>'+equipmentOptions('Classe','classPack',job.startingEquipment.defaultData[0])+equipmentOptions('Antecedente','originPack',bg.startingEquipment[0])+'<p>Escolha as características e magias na aba Classe.</p>'
  if(!newClass&&pack)classPack.value=pack
  const training=[...choices.querySelectorAll('[id^=training]')]
  function lockTraining(){
   for(const el of training)for(const o of el.options)o.disabled=training.some(other=>other!==el&&other.value===o.value)
  }
  training.forEach(translateSelect)
- choices.onchange=()=>{lockTraining();updatePreview()}
+ choices.onchange=()=>{lockTraining();drawClass();updatePreview()}
  lockTraining()
+ drawClass()
  defaultBonus()
  if(!forge.bases.buy||newClass&&!forge.custom)recommendBase()
  else drawScores()
@@ -145,11 +147,16 @@ function drawScores(){
  updatePreview()
 }
 function updatePreview(){
+ if(forge.level||forge.repair)return levelPreview()
  const p={...blank(),role:profession.value}
  buildDnd(p)
  preview.innerHTML='<small>'+pt(ancestry.value)+' · Nível 1</small><h2>'+esc(heroName.value.trim()||pt(profession.value))+'</h2><p>'+pt(profession.value)+' · '+pt(originChoice.value)+'</p><div>♥ '+p.hp+' PV　◇ CA '+p.dnd.ac+'　✦ +2</div>'
  const missing=forge.mode==='buy'?remainingPoints():0
- creationHint.textContent=missing?'Atributos · distribua mais '+missing+' ponto(s).':!heroName.value.trim()?'Dê um nome ao personagem.':document.getElementById('campaignTitle')&&!campaignTitle.value.trim()?'Dê um nome à campanha.':'Personagem pronto'
+ const todo=missingGroup()
+ const total=forge.groups.reduce((a,g)=>a+g.count-g.picked.length,0)
+ document.querySelectorAll('.buildTabs button')[2].textContent='Classe '+(total?'· '+total:'✓')
+ creationHint.onclick=()=>{if(missing)buildTab(0);else if(todo){drawClass(todo.key);buildTab(2);classOptions.querySelector('[open]').scrollIntoView({block:'nearest'})}}
+ creationHint.textContent=missing?'Atributos · distribua mais '+missing+' ponto(s).':todo?'Classe → '+todo.title+' · '+todo.picked.length+'/'+todo.count:!heroName.value.trim()?'Dê um nome ao personagem.':document.getElementById('campaignTitle')&&!campaignTitle.value.trim()?'Dê um nome à campanha.':'Personagem pronto'
  editor.querySelector('footer .gold').disabled=creationHint.textContent!=='Personagem pronto'
 }
 

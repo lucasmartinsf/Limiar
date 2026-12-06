@@ -51,7 +51,7 @@ nav{gap:5px;margin-bottom:15px}nav button{padding:9px 10px}.active{background:#d
 .arena .enemy{background:radial-gradient(#a44847,#471930);border-color:#f59686}.arena .current{outline:3px solid #ffd36f}.arena .picked{box-shadow:0 0 16px 5px white}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}nav button{padding:6px}.waiting{bottom:0;left:4px}}</style><link rel="stylesheet" href="/tema.css">
 <div id="app"></div><dialog id="modal"><form id="editor"></form></dialog>
-<script src="/portal.js"></script><script src="/criacao.js"></script><script src="/painel.js"></script><script src="/jogo.js"></script><script>
+<script src="/portal.js"></script><script src="/evolucao.js"></script><script src="/classe.js"></script><script src="/criacao.js"></script><script src="/painel.js"></script><script src="/jogo.js"></script><script>
 const blank=()=>({name:'',role:'',photo:'',stats:[],resources:[],skills:[],conditions:'',items:''})
 const demo={...blank(),name:'Lia Vilar',role:'Batedora · Demonstração',photo:'/lia.png',
 stats:[['Corpo','2'],['Instinto','4'],['Mente','3']],
@@ -78,7 +78,7 @@ function change(message,person=c,i=index,notes=db.notes,extra={},boardState=db.b
  next.log.unshift({...extra,message,time:new Date().toLocaleString('pt-BR'),i,previous:db.people[i],notes:db.notes})
  next.people[i]=person
  next.notes=notes;next.board=boardState
- return save(next,extra.turn?index:i)
+ return save(next,extra.turn?index:i).then(()=>{if(db===next&&!extra.turn)offerLevel()})
 }
 function undo(){
  if(pending)return; picked=null
@@ -93,7 +93,7 @@ function render(){
  c=db.people[index]
  document.body.classList.toggle("dnd",dnd())
  app.innerHTML=`<header><div class="row"><a href="/" onclick="return !pending">← Campanhas</a><button onclick="library()">Biblioteca</button><button onclick="musicPanel()">♫ Música</button></div><div class="row"><select aria-label="Personagem" onchange="index=+this.value;render()">${list(db.people,(p,i)=>`<option value="${i}" ${i===index?'selected':''}>${esc(p.name)}</option>`)}</select><button onclick="edit(true)">＋ Nova ficha</button><button class="gold" onclick="edit(false)">Editar ficha</button></div></header>
- <main><aside><article id="portrait"><small>${c.level?"Nível "+esc(c.level)+" · ":""}${esc(c.role)}</small><h1>${esc(c.name)}</h1>${c.specialization?'<small>✦ '+esc(c.specialization)+'</small>':''}</article>${vitals()}
+ <main><aside><article id="portrait"><small>${c.level?"Nível "+esc(c.level)+" · ":""}${esc(c.role)}</small><h1>${esc(c.name)}</h1>${c.specialization?'<small>✦ '+esc(c.specialization)+'</small>':''}</article>${vitals()}${dnd()?progressBar():""}
  <div class="box"><small>Estado atual</small>${conditions()}</div></aside>
  <section><nav><button class="${page===6?'active':''}" onclick="page=6;unread=false;render()">✦ Jogar ${unread?"●":""}</button>${list([dnd()?'Ficha':'Estado','Corpo','Repertório','Grupo','Diário','Histórico'],(n,i)=>`<button class="${i===page?'active':''}" onclick="page=${i};render()">${n}</button>`)}<button class="${page===7?'active':''}" onclick="page=7;render()">Atributos</button><button class="${page===8?'active':''}" onclick="page=8;render()">Combate</button></nav>
  ${[statusView,woundMap,sheet,group,journal,historyView,chat,statsView,arena][page]()}
