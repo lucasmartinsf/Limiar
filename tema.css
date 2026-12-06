@@ -116,3 +116,13 @@ dialog:has(.forge){width:min(1440px,97vw);max-height:96dvh;padding:0;background:
 #featureTip{position:fixed;inset:auto;margin:0;width:min(390px,92vw);max-height:42vh;overflow:auto;background:linear-gradient(130deg,#24383b,#101920);border:1px solid #c4a066;border-radius:12px;padding:17px;box-shadow:0 16px 40px #000a}
 #featureTip h3{color:#efd499;border-bottom:1px solid #736346;padding-bottom:9px}#featureTip p{font:15px/1.55 Georgia;color:#e5e0d4;overflow-wrap:anywhere}
 #levelSummary~label{margin-top:16px}
+
+dialog:has(.diceStage){width:min(485px,94vw);padding:9px;background:linear-gradient(145deg,#263c40,#0a141e);border:1px solid #d4ac62;box-shadow:0 0 0 5px #121c20,0 28px 100px #000b}
+.diceStage{text-align:center;padding:23px 15px 12px;border:1px solid #796947;border-radius:10px;background:radial-gradient(ellipse at 50% 62%,#26646777,transparent 62%),linear-gradient(#0d1824e0,#09121af2),url('/ponte.png') center/cover}
+.diceStage h2{margin:8px 0;font-size:30px}.diceMeta{color:#efd08c;font-size:14px;margin:14px 0}.diceMeta select{padding:4px}
+#diceTray{min-height:min(30vh,208px);display:flex;align-items:center;justify-content:center;background:repeating-radial-gradient(circle,transparent 0 55px,#ebcb861f 56px,transparent 57px)}
+#diceTray canvas{width:min(32vh,225px);min-width:0;filter:drop-shadow(0 10px 12px #04121b) drop-shadow(0 0 16px #51d5ca50)}
+#diceTray .discarded{opacity:.4;filter:grayscale(.9)}
+#verdict h2{color:#ffdf9d;font-size:40px;margin:0}
+#editor:has(.diceStage) footer{bottom:0;background:#101d24;text-align:center;border:0;padding:14px 0 6px}
+#editor:has(.diceStage)[inert] footer{display:none}

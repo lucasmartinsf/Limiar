@@ -69,7 +69,7 @@ function chat(){
  const turn=latest()
  const feed=list(db.log.filter(l=>l.turn||l.dice).reverse(),l=>{
   const t=l.turn
-  return t?'<div class="round">'+(t.action?bubble(t.name,t.action,true):'')+turnCards(t)+milestoneCard(t.milestone)+list(t.lines,line=>bubble(line.speaker,line.text))+'</div>':bubble('Sistema',l.message)
+  return t?'<div class="round">'+(t.action&&!t.resolved?bubble(t.name,t.action,true):'')+turnCards(t)+milestoneCard(t.milestone)+list(t.lines,line=>bubble(line.speaker,line.text))+'</div>':bubble('Sistema',l.message)
  })
  requestAnimationFrame(()=>{
   const box=document.getElementById('feed')
@@ -95,10 +95,8 @@ function diceDialog(){
   const expr=formula.value.replace(/\s/g,'')
   const m=expr.match(/^(\d{0,2})d(\d{1,3})([+-]\d{1,4})?$/i)
   if(!m||+(m[1]||1)<1||+m[2]<2)return alert('Use de 1 a 99 dados com 2 a 999 faces.')
-  const rolls=Array.from({length:+(m[1]||1)},()=>1+Math.floor(Math.random()*Number(m[2])))
-  cue('dice')
-  change(c.name+' · '+reason.value+' '+expr+' ['+rolls.join(', ')+'] → '+rolls.reduce((a,b)=>a+b,Number(m[3]||0)),c,index,db.notes,{dice:true})
- },'Rolar')
+  diceWindow({name:reason.value||'Rolagem livre',count:+(m[1]||1),sides:+m[2],bonus:Number(m[3]||0),adjustable:+(m[1]||1)===1&&+m[2]===20})
+ },'Preparar')
 }
 let pending=false,full=false,fast=false
 function syncTurn(turn,before,current){
@@ -148,8 +146,11 @@ function turnCards(t){
  const used=t.used||db.people[t.actor]?.skills.filter(([n])=>t.action.includes(parts(n)[0])).map(([n])=>n)||[]
  return '<div class="moves">'+list(used,badge)+list(t.updates||[],v=>'<span class="delta">'+esc(v)+'</span>')+'</div>'
 }
-async function sendTurn(){
- const draft=actionText.value,action=draft.trim()
+async function sendTurn(result){
+ if(!result&&latest()?.check)return openCheck()
+ let committed=false
+ const draft=actionText.value
+ const action=result?'Resultado local confirmado · '+result.message+'. Resolva a ação pendente.':draft.trim()
  if(!action||pending||app.inert)return
  const actor=index,before=c,key=draftKey(),controller=new AbortController()
  const wait=document.createElement('div'),start=Date.now()
@@ -166,9 +167,9 @@ async function sendTurn(){
  try{
   const skill=before.skills.find(([n])=>action.toLowerCase().includes(parts(n)[0].toLowerCase()))
   if(skill)cue(skill[0])
-  const r=await fetch('/jogar'+campaignQuery,{method:'POST',headers:{'X-Version':version},signal:controller.signal,body:JSON.stringify({action,index:actor,full,fast,regions:regions.map(x=>x[0])})})
+  const r=await fetch('/jogar'+campaignQuery,{method:'POST',headers:{'X-Version':version},signal:controller.signal,body:JSON.stringify({action,passive:before.dnd?10+checkBonus(before,"skill","perception"):null,index:actor,full,fast,regions:regions.map(x=>x[0])})})
   if(!r.ok)throw Error(await r.text()||'Falha ao consultar o narrador.')
-  const turn={...await r.json(),action,actor,name:before.name,id:crypto.randomUUID()}
+  const turn={...await r.json(),action,resolved:result?.checkId,actor,name:before.name,id:crypto.randomUUID()}
   clearInterval(clock)
   wait.firstChild.textContent='Resposta pronta · aguardando edição'
   while((modal.open||app.inert)&&!controller.signal.aborted)await new Promise(r=>setTimeout(r,120))
@@ -177,11 +178,12 @@ async function sendTurn(){
   const person=syncTurn(turn,before,db.people[actor])
   await change(before.name+' · '+turn.scene,person,actor,db.notes,{turn})
   if(latest()?.id===turn.id){
-   if(sessionStorage.getItem(key)===draft)sessionStorage.removeItem(key)
+   committed=true
+   if(!result&&sessionStorage.getItem(key)===draft)sessionStorage.removeItem(key)
    if(page!==6)unread=true
   }else show('<label>Copie a resposta antes de recarregar<textarea rows="12">'+esc(turn.lines.map(l=>l.speaker+' · '+l.text).join('\n'))+'</textarea></label>',()=>modal.close(),'Fechar')
  }catch(e){if(!controller.signal.aborted)alert(e.message)}
- finally{clearInterval(clock);pending=false;wait.remove();render();offerLevel()}
+ finally{clearInterval(clock);pending=false;wait.remove();render();if(committed&&latest()?.check)openCheck();else if(committed)offerLevel()}
 }
 let unread=false
 function review(){

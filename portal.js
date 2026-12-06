@@ -63,7 +63,7 @@ function dndSheet(){
  const a=c.dnd,bonus=2+Math.floor((Number(c.level)-1)/4)
  const value=k=>mod(c.stats.find(x=>x[0]===abilityNames[k])?.[1]||10)
  const has=(field,k)=>String(a[field]).toLowerCase().split(/[,;\n]/).some(x=>x.trim()===k)
- const skill=k=>orderBonus(c,k,value("wis"))+value(proficiency[k])+bonus*(has('expert',k)?2:has('trained',k)?1:0)
+ const skill=k=>checkBonus(c,'skill',k)
  const roll=(n,v)=>'<button data-name="'+esc(n)+'" onclick="testRoll(this.dataset.name,'+v+')">'+esc(n)+' '+sign(v)+'</button>'
  return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa',value('dex')+alertBonus(c))+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
  '<div class="tiles">'+list(Object.keys(abilityNames),k=>'<div class="box"><h3>'+abilityNames[k]+' · '+esc(c.stats.find(x=>x[0]===abilityNames[k])?.[1])+'</h3>'+roll(k,value(k))+' '+roll('Salva '+k,value(k)+(has('saves',k)?bonus:0))+'</div>')+'</div><h2>Perícias</h2><div class="row">'+list(Object.keys(proficiency),k=>roll(k,skill(k)))+'</div>'+
@@ -71,11 +71,7 @@ function dndSheet(){
  '<div class="tiles">'+list(Object.keys(labels),k=>panel(labels[k],String(a[k]||'')))+panel('Inventário',c.items)+panel('Cena',c.scene)+panel('História',c.bonds)+'</div>'+list(c.milestones||[],milestoneCard)
 }
 function testRoll(name,bonus){
- show('<h3>'+esc(name)+' '+sign(bonus)+'</h3>'+choose('rollMode',['Normal','Vantagem','Desvantagem']),()=>{
- const mode=rollMode.selectedIndex,dice=Array.from({length:mode?2:1},()=>1+Math.floor(Math.random()*20))
- const result=(mode===2?Math.min(...dice):Math.max(...dice))+bonus
- cue('dice');change(c.name+' · '+name+' · '+rollMode.value+' ['+dice.join(', ')+'] '+sign(bonus)+' → '+result,c,index,db.notes,{dice:true})
- },'Rolar')
+ diceWindow({name:pt(name),bonus,adjustable:true})
 }
 function editDnd(){
  const p=structuredClone(c)
