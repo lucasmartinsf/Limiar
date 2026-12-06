@@ -79,7 +79,7 @@ function chat(){
   }
  })
  return '<div class="stage"><small>'+esc(mood())+'</small><h2>'+esc(turn?.scene||db.title||'Nhal-Veyr · A prova da Lâmina')+'</h2></div>'+
- '<div class="mix row"><select aria-label="Contexto do narrador" onchange="full=this.selectedIndex===2;fast=this.selectedIndex===1"><option>Narrativo</option><option '+(fast?'selected':'')+'>Ágil</option><option '+(full?'selected':'')+'>Cânone completo</option></select><button onclick="toggleMusic()">'+(music?'Ⅱ Pausar':'♫ Sintetizador')+'</button><select aria-label="Ambiente" onchange="override=this.value;render()"><option value="">Automático</option>'+list(Object.keys(moods),m=>'<option '+(override===m?'selected':'')+'>'+m+'</option>')+'</select><button onclick="fx=!fx;render()">Efeitos '+(fx?'✓':'×')+'</button><input aria-label="Volume" type="range" min="0" max="1" step=".01" value="'+volume+'" oninput="volume=+this.value;if(bus)bus.gain.value=volume"></div>'+
+  '<div class="mix row"><label class="engine-choice"><span>NARRADOR</span><select aria-label="Narrador" onchange="setEngine(this.value)"><option value="codex" '+(engine==='codex'?'selected':'')+'>Codex</option><option value="local" '+(engine==='local'?'selected':'')+'>Local · Qwen 0.5B</option></select></label><span class="engine-note">'+(engine==='local'?'Roda no seu PC · rápido e compacto':'Codex · conectado à sua sessão')+'</span><select aria-label="Contexto do narrador" onchange="full=this.selectedIndex===2;fast=this.selectedIndex===1"><option>Narrativo</option><option '+(fast?'selected':'')+'>Ágil</option><option '+(full?'selected':'')+'>Cânone completo</option></select><button onclick="toggleMusic()">'+(music?'Ⅱ Pausar':'♫ Sintetizador')+'</button><select aria-label="Ambiente" onchange="override=this.value;render()"><option value="">Automático</option>'+list(Object.keys(moods),m=>'<option '+(override===m?'selected':'')+'>'+m+'</option>')+'</select><button onclick="fx=!fx;render()">Efeitos '+(fx?'✓':'×')+'</button><input aria-label="Volume" type="range" min="0" max="1" step=".01" value="'+volume+'" oninput="volume=+this.value;if(bus)bus.gain.value=volume"></div>'+ 
  '<div id="feed" role="log">'+(db.title?bubble('Sistema',db.title+' · Descreva sua entrada em cena ou peça ao mestre para abrir a jornada.'):bubble('Narrador','Uma plataforma atravessa o vazio negro. A cinquenta metros, a figura ergue a espada. Atrás dela, dezenas de silhuetas ocupam a passagem. Nenhuma corre ainda.')+bubble('Sistema','Fase III · Continuidade\nAlcance a saída sem interromper a ofensiva.'))+feed+'</div>'+
  (turn?.outside&&turn.actor===index?correctionButton(turn):'')+(turn?.changes.length&&turn.actor===index&&!db.log.some(l=>l.applied===turn.id)?'<button onclick="review()">Revisar mudanças na ficha · '+turn.changes.length+'</button>':'')+
  (turn?.metrics?'<button onclick="rateTurn()">Avaliar turno · '+(turn.metrics.ms/1000).toFixed(1)+' s</button>':'')+'<div class="box composer">'+directionBar()+'<textarea id="actionText" maxlength="8000" aria-label="Ação · Enter envia, Shift + Enter quebra linha" placeholder="O que '+esc(c.name)+' faz ou diz?" oninput="sessionStorage.setItem(draftKey(),this.value)" onkeydown="actionKey(event)">'+esc(sessionStorage.getItem(draftKey())||'')+'</textarea><div class="row"><select aria-label="Inserir técnica" style="max-width:180px" onchange="insertSkill(this)"><option selected disabled>＋ Técnica</option>'+list(c.skills,([n])=>'<option>'+esc(n)+'</option>')+'</select><button onclick="diceDialog()">⚄ Rolar</button><span class="keyhint">Shift + Enter · nova linha</span><button class="gold" style="margin-left:auto" title="Enter envia · Shift + Enter quebra linha" onclick="sendTurn()" '+(pending?'disabled':'')+'>Enviar ↵</button></div></div>'
@@ -99,6 +99,8 @@ function diceDialog(){
  },'Preparar')
 }
 let pending=false,full=false,fast=false
+const engineKey='limiar-engine-'+campaignQuery
+let engine=localStorage.getItem(engineKey)==='local'?'local':'codex'
 function syncTurn(turn,before,current){
  const p=structuredClone(current)
  turn.updates=[]
@@ -144,7 +146,7 @@ function syncTurn(turn,before,current){
 }
 function turnCards(t){
  const used=t.used||db.people[t.actor]?.skills.filter(([n])=>t.action.includes(parts(n)[0])).map(([n])=>n)||[]
- return '<div class="moves">'+list(used,badge)+list(t.updates||[],v=>'<span class="delta">'+esc(v)+'</span>')+'</div>'
+ return (t.metrics?.provider?'<small class="engine-stamp '+(t.metrics.provider==='local'?'local':'')+'">✦ '+(t.metrics.provider==='local'?'Narrador local · Qwen 0.5B':'Narrador Codex')+'</small>':'')+'<div class="moves">'+list(used,badge)+list(t.updates||[],v=>'<span class="delta">'+esc(v)+'</span>')+'</div>'
 }
 async function sendTurn(result){
  if(!result&&latest()?.check)return openCheck()
@@ -168,7 +170,7 @@ async function sendTurn(result){
  try{
   const skill=before.skills.find(([n])=>action.toLowerCase().includes(parts(n)[0].toLowerCase()))
   if(skill)cue(skill[0])
-  const r=await fetch('/jogar'+campaignQuery,{method:'POST',headers:{'X-Version':version},signal:controller.signal,body:JSON.stringify({action,intent:steering,passive:before.dnd?10+checkBonus(before,"skill","perception"):null,index:actor,full,fast,regions:regions.map(x=>x[0])})})
+  const r=await fetch('/jogar'+campaignQuery,{method:'POST',headers:{'X-Version':version},signal:controller.signal,body:JSON.stringify({action,intent:steering,provider:engine,passive:before.dnd?10+checkBonus(before,"skill","perception"):null,index:actor,full,fast,regions:regions.map(x=>x[0])})})
   if(!r.ok)throw Error(await r.text()||'Falha ao consultar o narrador.')
   const turn={...await r.json(),action,resolved:result?.checkId,actor,name:before.name,id:crypto.randomUUID()}
   clearInterval(clock)
@@ -191,6 +193,7 @@ async function sendTurn(result){
  }catch(e){if(!controller.signal.aborted)alert(e.message)}
  finally{clearInterval(clock);pending=false;wait.remove();render();if(committed&&latest()?.check)openCheck();else if(committed)offerLevel()}
 }
+function setEngine(value){engine=value==='local'?'local':'codex';localStorage.setItem(engineKey,engine);render()}
 let unread=false
 function review(){
  const t=latest(),labels={...profile,hp:dnd()?'PV':'HP %',conditions:'Condições',items:'Inventário',wounds:'Ferimentos',fatigue:'Fadiga'}

@@ -40,6 +40,11 @@ nav .active{color:#ffe1a6;background:linear-gradient(#584934,#382f25);border:0;b
 .stage h2{font-size:clamp(21px,2vw,31px);margin-bottom:0}
 .mix{margin:0;padding:8px 15px;background:#17272c;border:1px solid var(--edge)}
 .mix button,.mix select{background:#102026}.mix input{margin-left:auto}
+.engine-choice{display:grid;gap:2px;margin:0;color:#a99f87;font-size:9px;letter-spacing:.16em}
+.engine-choice select{min-width:145px;color:#f0d9a5;border-color:#8b7046;background:linear-gradient(135deg,#28332e,#172126)}
+.engine-note{font-size:11px;color:#9aab9f;white-space:nowrap}
+.engine-stamp{display:inline-block;margin:5px 0 0;color:#b4c0b1;font-size:10px;letter-spacing:.07em;text-transform:uppercase}
+.engine-stamp.local{color:#83d0bd}
 #feed{background:linear-gradient(115deg,#142227f5,#101b21fa);border-inline:1px solid var(--edge);padding:10px clamp(16px,4vw,64px) 22px;max-height:55vh}
 .line{margin:15px 0}.prose{font:clamp(17px,1.35vw,20px)/1.68 Georgia;color:#e8e4d8;max-width:78ch}
 .mine{background:linear-gradient(120deg,#344941,#253930);border-color:#516950}
