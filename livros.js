@@ -3,7 +3,7 @@ const root='biblioteca/data/'
 const read=file=>JSON.parse(fs.readFileSync(root+file))
 const records=[],options={class:[],race:[],background:[]}
 function clean(v){
- if(typeof v==='string')return v.replace(/\{@\w+ ([^{}]+)\}/g,(_,s)=>s.split('|')[2]||s.split('|')[0])
+ if(typeof v==='string')return v.replace(/\{@filter ([^|}]+)[^}]*\}/g,'$1').replace(/\{@\w+ ([^{}]+)\}/g,(_,s)=>s.split('|')[2]||s.split('|')[0])
  if(Array.isArray(v))return v.map(clean).join('\n')
  if(v&&typeof v==='object')return Object.entries(v).filter(([k])=>!['type','id','page','source','image','images','hasFluffImages'].includes(k)).map(([k,x])=>(['entries','name','items','entry'].includes(k)?'':k+' · ')+clean(x)).join('\n')
  return String(v)
@@ -41,3 +41,32 @@ function context(db,index,action,turn){
  return [...chapters.slice(0,8),...monsters,refs.join('\n').slice(0,26000)].join('\n')
 }
 module.exports={options,records,context}
+
+const spellSources=read('generated/gendata-spell-source-lookup.json').xphb
+const baseItems=read('items-base.json').baseitem.filter(x=>x.source==='XPHB')
+const describe=x=>({name:x.name,description:clean(x.entries)})
+options.spells=read('spells/spells-xphb.json').spell.map(x=>({
+ ...describe(x),school:x.school,damage:!!x.damageInflict,level:x.level,ritual:!!x.meta?.ritual,
+ classes:Object.keys(spellSources[x.name.toLowerCase()]?.class?.XPHB||{}),
+ description:clean({time:x.time,range:x.range,components:x.components,duration:x.duration,entries:x.entries})
+}))
+options.weapons=baseItems.filter(x=>x.mastery&&!['Staff','Wooden Staff'].includes(x.name)).map(x=>({
+ name:x.name,mastery:x.mastery[0].split('|')[0],melee:x.type.startsWith('M|'),
+ rogue:x.weaponCategory==='simple'||x.property?.some(p=>['F','L'].includes(String(p.property||p).split('|')[0]))
+}))
+options.styles=read('feats.json').feat.filter(x=>x.source==='XPHB'&&x.category==='FS').map(describe)
+options.invocations=read('optionalfeatures.json').optionalfeature.filter(x=>x.source==='XPHB'&&x.featureType.includes('EI')&&!x.prerequisite).map(describe)
+options.tools=baseItems.filter(x=>['INS','AT'].includes(x.type?.split('|')[0])).map(x=>({name:x.name,instrument:x.type.startsWith('INS')}))
+
+options.features={}
+options.subclasses={}
+for(const c of options.class){
+ const data=read('class/class-'+c.name.toLowerCase()+'.json')
+ const features=[...data.classFeature,...data.subclassFeature].filter(x=>x.source==='XPHB'&&x.classSource==='XPHB')
+ options.features[c.name]=features.map(x=>({...describe(x),level:x.level,sub:x.subclassShortName}))
+ options.subclasses[c.name]=data.subclass.filter(x=>x.source==='XPHB'&&x.classSource==='XPHB')
+}
+options.feats=read('feats.json').feat.filter(x=>x.source==='XPHB').map(x=>({...describe(x),ability:x.ability,category:x.category,prerequisite:x.prerequisite,repeatable:x.repeatable}))
+options.optional=read('optionalfeatures.json').optionalfeature.filter(x=>x.source==='XPHB').map(x=>({...describe(x),kind:x.featureType[0],prerequisite:x.prerequisite}))
+
+options.beasts=read('bestiary/bestiary-xmm.json').monster.filter(x=>(x.type.type||x.type)==='beast'&&!x.type.swarmSize).map(x=>({name:x.name,cr:x.cr?.cr||x.cr,fly:!!x.speed?.fly,description:clean(x)}))
