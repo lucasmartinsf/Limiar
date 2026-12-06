@@ -1,8 +1,34 @@
+# Biblioteca externa de D&D
 biblioteca/
 mapas/
+
+# Campanhas e estados locais
 campanhas/
 campanha.json
 antes-*.json
-*.md
 continuidade.txt
+
+# Documentação narrativa local
+Limiar_Canon_*.md
+Limiar_Diretrizes_*.md
+
+# Credenciais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependências e caches
+node_modules/
+__pycache__/
+.venv/
+
+# Arquivos temporários
 *.tmp
+*.log
+*.zip
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
