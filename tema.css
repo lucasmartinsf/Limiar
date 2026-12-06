@@ -81,3 +81,26 @@ a{color:#efd196;text-decoration:none}.hub{max-width:1100px;margin:7vh auto}.hub 
 .borderlands,.dnd .stage,.dnd article:not([style]){background:linear-gradient(#10182033,#101a22ee),url('/mapas/000-01-001.adventure-cover.webp') center 34%/cover}
 #player{position:fixed;z-index:12;right:16px;top:64px;width:min(420px,94vw);max-height:84vh;overflow:auto;box-shadow:0 14px 60px #0009}
 #player audio{max-width:100%}#results{overflow-wrap:anywhere}.dnd .talent button:last-child{display:none}
+
+dialog:has(.forge){width:min(1440px,97vw);max-height:96dvh;padding:0;background:#0e191e;border:1px solid #967c4e}
+#editor:has(.forge)>h2{margin:0;padding:14px 24px;border-bottom:1px solid #806a46;font-size:23px}
+.forge{display:grid;grid-template-columns:minmax(260px,1fr) minmax(200px,.95fr) minmax(425px,1.48fr);height:min(710px,calc(96dvh - 130px))}
+.identity,.builder{overflow:auto;min-width:0;padding:20px;background:radial-gradient(at top left,#213335,#101b20 78%)}
+.identity label{font-size:13px;margin:6px 0;color:#d2cec0}.identity select,.identity input{display:block;width:100%;padding:6px 10px}
+.forge button{font-size:13px;padding:6px 10px}.forge .selected{border-color:#c6a468;color:#ffe4b0;background:linear-gradient(#534632,#332e25)}
+#recommendations,#benefits{margin-top:12px}#recommendations button{margin:4px 4px 0 0;padding:4px 7px}
+#benefits{border-top:1px solid #6e6046;padding-top:9px}#benefits summary{color:#efd199}.forge p{font-size:14px}
+.heroArt{display:flex;align-items:end;justify-content:center;background:linear-gradient(transparent 54%,#0a171fee 90%),url('/viajante.png') center/cover;border-inline:1px solid #8c754b}
+#preview{text-align:center;padding:24px 10px;width:100%;overflow-wrap:anywhere}#preview h2{margin:5px;font-size:32px}#preview div{margin-top:16px;color:#ffdda2}
+.buildTabs,.methods{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.buildTabs{border-bottom:1px solid #665b44;padding-bottom:14px;margin-bottom:16px}.buildTabs button{flex:1}
+.methods{margin:12px 0}.methods button{border-radius:18px}
+.scoreRow{display:grid;grid-template-columns:1.35fr 1.1fr .88fr .75fr;align-items:center;text-align:center;min-height:48px;border-bottom:1px solid #334548}
+.scoreRow>span:first-child{text-align:left;font:16px Georgia;color:#eee3cb}.scoreRow.legend,.scoreRow.legend span{font:12px "Segoe UI";color:#d5b579;min-height:28px}
+.scoreRow div{display:flex;align-items:center;justify-content:center;gap:3px}.scoreRow button{padding:3px;width:29px;height:29px}.scoreRow div:first-of-type button{border-radius:50%;font-size:16px;line-height:1}
+.scoreRow b{min-width:22px}.scoreRow strong{letter-spacing:0;font-size:21px}.scoreRow em{font:13px "Segoe UI";color:#86d7c5}.scoreRow select{width:64px;padding:4px}
+#scores>p{margin:10px 0}.rolls{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;font-size:13px}.rolls s{color:#f09689}
+#choices h3{margin:14px 0}#choices label{margin-top:16px}#biography textarea{min-height:240px}
+#editor:has(.forge) footer{bottom:0;display:flex;align-items:center;gap:10px;padding:12px 20px;border-color:#806a46}
+#creationHint{margin-right:auto;color:#eed198;font-size:14px;text-align:left}
+@media(max-width:1000px){.forge{height:auto;grid-template-columns:1fr 1.45fr}.heroArt{grid-column:1/-1;grid-row:1;background-position:center 45%;min-height:145px}.heroArt #preview{background:#09161780;padding:12px}}
+@media(max-width:760px){.forge{display:flex;flex-direction:column}.heroArt{order:-1}.identity,.builder{padding:12px}.scoreRow>span:first-child{font-size:13px}.scoreRow button{width:24px}.scoreRow strong{font-size:16px}#editor:has(.forge) footer{flex-wrap:wrap;padding:9px}#creationHint{width:100%}}

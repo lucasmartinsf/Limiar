@@ -29,7 +29,7 @@ async function createHero(isDnd,additional=false){
  '<label>História e escolhas iniciais<textarea id="backstory"></textarea></label>',async()=>{
  const p={...blank(),name:heroName.value.trim(),role:profession.value,level:'1',scene:isDnd?'Keep on the Borderlands':'Início da jornada',bonds:backstory.value}
  if(!p.name)return
- if(isDnd){if(!buildDnd(p))return}
+ if(isDnd){if(forge.mode==="buy"&&remainingPoints()!==0)return;buildDnd(p)}
  else p.stats=Object.keys(attributes).map((n,i)=>[n,document.getElementById('stat'+i).value||'A definir'])
  if(additional)return change(p.name+' · ficha criada',p,db.people.length)
  const id=crypto.randomUUID(),url='/dados?c='+id
@@ -42,26 +42,18 @@ async function createHero(isDnd,additional=false){
  location.href='/?c='+id
  }catch(e){alert(e.message);editor.inert=false}
  },additional?'Adicionar':'Iniciar campanha')
- if(isDnd){profession.onchange=originChoice.onchange=ancestry.onchange=heroChoices;heroChoices()}
-}
-function heroChoices(){
- const bg=findOption('background','originChoice'),job=findOption('class','profession')
- const allowed=bg.ability[0].choose.weighted.from
- const trained=Object.keys(bg.skillProficiencies[0]),skills=job.startingProficiencies.skills[0]
- const pool=(skills.choose?.from||Object.keys(proficiency)).filter(k=>!trained.includes(k))
- const array=[15,14,13,12,10,8]
- const order=[...new Set([Object.keys(job.primaryAbility?.[0]||{str:true})[0],'con','dex',...Object.keys(abilityNames)])]
- choices.innerHTML='<h3>Atributos · matriz padrão</h3><div class="grid">'+list(Object.keys(abilityNames),k=>'<label>'+abilityNames[k]+' '+choose('base'+k,array,array[order.indexOf(k)])+'</label>')+'</div><p>Bônus do antecedente · distribua 3 pontos</p><div class="row">'+list(allowed,(k,i)=>'<label>'+abilityNames[k]+' '+choose('bonus'+k,[0,1,2],2-i)+'</label>')+'</div><h3>Perícias</h3><p>'+trained.join(' · ')+'</p><div class="row">'+list(Array.from({length:skills.any||skills.choose.count}),(_,i)=>choose('training'+i,pool,pool[i]))+'</div><h3>Equipamento</h3>'+equipmentOptions('Classe','classPack',job.startingEquipment.defaultData[0])+equipmentOptions('Antecedente','originPack',bg.startingEquipment[0])+'<p>Confira a CA conforme o equipamento em uso. Finalize traços e magias com o mestre ou na ficha.</p>'
+ if(isDnd)startForge()
 }
 function buildDnd(p){
  const bg=findOption('background','originChoice'),job=findOption('class','profession'),race=findOption('race','ancestry')
  const vals=prefix=>Array.from(choices.querySelectorAll('[id^='+prefix+']'),x=>x.value)
  const trained=vals('training')
- if(new Set(vals('base')).size!==6||vals('bonus').reduce((a,b)=>a+Number(b),0)!==3||new Set(trained).size!==trained.length){alert('Use cada valor uma vez, distribua 3 pontos e escolha perícias distintas.');return false}
- p.stats=Object.entries(abilityNames).map(([k,n])=>[n,+document.getElementById('base'+k).value+Number(document.getElementById('bonus'+k)?.value||0)])
- p.hp=job.hd.faces+mod(p.stats[2][1])+(race.name==='Dwarf'?1:0)
+ p.stats=keys.map((k,i)=>[abilityNames[k],baseScores()[i]+(forge.bonus[k]||0)])
+ p.creation={method:forge.mode,base:[...baseScores()],bonus:{...forge.bonus},rolls:forge.mode==='roll'?forge.rolls:null}
+ p.hp=(feat(bg)==='tough'?2:0)+job.hd.faces+mod(p.stats[2][1])+(race.name==='Dwarf'?1:0)
  p.dnd=Object.fromEntries(Object.keys(labels).map(k=>[k,'']))
  Object.assign(p.dnd,{species:race.name,background:bg.name,max:p.hp,temp:0,ac:10+mod(p.stats[1][1])+(job.name==='Monk'?mod(p.stats[4][1]):job.name==='Barbarian'?mod(p.stats[2][1]):0),speed:race.speed?.walk||race.speed||30,hitDice:'1d'+job.hd.faces,saves:job.proficiency.join(', '),trained:[...Object.keys(bg.skillProficiencies[0]),...trained].join(', '),feat:Object.keys(bg.feats[0])[0].split('|')[0],magic:job.spellcastingAbility||'',xp:0})
+ p.dnd.details=tool(bg)
  equip(p,job,bg)
  p.skills=job.classFeatures.map(x=>(x.classFeature||x).split('|')).filter(x=>x[3]==='1').map(([name])=>[name,'Consulte a biblioteca · '+job.name,'',0,'','Classe'])
  return true
@@ -72,7 +64,7 @@ function dndSheet(){
  const has=(field,k)=>String(a[field]).toLowerCase().split(/[,;\n]/).some(x=>x.trim()===k)
  const skill=k=>value(proficiency[k])+bonus*(has('expert',k)?2:has('trained',k)?1:0)
  const roll=(n,v)=>'<button data-name="'+esc(n)+'" onclick="testRoll(this.dataset.name,'+v+')">'+esc(n)+' '+sign(v)+'</button>'
- return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa',value('dex'))+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
+ return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa',value('dex')+alertBonus(c))+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
  '<div class="tiles">'+list(Object.keys(abilityNames),k=>'<div class="box"><h3>'+abilityNames[k]+' · '+esc(c.stats.find(x=>x[0]===abilityNames[k])?.[1])+'</h3>'+roll(k,value(k))+' '+roll('Salva '+k,value(k)+(has('saves',k)?bonus:0))+'</div>')+'</div><h2>Perícias</h2><div class="row">'+list(Object.keys(proficiency),k=>roll(k,skill(k)))+'</div>'+
  (abilityNames[a.magic]?'<h2>Magia · CD '+(8+bonus+value(a.magic))+'</h2>'+roll('Ataque mágico',bonus+value(a.magic)):'')+
  '<div class="tiles">'+list(Object.keys(labels),k=>panel(labels[k],String(a[k]||'')))+panel('Inventário',c.items)+panel('Cena',c.scene)+panel('História',c.bonds)+'</div>'+list(c.milestones||[],milestoneCard)

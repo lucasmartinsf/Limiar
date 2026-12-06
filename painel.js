@@ -82,7 +82,7 @@ function initiative(){
  const b=board()
  for(const t of b.tokens){
   const hero=db.people.find(p=>p.dnd&&p.name===t.name)
-  t.init=1+Math.floor(Math.random()*20)+(hero?mod(hero.stats[1][1]):0)
+  t.init=1+Math.floor(Math.random()*20)+(hero?mod(hero.stats[1][1])+alertBonus(hero):0)
  }
  b.tokens.sort((a,z)=>z.init-a.init)
  b.active=0;b.round=1;cue('dice')

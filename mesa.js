@@ -1,7 +1,7 @@
 const fs = require('fs')
 const host = '127.0.0.1:47831'
 const url = 'http://' + host
-const systemVersion='2.0.0'
+const systemVersion='2.1.0'
 process.chdir(__dirname)
 fs.mkdirSync('campanhas',{recursive:true})
 const hash = data => require('crypto').createHash('sha256').update(data).digest('hex')
@@ -45,7 +45,7 @@ const server = require('http').createServer(async (req,res)=>{
       if(req.method!=='POST'||req.headers.origin!==url)return fail(403)
       return await require('./narrador')(req,res,fs.readFileSync(file,'utf8'),hash)
     }
-    if(['/jogo.js','/ponte.png','/arena.png','/painel.js','/tema.css','/portal.js'].includes(req.url)){
+    if(['/jogo.js','/ponte.png','/arena.png','/painel.js','/tema.css','/portal.js','/criacao.js','/viajante.png'].includes(req.url)){
       res.setHeader('Content-Type',req.url.endsWith('.css')?'text/css; charset=utf-8':req.url.endsWith('.js')?'text/javascript; charset=utf-8':'image/png')
       return res.end(fs.readFileSync(req.url.slice(1)))
     }
