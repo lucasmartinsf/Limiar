@@ -1,0 +1,8 @@
+biblioteca/
+mapas/
+campanhas/
+campanha.json
+antes-*.json
+*.md
+continuidade.txt
+*.tmp
