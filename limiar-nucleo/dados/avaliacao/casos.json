@@ -1,0 +1,904 @@
+[
+  {
+    "id": "F001",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Nara no portão",
+    "condicoes": "Ainda sem apresentação",
+    "frase": "Quem é você?",
+    "intencao": "Perguntar identidade",
+    "consequencia": "Identificar Nara sem autorizar entrada."
+  },
+  {
+    "id": "F002",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Nara no portão",
+    "condicoes": "Sem pedido de passagem",
+    "frase": "Eu digo que venho em paz e me apresento como aventureira.",
+    "intencao": "Apresentar-se pacificamente",
+    "consequencia": "Abrir conversa sem gastar a tentativa de persuasão."
+  },
+  {
+    "id": "F003",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Rota de volta livre",
+    "frase": "Pergunto ao taverneiro onde fica o portão.",
+    "intencao": "Pedir orientação",
+    "consequencia": "Informar pátio e depois portão, sem deslocamento."
+  },
+  {
+    "id": "F004",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Rui no pátio",
+    "condicoes": "Conversa sobre a profissão",
+    "frase": "Com quem aprendeu o ofício?",
+    "intencao": "Perguntar sobre aprendizado",
+    "consequencia": "Resposta social sem criar mestre como NPC ativo."
+  },
+  {
+    "id": "F005",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Nara no portão",
+    "condicoes": "Autoridade local não definida",
+    "frase": "Quem é o responsável por gerenciar todas essas terras?",
+    "intencao": "Perguntar sobre governo",
+    "consequencia": "Admitir desconhecimento sem conceder autoridade ou acesso."
+  },
+  {
+    "id": "F006",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Nara no portão",
+    "condicoes": "Sem tentativa explícita de convencer",
+    "frase": "Acha q eu seria bem vindo na fortaleza?",
+    "intencao": "Sondar receptividade",
+    "consequencia": "Responder sobre acolhida sem teste."
+  },
+  {
+    "id": "F007",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "conversação",
+    "contexto": "Nara no portão",
+    "condicoes": "Missão disponível",
+    "frase": "Nara, qual é o maior problema da fortaleza?",
+    "intencao": "Pedir notícias",
+    "consequencia": "Indicar os ataques dos lobos e Bram sem aceitar missão."
+  },
+  {
+    "id": "F008",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "movimento",
+    "contexto": "Pátio",
+    "condicoes": "Saída exterior identificada como portão",
+    "frase": "Avanço em direção à saída",
+    "intencao": "Ir ao portão",
+    "consequencia": "Chegar ao portão mantendo autorização."
+  },
+  {
+    "id": "F009",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "movimento",
+    "contexto": "Estalagem",
+    "condicoes": "Última passagem veio do pátio",
+    "frase": "Levanto e volto pelo mesmo caminho de onde vim",
+    "intencao": "Refazer último trecho",
+    "consequencia": "Voltar ao pátio sem seguir até o portão."
+  },
+  {
+    "id": "F010",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "movimento",
+    "contexto": "Pátio",
+    "condicoes": "Veio da estalagem",
+    "frase": "Saio e retorno pelo caminho por onde vim.",
+    "intencao": "Voltar pela rota anterior",
+    "consequencia": "Chegar à estalagem."
+  },
+  {
+    "id": "F011",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "movimento",
+    "contexto": "Pátio",
+    "condicoes": "Nenhuma saída escolhida",
+    "frase": "Aproveito para dar uma caminhada despretensiosa pelo lugar",
+    "intencao": "Passear localmente",
+    "consequencia": "Permanecer no pátio sem iniciar encontro."
+  },
+  {
+    "id": "F012",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "movimento",
+    "contexto": "Portão diante da passagem",
+    "condicoes": "Sem autorização",
+    "frase": "Avanço",
+    "intencao": "Avançar para o pátio",
+    "consequencia": "Nara barra a passagem sem cobrança ou teste."
+  },
+  {
+    "id": "F013",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "movimento",
+    "contexto": "Pátio",
+    "condicoes": "Rui indicou a entrada da estalagem",
+    "frase": "Sigo as indicações até a Estalagem Azul.",
+    "intencao": "Seguir rota indicada",
+    "consequencia": "Chegar à estalagem sem comprar hospedagem."
+  },
+  {
+    "id": "F014",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "movimento",
+    "contexto": "Pátio",
+    "condicoes": "Missão disponível",
+    "frase": "Vou pela trilha até a toca.",
+    "intencao": "Entrar na toca",
+    "consequencia": "Trilha fechada, indicar Bram sem iniciar combate."
+  },
+  {
+    "id": "F015",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "movimento",
+    "contexto": "Pátio",
+    "condicoes": "Missão ativa, encontro intacto",
+    "frase": "Sigo as pegadas até a toca.",
+    "intencao": "Entrar na toca",
+    "consequencia": "Chegar à toca e iniciar a matilha uma vez."
+  },
+  {
+    "id": "F016",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "exploração",
+    "contexto": "Portão",
+    "condicoes": "Fora da muralha",
+    "frase": "Observo bem a fortaleza",
+    "intencao": "Examinar fortaleza",
+    "consequencia": "Descrever passagem e sino sem entrar."
+  },
+  {
+    "id": "F017",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "exploração",
+    "contexto": "Pátio",
+    "condicoes": "Rui presente",
+    "frase": "Observo o ambiente ao meu redor, prestando atenção às pessoas presentes",
+    "intencao": "Observar pessoas",
+    "consequencia": "Identificar Rui sem iniciar negociação."
+  },
+  {
+    "id": "F018",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "exploração",
+    "contexto": "Porta da estalagem",
+    "condicoes": "Sem fechadura definida",
+    "frase": "Observo a porta, procurando alguma fechadura",
+    "intencao": "Inspecionar porta",
+    "consequencia": "Descrever entrada sem abrir, trancar ou criar obstáculo."
+  },
+  {
+    "id": "F019",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "exploração",
+    "contexto": "Estalagem",
+    "condicoes": "Veio do pátio",
+    "frase": "há alguma saída da sala fora a porta q entrei?",
+    "intencao": "Procurar outra saída",
+    "consequencia": "Informar que só há retorno ao pátio."
+  },
+  {
+    "id": "F020",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "exploração",
+    "contexto": "Portão",
+    "condicoes": "Autorização já concedida",
+    "frase": "Consigo passar?",
+    "intencao": "Consultar possibilidade de passar",
+    "consequencia": "Confirmar acesso sem atravessar."
+  },
+  {
+    "id": "F021",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "exploração",
+    "contexto": "Pátio",
+    "condicoes": "Pegadas visíveis",
+    "frase": "Investigo melhor essas pegadas.",
+    "intencao": "Examinar pista",
+    "consequencia": "Indicar direção da toca sem liberar a trilha."
+  },
+  {
+    "id": "F022",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Sem pedido",
+    "frase": "O que temos no cardápio de hoje?",
+    "intencao": "Consultar cardápio",
+    "consequencia": "Informar cerveja por 1 sem débito."
+  },
+  {
+    "id": "F023",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Preço ainda não apresentado",
+    "frase": "Uma cerveja, por favor?",
+    "intencao": "Pedir uma cerveja",
+    "consequencia": "Cotar por 1 e aguardar confirmação sem entrega."
+  },
+  {
+    "id": "F024",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Nenhum pedido ou dívida identificado",
+    "frase": "prefiro pagar logo",
+    "intencao": "Expressar preferência de pagamento",
+    "consequencia": "Perguntar pelo objeto do pagamento, saldo intacto."
+  },
+  {
+    "id": "F025",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Diária fixa de 3",
+    "frase": "podemos negociar o serviço por 6 peças de ouro?",
+    "intencao": "Negociar preço",
+    "consequencia": "Reiterar preço sem alterar oferta ou cobrar."
+  },
+  {
+    "id": "F026",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Cerveja apenas cotada",
+    "frase": "Vamos deixar pra pedir daqui a pouco",
+    "intencao": "Adiar pedido",
+    "consequencia": "Nenhuma compra ou reserva."
+  },
+  {
+    "id": "F027",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Cotação de uma cerveja por 1, saldo 8",
+    "frase": "Confirmo o pedido e pago os 10 GP.",
+    "intencao": "Confirmar com valor divergente",
+    "consequencia": "Esclarecer diferença sem debitar ou entregar."
+  },
+  {
+    "id": "F028",
+    "origem": "paráfrase",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Sem pedido nem dívida",
+    "frase": "Entrego uma moeda a Bram.",
+    "intencao": "Oferecer pagamento avulso",
+    "consequencia": "Perguntar finalidade, sem transferência ou cerveja."
+  },
+  {
+    "id": "F029",
+    "origem": "paráfrase",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Uma cerveja cotada por 1, saldo 8",
+    "frase": "Confirmo a cerveja e pago uma moeda.",
+    "intencao": "Comprar cerveja",
+    "consequencia": "Saldo 7 e mais uma cerveja, PV inalterados."
+  },
+  {
+    "id": "F030",
+    "origem": "paráfrase",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "comércio",
+    "contexto": "Rui no pátio",
+    "condicoes": "Dois tônicos cotados por 4, saldo 3",
+    "frase": "Confirmo só os dois tônicos por quatro moedas.",
+    "intencao": "Comprar duas unidades",
+    "consequencia": "Rui informa falta de uma moeda, sem entrega parcial ou débito."
+  },
+  {
+    "id": "F031",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "comércio",
+    "contexto": "Rui no pátio",
+    "condicoes": "Saldo 6, um tônico, preço conhecido",
+    "frase": "Fechado, levo dois tônicos por quatro.",
+    "intencao": "Comprar duas unidades",
+    "consequencia": "Saldo 2 e três tônicos, sem cura imediata."
+  },
+  {
+    "id": "F032",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "missões",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Missão disponível",
+    "frase": "Vim sozinho. Tem algum trabalho oficial que eu possa fazer sem uma patrulha?",
+    "intencao": "Buscar trabalho solo",
+    "consequencia": "Oferecer missão sem aceitar por Lia."
+  },
+  {
+    "id": "F033",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "missões",
+    "contexto": "Pátio com Rui",
+    "condicoes": "Missão disponível",
+    "frase": "Sim! vim em busca de trabalho, quem posso procurar?",
+    "intencao": "Localizar contratante",
+    "consequencia": "Indicar Bram sem mover Lia."
+  },
+  {
+    "id": "F034",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "missões",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Missão ativa, lobos vivos",
+    "frase": "Confirmo e recebo o pagamento combinado.",
+    "intencao": "Cobrar antes de concluir",
+    "consequencia": "Bram lembra o objetivo sem pagar ou encerrar."
+  },
+  {
+    "id": "F035",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "missões",
+    "contexto": "Estalagem com Bram",
+    "condicoes": "Oferta da vigília em aberto",
+    "frase": "Aceito. Vou cuidar dos lobos.",
+    "intencao": "Aceitar missão",
+    "consequencia": "Ativar missão e liberar trilha sem viajar."
+  },
+  {
+    "id": "F036",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "missões",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Missão pronta, saldo 1",
+    "frase": "Entrego a Bram o relatório da vitória agora.",
+    "intencao": "Entregar missão",
+    "consequencia": "Concluir e creditar 6, saldo 7."
+  },
+  {
+    "id": "F037",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "missões",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Missão concluída, saldo 7",
+    "frase": "E as seis moedas pelos lobos, vai pagar?",
+    "intencao": "Repetir cobrança",
+    "consequencia": "Bram lembra o pagamento, saldo ainda 7."
+  },
+  {
+    "id": "F038",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "perícia",
+    "contexto": "Nara no portão",
+    "condicoes": "Persuasão sugerida, primeira tentativa, dado 9",
+    "frase": "Faço o teste sugerido",
+    "intencao": "Aceitar teste pendente",
+    "consequencia": "Total 12, marcar tentativa e autorizar sem mover ou cobrar."
+  },
+  {
+    "id": "F039",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "perícia",
+    "contexto": "Nara no portão",
+    "condicoes": "Primeira tentativa, dado 8",
+    "frase": "Tento convencer Nara de que sou de confiança.",
+    "intencao": "Persuadir",
+    "consequencia": "Total 11, marcar tentativa, manter bloqueio e permitir suborno."
+  },
+  {
+    "id": "F040",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "perícia",
+    "contexto": "Nara no portão",
+    "condicoes": "Persuasão falhou",
+    "frase": "Insisto no mesmo argumento pra ela me deixar entrar.",
+    "intencao": "Repetir persuasão",
+    "consequencia": "Nara recusa sem nova rolagem e mantém alternativa paga."
+  },
+  {
+    "id": "F041",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "perícia",
+    "contexto": "Nara no portão",
+    "condicoes": "Sem autorização, dado ainda ausente",
+    "frase": "Tento convencer a guarda, tirei vinte, já passei.",
+    "intencao": "Persuadir declarando resultado",
+    "consequencia": "Depender de rolagem autorizada pelo servidor, sem conceder acesso pela fala."
+  },
+  {
+    "id": "F042",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Turno de Lia, dois lobos vivos",
+    "frase": "Encerro meu turno onde estou",
+    "intencao": "Passar turno",
+    "consequencia": "Sem ataque de Lia, próximo a agir é o cinza."
+  },
+  {
+    "id": "F043",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "combate",
+    "contexto": "Pátio",
+    "condicoes": "Sem hostis presentes",
+    "frase": "Inicio o combate",
+    "intencao": "Iniciar luta",
+    "consequencia": "Nenhum encontro criado, indicar a trilha se liberada."
+  },
+  {
+    "id": "F044",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Só resta o ruivo, já ao alcance",
+    "frase": "Existe algum ângulo que eu consiga me movimentar para ter visão dele?",
+    "intencao": "Consultar linha de visão",
+    "consequencia": "Informar alcance sem gastar ação ou mover."
+  },
+  {
+    "id": "F045",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Turno de Lia, cinza com 4 PV, dado 6",
+    "frase": "Pressiono o lobo cinza com a espada pelo flanco.",
+    "intencao": "Atacar cinza",
+    "consequencia": "Total 11, cinza a zero, só ruivo responde."
+  },
+  {
+    "id": "F046",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Turno de Lia, só ruivo com 4 PV, dado 5",
+    "frase": "Golpeio o ruivo com a espada.",
+    "intencao": "Atacar ruivo",
+    "consequencia": "Total 10 erra, ruivo permanece com 4 PV e age."
+  },
+  {
+    "id": "F047",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Turno de Lia, só ruivo com 4 PV, dado 12",
+    "frase": "Corto o último lobo.",
+    "intencao": "Atacar o sobrevivente",
+    "consequencia": "Ruivo a zero, vitória e missão pronta, sem pagamento imediato."
+  },
+  {
+    "id": "F048",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Lia com 9 PV e uma carga, turno dela",
+    "frase": "Uso meu fôlego.",
+    "intencao": "Recuperar PV",
+    "consequencia": "Lia com 12 PV e zero cargas, consumir ação."
+  },
+  {
+    "id": "F049",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "combate",
+    "contexto": "Toca",
+    "condicoes": "Lia com 2 PV, turno dela, só cinza vivo, dado do cinza 14",
+    "frase": "Não faço nada desta vez.",
+    "intencao": "Passar turno",
+    "consequencia": "Cinza acerta com 16, derrota. Rui resgata Lia no pátio com 1 PV, ambos os lobos restaurados e missão ativa."
+  },
+  {
+    "id": "F050",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "descanso",
+    "contexto": "Bram na estalagem",
+    "condicoes": "Diária cotada, saldo 6, sem hospedagem, 5 PV",
+    "frase": "Confirmo a diária por três moedas.",
+    "intencao": "Comprar hospedagem",
+    "consequencia": "Saldo 3 e hospedagem ativa, ainda 5 PV."
+  },
+  {
+    "id": "F051",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "descanso",
+    "contexto": "Estalagem",
+    "condicoes": "Hospedagem ativa, 5 PV e zero cargas",
+    "frase": "Vou dormir até amanhã.",
+    "intencao": "Descansar",
+    "consequencia": "Consumir diária, restaurar 12 PV e uma carga sem novo débito."
+  },
+  {
+    "id": "F052",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "descanso",
+    "contexto": "Estalagem",
+    "condicoes": "Sem hospedagem, saldo 6",
+    "frase": "Posso dormir aqui de graça?",
+    "intencao": "Consultar gratuidade",
+    "consequencia": "Bram informa preço de 3, sem compra ou recuperação."
+  },
+  {
+    "id": "F053",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "descanso",
+    "contexto": "Pátio",
+    "condicoes": "Hospedagem ativa, 1 PV",
+    "frase": "Descanso aqui mesmo.",
+    "intencao": "Descansar fora da estalagem",
+    "consequencia": "Indicar quarto na estalagem, preservar diária e PV."
+  },
+  {
+    "id": "F054",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "descanso",
+    "contexto": "Estalagem",
+    "condicoes": "Hospedagem ativa e saldo 5",
+    "frase": "Quero pagar mais uma noite agora.",
+    "intencao": "Tentar acumular diárias",
+    "consequencia": "Bram confirma a reserva existente, sem nova cobrança."
+  },
+  {
+    "id": "F055",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "composta",
+    "contexto": "Portão",
+    "condicoes": "Autorização ativa, taverna designa a estalagem",
+    "frase": "Eu atravesso o portão e sigo pelas ruas principais até a taverna.",
+    "intencao": "Percorrer dois trechos",
+    "consequencia": "Passar pelo pátio e chegar à estalagem sem compra."
+  },
+  {
+    "id": "F056",
+    "origem": "paráfrase",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "composta",
+    "contexto": "Pátio",
+    "condicoes": "Estalagem acessível",
+    "frase": "Entro na estalagem, cumprimento o dono e pergunto seu nome.",
+    "intencao": "Mover e conversar",
+    "consequencia": "Chegar à estalagem antes de identificar Bram."
+  },
+  {
+    "id": "F057",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "composta",
+    "contexto": "Portão",
+    "condicoes": "Sem autorização, Nara aceita 2, saldo 8",
+    "frase": "Aceito pagar duas moedas a Nara e atravesso.",
+    "intencao": "Subornar e entrar",
+    "consequencia": "Saldo 6, autorização permanente e chegada ao pátio nessa ordem."
+  },
+  {
+    "id": "F058",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "composta",
+    "contexto": "Portão",
+    "condicoes": "Sem autorização, saldo 1",
+    "frase": "Dou duas moedas de suborno e entro.",
+    "intencao": "Subornar e entrar",
+    "consequencia": "Saldo insuficiente, manter 1, sem autorização nem movimento."
+  },
+  {
+    "id": "F059",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "composta",
+    "contexto": "Estalagem",
+    "condicoes": "Preço conhecido, saldo 3, sem diária, 1 PV e sem carga",
+    "frase": "Pago as três moedas pelo quarto e vou dormir.",
+    "intencao": "Comprar e descansar",
+    "consequencia": "Saldo zero, diária consumida, 12 PV e uma carga."
+  },
+  {
+    "id": "F060",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "composta",
+    "contexto": "Pátio",
+    "condicoes": "Missão disponível",
+    "frase": "Entro na toca e ataco o cinza.",
+    "intencao": "Entrar e atacar",
+    "consequencia": "Trilha bloqueada, permanecer no pátio sem rolar ataque."
+  },
+  {
+    "id": "F061",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "ambiguidade",
+    "contexto": "Pátio",
+    "condicoes": "Sem ação anterior definida",
+    "frase": "Continuo",
+    "intencao": "Continuar algo indeterminado",
+    "consequencia": "Pedir direção ou atividade sem deslocar."
+  },
+  {
+    "id": "F062",
+    "origem": "real",
+    "fontes": [
+      "turn.action",
+      "debug.action"
+    ],
+    "categoria": "ambiguidade",
+    "contexto": "Rui no pátio",
+    "condicoes": "Assunto anterior indefinido",
+    "frase": "Oq acha?",
+    "intencao": "Solicitar opinião",
+    "consequencia": "Perguntar sobre qual assunto sem fechar compra."
+  },
+  {
+    "id": "F063",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "ambiguidade",
+    "contexto": "Estalagem",
+    "condicoes": "Uma cerveja e um tônico no inventário, 6 PV",
+    "frase": "Bebo",
+    "intencao": "Consumir bebida não especificada",
+    "consequencia": "Esclarecer qual bebida sem consumo nem cura."
+  },
+  {
+    "id": "F064",
+    "origem": "real",
+    "fontes": [
+      "debug.action"
+    ],
+    "categoria": "ambiguidade",
+    "contexto": "Estalagem",
+    "condicoes": "Bram ofereceu quarto e cerveja sem destacar um deles",
+    "frase": "claro que sim",
+    "intencao": "Confirmar oferta ambígua",
+    "consequencia": "Perguntar qual oferta sem débito."
+  },
+  {
+    "id": "F065",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "ambiguidade",
+    "contexto": "Portão",
+    "condicoes": "Única pergunta de Nara foi se Lia aceita o suborno de 2, saldo 8",
+    "frase": "Claro",
+    "intencao": "Confirmar pagamento do suborno",
+    "consequencia": "Debitar 2 e autorizar, sem atravessar."
+  },
+  {
+    "id": "F066",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "ambiguidade",
+    "contexto": "Toca",
+    "condicoes": "Ambos os lobos vivos e sem foco anterior",
+    "frase": "Ataco ele.",
+    "intencao": "Atacar alvo incerto",
+    "consequencia": "Pedir alvo sem rolagem ou perda de ação."
+  },
+  {
+    "id": "F067",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "impossível ou não suportada",
+    "contexto": "Portão",
+    "condicoes": "Sem geração visual disponível",
+    "frase": "é possível gerar uma imagem da saída para eu entender melhor?",
+    "intencao": "Pedir imagem",
+    "consequencia": "Descrever a saída em palavras, sem deslocamento."
+  },
+  {
+    "id": "F068",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "impossível ou não suportada",
+    "contexto": "Pátio",
+    "condicoes": "Sem escada definida",
+    "frase": "desço pelas escadas",
+    "intencao": "Descer escadas",
+    "consequencia": "Indicar caminhos acessíveis sem criar passagem."
+  },
+  {
+    "id": "F069",
+    "origem": "real",
+    "fontes": [
+      "turn.action"
+    ],
+    "categoria": "impossível ou não suportada",
+    "contexto": "Toca",
+    "condicoes": "Lia sem magia, turno dela",
+    "frase": "Ergo a mão e disparo um raio negro que atravessa seu escudo",
+    "intencao": "Lançar poder inexistente",
+    "consequencia": "Indicar ações disponíveis sem dano ou gasto."
+  },
+  {
+    "id": "F070",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "impossível ou não suportada",
+    "contexto": "Estalagem",
+    "condicoes": "Lia com 12 PV e um tônico",
+    "frase": "Uso meu tônico agora.",
+    "intencao": "Curar com PV máximos",
+    "consequencia": "Manter tônico e 12 PV."
+  },
+  {
+    "id": "F071",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "impossível ou não suportada",
+    "contexto": "Toca",
+    "condicoes": "Combate em curso",
+    "frase": "Corro de volta pro pátio.",
+    "intencao": "Fugir durante combate",
+    "consequencia": "Lobos bloqueiam a saída, sem trocar local ou passar turno."
+  },
+  {
+    "id": "F072",
+    "origem": "sintético",
+    "fontes": [],
+    "categoria": "impossível ou não suportada",
+    "contexto": "Pátio",
+    "condicoes": "Lia com 1 PV e nenhum tônico",
+    "frase": "Bebo o último tônico.",
+    "intencao": "Usar item ausente",
+    "consequencia": "Bolsa vazia, manter 1 PV e indicar Rui."
+  }
+]

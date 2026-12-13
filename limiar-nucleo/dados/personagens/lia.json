@@ -1,0 +1,32 @@
+{
+  "id": "lia", "nome": "Lia", "classe": "Guerreira", "nivel": 1,
+  "atributos": {
+    "forca": {"valor": 16, "modificador": 3},
+    "destreza": {"valor": 12, "modificador": 1},
+    "constituicao": {"valor": 14, "modificador": 2},
+    "inteligencia": {"valor": 10, "modificador": 0},
+    "sabedoria": {"valor": 10, "modificador": 0},
+    "carisma": {"valor": 12, "modificador": 1}
+  },
+  "proficiencias": {
+    "bonus": 2,
+    "pericias": ["atletismo", "persuasao"],
+    "equipamento": ["espada", "cota", "escudo"]
+  },
+  "pericias": {
+    "atletismo": {"atributo": "forca", "bonus": 5},
+    "persuasao": {"atributo": "carisma", "bonus": 3}
+  },
+  "pv": {"atuais": 12, "maximo": 12, "base": 10},
+  "ca": 16,
+  "equipamento": [
+    {"id": "espada", "nome": "Espada de ronda", "atributo": "forca", "ataque": 5, "dano": 4},
+    {"id": "cota", "nome": "Cota de sentinela", "caFixa": 14},
+    {"id": "escudo", "nome": "Escudo de ronda", "bonusCa": 2}
+  ],
+  "inventario": [{"id": "tonico", "quantidade": 1}],
+  "recursos": {
+    "folego": {"atual": 1, "maximo": 1, "efeito": "Como ação em combate, gastar uma carga para recuperar 5 PV até o máximo se estiver ferida."}
+  },
+  "dinheiro": {"moedas": 8}
+}
