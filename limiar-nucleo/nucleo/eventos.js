@@ -94,16 +94,17 @@ function aplicar(a, anterior, evento) {
     }
     case 'missao': {
       dados('id', 'estado')
-      exigir(evento.id === a.missao.id, 'Missão inexistente')
+      exigir(typeof evento.id === 'string' && Object.hasOwn(a.missoes, evento.id), 'Missão inexistente')
       const atual = e.missoes[evento.id]
-      exigir(transicoes(a.missao).some(t => t.de === atual && t.para === estado), 'Transição de missão inválida')
+      exigir(transicoes(a.missoes[evento.id]).some(t => t.de === atual && t.para === estado),
+        'Transição de missão inválida')
       e.missoes[evento.id] = estado
       break
     }
     case 'encontro':
       dados('id', 'estado')
-      exigir(evento.id === a.encontro.id, 'Encontro inexistente')
-      exigir(e.encontros[evento.id] === a.inicio.encontro, 'Encontro já vencido')
+      exigir(typeof evento.id === 'string' && Object.hasOwn(a.encontros, evento.id), 'Encontro inexistente')
+      exigir(e.encontros[evento.id] === a.inicio.encontros[evento.id], 'Encontro já vencido')
       e.encontros[evento.id] = estado
       break
     case 'avancarRelogio': {

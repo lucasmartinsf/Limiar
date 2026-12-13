@@ -40,6 +40,12 @@ function criarServidor(servico = criarServico()) {
       res.end(JSON.stringify(dados))
     }
     try {
+      const porta = req.socket.localPort
+      const host = req.headers.host?.toLowerCase()
+      const locais = ['127.0.0.1:' + porta, 'localhost:' + porta]
+      if (req.headersDistinct.host?.length !== 1 || !locais.includes(host)) {
+        return enviar(400, { erro: 'host_invalido' })
+      }
       const rota = req.url.split('?')[0]
       if (rota === '/campanhas') {
         if (req.method === 'GET') return enviar(200, { campanhas: await servico.listar() })

@@ -13,12 +13,21 @@ function transicoes(missao) {
 function validar(a, ficha) {
   validarJson(a)
   validarJson(ficha)
-  const { inicio, missao, encontro, entrada, comercio, descanso } = a
-  const entidades = [...a.locais, ...a.npcs, ...a.itens, ...encontro.inimigos, missao, ficha, a]
-  const ids = [...entidades, encontro, ...comercio.ofertas].map(o => o.id)
+  const { inicio, missoes, encontros, entrada, comercio, descanso } = a
+  for (const grupo of ['missoes', 'encontros']) {
+    const chaves = Object.keys(a[grupo])
+    exigir(chaves.length > 0 && !Array.isArray(a[grupo]), 'Coleção autoral inválida')
+    campos(inicio[grupo], chaves)
+  }
+  const inimigos = Object.values(encontros).flatMap(e => e.inimigos)
+  const entidades = [...a.locais, ...a.npcs, ...a.itens, ...inimigos, ficha, a]
+  const ids = [...entidades, ...comercio.ofertas].map(o => o.id)
+  ids.push(...Object.keys(missoes), ...Object.keys(encontros))
   for (const id of ids) exigir(typeof id === 'string' && id.trim() === id && id.length, 'ID vazio ou inválido')
   unicos(ids, 'IDs de conteúdo')
-  for (const o of entidades) exigir(typeof o.nome === 'string' && o.nome.trim(), 'Nome ausente')
+  for (const o of [...entidades, ...Object.values(missoes)]) {
+    exigir(typeof o.nome === 'string' && o.nome.trim(), 'Nome ausente')
+  }
 
   const local = id => exigir(a.locais.some(l => l.id === id), 'Local inexistente')
   const npc = id => exigir(a.npcs.some(n => n.id === id), 'NPC inexistente')
@@ -46,22 +55,50 @@ function validar(a, ficha) {
   inteiro(entrada.persuasao.dado, 2)
   exigir(entrada.persuasao.pericia === 'persuasao', 'Perícia da entrada inválida')
 
-  npc(missao.npc)
-  local(missao.recompensa.local)
-  inteiro(missao.recompensa.moedas, 1)
   const fases = ['disponivel', 'oferecida', 'ativa', 'pronta', 'concluida']
-  exigir(inicio.missao === fases[0], 'Início da missão inválido')
-  transicoes(missao).forEach(({ de, para }, i) => {
-    exigir(de === fases[i] && para === fases[i + 1], 'Transição autoral inválida')
-  })
-  exigir(missao.objetivo.encontro === encontro.id && missao.objetivo.resultado === encontro.vitoria.estado,
-    'Objetivo de missão inválido')
-  local(encontro.local)
-  exigir(encontro.exige.missao === missao.id && encontro.exige.estado === missao.aceite.para,
-    'Missão do encontro inválida')
-  exigir(inicio.encontro === 'intacto' && encontro.exige.estadoEncontro === inicio.encontro &&
-    encontro.derrota.estado === inicio.encontro &&
-    encontro.vitoria.estado === 'vencido', 'Resultado de encontro inválido')
+  for (const [id, missao] of Object.entries(missoes)) {
+    npc(missao.npc)
+    local(missao.recompensa.local)
+    inteiro(missao.recompensa.moedas, 1)
+    exigir(inicio.missoes[id] === fases[0], 'Início da missão inválido')
+    transicoes(missao).forEach(({ de, para }, i) => {
+      exigir(de === fases[i] && para === fases[i + 1], 'Transição autoral inválida')
+    })
+    const objetivo = missao.objetivo
+    exigir(typeof objetivo.encontro === 'string' && Object.hasOwn(encontros, objetivo.encontro), 'Encontro ausente')
+    const alvo = encontros[objetivo.encontro]
+    exigir(alvo.exige.missao === id && objetivo.resultado === alvo.vitoria.estado, 'Objetivo de missão inválido')
+  }
+  for (const [id, encontro] of Object.entries(encontros)) {
+    local(encontro.local)
+    const ref = encontro.exige.missao
+    exigir(typeof ref === 'string' && Object.hasOwn(missoes, ref), 'Missão ausente')
+    exigir(missoes[ref].objetivo.encontro === id && encontro.exige.estado === missoes[ref].aceite.para,
+      'Missão do encontro inválida')
+    const inicial = inicio.encontros[id]
+    exigir(inicial === 'intacto' && encontro.exige.estadoEncontro === inicial &&
+      encontro.derrota.estado === inicial && encontro.vitoria.estado === 'vencido', 'Resultado de encontro inválido')
+    npc(encontro.derrota.resgate)
+    local(encontro.derrota.destino)
+    inteiro(encontro.derrota.pvAposResgate, 1, ficha.pv.maximo)
+    inteiro(encontro.derrota.personagemPv, 0, 0)
+    inteiro(encontro.vitoria.todosInimigosPv, 0, 0)
+    exigir(encontro.rodada.primeiro === ficha.id, 'Participante inicial inválido')
+    inteiro(encontro.rodada.acoesPorTurno, 1)
+    inteiro(encontro.ataque.dado, 2)
+    exigir(encontro.ataque.dano === 'fixo-experimental' && encontro.ataque.defesa === 'ca', 'Perfil de ataque inválido')
+    unicos(encontro.rodada.acoes, 'ações do encontro')
+    for (const acao of encontro.rodada.acoes) {
+      exigir(['atacar', 'folego', 'passar'].includes(acao), 'Ação do encontro desconhecida')
+    }
+    exigir(encontro.inimigos.length > 0, 'Encontro vazio')
+    for (const inimigo of encontro.inimigos) {
+      inteiro(inimigo.ca, 1)
+      inteiro(inimigo.pv, 1)
+      inteiro(inimigo.ataque)
+      inteiro(inimigo.danoFixo, 1)
+    }
+  }
 
   for (const lugar of a.locais) {
     unicos(lugar.saidas.map(s => s.para), 'saídas')
@@ -75,11 +112,13 @@ function validar(a, ficha) {
         flag(exige)
       } else if (Object.hasOwn(exige, 'missao')) {
         campos(exige, ['missao', 'estado'])
-        exigir(exige.missao === missao.id && fases.includes(exige.estado), 'Missão de saída inválida')
+        exigir(typeof exige.missao === 'string' && Object.hasOwn(missoes, exige.missao) &&
+          fases.includes(exige.estado), 'Missão de saída inválida')
       } else {
         campos(exige, ['encontro', 'estado'])
-        exigir(exige.encontro === encontro.id &&
-          [inicio.encontro, encontro.vitoria.estado].includes(exige.estado), 'Encontro de saída inválido')
+        const id = exige.encontro
+        exigir(typeof id === 'string' && Object.hasOwn(encontros, id) &&
+          [inicio.encontros[id], encontros[id].vitoria.estado].includes(exige.estado), 'Encontro de saída inválido')
       }
     }
   }
@@ -126,39 +165,7 @@ function validar(a, ficha) {
   exigir(ficha.ca === defesa(a, ficha.equipamento), 'CA inicial inconsistente')
   inteiro(a.usoFolego.custo, 1, ficha.recursos.folego.maximo)
   inteiro(a.usoFolego.curarPv, 1)
-  npc(encontro.derrota.resgate)
-  local(encontro.derrota.destino)
-  inteiro(encontro.derrota.pvAposResgate, 1, ficha.pv.maximo)
-  inteiro(encontro.derrota.personagemPv, 0, 0)
-  inteiro(encontro.vitoria.todosInimigosPv, 0, 0)
-  exigir(encontro.rodada.primeiro === ficha.id, 'Participante inicial inválido')
-  inteiro(encontro.rodada.acoesPorTurno, 1)
-  inteiro(encontro.ataque.dado, 2)
-  exigir(encontro.ataque.dano === 'fixo-experimental' && encontro.ataque.defesa === 'ca', 'Perfil de ataque inválido')
-  unicos(encontro.rodada.acoes, 'ações do encontro')
-  for (const acao of encontro.rodada.acoes) {
-    exigir(['atacar', 'folego', 'passar'].includes(acao), 'Ação do encontro desconhecida')
-  }
-  exigir(encontro.inimigos.length > 0, 'Encontro vazio')
-  for (const inimigo of encontro.inimigos) {
-    inteiro(inimigo.ca, 1)
-    inteiro(inimigo.pv, 1)
-    inteiro(inimigo.ataque)
-    inteiro(inimigo.danoFixo, 1)
-  }
-
-  const opcoes = [
-    entrada.persuasao.igualSucesso, comercio.exigeVendedorPresente, comercio.exigeConfirmacao,
-    comercio.compraParcial, comercio.estoqueLimitado, descanso.restaurarPv,
-    encontro.rodada.permiteSaida, encontro.rodada.alvoVivo, encontro.rodada.somenteVivos,
-    encontro.ataque.igualAcerta, encontro.vitoria.encerrarCombate, encontro.derrota.encerrarCombate,
-    encontro.derrota.restaurarInimigos, a.usoFolego.emCombate, a.usoFolego.exigeFerida
-  ]
-  for (const item of a.itens) {
-    if (item.slot === 'arma') opcoes.push(item.somarProficiencia)
-    if (item.uso) opcoes.push(item.uso.emCombate, item.uso.exigeFerida)
-  }
-  exigir(opcoes.every(v => typeof v === 'boolean'), 'Opção mecânica não booleana')
+  exigir(typeof descanso.restaurarPv === 'boolean', 'Recuperação de PV inválida')
 }
 
 module.exports = { validar, transicoes }

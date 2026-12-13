@@ -1,7 +1,7 @@
 'use strict'
 
 const { randomBytes } = require('node:crypto')
-const { isDeepStrictEqual } = require('node:util')
+const { isDeepStrictEqual, types } = require('node:util')
 const arquivos = require('./arquivos')
 const estado = require('../nucleo/estado')
 const { aplicarConjunto } = require('../nucleo/eventos')
@@ -28,9 +28,9 @@ function validarPedido(tipo, pedido) {
     validarJson(pedido)
     const chaves = ['operacao', 'revisao']
     if (tipo === 'acao') {
-      chaves.push('eventos')
-      if (Object.hasOwn(pedido, 'rolagem')) chaves.push('rolagem')
-      exigir(Array.isArray(pedido.eventos) && (pedido.eventos.length || pedido.rolagem), 'Ação vazia')
+      chaves.push('acao')
+      const acao = pedido.acao
+      exigir(acao && typeof acao.tipo === 'string' && acao.tipo.trim(), 'Ação sem tipo')
     }
     campos(pedido, chaves)
     const id = pedido.operacao
@@ -59,10 +59,10 @@ function verificar(a, assinatura, id, c) {
   }
 }
 
-function resposta(c, situacao, resultado) {
+function resposta(c, situacao, rolagens) {
   const dados = { id: c.id, revisao: c.revisao, estado: c.estado }
   if (situacao) dados.situacao = situacao
-  if (resultado) dados.resultado = resultado
+  if (rolagens?.length) dados.rolagens = rolagens
   return congelar(dados)
 }
 
@@ -70,22 +70,40 @@ function resposta(c, situacao, resultado) {
 function consultarRepeticao(c, registro) {
   const anterior = c.diario.find(r => r.operacao === registro.operacao)
   if (!anterior) return
-  if (anterior.tipo !== registro.tipo || !isDeepStrictEqual(anterior.eventos, registro.eventos) ||
-      !isDeepStrictEqual(anterior.rolagem, registro.rolagem)) {
+  if (anterior.tipo !== registro.tipo || !isDeepStrictEqual(anterior.acao, registro.acao)) {
     throw new ErroOperacao(409, 'identificador_incompativel')
   }
   if (c.diario.some(r => r.alvo === anterior.operacao)) return resposta(c, 'revertida')
-  return resposta(c, 'repetida', anterior.resultado)
+  return resposta(c, 'repetida', anterior.rolagens)
 }
 
-function aplicarAcao(a, c, registro) {
-  const { operacao, eventos, rolagem } = registro
-  const anterior = { operacao, estado: c.estado, contador: c.contador }
-  if (eventos.length) c.estado = aplicarConjunto(a, c.estado, eventos)
-  if (Object.hasOwn(registro, 'rolagem')) {
-    registro.resultado = rolar(c.semente, c.contador, rolagem)
-    c.contador++
+function aplicarAcao(a, c, registro, resolver) {
+  exigir(typeof resolver === 'function' && !types.isAsyncFunction(resolver), 'Resolvedor síncrono obrigatório')
+  const anterior = { operacao: registro.operacao, estado: congelar(c.estado), contador: c.contador }
+  const rolagens = []
+  let aberto = true
+  function sortear(pedido) {
+    exigir(aberto, 'Resolução encerrada')
+    validarJson(pedido)
+    const resultado = rolar(c.semente, anterior.contador + rolagens.length, pedido)
+    const grupo = congelar({ chave: pedido.chave, ...resultado })
+    rolagens.push(grupo)
+    return grupo
   }
+
+  let eventos
+  try {
+    eventos = resolver(anterior.estado, sortear, congelar(registro.acao))
+  } finally {
+    aberto = false
+  }
+  if (types.isPromise(eventos)) eventos.catch(() => {})
+  exigir(Array.isArray(eventos) && (eventos.length || rolagens.length), 'Esperada lista síncrona de consequências')
+  validarJson(eventos)
+  registro.eventos = structuredClone(eventos)
+  registro.rolagens = rolagens
+  if (eventos.length) c.estado = aplicarConjunto(a, anterior.estado, registro.eventos)
+  c.contador += rolagens.length
   c.historico.push(anterior)
   if (c.historico.length > 30) c.historico.shift()
 }
@@ -121,7 +139,7 @@ function criarServico({
     return resposta(c)
   }
 
-  async function executar(tipo, id, pedido) {
+  async function executar(tipo, id, pedido, resolver) {
     validarPedido(tipo, pedido)
     const { revisao, operacao, ...dados } = structuredClone(pedido)
     const registro = { tipo, operacao, ...dados }
@@ -149,12 +167,12 @@ function criarServico({
       } else if (tipo === 'desfazer') {
         reverter(c, registro)
       } else {
-        aplicarAcao(a, c, registro)
+        aplicarAcao(a, c, registro, resolver)
       }
       c.diario.push(registro)
       c.revisao++
       verificar(a, assinatura, id, c)
-      const confirmacao = resposta(c, 'confirmada', registro.resultado)
+      const confirmacao = resposta(c, 'confirmada', registro.rolagens)
       await disco.gravar(c)
       return confirmacao
     })
@@ -164,7 +182,7 @@ function criarServico({
     criar: pedido => executar('criar', null, pedido),
     listar: disco.listar,
     carregar,
-    confirmar: (id, pedido) => executar('acao', id, pedido),
+    confirmar: (id, pedido, resolver) => executar('acao', id, pedido, resolver),
     desfazer: (id, pedido) => executar('desfazer', id, pedido)
   }
 }

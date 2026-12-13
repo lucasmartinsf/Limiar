@@ -131,6 +131,7 @@ test('missão avança sem saltos, conclusão de encontro e crédito são fatos d
   e = aplicar(a, e, fase('oferecida'))
   e = aplicar(a, e, fase('ativa'))
   rejeitar(e, fase('oferecida'))
+  rejeitar(e, fase('pronta'))
   e = aplicar(a, e, { tipo: 'encontro', id: 'matilha', estado: 'vencido' })
   assert.equal(e.encontros.matilha, 'vencido')
   assert.equal(e.missoes.vigilia, 'ativa')
@@ -170,4 +171,37 @@ test('eventos malformados, referências inválidas e estouros preservam o estado
     { tipo: 'missao', id: 'outra', estado: 'oferecida' }, { tipo: 'encontro', id: 'matilha', estado: 'outro' },
     { tipo: 'avancarRelogio', minutos: -1 }, { tipo: 'avancarRelogio', minutos: 0.5 }
   ]) rejeitar(e, evento)
+})
+
+test('duas missões só podem avançar com a vitória do respectivo encontro', () => {
+  const { aplicarConjunto } = require('../nucleo/eventos')
+  const outra = structuredClone(a)
+  outra.missoes.ronda = structuredClone(outra.missoes.vigilia)
+  outra.missoes.ronda.objetivo.encontro = 'bando'
+  outra.encontros.bando = structuredClone(outra.encontros.matilha)
+  outra.encontros.bando.exige.missao = 'ronda'
+  outra.encontros.bando.inimigos = [{ ...outra.encontros.bando.inimigos[0], id: 'outro-lobo' }]
+  outra.inicio.missoes.ronda = 'disponivel'
+  outra.inicio.encontros.bando = 'intacto'
+  let e = estado.criar(outra, ficha)
+  const fase = (id, estado) => ({ tipo: 'missao', id, estado })
+  for (const id of ['vigilia', 'ronda']) {
+    e = aplicarConjunto(outra, e, [fase(id, 'oferecida'), fase(id, 'ativa')])
+  }
+  const antes = structuredClone(e)
+  const premio = [fase('ronda', 'pronta'), fase('ronda', 'concluida'), { tipo: 'moedas', delta: 6 }]
+  const vitoria = { tipo: 'encontro', id: 'bando', estado: 'vencido' }
+  assert.throws(() => aplicarConjunto(outra, e, [...premio, vitoria]), /Objetivo/)
+  assert.deepEqual(e, antes)
+  const concluida = aplicarConjunto(outra, e, [vitoria, ...premio])
+  assert.deepEqual(concluida.missoes, { vigilia: 'ativa', ronda: 'concluida' })
+  assert.deepEqual(concluida.encontros, { matilha: 'intacto', bando: 'vencido' })
+  assert.equal(concluida.personagem.dinheiro.moedas, 14)
+  assert.throws(() => aplicar(outra, concluida, fase('vigilia', 'pronta')), /Objetivo/)
+  assert.throws(() => aplicar(outra, concluida, fase('ronda', 'concluida')), /Transição/)
+  const quebrado = structuredClone(concluida)
+  quebrado.encontros.bando = 'intacto'
+  assert.throws(() => estado.restaurar(outra, JSON.stringify(quebrado)), /Objetivo/)
+  outra.missoes.ronda.objetivo.encontro = 'matilha'
+  assert.throws(() => estado.criar(outra, ficha), /Objetivo/)
 })

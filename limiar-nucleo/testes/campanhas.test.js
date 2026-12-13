@@ -9,6 +9,7 @@ const estado = require('../nucleo/estado')
 const a = require('../dados/aventuras/fortaleza-fatia.json')
 const f = require('../dados/personagens/lia.json')
 
+const comprar = { tipo: 'comprar', item: 'tonico' }
 const fase = estado => ({ tipo: 'missao', id: 'vigilia', estado })
 const vencer = { tipo: 'encontro', id: 'matilha', estado: 'vencido' }
 const item = (p, id) => p.inventario.find(i => i.id === id)?.quantidade
@@ -24,12 +25,12 @@ test('compra atômica preserva o original se a entrega ou a validação de slot 
   ]) {
     const eventos = [compra[0], falha]
     assert.throws(() => aplicarConjunto(a, original, eventos))
-    await assert.rejects(s.confirmar(id, { operacao: 'pagar', revisao: 1, eventos }))
+    await assert.rejects(s.confirmar(id, { operacao: 'pagar', revisao: 1, acao: comprar }, () => eventos))
     assert.equal(await pasta.ler(id), arquivo)
     assert.deepEqual((await s.carregar(id)).estado, original)
   }
-  const pedido = { operacao: 'pagar', revisao: 1, eventos: compra }
-  const pago = await s.confirmar(id, pedido)
+  const pedido = { operacao: 'pagar', revisao: 1, acao: comprar }
+  const pago = await s.confirmar(id, pedido, () => compra)
   assert.equal(pago.estado.personagem.dinheiro.moedas, 6)
   assert.equal(item(pago.estado.personagem, 'tonico'), 2)
   assert.equal(original.personagem.dinheiro.moedas, 8)
@@ -48,19 +49,17 @@ test('recompensa composta falha por inteiro e só é entregue uma vez após conf
   const s = pasta.abrir()
   const { id } = await criar(s)
   const eventos = [fase('oferecida'), fase('ativa'), vencer, fase('pronta')]
-  await s.confirmar(id, { operacao: 'preparar', revisao: 1, eventos })
+  await s.confirmar(id, { operacao: 'preparar', revisao: 1, acao: { tipo: 'preparar' } }, () => eventos)
   const arquivo = await pasta.ler(id)
   const premio = [fase('concluida'), { tipo: 'moedas', delta: 6 }]
-  const pedido = { operacao: 'premio', revisao: 2, eventos: [...premio, compra[1]] }
-  await assert.rejects(s.confirmar(id, {
-    ...pedido, eventos: [...premio, { ...compra[1], item: 'erro' }]
-  }))
+  const pedido = { operacao: 'premio', revisao: 2, acao: { tipo: 'receber' } }
+  await assert.rejects(s.confirmar(id, pedido, () => [...premio, { ...compra[1], item: 'erro' }]))
   assert.equal(await pasta.ler(id), arquivo)
-  const pago = await s.confirmar(id, pedido)
+  const pago = await s.confirmar(id, pedido, () => [...premio, compra[1]])
   assert.equal(pago.estado.missoes.vigilia, 'concluida')
   assert.equal(pago.estado.personagem.dinheiro.moedas, 14)
   assert.equal(item(pago.estado.personagem, 'tonico'), 2)
-  const repetida = await pasta.abrir().confirmar(id, pedido)
+  const repetida = await pasta.abrir().confirmar(id, pedido, () => compra)
   assert.deepEqual(repetida, { ...pago, situacao: 'repetida' })
 })
 
@@ -71,7 +70,7 @@ test('criação repetida, campanhas independentes e reabertura sem reaplicar a f
   const [um, dois] = await Promise.all([criar(s, 'um'), criar(s, 'dois')])
   assert.notEqual(um.id, dois.id)
   assert.deepEqual(await s.listar(), [um.id, dois.id].sort())
-  const atual = await s.confirmar(um.id, { operacao: 'pedido', revisao: 1, eventos: compra })
+  const atual = await s.confirmar(um.id, { operacao: 'pedido', revisao: 1, acao: comprar }, () => compra)
   const ficha = structuredClone(f)
   ficha.atributos.destreza = { valor: 14, modificador: 2 }
   ficha.dinheiro.moedas = 77
@@ -101,7 +100,7 @@ test('conteúdo incompatível ou arquivo danificado bloqueia leitura e recriaç�
     await fs.writeFile(pasta.caminho(id), arquivo)
     await assert.rejects(s.carregar(id))
     await assert.rejects(criar(s))
-    await assert.rejects(s.confirmar(id, { operacao: 'tentativa', revisao: 1, eventos: compra }))
+    await assert.rejects(s.confirmar(id, { operacao: 'tentativa', revisao: 1, acao: comprar }, () => compra))
     assert.equal(await pasta.ler(id), arquivo)
   }
 })
@@ -110,13 +109,13 @@ test('falhas na gravação e na substituição preservam o arquivo, inclusive du
   const pasta = await temporario(t)
   const s = pasta.abrir()
   const { id } = await criar(s)
-  const pago = await s.confirmar(id, { operacao: 'primeira', revisao: 1, eventos: compra })
+  const pago = await s.confirmar(id, { operacao: 'primeira', revisao: 1, acao: comprar }, () => compra)
   const original = await pasta.ler(id)
   const bloqueio = { ...fs, async rename() { throw Object.assign(new Error('Destino bloqueado'), { code: 'EPERM' }) } }
   const desfazer = { operacao: 'voltar', revisao: 2 }
   for (const io of [escritaParcial, bloqueio]) {
     const falho = pasta.abrir({ io })
-    await assert.rejects(falho.confirmar(id, { operacao: 'segunda', revisao: 2, eventos: compra }),
+    await assert.rejects(falho.confirmar(id, { operacao: 'segunda', revisao: 2, acao: comprar }, () => compra),
       /interrompida|bloqueado/)
     await assert.rejects(falho.desfazer(id, desfazer), /interrompida|bloqueado/)
     assert.equal(await pasta.ler(id), original)
@@ -130,16 +129,18 @@ test('a repetição vem antes da revisão e retorna o estado corrente sem gravar
   const pasta = await temporario(t)
   const s = pasta.abrir()
   const { id } = await criar(s)
-  const pedido = { revisao: 1, operacao: 'pagar', eventos: compra }
-  const primeira = await s.confirmar(id, pedido)
-  const depois = await s.confirmar(id, { revisao: 2, operacao: 'andar', eventos: [{ tipo: 'mover', local: 'patio' }] })
+  const pedido = { revisao: 1, operacao: 'pagar', acao: comprar }
+  const primeira = await s.confirmar(id, pedido, () => compra)
+  const depois = await s.confirmar(id, { revisao: 2, operacao: 'andar', acao: { tipo: 'andar' } },
+    () => [{ tipo: 'mover', local: 'patio' }])
   const arquivo = await pasta.ler(id)
   let escritas = 0
   const novo = pasta.abrir({ io: { ...fs, async writeFile() { escritas++; throw new Error('Escrita indevida') } } })
-  const repetida = await novo.confirmar(id, pedido)
+  const repetida = await novo.confirmar(id, pedido, () => compra)
   assert.deepEqual(repetida, { ...depois, situacao: 'repetida' })
   assert.notDeepEqual(primeira.estado, repetida.estado)
-  await assert.rejects(novo.confirmar(id, { ...pedido, eventos: [compra[0]] }), /identificador_incompativel/)
+  await assert.rejects(novo.confirmar(id, { ...pedido, acao: { ...comprar, item: 'outro' } }),
+    /identificador_incompativel/)
   await assert.rejects(novo.desfazer(id, { operacao: 'pagar', revisao: 3 }), /identificador_incompativel/)
   await assert.rejects(novo.confirmar(id, { ...pedido, operacao: 'outro' }), /revisao_divergente/)
   assert.equal(escritas, 0)
@@ -150,11 +151,23 @@ test('concorrentes no mesmo arquivo serializam, pedidos idênticos produzem só 
   const pasta = await temporario(t)
   const s = pasta.abrir()
   const { id } = await criar(s)
-  const pedido = { revisao: 1, operacao: 'pagar', eventos: compra }
-  const respostas = await Promise.all([s.confirmar(id, pedido), pasta.abrir().confirmar(id, pedido)])
+  const pedido = { revisao: 1, operacao: 'pagar', acao: comprar }
+  let resolucoes = 0
+  const resolver = () => {
+    resolucoes++
+    return compra
+  }
+  const respostas = await Promise.all([
+    s.confirmar(id, pedido, resolver), pasta.abrir().confirmar(id, pedido, resolver)
+  ])
+  assert.equal(resolucoes, 1)
   assert.deepEqual(respostas.map(r => r.situacao).sort(), ['confirmada', 'repetida'])
   const resultados = await Promise.allSettled(['um', 'dois'].map(operacao =>
-    s.confirmar(id, { operacao, revisao: 2, eventos: [{ tipo: 'avancarRelogio', minutos: 1 }] })))
+    s.confirmar(id, { operacao, revisao: 2, acao: { tipo: 'tempo' } }, () => {
+      resolucoes++
+      return [{ tipo: 'avancarRelogio', minutos: 1 }]
+    })))
+  assert.equal(resolucoes, 2)
   assert.equal(resultados.filter(r => r.status === 'fulfilled').length, 1)
   assert.equal(resultados.find(r => r.status === 'rejected').reason.status, 409)
   const final = await s.carregar(id)
@@ -179,13 +192,13 @@ test('escrita suspensa mantém o estado anterior visível sem bloquear outra cam
       await fs.rename(origem, destino)
     }
   }
-  const pedido = { operacao: 'pagar', revisao: 1, eventos: compra }
-  const emCurso = pasta.abrir({ io }).confirmar(um.id, pedido)
+  const pedido = { operacao: 'pagar', revisao: 1, acao: comprar }
+  const emCurso = pasta.abrir({ io }).confirmar(um.id, pedido, () => compra)
   try {
     await Promise.race([aguardando.promise, emCurso])
     assert.deepEqual((await s.carregar(um.id)).estado, um.estado)
     assert.equal((await s.listar()).length, 2)
-    assert.equal((await s.confirmar(dois.id, pedido)).revisao, 2)
+    assert.equal((await s.confirmar(dois.id, pedido, () => compra)).revisao, 2)
   } finally {
     liberar.resolve()
     await emCurso
@@ -198,10 +211,11 @@ test('Desfazer restaura todos os grupos, preserva os IDs e não desfaz o anterio
   const s = pasta.abrir()
   const { id } = await criar(s)
   await assert.rejects(s.desfazer(id, { operacao: 'vazio', revisao: 1 }), /historico_vazio/)
-  const base = await s.confirmar(id, { operacao: 'base', revisao: 1, eventos: compra })
-  const pedido = {
-    operacao: 'todos', revisao: 2, rolagem,
-    eventos: [
+  const base = await s.confirmar(id, { operacao: 'base', revisao: 1, acao: comprar }, () => compra)
+  const pedido = { operacao: 'todos', revisao: 2, acao: { tipo: 'todos' } }
+  const antes = await s.confirmar(id, pedido, (_, rolar) => {
+    rolar(rolagem)
+    return [
       ...compra, { tipo: 'mover', local: 'patio' }, { tipo: 'descobrir', local: 'toca' },
       { tipo: 'moverNpc', npc: 'nara', local: 'patio' }, { tipo: 'atitudeNpc', npc: 'bram', atitude: 2 },
       { tipo: 'condicaoNpc', npc: 'rui', condicao: 'afastado' }, { tipo: 'equipar', slot: 'arma', item: null },
@@ -209,8 +223,7 @@ test('Desfazer restaura todos os grupos, preserva os IDs e não desfaz o anterio
       { tipo: 'flag', id: 'autorizacao', valor: true }, { tipo: 'direito', id: 'hospedagem', valor: true },
       fase('oferecida'), fase('ativa'), vencer, fase('pronta'), { tipo: 'avancarRelogio', minutos: 1440 }
     ]
-  }
-  const antes = await s.confirmar(id, pedido)
+  })
   assert.notDeepEqual(antes.estado, base.estado)
   const undo = { operacao: 'voltar', revisao: 3 }
   const volta = await pasta.abrir().desfazer(id, undo)
@@ -220,8 +233,8 @@ test('Desfazer restaura todos os grupos, preserva os IDs e não desfaz o anterio
   const arquivo = await pasta.ler(id)
   assert.equal(JSON.parse(arquivo).contador, 0)
   assert.deepEqual(await s.desfazer(id, undo), { ...volta, situacao: 'repetida' })
-  assert.deepEqual(await pasta.abrir().confirmar(id, pedido), { ...volta, situacao: 'revertida' })
-  await assert.rejects(s.confirmar(id, { ...pedido, eventos: compra }), /identificador_incompativel/)
+  assert.deepEqual(await pasta.abrir().confirmar(id, pedido, () => compra), { ...volta, situacao: 'revertida' })
+  await assert.rejects(s.confirmar(id, { ...pedido, acao: comprar }), /identificador_incompativel/)
   assert.equal(await pasta.ler(id), arquivo)
 })
 
@@ -229,8 +242,8 @@ test('após 32 ações somente as 30 últimas podem ser desfeitas, sem liberar I
   const pasta = await temporario(t)
   const s = pasta.abrir()
   const { id } = await criar(s)
-  const acao = i => ({ operacao: 'm' + i, revisao: i, eventos: [{ tipo: 'moedas', delta: 1 }] })
-  for (let i = 1; i <= 32; i++) await s.confirmar(id, acao(i))
+  const acao = i => ({ operacao: 'm' + i, revisao: i, acao: { tipo: 'ganhar' } })
+  for (let i = 1; i <= 32; i++) await s.confirmar(id, acao(i), () => [{ tipo: 'moedas', delta: 1 }])
   assert.equal(JSON.parse(await pasta.ler(id)).historico.length, 30)
   for (let i = 33; i < 63; i++) await s.desfazer(id, { operacao: 'd' + i, revisao: i })
   await assert.rejects(s.desfazer(id, { operacao: 'fim', revisao: 63 }), /historico_vazio/)

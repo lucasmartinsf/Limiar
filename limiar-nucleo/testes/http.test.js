@@ -35,7 +35,10 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
   assert.deepEqual(repetida.dados, { ...primeira.dados, situacao: 'repetida' })
   assert.deepEqual(await http('/campanhas'), { status: 200, dados: { campanhas: [id] } })
 
-  const r = await s.confirmar(id, { operacao: 'secreta', revisao: 1, eventos: compra, rolagem })
+  const r = await s.confirmar(id, { operacao: 'secreta', revisao: 1, acao: { tipo: 'teste' } }, (_, rolar) => {
+    rolar(rolagem)
+    return compra
+  })
   const resposta = await http('/campanhas/' + id)
   assert.deepEqual(resposta, {
     status: 200,
@@ -67,7 +70,7 @@ test('HTTP rejeita estado, dados, eventos e campos extras sem abrir uma rota de 
   const antes = await pasta.ler(id)
   for (const extra of [
     { estado: {} }, { eventos: compra }, { moedas: 99 }, { inventario: [] }, { resultado: [20] },
-    { missao: 'concluida' }, { rolagem }, { semente: 'x' }
+    { missao: 'concluida' }, { rolagem }, { semente: 'x' }, { resolver: 'teste' }, { acao: { tipo: 'ganhar' } }
   ]) {
     const pedido = { operacao: 'cliente', revisao: 0, ...extra }
     assert.equal((await http('/campanhas', pedido)).status, 400)
@@ -88,7 +91,9 @@ test('HTTP protege Desfazer contra clique duplo, versão antiga e concorrência'
   const url = '/campanhas/' + id + '/desfazer'
   assert.deepEqual(await http(url, { operacao: 'vazio', revisao: 1 }),
     { status: 409, dados: { erro: 'historico_vazio' } })
-  for (let i = 1; i <= 3; i++) await s.confirmar(id, { operacao: 'p' + i, revisao: i, eventos: compra })
+  for (let i = 1; i <= 3; i++) {
+    await s.confirmar(id, { operacao: 'p' + i, revisao: i, acao: { tipo: 'comprar' } }, () => compra)
+  }
   const pedido = { operacao: 'duplo', revisao: 4 }
   const respostas = await Promise.all([http(url, pedido), http(url, pedido)])
   assert.deepEqual(respostas.map(r => r.dados.situacao).sort(), ['confirmada', 'repetida'])
@@ -106,10 +111,46 @@ test('HTTP responde 500 genérico sem revelar detalhes e sem desfazer em caso de
   const pasta = await temporario(t)
   const s = pasta.abrir()
   const { id } = await criar(s)
-  await s.confirmar(id, { operacao: 'pagamento', revisao: 1, eventos: compra })
+  await s.confirmar(id, { operacao: 'pagamento', revisao: 1, acao: { tipo: 'comprar' } }, () => compra)
   const antes = await pasta.ler(id)
   const http = await conectar(t, pasta.abrir({ io: escritaParcial }))
   const falha = await http('/campanhas/' + id + '/desfazer', { operacao: 'desfazer', revisao: 2 })
   assert.deepEqual(falha, { status: 500, dados: { erro: 'falha_interna' } })
+  assert.equal(await pasta.ler(id), antes)
+})
+
+test('Host local exige a porta em uso e Host recusado não cria nem desfaz campanha', async t => {
+  const { request } = require('node:http')
+  const pasta = await temporario(t)
+  const s = pasta.abrir()
+  const { id } = await criar(s)
+  await s.confirmar(id, { operacao: 'compra', revisao: 1, acao: { tipo: 'comprar' } }, () => compra)
+  const antes = await pasta.ler(id)
+  const servidor = criarServidor(s)
+  servidor.listen(0, '127.0.0.1')
+  await once(servidor, 'listening')
+  t.after(() => new Promise(resolve => servidor.close(resolve)))
+  const port = servidor.address().port
+  const url = '/campanhas/' + id
+  function enviar(host, path, pedido) {
+    return new Promise((resolve, reject) => {
+      const headers = { host, 'content-type': 'application/json' }
+      const metodo = pedido ? 'POST' : 'GET'
+      const r = request({ hostname: '127.0.0.1', port, path, headers, method: metodo }, res => {
+        res.resume()
+        res.on('end', () => resolve(res.statusCode))
+      })
+      r.on('error', reject)
+      r.end(JSON.stringify(pedido))
+    })
+  }
+  assert.equal(await enviar('localhost:' + port, url), 200)
+  assert.equal(await enviar('127.0.0.1:' + port, url), 200)
+  for (const host of ['externo.invalid:' + port, 'localhost:1', 'localhost', '127.0.0.1.externo.invalid:' + port]) {
+    assert.equal(await enviar(host, url), 400)
+    assert.equal(await enviar(host, '/campanhas', { operacao: 'indevida', revisao: 0 }), 400)
+    assert.equal(await enviar(host, url + '/desfazer', { operacao: 'voltar', revisao: 2 }), 400)
+  }
+  assert.deepEqual(await s.listar(), [id])
   assert.equal(await pasta.ler(id), antes)
 })

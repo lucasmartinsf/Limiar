@@ -9,7 +9,7 @@ inviável pede uma resposta dentro da ficção. Eventos inválidos são erros in
 
 O estado explícito é suficiente para continuar a campanha com sua aventura. Cada evento produz uma nova
 versão em memória, sem alterar a anterior. Copiar e verificar o estado inteiro é uma escolha proporcional ao
-tamanho da fatia. A [fronteira de confirmação](ESTADO.md) é uma ação, incluindo seus eventos e eventual rolagem.
+tamanho da fatia. A [fronteira de confirmação](ESTADO.md) é uma ação, incluindo seus eventos e rolagens.
 
 ## Escolhas experimentais
 
@@ -35,16 +35,30 @@ na listagem. Testes interrompem a escrita e simulam recusa da substituição, in
 Não há garantia contra queda de energia, defeito físico ou edição deliberada do arquivo. Uma resposta perdida
 após a substituição pode ser recuperada repetindo o pedido com o mesmo ID.
 
-O hash da aventura é conservador. Até alterações de descrição invalidam a abertura. Não há migração automática.
+O hash integral da aventura mudou com as coleções por ID. Os saves do NÚCLEO.02b continuam em disco,
+incompatíveis com a aventura atual. Até alterações de descrição invalidam a abertura. Erros de leitura,
+JSON, integridade ou compatibilidade interrompem a carga. Não há reparo, recuperação ou migração automática.
 
 ## Rolagens
 
 Cada campanha nasce com 32 bytes aleatórios privados. HMAC-SHA-256 recebe contador, chave lógica,
-quantidade, lados, índice do dado e índice de tentativa para descarte de viés. A chave é escolhida pelo
-emissor interno. Uma ação comporta um grupo de 1 a 100 dados iguais, com 2 a 1000 lados.
+quantidade, lados, índice do dado e índice de tentativa para descarte de viés. O resolvedor escolhe uma
+chave mecânica estável (1 a 64 caracteres, letra minúscula inicial, letras minúsculas ASCII, dígitos,
+ponto, sublinhado ou hífen), independente da frase livre ou do ID HTTP. Cada grupo usa 1 a 100 dados iguais
+com 2 a 1000 lados. Uma ação pode chamar o gerador várias vezes.
 O contador avança uma vez por grupo confirmado. A semente não muda e Desfazer restaura o contador.
 Repetir a mesma chave e configuração nessa posição gera as mesmas faces, independentemente de revisão
-ou ID de transporte. Posições diferentes podem coincidir por acaso. Não há modificadores nem adjudicação.
+ou ID de transporte. Inserir ou reordenar ações que consomem dados pode mudar as faces seguintes.
+Não há modificadores nem adjudicação. O servidor deve selecionar resolvedores confiáveis, sem E/S, IA
+ou efeitos externos. Retornos assíncronos são rejeitados. Não há isolamento de código arbitrário.
+
+## Regras fixas reservadas ao futuro motor
+
+Igualar a CD ou a CA basta. Comprar requer vendedor presente e confirmação, sem entrega parcial nem limite
+de estoque. A espada soma proficiência. Apenas vivos agem ou são alvos. Não há saída durante o combate.
+Vitória e derrota encerram o combate. Derrota restaura os inimigos. Só se cura quem está ferido, com tônico
+fora do combate ou fôlego durante o combate. Essas decisões não são opções configuráveis nem regras executadas
+neste incremento. A recuperação de PV por descanso permanece um efeito declarado da hospedagem.
 
 ## Limites para a próxima etapa
 

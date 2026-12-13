@@ -34,6 +34,6 @@ A amostra favorece conversa, movimento e comércio. Descanso pago, limites da pe
 
 ## Verificação local
 
-A base legada permanece congelada em `24e1c99`. Na raiz, com Node.js 24.22.3, execute
+A base legada permanece congelada em `24e1c99`. Na raiz, com Node.js 22.0.0 ou 24.22.3, execute
 `node --test limiar-nucleo/testes/*.test.js` e `node limiar-nucleo/testes/ciclo.js`.
 A demonstração usa eventos previamente autorizados e uma pasta temporária. Não há exploração jogável.

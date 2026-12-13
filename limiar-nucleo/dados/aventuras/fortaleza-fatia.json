@@ -7,8 +7,8 @@
     "relogio": {"dia": 1, "minuto": 480},
     "flags": {"autorizacao": false, "persuasaoTentada": false},
     "direitos": {"hospedagem": false},
-    "missao": "disponivel",
-    "encontro": "intacto"
+    "missoes": {"vigilia": "disponivel"},
+    "encontros": {"matilha": "intacto"}
   },
   "locais": [
     {
@@ -76,16 +76,12 @@
       "exige": {"flag": "persuasaoTentada", "valor": false},
       "tentativa": {"flag": "persuasaoTentada", "valor": true},
       "sucesso": {"flag": "autorizacao", "valor": true},
-      "falha": "Nara mantém a passagem fechada, mas indica que aceitaria moedas.",
-      "igualSucesso": true
+      "falha": "Nara mantém a passagem fechada, mas indica que aceitaria moedas."
     },
     "suborno": {"preco": 2, "concede": {"flag": "autorizacao", "valor": true}}
   },
   "comercio": {
     "moeda": "moedas",
-    "exigeVendedorPresente": true,
-    "exigeConfirmacao": true,
-    "compraParcial": false,
     "ofertas": [
       {"id": "venda-tonico", "npc": "rui", "preco": 2, "entrega": {"item": "tonico", "quantidade": 1}},
       {"id": "venda-cerveja", "npc": "bram", "preco": 1, "entrega": {"item": "cerveja", "quantidade": 1}},
@@ -96,8 +92,7 @@
         "entrega": {"direito": "hospedagem", "valor": true},
         "limite": 1
       }
-    ],
-    "estoqueLimitado": false
+    ]
   },
   "descanso": {
     "local": "estalagem",
@@ -105,43 +100,40 @@
     "restaurarPv": true,
     "restaurarRecursos": ["folego"]
   },
-  "missao": {
-    "id": "vigilia",
-    "nome": "Silêncio para o sino",
-    "npc": "bram",
-    "pedido": "Afaste os dois lobos que saqueiam as provisões e volte para me contar.",
-    "oferta": {"de": "disponivel", "para": "oferecida"},
-    "aceite": {"de": "oferecida", "para": "ativa"},
-    "objetivo": {"de": "ativa", "encontro": "matilha", "resultado": "vencido", "para": "pronta"},
-    "recompensa": {"de": "pronta", "local": "estalagem", "moedas": 6, "para": "concluida"}
+  "missoes": {
+    "vigilia": {
+      "nome": "Silêncio para o sino",
+      "npc": "bram",
+      "pedido": "Afaste os dois lobos que saqueiam as provisões e volte para me contar.",
+      "oferta": {"de": "disponivel", "para": "oferecida"},
+      "aceite": {"de": "oferecida", "para": "ativa"},
+      "objetivo": {"de": "ativa", "encontro": "matilha", "resultado": "vencido", "para": "pronta"},
+      "recompensa": {"de": "pronta", "local": "estalagem", "moedas": 6, "para": "concluida"}
+    }
   },
-  "encontro": {
-    "id": "matilha",
-    "local": "toca",
-    "exige": {"missao": "vigilia", "estado": "ativa", "estadoEncontro": "intacto"},
-    "inimigos": [
-      {"id": "lobo-cinza", "nome": "Lobo cinza", "pv": 4, "ca": 11, "ataque": 2, "danoFixo": 2},
-      {"id": "lobo-ruivo", "nome": "Lobo ruivo", "pv": 4, "ca": 11, "ataque": 2, "danoFixo": 2}
-    ],
-    "rodada": {
-      "primeiro": "lia",
-      "ordemInimigos": "lista",
-      "acoesPorTurno": 1,
-      "acoes": ["atacar", "folego", "passar"],
-      "permiteSaida": false,
-      "alvoVivo": true,
-      "somenteVivos": true
-    },
-    "ataque": {"dado": 20, "defesa": "ca", "igualAcerta": true, "dano": "fixo-experimental"},
-    "vitoria": {"todosInimigosPv": 0, "estado": "vencido", "encerrarCombate": true},
-    "derrota": {
-      "personagemPv": 0,
-      "resgate": "rui",
-      "destino": "patio",
-      "pvAposResgate": 1,
-      "restaurarInimigos": true,
-      "estado": "intacto",
-      "encerrarCombate": true
+  "encontros": {
+    "matilha": {
+      "local": "toca",
+      "exige": {"missao": "vigilia", "estado": "ativa", "estadoEncontro": "intacto"},
+      "inimigos": [
+        {"id": "lobo-cinza", "nome": "Lobo cinza", "pv": 4, "ca": 11, "ataque": 2, "danoFixo": 2},
+        {"id": "lobo-ruivo", "nome": "Lobo ruivo", "pv": 4, "ca": 11, "ataque": 2, "danoFixo": 2}
+      ],
+      "rodada": {
+        "primeiro": "lia",
+        "ordemInimigos": "lista",
+        "acoesPorTurno": 1,
+        "acoes": ["atacar", "folego", "passar"]
+      },
+      "ataque": {"dado": 20, "defesa": "ca", "dano": "fixo-experimental"},
+      "vitoria": {"todosInimigosPv": 0, "estado": "vencido"},
+      "derrota": {
+        "personagemPv": 0,
+        "resgate": "rui",
+        "destino": "patio",
+        "pvAposResgate": 1,
+        "estado": "intacto"
+      }
     }
   },
   "itens": [
@@ -150,17 +142,16 @@
       "nome": "Espada de ronda",
       "slot": "arma",
       "atributo": "forca",
-      "danoFixo": 4,
-      "somarProficiencia": true
+      "danoFixo": 4
     },
     {"id": "cota", "nome": "Cota de sentinela", "slot": "armadura", "caFixa": 14},
     {"id": "escudo", "nome": "Escudo de ronda", "slot": "escudo", "bonusCa": 2},
     {
       "id": "tonico",
       "nome": "Tônico",
-      "uso": {"emCombate": false, "exigeFerida": true, "consumir": 1, "curarPv": 4}
+      "uso": {"consumir": 1, "curarPv": 4}
     },
     {"id": "cerveja", "nome": "Cerveja"}
   ],
-  "usoFolego": {"emCombate": true, "exigeFerida": true, "custo": 1, "curarPv": 5}
+  "usoFolego": {"custo": 1, "curarPv": 5}
 }

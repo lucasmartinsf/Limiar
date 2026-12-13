@@ -7,7 +7,7 @@ function rolar(semente, contador, pedido) {
   campos(pedido, ['chave', 'quantidade', 'lados'])
   const { chave, quantidade, lados } = pedido
   exigir(typeof semente === 'string' && /^[a-f0-9]{64}$/.test(semente), 'Semente inválida')
-  exigir(typeof chave === 'string' && chave.trim().length > 0, 'Rolagem sem identidade')
+  exigir(typeof chave === 'string' && /^[a-z][a-z0-9_.-]{0,63}$/.test(chave), 'Chave de rolagem inválida')
   inteiro(contador)
   inteiro(quantidade, 1, 100)
   inteiro(lados, 2, 1000)

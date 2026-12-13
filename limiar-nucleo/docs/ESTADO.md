@@ -54,10 +54,10 @@ O inventário mantém uma entrada positiva por item de catálogo. Arma, armadura
 desse inventário. Remover o último exemplar equipado é inválido. Modificadores e bônus precisam corresponder
 aos atributos e proficiências.
 
-A missão segue `disponivel → oferecida → ativa → pronta → concluida`. O estado isolado permite verificar a
-fase atual. Apenas o evento conhece a fase anterior e valida a transição. O vínculo da vitória com a entrega é
-uma condição de gameplay a ser verificada pelo emissor. O mecanismo não move, cura ou credita automaticamente
-em resposta a outro evento.
+Cada missão segue `disponivel → oferecida → ativa → pronta → concluida`. O evento valida a transição.
+Nas duas fases finais, inclusive na restauração, o resultado do encontro deve corresponder ao objetivo.
+Registre a vitória antes de atualizar a missão, mesmo em uma única ação. Cada estado intermediário deve ser
+válido. O pagamento e sua elegibilidade dependem do futuro motor de ações.
 
 ## Ação e turno
 
@@ -81,20 +81,22 @@ e coincide com o número de confirmações. Fica fora do estado mecânico.
 | semente, contador | Segredo da campanha e posição da próxima rolagem. |
 | integridade | SHA-256 do envelope serializado sem este campo, para detectar corrupção acidental. |
 
-O método interno `confirmar(id, { operacao, revisao, eventos, rolagem })` recebe eventos já autorizados.
-`rolagem` é opcional e permite uma lista vazia de eventos. O diário guarda os eventos e, quando houver,
-o pedido lógico e o resultado dos dados. Uma operação de Desfazer registra o ID revertido em `alvo`.
+O único contrato interno é `confirmar(id, { operacao, revisao, acao }, resolver)`. A ação contém `tipo`
+e parâmetros estruturados. O servidor fornece `resolver(estado, rolar, acao)`, uma função síncrona pura.
+Estado, ação e resultados são imutáveis. Cada chamada a `rolar({ chave, quantidade, lados })` devolve
+um grupo com faces e total. O resolvedor retorna eventos ordenados, possivelmente vazios se houve rolagem.
+O diário guarda `acao`, `rolagens` e `eventos`. Desfazer registra o ID revertido em `alvo`.
 
 ## Confirmação e repetição
 
 1. Serializar escritores pelo caminho do arquivo e ler a última confirmação. Verificar integridade,
    formato, aventura e invariantes do estado e snapshots. Conteúdo incompatível interrompe a abertura.
-2. Procurar `operacao` no diário da campanha antes de comparar revisões. Tipo, eventos ordenados e pedido
-   de rolagem definem a igualdade. A revisão é precondição, não parte da identidade.
+2. Procurar `operacao` antes de comparar revisões. Tipo de operação e conteúdo de `acao` definem a igualdade.
+   A revisão é precondição. Uma repetição nunca executa novamente o resolvedor.
 3. Em conflito de conteúdo, rejeitar. Se já revertida, responder `revertida` sem resultado histórico.
    Para repetição válida, responder `repetida` com o resultado original, se houver. Ambos retornam
    estado e revisão atuais, sem escrita. IDs consumidos não expiram.
-4. Para ID novo, exigir a revisão atual. Preparar a ação ou restaurar o último snapshot.
+4. Para ID novo, exigir a revisão atual. Dentro da exclusão, resolver e aplicar o conjunto ou restaurar o snapshot.
    Só ações entram na pilha. Desfazer não restaura o diário, a revisão ou IDs. Pilha vazia gera conflito.
 5. Anexar o registro e incrementar a revisão. Verificar o conjunto e gravar um único temporário.
    Confirmar com a substituição do arquivo e só então responder `confirmada`. Não há refazer.

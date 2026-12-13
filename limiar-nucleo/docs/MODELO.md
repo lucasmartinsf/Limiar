@@ -20,6 +20,8 @@ Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes
 permite isolar o armazenamento. `servidor/arquivos.js` concentra disco e exclusão entre escritores.
 `servidor/http.js` expõe uma projeção explícita. Inicie com `node limiar-nucleo/servidor/http.js`
 na raiz. O processo informa a URL local em uma porta livre de 127.0.0.1.
+Um único Host é obrigatório, `127.0.0.1:porta` ou `localhost:porta`, com a porta efetiva da conexão.
+Outras autoridades recebem 400 antes da leitura do pedido ou da campanha.
 
 | Rota | Contrato |
 |---|---|
@@ -56,7 +58,8 @@ Os lobos são perfis do encontro. Ainda não há instâncias dinâmicas de comba
 - Preço é unitário em moedas. Uma oferta confirmada entrega item com quantidade ou um direito.
   A diária concede uma hospedagem. Descansar na estalagem a consome e restaura PV e fôlego aos máximos.
   Curas parciais também têm o máximo como teto. O emissor futuro deve calcular a variação exata.
-- A missão declara oferta, aceite, objetivo e recompensa. O objetivo liga a vitória da matilha à fase pronta.
+- As coleções `missoes` e `encontros` são indexadas por ID e têm fases iniciais em `inicio` sob as mesmas chaves.
+  Cada objetivo referencia o encontro correspondente e seu resultado de vitória.
   Relatar a vitória a Bram dá direito a seis moedas uma vez, junto com a conclusão.
 - A derrota encerra o combate, restaura os lobos e o encontro intacto e determina o resgate por Rui no pátio com 1 PV.
   Campos sem efeito declarado permanecem como estão, inclusive missão ativa, autorização, diária, inventário,

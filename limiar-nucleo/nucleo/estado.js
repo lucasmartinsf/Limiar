@@ -22,8 +22,8 @@ function criar(a, ficha) {
     conhecidos: [inicio.local],
     visitados: [inicio.local],
     npcs: a.npcs.map(({ id, local, condicao, atitude }) => ({ id, local, condicao, atitude })),
-    missoes: { [a.missao.id]: inicio.missao },
-    encontros: { [a.encontro.id]: inicio.encontro },
+    missoes: inicio.missoes,
+    encontros: inicio.encontros,
     flags: inicio.flags,
     direitos: inicio.direitos,
     combate: null,
@@ -65,11 +65,19 @@ function verificar(a, e) {
     campos(e[grupo], Object.keys(a.inicio[grupo]))
     for (const valor of Object.values(e[grupo])) exigir(typeof valor === 'boolean', 'Esperado booleano')
   }
-  campos(e.missoes, [a.missao.id])
-  campos(e.encontros, [a.encontro.id])
-  const fase = e.missoes[a.missao.id]
-  exigir(fase === a.inicio.missao || conteudo.transicoes(a.missao).some(t => t.para === fase), 'Fase inválida')
-  exigir([a.inicio.encontro, a.encontro.vitoria.estado].includes(e.encontros[a.encontro.id]), 'Encontro inválido')
+  campos(e.missoes, Object.keys(a.missoes))
+  campos(e.encontros, Object.keys(a.encontros))
+  for (const [id, encontro] of Object.entries(a.encontros)) {
+    exigir([a.inicio.encontros[id], encontro.vitoria.estado].includes(e.encontros[id]), 'Encontro inválido')
+  }
+  for (const [id, missao] of Object.entries(a.missoes)) {
+    const fase = e.missoes[id]
+    exigir(fase === a.inicio.missoes[id] || conteudo.transicoes(missao).some(t => t.para === fase), 'Fase inválida')
+    const objetivo = missao.objetivo
+    if (fase === objetivo.para || fase === missao.recompensa.para) {
+      exigir(e.encontros[objetivo.encontro] === objetivo.resultado, 'Objetivo de missão não cumprido')
+    }
+  }
 }
 
 function restaurar(a, json) {

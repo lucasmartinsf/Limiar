@@ -26,14 +26,13 @@ test('a validação autoral rejeita referências quebradas e valores mecânicos 
     a => { a.comercio.ofertas[1].preco = '1' },
     a => { a.comercio.ofertas[2].entrega.direito = 'outro' },
     a => { a.descanso.restaurarRecursos.push('mana') },
-    a => { a.missao.objetivo.encontro = 'outro' },
-    a => { a.missao.aceite.para = 'concluida' },
-    a => { a.missao.recompensa.moedas = -1 },
-    a => { a.encontro.exige.missao = 'outra' },
-    a => { a.encontro.derrota.pvAposResgate = 13 },
-    a => { a.encontro.derrota.destino = 'outro' },
-    a => { a.encontro.derrota.restaurarInimigos = 'sim' },
-    a => { a.encontro.inimigos[0].pv = 0 },
+    a => { a.missoes.vigilia.objetivo.encontro = 'outro' },
+    a => { a.missoes.vigilia.aceite.para = 'concluida' },
+    a => { a.missoes.vigilia.recompensa.moedas = -1 },
+    a => { a.encontros.matilha.exige.missao = 'outra' },
+    a => { a.encontros.matilha.derrota.pvAposResgate = 13 },
+    a => { a.encontros.matilha.derrota.destino = 'outro' },
+    a => { a.encontros.matilha.inimigos[0].pv = 0 },
     a => { a.itens[0].danoFixo = -1 }
   ]) {
     const a = structuredClone(aventura)

@@ -6,13 +6,13 @@ const os = require('node:os')
 const { criarServico } = require('../servidor/campanhas')
 
 async function temporario(t) {
-  const pasta = await fs.mkdtempDisposable(path.join(os.tmpdir(), 'limiar-nucleo-'))
-  if (t) t.after(() => pasta.remove())
-  const diretorio = pasta.path
+  const diretorio = await fs.mkdtemp(path.join(os.tmpdir(), 'limiar-nucleo-'))
+  const remover = () => fs.rm(diretorio, { recursive: true, force: true, maxRetries: 3 })
+  if (t) t.after(remover)
   const caminho = id => path.join(diretorio, id + '.json')
   const ler = id => fs.readFile(caminho(id), 'utf8')
   const abrir = opcoes => criarServico({ diretorio, ...opcoes })
-  return { diretorio, caminho, ler, abrir, remover: () => pasta.remove() }
+  return { diretorio, caminho, ler, abrir, remover }
 }
 
 const escritaParcial = {
