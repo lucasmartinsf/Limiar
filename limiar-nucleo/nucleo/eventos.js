@@ -123,4 +123,13 @@ function aplicar(a, anterior, evento) {
   return congelar(e)
 }
 
-module.exports = { aplicar }
+// A ação só publica o último candidato. Cada etapa mantém as invariantes de aplicar().
+function aplicarConjunto(a, anterior, eventos) {
+  validarJson(eventos)
+  exigir(Array.isArray(eventos) && eventos.length > 0, 'Ação sem eventos')
+  let candidato = anterior
+  for (const evento of eventos) candidato = aplicar(a, candidato, evento)
+  return candidato
+}
+
+module.exports = { aplicar, aplicarConjunto }

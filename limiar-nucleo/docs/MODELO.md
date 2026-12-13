@@ -9,9 +9,32 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | integridade.js | Conferências compartilhadas de forma, números, dados JSON, personagem, relógio e NPCs. Cálculo de CA e congelamento. |
 | conteudo.js | Validação da aventura e da ficha. Leitura das transições declaradas pela missão. |
 | estado.js | Inicialização, consultas, invariantes centrais e restauração de JSON. |
-| eventos.js | Aplicação determinística de uma alteração autorizada por chamada. |
+| eventos.js | Aplicação de um evento ou de uma ação atômica com vários eventos. |
+| rolagens.js | Faces e total dados uma semente, um contador e um pedido lógico. |
 
-As dependências seguem essa ordem. Um módulo pode importar os anteriores. Nenhum depende dos testes ou do legado.
+Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
+
+## Servidor local
+
+`servidor/campanhas.js` carrega o conteúdo e coordena as confirmações. `criarServico({ diretorio })`
+permite isolar o armazenamento. `servidor/arquivos.js` concentra disco e exclusão entre escritores.
+`servidor/http.js` expõe uma projeção explícita. Inicie com `node limiar-nucleo/servidor/http.js`
+na raiz. O processo informa a URL local em uma porta livre de 127.0.0.1.
+
+| Rota | Contrato |
+|---|---|
+| POST /campanhas | Criar com `{"operacao":"id-unico","revisao":0}`. Retorna 201 ou 200 na repetição. |
+| GET /campanhas | IDs dos arquivos definitivos, sem abrir os estados. Compatibilidade é verificada na carga. |
+| GET /campanhas/:id | Revisão e visão corrente do personagem e dos NPCs presentes. |
+| POST /campanhas/:id/desfazer | Mesmo formato da criação, com novo ID de operação e revisão atual. |
+
+Os POST exigem JSON de até 4096 bytes, sem campos adicionais. IDs de operação têm 1 a 128 caracteres
+alfanuméricos ASCII, hífen ou sublinhado. Prefira UUIDs novos e preserve o mesmo ID em retentativas.
+O ID da campanha deriva por SHA-256 do ID de criação, com prefixo fixo. Não é credencial.
+
+Pedidos malformados recebem 400, ausências 404, conflitos e incompatibilidade autoral 409 e falhas internas
+500 sem detalhes privados. Não há rotas de ação, pendência ou eventos. Uma futura recusa dentro da ficção
+é um resultado de gameplay, sem erro de transporte. Não há autenticação. Restrinja o uso ao ambiente local.
 
 ## Fontes de verdade
 

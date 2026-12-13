@@ -1,4 +1,7 @@
-# NÚCLEO.01 · Acervo e conteúdo
+# Núcleo do Limiar
+
+Consulte [modelo e HTTP](docs/MODELO.md), [estado e persistência](docs/ESTADO.md) e
+[decisões e limites](docs/DECISOES.md). Abaixo estão o conteúdo experimental e o acervo inicial.
 
 ## Decisões consolidadas
 
@@ -29,8 +32,8 @@ A leitura de saves e cópias locais encontrou 279 ocorrências em `log[].turn.ac
 
 A amostra favorece conversa, movimento e comércio. Descanso pago, limites da persuasão, derrota e repetição de recompensa dependem de adaptações ou cenários construídos. Os rótulos são expectativas de avaliação sujeitas a revisão humana.
 
-## Limite da entrega
+## Verificação local
 
-A base legada permanece congelada em `24e1c99`. Este incremento contém apenas dados e documentação. Motor, eventos executáveis, persistência, interpretação por IA e narração ficam para trabalho futuro. Não há interface, criação de ficha ou progressão nesta fatia.
-
-Ainda estão em aberto o formato de eventos, a representação de confirmações pendentes, a política geral para ações compostas e o equilíbrio após derrotas. Os preços, os dados de combate e as decisões de confirmação deste exemplo são experimentais.
+A base legada permanece congelada em `24e1c99`. Na raiz, com Node.js 24.22.3, execute
+`node --test limiar-nucleo/testes/*.test.js` e `node limiar-nucleo/testes/ciclo.js`.
+A demonstração usa eventos previamente autorizados e uma pasta temporária. Não há exploração jogável.

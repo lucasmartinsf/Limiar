@@ -5,7 +5,7 @@
 `estado.criar(aventura, ficha)` valida o par de entrada e devolve um estado congelado em profundidade.
 `estado.verificar(aventura, estado)` lança erro se alguma invariante falhar.
 `estado.restaurar(aventura, JSON.stringify(estado))` valida e congela uma nova cópia.
-Use a aventura já validada ao restaurar. Não há acesso a disco, diário ou reprodução de eventos.
+Use a aventura já validada ao restaurar. Esse módulo não acessa disco nem reconstrói o estado pelo diário.
 
 O formato `limiar-nucleo`, versão 1, referencia a aventura por ID. Contém os seguintes dados.
 
@@ -58,3 +58,43 @@ A missão segue `disponivel → oferecida → ativa → pronta → concluida`. O
 fase atual. Apenas o evento conhece a fase anterior e valida a transição. O vínculo da vitória com a entrega é
 uma condição de gameplay a ser verificada pelo emissor. O mecanismo não move, cura ou credita automaticamente
 em resposta a outro evento.
+
+## Ação e turno
+
+`eventos.aplicarConjunto(aventura, estado, eventos)` executa uma lista não vazia em ordem. Cada chamada
+a `aplicar` verifica seu candidato imutável. Só o último resultado é publicado. Uma etapa inválida descarta
+todo o conjunto. Um futuro turno pode conter várias ações e conservar as anteriores diante de uma falha
+posterior de gameplay. Não existe executor de turnos.
+
+## Campanha persistida
+
+O arquivo `armazenamento/<id>.json` guarda um envelope de formato 1. A revisão começa em 1 na criação
+e coincide com o número de confirmações. Fica fora do estado mecânico.
+
+| Campos | Uso |
+|---|---|
+| formato, id, revisao | Versão do envelope, identidade estável e controle de concorrência. |
+| aventura, hashAventura | ID e SHA-256 do JSON da aventura com chaves ordenadas e ordem das listas preservada. |
+| estado | Fonte de verdade mecânica. A ficha inicial só participa da criação. |
+| diario | Registros de criar, acao e desfazer. A posição, iniciando em 1, é a revisão confirmada. |
+| historico | Até 30 snapshots anteriores às ações, cada um com operacao, estado e contador. |
+| semente, contador | Segredo da campanha e posição da próxima rolagem. |
+| integridade | SHA-256 do envelope serializado sem este campo, para detectar corrupção acidental. |
+
+O método interno `confirmar(id, { operacao, revisao, eventos, rolagem })` recebe eventos já autorizados.
+`rolagem` é opcional e permite uma lista vazia de eventos. O diário guarda os eventos e, quando houver,
+o pedido lógico e o resultado dos dados. Uma operação de Desfazer registra o ID revertido em `alvo`.
+
+## Confirmação e repetição
+
+1. Serializar escritores pelo caminho do arquivo e ler a última confirmação. Verificar integridade,
+   formato, aventura e invariantes do estado e snapshots. Conteúdo incompatível interrompe a abertura.
+2. Procurar `operacao` no diário da campanha antes de comparar revisões. Tipo, eventos ordenados e pedido
+   de rolagem definem a igualdade. A revisão é precondição, não parte da identidade.
+3. Em conflito de conteúdo, rejeitar. Se já revertida, responder `revertida` sem resultado histórico.
+   Para repetição válida, responder `repetida` com o resultado original, se houver. Ambos retornam
+   estado e revisão atuais, sem escrita. IDs consumidos não expiram.
+4. Para ID novo, exigir a revisão atual. Preparar a ação ou restaurar o último snapshot.
+   Só ações entram na pilha. Desfazer não restaura o diário, a revisão ou IDs. Pilha vazia gera conflito.
+5. Anexar o registro e incrementar a revisão. Verificar o conjunto e gravar um único temporário.
+   Confirmar com a substituição do arquivo e só então responder `confirmada`. Não há refazer.
