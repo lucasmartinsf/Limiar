@@ -51,13 +51,12 @@ nav{gap:5px;margin-bottom:15px}nav button{padding:9px 10px}.active{background:#d
 .arena .enemy{background:radial-gradient(#a44847,#471930);border-color:#f59686}.arena .current{outline:3px solid #ffd36f}.arena .picked{box-shadow:0 0 16px 5px white}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}nav button{padding:6px}.waiting{bottom:0;left:4px}}</style><link rel="stylesheet" href="/tema.css">
 <div id="app"></div><dialog id="modal"><form id="editor"></form></dialog>
-<script src="/portal.js"></script><script src="/evolucao.js"></script><script src="/mundo.js"></script><script src="/atlas.js"></script><script src="/dados.js"></script><script src="/classe.js"></script><script src="/criacao.js"></script><script src="/painel.js"></script><script src="/jogo.js"></script><script>
+<script src="/modificadores.js"></script><script src="/portal.js"></script><script src="/evolucao.js"></script><script src="/mundo.js"></script><script src="/aventura.js"></script><script src="/atlas.js"></script><script src="/dados.js"></script><script src="/classe.js"></script><script src="/criacao.js"></script><script src="/combate.js"></script><script src="/painel.js"></script><script src="/marcos.js"></script><script src="/jogo.js"></script><script>
 const blank=()=>({name:'',role:'',photo:'',stats:[],resources:[],skills:[],conditions:'',items:''})
 const demo={...blank(),name:'Lia Vilar',role:'Batedora · Demonstração',photo:'/lia.png',
 stats:[['Corpo','2'],['Instinto','4'],['Mente','3']],
 resources:[['Vitalidade',16,20],['Fôlego',8,10]],
 skills:[['Passo de névoa','Atravesse um trecho curto sem deixar rastros.','Fôlego',2,'Oculta'],['Ecos da mata','Perceba a direção do movimento mais próximo.','Fôlego',1,''],['Olhar de vigia','Escolha um ponto distante e observe seus detalhes.','',0,'Atenta']],items:'Bússola de latão\nMapa do vale\nCapa de viagem'}
-const wyrdal={"name":"Wyrdal","role":"Tecelão de Fronteiras","level":"9","photo":"","stats":[["Força",11],["Agilidade",17],["Resistência",13],["Percepção",19],["Intelecto",16],["Vontade",15],["Aether",17]],"resources":[],"skills":[["Arquitetura de Formas · Lv. 2","Ancoragem. Treino de transições entre Canção da Lâmina, Canto Profundo e Abertura.","",0,"","Arquitetura"],["Forma Zero","Leitura simultânea de referências e transições. Variações térmica e elétrica em desenvolvimento.","",0,"","Arquitetura"],["Aether Step","Transposição por referência estável.","",0,"","Técnica"],["Golpe do Vento de Aço","Encadeia Steps em geometrias de âncoras.","",0,"","Técnica"],["Golden Flash","Ataque curto e preciso na abertura.","",0,"","Técnica"],["Golden Sun","Núcleo concentrado. Expandir compromete a reserva disponível.","",0,"","Técnica"],["Dança Flamejante","Forma combinada funcional. Compatível com Golden Sun compacto.","",0,"","Combinação"],["Dançarina Fantasma","Manto elétrico e Canção da Lâmina. Atenção à sobrecarga neuromuscular.","",0,"","Combinação"]],"conditions":"Antes da prova · boa condição física, fadiga baixa, Strain 17% estável. Sem nova medição na Fase III.","items":"Agulhas usadas como referências. Quantidade disponível a confirmar.","event":"Prova da Lâmina do Limiar","scene":"Nhal-Veyr · Fase III · Continuidade\nAlcance a saída sem interromper a ofensiva. Adversários crescentes. Tempo limite e critério de extermínio desconhecidos.","reserve":"Alta antes da prova. Saldo atual desconhecido.","capacity":"≈123 pts","maximum":"≈126 pts","efficiency":"≈94%","regen":"≈9,3 pts/h · ≈10,5 em condições favoráveis","flow":"Sem medição atual","discover":"Âncoras oportunistas · Na Fase II, o próprio Aether em contato com lâminas adversárias serviu de referência. Estabilidade necessária e limites ainda em investigação.","bonds":"Auren · Atua como observador e origem secundária de ataques. Desenvolve aplicações próprias com fragmentos."}
 let db,version,index=0,page=6,c
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const list=(arr,fn)=>arr.map(fn).join('')
@@ -65,7 +64,7 @@ async function save(next,selected=index){
  app.inert=editor.inert=true
  try{
   const r=await fetch('/dados'+campaignQuery,{method:'POST',headers:{'X-Version':version},body:JSON.stringify(next)})
-  if(!r.ok) throw Error(r.status===409?'A campanha mudou em outra janela. Copie suas alterações e recarregue a página.':'Falha ao salvar.')
+  if(!r.ok) throw Error(r.status===409?'A campanha mudou em outra janela. Copie suas alterações e recarregue a página.':r.status===422?(await r.text()||'Dados inválidos.'):'Falha ao salvar.')
   version=r.headers.get('X-Version')
   db=next
   index=selected
@@ -76,18 +75,46 @@ async function save(next,selected=index){
 function change(message,person=c,i=index,notes=db.notes,extra={},boardState=db.board){
  const next=structuredClone(db)
  next.log.unshift({...extra,message,time:new Date().toLocaleString('pt-BR'),i,previous:db.people[i],notes:db.notes})
- next.people[i]=person
+ next.people[i]=cleanEquipment(person)
  next.notes=notes;next.board=boardState
  return save(next,extra.turn?index:i).then(()=>{if(db===next&&!extra.turn)offerLevel()})
 }
+async function saveOperation(path,body,expected,selected){
+ if(app.inert)throw Error('Outra gravação está em andamento.')
+ app.inert=editor.inert=true
+ try{
+  const options={method:'POST',headers:{'X-Version':expected},body:JSON.stringify(body)}
+  let response,state
+  for(;;){
+   try{
+    response=await fetch(path+campaignQuery,options)
+    if(response.ok)state=await response.json()
+   }catch{response=null}
+   if(response&&response.status<500)break
+   if(!['/dano','/encontro'].includes(path)||!confirm('A gravação não foi confirmada. Reenviar a mesma operação?'))
+    throw Error('Gravação não confirmada. Reabra a campanha para conferir o histórico.')
+  }
+  if(!response.ok)throw Error(await response.text()||'A mesa recusou a alteração.')
+  db=state
+  version=response.headers.get('X-Version')
+  index=selected
+  modal.close()
+  render()
+ }finally{app.inert=editor.inert=false}
+}
 function undo(){
  if(pending)return; picked=null
+ if(db.log[0]?.damage){
+  const last=db.log[0]
+  return saveOperation('/dano/desfazer',{id:last.damage.command.id},version,last.i).catch(e=>alert(e.message))
+ }
  const next=structuredClone(db),last=next.log.shift()
+ if(last.attackSecond)next.people[last.attackSecond.i]=last.attackSecond.previous
  if(last.previous) next.people[last.i]=last.previous
  else next.people.pop()
  next.notes=last.notes
  if('previousBoard' in last)next.board=last.previousBoard
- save(next,Math.min(last.i,next.people.length-1))
+ save(next,next.board?.mode?next.board.player:Math.min(last.i,next.people.length-1))
 }
 function render(){
  atlas=buildWorld(db)
@@ -96,8 +123,8 @@ function render(){
  app.innerHTML=`<header><div class="row"><a href="/" onclick="return !pending">← Campanhas</a><button onclick="library()">Biblioteca</button><button onclick="musicPanel()">♫ Música</button></div><div class="row"><select aria-label="Personagem" onchange="index=+this.value;render()">${list(db.people,(p,i)=>`<option value="${i}" ${i===index?'selected':''}>${esc(p.name)}</option>`)}</select><button onclick="edit(true)">＋ Nova ficha</button><button class="gold" onclick="edit(false)">Editar ficha</button></div></header>
  <main><aside><article id="portrait"><small>${c.level?"Nível "+esc(c.level)+" · ":""}${esc(c.role)}</small><h1>${esc(c.name)}</h1>${c.specialization?'<small>✦ '+esc(c.specialization)+'</small>':''}</article>${vitals()}${dnd()?progressBar():""}
  <div class="box"><small>Estado atual</small>${conditions()}${recordIndex('Estado',c.name+' · Condições')>=0?btn('Histórico das condições','worldDetail('+recordIndex('Estado',c.name+' · Condições')+')'):''}</div></aside>
- <section><nav><button class="${page===6?'active':''}" onclick="page=6;unread=false;render()">✦ Jogar ${unread?"●":""}</button>${list([dnd()?'Ficha':'Estado','Corpo','Repertório','Grupo','Diário','Histórico'],(n,i)=>`<button class="${i===page?'active':''}" onclick="page=${i};render()">${n}</button>`)}<button class="${page===7?'active':''}" onclick="page=7;render()">Atributos</button><button class="${page===8?'active':''}" onclick="page=8;render()">Combate</button><button class="${page===9?'active':''}" onclick="page=9;render()">Mundo</button></nav>${checkBanner()}
- ${[statusView,woundMap,sheet,group,journal,historyView,chat,statsView,arena,worldView][page]()}
+ <section><nav><button class="${page===6?'active':''}" onclick="page=6;unread=false;render()">✦ Jogar ${unread?"●":""}</button>${list([dnd()?'Ficha':'Estado','Corpo','Repertório','Grupo','Diário','Histórico'],(n,i)=>i===1&&dnd()?'':`<button class="${i===page?'active':''}" onclick="page=${i};render()">${n}</button>`)}<button class="${page===7?'active':''}" onclick="page=7;render()">Atributos</button><button class="${page===8?'active':''}" onclick="page=8;render()">Combate</button><button class="${page===9?'active':''}" onclick="page=9;render()">Mundo</button><button class="${page===10?'active':''}" onclick="page=10;render()">Inventário</button></nav>${checkBanner()}
+ ${[heroSheet,woundMap,sheet,group,journal,historyView,playView,statsView,arena,worldView,gearView][page]()}
  <div class="box row"><select hidden id="die" aria-label="Dado">${list([4,6,8,10,12,20,100],v=>`<option value="${v}" ${v===sides?'selected':''}>d${v}</option>`)}</select><p class="grow">${esc(db.log[0]?.message||'Nenhuma ação registrada')}</p><button onclick="undo()" ${db.log.length&&!pending?'':'disabled'}>↶ Desfazer</button></div></section></main>`
  if(c.photo) portrait.style.backgroundImage='linear-gradient(transparent 45%,#091415ed),url("'+(db.photos[c.photo]||c.photo)+'")'
 }
@@ -124,13 +151,14 @@ function vitals(){
  }
  if(dnd())return '<div class="box">'+bar('HP',100*c.hp/c.dnd.max,c.hp+' / '+c.dnd.max+' PV','#de4857','editDnd()')+'<button onclick="page=0;render()">CA '+esc(c.dnd.ac)+' · PV temporários '+esc(c.dnd.temp)+'</button> <button onclick="damageDialog()">Dano</button></div>'
  return '<div class="box">'+bar('HP',c.hp,c.hp==null?'Definir %':c.hp+'%','#ed786d','editHP()')+
+ (c.hp!=null?'<button onclick="damageDialog()">Dano em pontos percentuais</button>':'')+
  bar('Aether',ratio,r?c.reserve+(r.percent?'':max?.n?' / '+c.maximum:' · definir máximo'):'Sem leitura','#55c8cf','editAether()')+
  '<button style="width:100%" onclick="page=1;render();document.querySelector(\'nav\').scrollIntoView()">Ferimentos · '+Object.keys(c.wounds||{}).length+' &nbsp; Fadiga · '+Object.keys(c.fatigue||{}).length+'</button></div>'
 }
 function editHP(){
  show(field('HP em % · deixe vazio para remover a leitura',c.hp??'','id="health" type="number" min="0" max="100" step="0.1"'),()=>{
   const hp=health.value===''?null:+health.value
-  change(c.name+' · HP '+(hp==null?'sem leitura':hp+'%'),{...c,hp})
+  change(c.name+' · HP '+(hp==null?'sem leitura':hp+'%'),{...c,hp},index,db.notes,{healthAdjustment:true})
  })
 }
 function editAether(){
@@ -233,6 +261,9 @@ function useSkill(i){
   p.conditions=[p.conditions,t].filter(Boolean).join('\n')
   effect+=' · + '+t
  }
+ if(dnd())return show('<h2>'+esc(n)+'</h2>'+panel('Registro',e)+panel('Custo',effect)+'<label>Resultado<textarea id="outcome"></textarea></label>',()=>{
+  cue(n);change(p.name+' · '+n+' · '+effect+' · '+outcome.value,p)
+ },'Registrar uso')
  show('<h2>'+esc(n)+'</h2><details><summary>Consultar registro</summary><p>'+esc(e)+'</p></details><b>'+esc(effect)+'</b><label>Gasto de Aether <select id="quality" onchange="expense.disabled=!this.value;expense.required=!!this.value"><option value="">Sem medição</option><option>Estimado</option><option>Medido</option></select></label><label>Gasto pessoal em pts ou % do máximo · desconto automático na mesma unidade<input id="expense" disabled placeholder="Ex. 2 pts"></label><label>Condições de uso e resultado narrado<textarea id="outcome"></textarea></label>'+field('Reserva pessoal após a ação (manual)', '','id="remaining"'),()=>{const cost=reading(expense.disabled?'':expense.value),base=reading(p.reserve)
  const comparable=cost&&base&&cost.percent===base.percent
  p.reserve=remaining.value.trim()||(comparable?(quality.value==='Estimado'||/[≈~]/.test(p.reserve+expense.value)?'≈':'')+Math.max(0,+(base.n-cost.n).toFixed(2))+(base.percent?'%':' pts'):'Sem leitura após a última ação')
@@ -260,6 +291,8 @@ function edit(fresh){
  list(Object.keys(profile),k=>'<label>'+profile[k]+'<textarea name="'+k+'" style="min-height:40px" rows="2">'+esc(p[k]||'')+'</textarea></label>')+
  list(Object.keys(fields),(key,i)=>`<h2>${['Atributos','Recursos','Habilidades'][i]}</h2><div id="${key}">${list(p[key],v=>block(key,v))}</div><button type="button" onclick="add('${key}')">＋ ${fields[key][0]}</button>`)+
  '<hr><label>Condições (uma por linha)<textarea id="states">'+esc(p.conditions)+'</textarea></label><label>Inventário<textarea id="bag">'+esc(p.items)+'</textarea></label>',()=>{
+ if(fresh)p.entityId=crypto.randomUUID()
+ if(!fresh&&p.name!==who.value.trim())p.aliases=[...new Set([...(p.aliases||[]),p.name])]
  p.name=who.value.trim()
  p.role=job.value
  for(const k of Object.keys(profile)) p[k]=editor.elements.namedItem(k).value
@@ -292,7 +325,8 @@ async function init(){
  const r=await fetch('/dados'+campaignQuery)
  version=r.headers.get('X-Version')
  db=await r.json()
- if(db) index=Math.max(0,db.people.findIndex(p=>p.name==="Wyrdal"))
+ if(db?.board?.mode)page=combatPage()
+ if(db) index=db.board?.mode?db.board.player:0
  if(!db)return location.replace("/")
  render()
 }

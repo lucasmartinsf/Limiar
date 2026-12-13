@@ -4,7 +4,7 @@ function progress(p){
  const done=new Set(),awards=new Set()
  let target=1
  for(const log of [...db.log].reverse()){
-  for(const code of log.turn?.explored||log.explored||[]){
+  for(const code of log.explored||(log.turn?.authority?.rewardPlan?[]:log.turn?.explored)||[]){
    done.add(code)
    const caves=[...done].filter(x=>x.startsWith('cave')).length
    const regions=[...done].filter(x=>x.startsWith('region')).length

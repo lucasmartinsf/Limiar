@@ -51,7 +51,7 @@ function startForge(){
  for(const el of [profession,ancestry,originChoice])translateSelect(el)
  profession.onchange=()=>heroChoices(true)
  originChoice.onchange=()=>heroChoices(false)
- ancestry.onchange=heroName.oninput=updatePreview
+ heroName.oninput=updatePreview;ancestry.onchange=()=>{sizeOptions();updatePreview()};sizeOptions()
  editor.querySelector('footer').insertAdjacentHTML('afterbegin','<span id="creationHint" aria-live="polite"></span>')
  if(document.getElementById('campaignTitle'))campaignTitle.oninput=updatePreview
  buildTab(0)
@@ -159,6 +159,3 @@ function updatePreview(){
  creationHint.textContent=missing?'Atributos · distribua mais '+missing+' ponto(s).':todo?'Classe → '+todo.title+' · '+todo.picked.length+'/'+todo.count:!heroName.value.trim()?'Dê um nome ao personagem.':document.getElementById('campaignTitle')&&!campaignTitle.value.trim()?'Dê um nome à campanha.':'Personagem pronto'
  editor.querySelector('footer .gold').disabled=creationHint.textContent!=='Personagem pronto'
 }
-
-
-function alertBonus(p){return /\balert\b/i.test(p.dnd.feat)?2+Math.floor((p.level-1)/4):0}

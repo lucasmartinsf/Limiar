@@ -47,7 +47,7 @@ nav .active{color:#ffe1a6;background:linear-gradient(#584934,#382f25);border:0;b
 .engine-stamp.local{color:#83d0bd}
 #feed{background:linear-gradient(115deg,#142227f5,#101b21fa);border-inline:1px solid var(--edge);padding:10px clamp(16px,4vw,64px) 22px;max-height:55vh}
 .line{margin:15px 0}.prose{font:clamp(17px,1.35vw,20px)/1.68 Georgia;color:#e8e4d8;max-width:78ch}
-.mine{background:linear-gradient(120deg,#344941,#253930);border-color:#516950}
+.line.mine{margin-left:auto;background:linear-gradient(120deg,#344941,#253930);border-color:#516950}
 .speech{background:linear-gradient(115deg,#293b42,#1b2a33);box-shadow:0 4px 14px #0002}
 .system{font-size:14px;border-radius:0 9px 9px 0}
 .moves{justify-content:flex-end}.badge{font-size:16px}.delta{border-radius:4px}
@@ -141,3 +141,15 @@ dialog:has(.diceStage){width:min(485px,94vw);padding:9px;background:linear-gradi
 .round{scroll-margin:10px}.round .event button{margin:4px}.readTurn{color:#b9cfcb}
 
 .journey{overflow:auto;white-space:nowrap;padding:12px 0;color:var(--gold)}.journey button{border-radius:24px;font-size:13px}
+
+.battle{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,24%);gap:1rem;align-items:start}.battle>div{min-width:0}.tracker{position:sticky;top:1rem;max-height:85vh;overflow:auto;overflow-wrap:anywhere}.tracker button{display:block;width:100%;margin:5px 0;white-space:normal;text-align:left}@media(max-width:850px){.battle{display:flex;flex-direction:column-reverse}.battle>div{width:100%}.tracker{position:static;max-height:35vh}}
+
+.folio{background:radial-gradient(ellipse at top right,#284749,#142329 65%);border:1px solid #94784d;border-radius:14px;padding:clamp(15px,3vw,28px);margin:14px 0;color:#eee6d4;box-shadow:inset 0 0 0 4px #14252b,inset 0 0 0 5px #a88c5840}
+.folio h2,.heroSheet h3{font-family:Georgia,serif;color:#f4d89e}.folio p{line-height:1.6;white-space:pre-wrap}.folio meter{width:100%;display:block;margin-bottom:14px}
+.badges,.replies{display:flex;flex-wrap:wrap;gap:9px}.badges b,.heroSheet .tiles .box{background:#101e26;border:1px solid #876e46;padding:12px;border-radius:9px}.heroSheet .tiles:has(h3){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.replies button{flex:1 1 180px;text-align:left;border-left:3px solid #caa870;padding:12px;white-space:normal}.replies small{display:block;margin-bottom:6px;color:#e8c78c}
+.paperdoll{display:grid;grid-template-columns:minmax(0,1fr) 24% minmax(0,1fr);gap:9px}.paperdoll label{color:#e5c690;margin:0;font-size:14px}.paperdoll select{display:block;width:100%;text-overflow:ellipsis}
+.effigy{grid-column:2;grid-row:1 / span 6;display:grid;place-items:center;background:radial-gradient(#53706360,transparent 70%)}.effigy svg{width:95%;fill:#213838;stroke:#d8b778;stroke-width:1.6}
+body>aside.bondToast{position:fixed;top:14px;right:14px;z-index:999;width:min(360px,90vw);max-height:80vh;overflow:auto;display:block;box-shadow:0 12px 50px #0009}
+@media(prefers-reduced-motion:no-preference){.bondToast{animation:bondEnter .35s ease-out}@keyframes bondEnter{from{opacity:0;transform:translateY(-14px)}}}
+@media(max-width:600px){.paperdoll{grid-template-columns:repeat(2,minmax(0,1fr))}.effigy{display:none}}

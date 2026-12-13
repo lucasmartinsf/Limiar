@@ -1,6 +1,7 @@
 const fs=require('fs')
 const root='biblioteca/data/'
 const read=file=>JSON.parse(fs.readFileSync(root+file))
+const monsterSheets=new Map()
 const records=[],options={class:[],race:[],background:[]}
 function clean(v){
  if(typeof v==='string')return v.replace(/\{@filter ([^|}]+)[^}]*\}/g,'$1').replace(/\{@\w+ ([^{}]+)\}/g,(_,s)=>s.split('|')[2]||s.split('|')[0])
@@ -16,6 +17,7 @@ for(const file of [...fs.readdirSync(root).filter(n=>n.endsWith('.json')),...fs.
   for(const x of entries){
    if(!x?.name||!sources.includes(x.source))continue
    if(Object.hasOwn(options,kind)&&x.source==='XPHB')options[kind].push(x)
+   if(kind==='monster')monsterSheets.set(x.name.toLowerCase(),x)
    records.push({kind,name:x.name,source:x.source,page:x.page,text:clean(x)})
   }
  }
@@ -57,6 +59,7 @@ module.exports={options,records,context}
 
 const spellSources=read('generated/gendata-spell-source-lookup.json').xphb
 const baseItems=read('items-base.json').baseitem.filter(x=>x.source==='XPHB')
+module.exports.combatBooks={weapons:baseItems,monsters:monsterSheets,classes:options.class}
 const describe=x=>({name:x.name,description:clean(x.entries)})
 options.spells=read('spells/spells-xphb.json').spell.map(x=>({
  ...describe(x),school:x.school,damage:!!x.damageInflict,level:x.level,ritual:!!x.meta?.ritual,

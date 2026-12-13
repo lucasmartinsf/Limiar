@@ -120,8 +120,3 @@ function applyFeatures(p){
   if(spell)p.skills.push([n,spell.description,'',0,'',spell.level?'Magias':'Truques'])
  }
 }
-function orderBonus(p,k,wis){
- const order=p.creation?.features?.order?.[0]
- const extra=order==='Magician'?['arcana','nature']:order==='Thaumaturge'?['arcana','religion']:[]
- return extra.includes(k)?Math.max(1,wis):0
-}

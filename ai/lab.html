@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limiar AI Lab</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#101521;color:#edf1ff}
+body{max-width:1280px;margin:auto;padding:clamp(16px,4vw,48px)}
+h1{font:2.6rem Georgia;margin:8px 0}h2{font-size:1.15rem;margin:0 0 14px}
+small,summary,strong{color:#85e0d1}p{color:#c6d0e5}section,article{background:#1a2233;padding:20px;border:1px solid #37435b;border-radius:14px;margin:14px 0}
+.row{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:10px 0}
+label{display:grid;gap:4px;color:#c6d0e5;font-size:.9rem}input,textarea,select,button{box-sizing:border-box;border:1px solid #536580;border-radius:7px;background:#101827;padding:10px;color:inherit;font:inherit;max-width:100%}
+button,summary{cursor:pointer}button:hover{border-color:#85e0d1}button:disabled{opacity:.45;cursor:default}
+#go{background:#85e0d1;color:#101521;font-weight:bold}input[type=number]{width:145px}
+.wide{flex:1;min-width:180px}#results{display:flex;gap:16px;overflow:auto}article{box-sizing:border-box;flex:0 0 min(410px,95%);overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow:auto;max-height:320px;font-size:.85rem}textarea{width:100%}fieldset{border:0;padding:0;margin:0;min-width:0}
+</style>
+<small>LIMIAR &nbsp; / &nbsp; AMBIENTE ISOLADO</small>
+<h1>AI Lab</h1><p>Compare turnos fictícios. Nenhuma campanha é aberta. Os resultados são salvos neste servidor.</p>
+<fieldset id="controls" disabled>
+<section><h2>01 &nbsp; Cenário</h2>
+<div class="row"><label>Critério<select id="scenario"></select></label>
+<label>Contrato<select id="contract"><option value="legacy">Original</option><option value="engine">Engine · experimental</option><option value="both">Comparar os dois</option></select></label><label>Instruções<select id="variant"><option value="short">Reduzidas</option><option value="full">Completas</option><option value="both">Comparar ambas</option></select></label></div>
+<p id="preview"></p></section>
+<section><h2>02 &nbsp; Modelos</h2><div id="targets"></div>
+<div class="row"><button id="add">+ Modelo</button><button id="catalog">Consultar catálogo OpenRouter</button></div>
+<datalist id="models"></datalist><details><summary>Catálogo e preços por milhão de tokens em US$</summary><pre id="prices">Consulte para carregar.</pre></details></section>
+<section><h2>03 &nbsp; Limites por experimento</h2>
+<div class="row"><label>OpenRouter · US$<input id="budget" type="number" min="0" step="any" value="0"></label>
+<label>Repetições por combinação<input id="repetitions" type="number" min="1" max="10" step="1" value="1" required></label>
+<label>Saída · tokens por resposta<input id="limit" type="number" min="64" max="4096" value="768"></label>
+<label>Contexto Ollama · tokens<input id="context" type="number" min="512" max="32768" value="4096"></label></div>
+<p id="policy"></p><p id="count" aria-live="polite"></p><button id="go">Executar comparação</button></section>
+</fieldset>
+<div class="row"><button id="cancel" disabled>Cancelar</button><button id="save" disabled>Exportar JSONL</button></div>
+<section><h2>Histórico</h2><div class="row"><label>Experimento<select id="history"></select></label><button id="openRun">Abrir</button><button id="compare">Adicionar à comparação</button></div>
+<div class="row"><label>Filtrar modelo<input id="fm"></label><label>Filtrar cenário<input id="fs"></label><label>Filtrar versão do prompt<input id="fv"></label></div></section>
+<p role="status" id="status"></p><div id="results"></div>
+<script>
+if(location.hash){sessionStorage.setItem('labAccess',location.hash.slice(1));history.replaceState(null,'',location.pathname)}
+const $=id=>document.getElementById(id)
+function el(parent,tag,text=''){
+ const node=document.createElement(tag);node.textContent=text;parent.append(node);return node
+}
+async function api(path,body,signal){
+ const r=await fetch('/ai-lab/'+path,{headers:{Authorization:'Bearer '+(sessionStorage.getItem('labAccess')||'')},...(body?{method:'POST',body:JSON.stringify(body),signal}:{})})
+ if(!r.ok)throw Error(await r.text()||'Falha HTTP '+r.status)
+ return r.json()
+}
+let records=[],config
+const say=t=>$('status').textContent=t
+const money=n=>n==null?'indeterminado':'US$ '+n.toFixed(6)
+function updateCount(){
+ const field=$('repetitions'),n=field.valueAsNumber
+ const valid=Number.isInteger(n)&&n>=1&&n<=10
+ const count=$('targets').children.length*($('variant').value==='both'?2:1)*($('contract').value==='both'?2:1)*n
+ $('count').textContent=valid?count+(count===1?' requisição de geração':' requisições de geração'):'Informe um inteiro de 1 a 10.'
+ $('go').disabled=!valid||!count
+ return valid?count:0
+}
+$('repetitions').oninput=$('variant').onchange=$('contract').onchange=updateCount
+function add(){
+ if($('targets').children.length>=6)return say('Máximo de seis modelos.')
+ const row=el($('targets'),'div');row.className='row'
+ const provider=el(el(row,'label','Provedor'),'select')
+ for(const id of Object.keys(config.defaults))provider.add(new Option(id==='local'?'Ollama':id,id))
+ const label=el(row,'label','Modelo');label.className='wide'
+ const model=el(label,'input')
+ const effort=el(el(row,'label','Esforço de raciocínio'),'select')
+ for(const [value,title] of [['default','Padrão do modelo'],['none','Desativado'],['low','Baixo'],['medium','Médio'],['high','Alto']])effort.add(new Option(title,value))
+ const diagnostic=el(row,'div')
+ const route=el(el(diagnostic,'label','Endpoint OpenRouter'),'select')
+ const resetRoute=()=>route.replaceChildren(new Option('Automático · menor reserva',''))
+ model.oninput=effort.onchange=resetRoute
+ el(diagnostic,'button','Consultar endpoints').onclick=async()=>{
+  const options={model:model.value.trim(),effort:effort.value,limit:+$('limit').value}
+  resetRoute()
+  try{
+   const list=await api('endpoints',options)
+   if(model.value.trim()!==options.model||effort.value!==options.effort)return
+   for(const item of list)route.add(new Option(item.tag+' · '+money(item.reserve),item.tag))
+   say(list.length+' endpoints elegíveis. '+(options.effort!=='default'&&list.some(x=>!x.levels)?'O catálogo não especifica os níveis de esforço de todos os endpoints.':''))
+  }catch(e){say(e.message)}
+ }
+ provider.onchange=()=>{
+  resetRoute()
+  diagnostic.hidden=provider.value!=='openrouter'
+  effort.value='default'
+  effort.disabled=provider.value==='mock'
+  model.value=config.defaults[provider.value]
+  model.setAttribute('list',provider.value==='openrouter'?'models':'')
+ }
+ provider.onchange()
+ row.target=()=>({provider:provider.value,model:model.value.trim(),effort:effort.value,endpointTag:route.value})
+ el(row,'button','Remover').onclick=()=>{row.remove();updateCount()}
+ updateCount()
+}
+$('add').onclick=add
+$('catalog').onclick=async()=>{
+ try{
+  const list=await api('models',{})
+  $('models').replaceChildren()
+  for(const m of list)if(m.structured)$('models').append(new Option(m.id,m.id))
+  const rate=p=>p==null?'?':p*1e6
+  $('prices').textContent=list.map(m=>m.id+' · entrada '+rate(m.input)+' / saída '+rate(m.output)+(m.structured?' · schema':'')).join('\n')
+  $('prices').parentNode.open=true
+ }catch(e){say(e.message)}
+}
+async function refreshHistory(){
+ const keys=await api('history')
+ $('history').replaceChildren(...keys.map(k=>new Option(k,k)))
+}
+function render(){
+ $('results').replaceChildren()
+ records.filter(r=>[r.model,r.snapshot.scenario,r.snapshot.promptVersion].every((v,i)=>v.toLowerCase().includes($(['fm','fs','fv'][i]).value.toLowerCase()))).forEach(card)
+ $('save').disabled=!records.length
+}
+for(const id of ['fm','fs','fv'])$(id).oninput=render
+for(const id of ['openRun','compare'])$(id).onclick=async()=>{
+ try{
+  if(!$('history').value)return
+  await Promise.all(pending.values());const saved=await api('read',{key:$('history').value})
+  records=id==='openRun'?saved:[...new Map([...records,...saved].map(r=>[r.runId,r])).values()]
+  render()
+ }catch(e){say(e.message)}
+}
+const pending=new Map()
+function card(r){
+ const a=el($('results'),'article'),u=r.metrics.usage
+ el(a,'small',r.provider+' / '+(r.snapshot.variant==='short'?'Reduzido':'Completo'))
+ el(a,'h2',r.model)
+ if(r.metrics.usage?.reasoning_output_tokens!=null)el(a,'small',r.metrics.usage.reasoning_output_tokens+' tokens de raciocínio')
+ el(a,'small','Contrato '+(r.schemaVersion??'original · histórico'))
+ if(r.provider==='openrouter'){el(a,'p','Reserva máxima '+money(r.reserve)+' · reportado '+money(r.reportedUSD??r.trace?.cost));if(r.pricing?.breakdown)el(a,'p',Object.entries(r.pricing.breakdown).map(([k,v])=>k+' '+money(v)).join(' · '))}
+ el(a,'small','Esforço de raciocínio · '+({default:'Padrão',none:'Desativado',low:'Baixo',medium:'Médio',high:'Alto'}[r.effort]??'Indeterminado'))
+ el(a,'small',[r.snapshot.scenario,r.snapshot.promptVersion,r.date,r.outcome].join(' · '))
+ el(a,'small','Repetição '+r.repetition+' de '+r.repetitions)
+ el(a,'p',(r.metrics.ms??'?')+' ms · '+(u?.input_tokens??'?')+' entrada / '+(u?.output_tokens??'?')+' saída · estimativa '+money(r.estimatedUSD))
+ if(r.trace?.error){
+  const e=r.trace.error
+  el(a,'strong','HTTP '+e.httpStatus+' · '+e.category)
+  el(a,'p',[e.message,e.detail].filter(Boolean).join(' — ')||'Sem mensagem do provedor.')
+ }
+ el(a,'strong',r.validation+' · '+(r.passed==null?'Sem resultado':r.passed?'Passou':'Falhou'))
+ el(a,'p',r.snapshot.criterion)
+ if(r.output)for(const l of r.output.lines)el(a,'div',l.speaker+' — '+l.text)
+ else el(a,'pre',r.trace.raw||r.metrics.status)
+ if(r.warning)el(a,'p',r.warning)
+ if(r.ollama)el(a,'p','Janela carregada '+(r.ollama.loaded??'?')+' · '+(r.ollama.quantization??'?')+' · '+r.ollama.warnings.join(' '))
+ for(const [title,data] of [['Resposta original',r.output??r.trace?.raw],['Resposta normalizada',r.normalized],['Decisões da engine',r.decisions],['Validações',r.checks],['Contexto e schema',r.snapshot],['Diagnóstico e payload',{metrics:r.metrics,trace:r.trace,ollama:r.ollama,reserve:r.reserve}]]){
+  const d=el(a,'details');el(d,'summary',title);el(d,'pre',JSON.stringify(data,null,2))
+ }
+ el(a,'p',r.snapshot.human)
+ const score=el(el(a,'label','Qualidade · 1 a 5'),'select')
+ for(const n of ['','1','2','3','4','5'])score.add(new Option(n||'Sem nota',n))
+ const notes=el(el(a,'label','Observações'),'textarea')
+ score.value=r.evaluation?.score??''
+ notes.value=r.evaluation?.notes??''
+ notes.maxLength=8000
+ const saved=el(a,'small',r.evaluation?'Avaliação salva':'')
+ score.onchange=notes.oninput=()=>{
+  r.evaluation={score:Number(score.value)||null,notes:notes.value}
+  saved.textContent='Salvando…'
+  const payload={key:r.historyKey,runId:r.runId,...r.evaluation}
+  const task=(pending.get(r.runId)||Promise.resolve()).then(()=>api('rate',payload)).then(()=>{saved.textContent='Avaliação salva'}).catch(()=>{saved.textContent='Falha ao salvar. Edite para tentar novamente.'})
+  pending.set(r.runId,task)
+ }
+}
+$('go').onclick=async()=>{
+ const targets=Array.from($('targets').children,r=>r.target())
+ const variant=$('variant').value,budget=Number($('budget').value)
+ if(!targets.length||targets.some(t=>!t.model))return say('Escolha os modelos.')
+ const count=updateCount(),repetitions=$('repetitions').valueAsNumber
+ if(!count||!$('repetitions').reportValidity())return
+ const stop=new AbortController()
+ $('controls').disabled=true;$('cancel').disabled=false;$('cancel').onclick=()=>stop.abort()
+ say('Executando em sequência…')
+ try{
+  const input={targets,variant,contract:$('contract').value,budget,repetitions,confirm:true,scenario:$('scenario').value,limit:+$('limit').value,context:+$('context').value}
+  const quote=await api('quote',input,stop.signal)
+  if(quote.incompatible.length){
+   const rejected=new Set(quote.incompatible.map(x=>JSON.stringify([x.target.provider,x.target.model,x.target.effort,x.target.endpointTag])))
+   if(!quote.requests)return say(quote.incompatible.map(x=>x.target.model+' · '+x.reason).join(' / '))
+   if(!confirm('Excluir deste lote? '+quote.incompatible.map(x=>x.target.model+' · '+x.reason).join(' / ')))return say('Lote cancelado.')
+   input.targets=targets.filter(t=>!rejected.has(JSON.stringify([t.provider,t.model,t.effort,t.endpointTag])))
+  }
+  const categories={}
+  for(const q of quote.quotes)for(const [k,v] of Object.entries(q.breakdown))categories[k]=(categories[k]||0)+v
+  const summary=Object.entries(categories).map(([k,v])=>k+' '+money(v)).join(' · ')
+  say('Reserva máxima '+money(quote.total)+' · '+summary)
+  if(quote.total>Math.min(budget,quote.maximum))return say('Orçamento insuficiente. Reserva máxima '+money(quote.total)+' · '+summary)
+  if(!confirm('Executar '+quote.requests+' respostas? Reserva OpenRouter '+money(quote.total)+' · '+summary+'. Codex pode consumir créditos.'))return say('Lote cancelado.')
+  const data=await api('run',{...input,budget:Math.min(input.budget,quote.total)},stop.signal)
+  records=data.records;render();await refreshHistory()
+  say(records.length+' respostas · reserva OpenRouter '+money(data.total)+' · custo total estimado '+money(data.estimatedUSD))
+ }catch(e){say(stop.signal.aborted?'Cancelado. Chamadas já enviadas podem ter custo.':e.message)}
+ finally{$('controls').disabled=false;$('cancel').disabled=true}
+}
+$('save').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([records.map(r=>JSON.stringify({version:2,experimentId:r.experimentId,runId:r.runId,snapshotId:r.snapshotId,scenario:r.snapshot.scenario,promptVersion:r.snapshot.promptVersion,schemaVersion:r.schemaVersion??'original',checks:r.checks?{before:r.checks.before,after:r.checks.after,state:r.checks.state,narrative:r.checks.narrative}:null,provider:r.provider,model:r.provider==='mock'||r.provider==='local'||r.provider==='codex'?'local-configured':r.model,variant:r.snapshot.variant,repetition:r.repetition,effort:r.effort,outcome:r.outcome,score:r.evaluation?.score??null,usage:r.metrics.usage,ms:r.metrics.ms,estimatedUSD:r.estimatedUSD,reserve:r.reserve,reportedUSD:r.reportedUSD??r.trace?.cost??null})).join('\n')+'\n'],{type:'application/x-ndjson'}))
+ const link=document.createElement('a');link.href=url;link.download='limiar-'+records[0].experimentId+'.jsonl';link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+api('config').then(c=>{
+ config=c
+ for(const s of c.scenarios)$('scenario').add(new Option(s.name,s.name))
+ $('scenario').onchange=()=>$('preview').textContent=c.scenarios[$('scenario').selectedIndex].prompt
+ $('scenario').onchange()
+ $('policy').textContent='Teto OpenRouter do servidor '+money(c.maximum)+'. Reserva por janela inteira. Codex usa sua conta e não aplica os limites de saída ou custo do Lab.'
+ add();$('controls').disabled=false;refreshHistory().catch(e=>say(e.message))
+}).catch(e=>say(e.message))
+</script></html>

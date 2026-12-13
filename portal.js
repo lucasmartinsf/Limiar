@@ -3,10 +3,7 @@ const cover='/mapas/000-01-001.adventure-cover.webp'
 let catalog,meta
 const get=async url=>{const r=await fetch(url);if(!r.ok)throw Error('Erro ao carregar '+url);return r.json()}
 const dnd=()=>db?.system==='dnd'
-const abilityNames={str:'Força',dex:'Destreza',con:'Constituição',int:'Inteligência',wis:'Sabedoria',cha:'Carisma'}
-const proficiency={athletics:'str',acrobatics:'dex','sleight of hand':'dex',stealth:'dex',arcana:'int',history:'int',investigation:'int',nature:'int',religion:'int','animal handling':'wis',insight:'wis',medicine:'wis',perception:'wis',survival:'wis',deception:'cha',intimidation:'cha',performance:'cha',persuasion:'cha'}
 const labels={subclass:'Subclasse',species:'Espécie',background:'Antecedente',max:'PV máximos',temp:'PV temporários',ac:'Classe de armadura',speed:'Deslocamento (pés)',hitDice:'Dados de vida',saves:'Salvaguardas proficientes (siglas)',trained:'Perícias proficientes',expert:'Especializações em perícias',feat:'Talentos e traços',attacks:'Ataques e maestrias',spells:'Magias e truques',slots:'Espaços disponíveis / máximos',magic:'Atributo de conjuração (sigla)',resources:'Recursos de classe',concentration:'Concentração',death:'Salvaguardas de morte',inspiration:'Inspiração heroica',money:'Moedas',xp:'XP',details:'Idiomas, ferramentas, vínculos e detalhes'}
-const mod=n=>Math.floor((Number(n)-10)/2)
 const sign=n=>n>=0?'+'+n:String(n)
 const choose=(id,values,selected)=>'<select id="'+id+'">'+list(values,v=>'<option '+(v===selected?'selected':'')+'>'+esc(v)+'</option>')+'</select>'
 const findOption=(kind,id)=>catalog[kind].find(x=>x.name===document.getElementById(id).value)
@@ -16,7 +13,7 @@ async function boot(){
  home()
 }
 function home(){
- app.innerHTML='<header><strong>◈ LIMIAR</strong><div class="row"><button onclick="library()">Biblioteca</button><button onclick="versions()">Versões e testes</button></div></header><div class="hub"><div class="row"><h1 class="grow">Suas campanhas</h1><button class="gold" onclick="systems()">＋ Nova campanha</button></div><div class="shelf">'+list(meta.campaigns,x=>'<a class="campaign '+(x.system==='dnd'?'borderlands':'')+'" href="/?c='+x.id+'"><small>'+(x.system==='dnd'?'D&D 2024':'Limiar')+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(x.name+' · '+(x.scene||'').slice(0,100))+'</p><b>Continuar →</b></a>')+'</div></div>'
+ app.innerHTML='<header><strong>◈ LIMIAR</strong><div class="row"><button onclick="library()">Biblioteca</button><button onclick="versions()">Versões e testes</button><button onclick="alert(&quot;Acesso local pelo terminal: node ai/lab-local.js&quot;)">AI Lab</button></div></header><div class="hub"><div class="row"><h1 class="grow">Suas campanhas</h1><button class="gold" onclick="systems()">＋ Nova campanha</button></div><div class="shelf">'+list(meta.campaigns,x=>'<a class="campaign '+(x.system==='dnd'?'borderlands':'')+'" href="/?c='+x.id+'"><small>'+(x.system==='dnd'?'D&D 2024':'Limiar')+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(x.name+' · '+(x.scene||'').slice(0,100))+'</p><b>Continuar →</b></a>')+'</div></div>'
 }
 function systems(){
  app.innerHTML='<div class="hub"><button onclick="home()">← Campanhas</button><h1>Escolha o sistema</h1><div class="shelf"><button class="campaign" onclick="createHero(false)"><small>Mundo aberto</small><h2>Limiar</h2><b>Criar personagem →</b></button><button class="campaign borderlands" onclick="createHero(true)"><small>D&D 5e · 2024</small><h2>Heroes of the Borderlands</h2><b>Criar personagem →</b></button></div></div>'
@@ -26,14 +23,16 @@ async function createHero(isDnd,additional=false){
  const pick=(title,key,id,defaultName)=>'<label>'+title+' '+choose(id,catalog[key].map(x=>x.name),defaultName)+'</label>'
  show('<h2>Criar personagem</h2>'+(additional?'':field('Campanha',isDnd?'Heroes of the Borderlands':'Limiar','id="campaignTitle" required'))+field('Personagem','','id="heroName" required maxlength="60"')+
  (isDnd?pick('Classe','class','profession','Fighter')+pick('Espécie','race','ancestry','Human')+pick('Antecedente','background','originChoice','Soldier')+'<div id="choices"></div>':field('Classe ou papel','','id="profession"')+'<h3>Atributos iniciais</h3><div class="grid">'+list(Object.keys(attributes),(n,i)=>field(n,'','id="stat'+i+'" type="number"'))+'</div>')+
- '<label>História e escolhas iniciais<textarea id="backstory"></textarea></label>',async()=>{
- const p={...blank(),name:heroName.value.trim(),role:profession.value,level:'1',scene:isDnd?'Keep on the Borderlands':'Início da jornada',bonds:backstory.value}
+ physiqueFields()+ '<label>História e escolhas iniciais<textarea id="backstory"></textarea></label>',async()=>{
+ const scene=isDnd?(additional?atlas.here||c.scene||borderStart.keep:borderStart.gate):'Início da jornada'
+ const p={...blank(),entityId:crypto.randomUUID(),physique:readPhysique(),name:heroName.value.trim(),role:profession.value,level:'1',scene,bonds:backstory.value}
  if(!p.name)return
  if(isDnd){if(missingGroup())return;if(forge.mode==="buy"&&remainingPoints()!==0)return;buildDnd(p)}
  else p.stats=Object.keys(attributes).map((n,i)=>[n,document.getElementById('stat'+i).value||'A definir'])
  if(additional)return change(p.name+' · ficha criada',p,db.people.length)
  const id=crypto.randomUUID(),url='/dados?c='+id
- const data={title:campaignTitle.value.trim()||p.name,system:isDnd?'dnd':'limiar',people:[p],photos:{},notes:'',log:[],board:{title:p.scene,round:1,active:0,map:isDnd?'068-map-2.01-keep-locations-player.webp':'',tokens:[{name:p.name,init:0,cell:53,enemy:false}]}}
+ const data={title:campaignTitle.value.trim()||p.name,system:isDnd?'dnd':'limiar',people:[p],photos:{},notes:'',log:[],board:{title:isDnd?borderStart.keep:p.scene,round:1,active:0,map:isDnd?'068-map-2.01-keep-locations-player.webp':'',tokens:[{name:p.name,init:0,cell:53,enemy:false}]}}
+ if(isDnd)data.opening=borderStart.id
  editor.inert=true
  try{
  const initial=await fetch(url)
@@ -60,18 +59,17 @@ function buildDnd(p){
  return true
 }
 function dndSheet(){
- const a=c.dnd,bonus=2+Math.floor((Number(c.level)-1)/4)
- const value=k=>mod(c.stats.find(x=>x[0]===abilityNames[k])?.[1]||10)
- const has=(field,k)=>String(a[field]).toLowerCase().split(/[,;\n]/).some(x=>x.trim()===k)
+ const a=c.dnd,bonus=profBonus(c)
+ const value=k=>checkBonus(c,'ability',k)
  const skill=k=>checkBonus(c,'skill',k)
- const roll=(n,v)=>'<button data-name="'+esc(n)+'" onclick="testRoll(this.dataset.name,'+v+')">'+esc(n)+' '+sign(v)+'</button>'
- return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa',value('dex')+alertBonus(c))+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
- '<div class="tiles">'+list(Object.keys(abilityNames),k=>'<div class="box"><h3>'+abilityNames[k]+' · '+esc(c.stats.find(x=>x[0]===abilityNames[k])?.[1])+'</h3>'+roll(k,value(k))+' '+roll('Salva '+k,value(k)+(has('saves',k)?bonus:0))+'</div>')+'</div><h2>Perícias</h2><div class="row">'+list(Object.keys(proficiency),k=>roll(k,skill(k)))+'</div>'+
- (abilityNames[a.magic]?'<h2>Magia · CD '+(8+bonus+value(a.magic))+'</h2>'+roll('Ataque mágico',bonus+value(a.magic)):'')+
+ const roll=(n,kind,key='')=>'<button data-name="'+esc(n)+'" data-kind="'+kind+'" data-key="'+key+'" onclick="testRoll(this.dataset)">'+esc(n)+' '+sign(checkBonus(c,kind,key))+'</button>'
+ return '<h2>'+esc(c.role)+' · '+esc(a.species)+'</h2><div class="row"><button class="gold" onclick="editDnd()">Editar ficha D&D</button>'+roll('Iniciativa','initiative')+'<b>Proficiência '+sign(bonus)+' · Percepção passiva '+(10+skill('perception'))+'</b></div>'+
+ '<div class="tiles">'+list(Object.keys(abilityNames),k=>'<div class="box"><h3>'+abilityNames[k]+' · '+esc(c.stats.find(x=>x[0]===abilityNames[k])?.[1])+'</h3>'+roll(abilityNames[k],'ability',k)+' '+roll('Salva · '+abilityNames[k],'save',k)+'</div>')+'</div><h2>Perícias</h2><div class="row">'+list(Object.keys(proficiency),k=>roll(pt(k),'skill',k))+'</div>'+
+ (abilityNames[a.magic]?'<h2>Magia · CD '+(8+bonus+value(a.magic))+'</h2>'+roll('Ataque mágico','spell',a.magic):'')+
  '<div class="tiles">'+list(Object.keys(labels),k=>panel(labels[k],String(a[k]||'')))+inventoryView()+panel('Cena',c.scene)+panel('História',c.bonds)+'</div>'+list(c.milestones||[],milestoneCard)
 }
-function testRoll(name,bonus){
- diceWindow({name:pt(name),bonus,adjustable:true})
+function testRoll({name,kind,key}){
+ diceWindow({name,kind,key,bonus:checkBonus(c,kind,key),adjustable:true})
 }
 function editDnd(){
  const p=structuredClone(c)
@@ -83,12 +81,12 @@ function editDnd(){
  if(+pcHealth.value>+p.dnd.max)return alert('PV acima do máximo.')
  p.stats.forEach((x,i)=>x[1]=+document.getElementById('attr'+i).value)
  Object.assign(p,{name:pcName.value,role:pcClass.value,level:pcLevel.value,hp:+pcHealth.value,items:gear.value,conditions:effects.value,bonds:historyPC.value})
- change(p.name+' · ficha D&D',p)
+ change(p.name+' · ficha D&D',p,index,db.notes,{healthAdjustment:true})
  })
 }
 
 function library(){
- show('<h2>Biblioteca local · 2024</h2><p>Busca por nome em inglês. Os livros do mestre e a aventura contêm spoilers.</p><select id="sourceBook" onchange="searchBook()"><option value="XPHB">Player’s Handbook</option><option value="XDMG">Dungeon Master’s Guide</option><option value="XMM">Monster Manual</option><option value="HotB">Heroes of the Borderlands</option></select><input id="searchTerm" placeholder="Ex. Fighter, Fire Bolt, Grappled" oninput="searchBook()"><div id="results"></div>',()=>modal.close(),'Fechar')
+ show('<h2>Biblioteca local · 2024</h2><p>Busca por nome em inglês. Catálogo do jogador.</p><select id="sourceBook" onchange="searchBook()"><option value="XPHB">Player’s Handbook</option></select><input id="searchTerm" placeholder="Ex. Fighter, Fire Bolt, Grappled" oninput="searchBook()"><div id="results"></div>',()=>modal.close(),'Fechar')
  searchBook()
 }
 let requestNumber=0
@@ -179,11 +177,11 @@ function usageSummary(rows){
 }
 
 function damageDialog(){
- show(field('Dano final após resistências',1,'id="damageValue" type="number" required min="1" max="99999"'),()=>{
-  const p=structuredClone(c),damage=Number(damageValue.value)
-  const absorbed=Math.min(Number(p.dnd.temp),damage)
-  p.dnd.temp-=absorbed
-  p.hp=Math.max(0,p.hp-damage+absorbed)
-  change(p.name+' · dano '+damage+' · absorvido '+absorbed+' · PV '+p.hp,p)
+ const id=crypto.randomUUID(),target=c.entityId??'actor:'+index,base=version,actor=index
+ const label=dnd()?'Dano final após resistências':'Perda confirmada em pontos percentuais de HP'
+ const bounds=dnd()?'min="1" max="99999"':'min="0.1" max="100" step="0.1"'
+ show(field(label,1,'id="damageValue" type="number" required '+bounds),async()=>{
+  const command={id,target,amount:Number(damageValue.value),source:'manual'}
+  try{await saveOperation('/dano',{command},base,actor);offerLevel()}catch(e){alert(e.message)}
  },'Aplicar')
 }

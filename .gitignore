@@ -37,3 +37,9 @@ Thumbs.db
 .DS_Store
 
 .aider*
+
+/data/ai_lab/
+.env
+.env.*
+
+/data/gameplay/
