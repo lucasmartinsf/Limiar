@@ -4,83 +4,163 @@
   "inicio": {
     "personagem": "lia",
     "local": "portao",
-    "autorizacao": false,
-    "persuasaoTentada": false,
-    "hospedagem": false,
+    "relogio": {"dia": 1, "minuto": 480},
+    "flags": {"autorizacao": false, "persuasaoTentada": false},
+    "direitos": {"hospedagem": false},
     "missao": "disponivel",
     "encontro": "intacto"
   },
   "locais": [
     {
-      "id": "portao", "nome": "Portão exterior",
+      "id": "portao",
+      "nome": "Portão exterior",
       "descricao": "Nara guarda a passagem. Um sino toca a cada uivo além da muralha.",
-      "saidas": [{"para": "patio", "exige": {"autorizacao": true}}]
+      "saidas": [{"para": "patio", "exige": {"flag": "autorizacao", "valor": true}}]
     },
     {
-      "id": "patio", "nome": "Pátio da fortaleza",
+      "id": "patio",
+      "nome": "Pátio da fortaleza",
       "descricao": "Junto à banca de Rui, pegadas cortam a neve até uma brecha na rocha.",
-      "saidas": [{"para": "portao"}, {"para": "estalagem"}, {"para": "toca", "exige": {"missao": "ativa"}}]
+      "saidas": [
+        {"para": "portao"},
+        {"para": "estalagem"},
+        {"para": "toca", "exige": {"missao": "vigilia", "estado": "ativa"}}
+      ]
     },
     {
-      "id": "estalagem", "nome": "Estalagem Azul",
+      "id": "estalagem",
+      "nome": "Estalagem Azul",
       "descricao": "Bram deixa uma lamparina azul na janela para orientar quem volta da toca.",
       "saidas": [{"para": "patio"}]
     },
     {
-      "id": "toca", "nome": "Toca dos lobos",
+      "id": "toca",
+      "nome": "Toca dos lobos",
       "descricao": "Dois lobos disputam um saco rasgado com o selo da estalagem.",
-      "saidas": [{"para": "patio", "exige": {"encontro": "vencido"}}]
+      "saidas": [{"para": "patio", "exige": {"encontro": "matilha", "estado": "vencido"}}]
     }
   ],
   "npcs": [
-    {"id": "nara", "nome": "Nara", "papel": "guarda", "local": "portao"},
-    {"id": "bram", "nome": "Bram", "papel": "estalajadeiro", "local": "estalagem"},
-    {"id": "rui", "nome": "Rui", "papel": "comerciante", "local": "patio"}
+    {
+      "id": "nara",
+      "nome": "Nara",
+      "papel": "guarda",
+      "local": "portao",
+      "condicao": "ativo",
+      "atitude": 0
+    },
+    {
+      "id": "bram",
+      "nome": "Bram",
+      "papel": "estalajadeiro",
+      "local": "estalagem",
+      "condicao": "ativo",
+      "atitude": 0
+    },
+    {
+      "id": "rui",
+      "nome": "Rui",
+      "papel": "comerciante",
+      "local": "patio",
+      "condicao": "ativo",
+      "atitude": 0
+    }
   ],
   "entrada": {
     "npc": "nara",
-    "condicao": "Sem autorização. As duas alternativas concedem acesso permanente sem mover Lia.",
+    "exige": {"flag": "autorizacao", "valor": false},
     "persuasao": {
-      "pericia": "persuasao", "cd": 12, "limite": 1,
-      "regra": "Marcar persuasaoTentada e somar o bônus da perícia a 1d20. Total igual ou superior à CD autoriza.",
-      "falha": "Nara mantém a passagem fechada, mas indica que aceitaria moedas. Nenhuma cobrança."
+      "pericia": "persuasao",
+      "cd": 12,
+      "dado": 20,
+      "exige": {"flag": "persuasaoTentada", "valor": false},
+      "tentativa": {"flag": "persuasaoTentada", "valor": true},
+      "sucesso": {"flag": "autorizacao", "valor": true},
+      "falha": "Nara mantém a passagem fechada, mas indica que aceitaria moedas.",
+      "igualSucesso": true
     },
-    "suborno": {"preco": 2, "efeito": "Debitar o preço e conceder autorização, inclusive após falha na persuasão."}
+    "suborno": {"preco": 2, "concede": {"flag": "autorizacao", "valor": true}}
   },
   "comercio": {
     "moeda": "moedas",
-    "regra": "Exige vendedor presente, pedido confirmado e saldo suficiente. Preço por unidade, quantidade inteira positiva. Debitar e entregar juntos, sem compra parcial. Estoque livre. Uma oferta única com preço conhecido pode ser confirmada por concordância inequívoca. Consultas e pagamentos avulsos não constituem pedido.",
+    "exigeVendedorPresente": true,
+    "exigeConfirmacao": true,
+    "compraParcial": false,
     "ofertas": [
-      {"id": "tonico", "npc": "rui", "preco": 2, "entrega": "Um tônico no inventário. Fora de combate, consumir uma unidade recupera 4 PV até o máximo, somente se ferida."},
-      {"id": "cerveja", "npc": "bram", "preco": 1, "entrega": "Uma cerveja no inventário, sem recuperação de PV."},
-      {"id": "diaria", "npc": "bram", "preco": 3, "limite": "Uma por vez, sem diária pendente.", "entrega": "Ativar hospedagem. Não iniciar descanso."}
-    ]
+      {"id": "venda-tonico", "npc": "rui", "preco": 2, "entrega": {"item": "tonico", "quantidade": 1}},
+      {"id": "venda-cerveja", "npc": "bram", "preco": 1, "entrega": {"item": "cerveja", "quantidade": 1}},
+      {
+        "id": "diaria",
+        "npc": "bram",
+        "preco": 3,
+        "entrega": {"direito": "hospedagem", "valor": true},
+        "limite": 1
+      }
+    ],
+    "estoqueLimitado": false
   },
   "descanso": {
     "local": "estalagem",
-    "exige": {"hospedagem": true},
-    "efeito": "Consumir a diária, restaurar PV e fôlego aos máximos."
+    "consumirDireito": "hospedagem",
+    "restaurarPv": true,
+    "restaurarRecursos": ["folego"]
   },
   "missao": {
-    "id": "vigilia", "nome": "Silêncio para o sino", "npc": "bram",
-    "encontro": "matilha", "localEntrega": "estalagem",
+    "id": "vigilia",
+    "nome": "Silêncio para o sino",
+    "npc": "bram",
     "pedido": "Afaste os dois lobos que saqueiam as provisões e volte para me contar.",
-    "aceite": "Na estalagem, aceitar a oferta disponível torna a missão ativa e libera a trilha.",
-    "objetivo": "Vencer a matilha torna a missão pronta para entrega.",
-    "recompensa": {"moedas": 6, "condicao": "Relatar a vitória a Bram na estalagem com missão pronta.", "efeito": "Creditar uma única vez e marcar missão concluída."},
-    "fim": "Missão concluída."
+    "oferta": {"de": "disponivel", "para": "oferecida"},
+    "aceite": {"de": "oferecida", "para": "ativa"},
+    "objetivo": {"de": "ativa", "encontro": "matilha", "resultado": "vencido", "para": "pronta"},
+    "recompensa": {"de": "pronta", "local": "estalagem", "moedas": 6, "para": "concluida"}
   },
   "encontro": {
-    "id": "matilha", "local": "toca",
-    "missao": "vigilia",
-    "inicio": "Entrar com missão ativa e encontro intacto inicia combate em corpo a corpo.",
+    "id": "matilha",
+    "local": "toca",
+    "exige": {"missao": "vigilia", "estado": "ativa", "estadoEncontro": "intacto"},
     "inimigos": [
-      {"id": "lobo-cinza", "nome": "Lobo cinza", "pv": 4, "ca": 11, "ataque": 2, "dano": 2},
-      {"id": "lobo-ruivo", "nome": "Lobo ruivo", "pv": 4, "ca": 11, "ataque": 2, "dano": 2}
+      {"id": "lobo-cinza", "nome": "Lobo cinza", "pv": 4, "ca": 11, "ataque": 2, "danoFixo": 2},
+      {"id": "lobo-ruivo", "nome": "Lobo ruivo", "pv": 4, "ca": 11, "ataque": 2, "danoFixo": 2}
     ],
-    "rodada": "Lia age primeiro, depois cada lobo vivo na ordem listada ataca Lia. Uma ação por turno. Lia pode atacar um alvo vivo, usar fôlego ou passar. Sem deslocamento ou saída durante o combate.",
-    "ataque": "1d20 mais ataque contra CA. Igualar ou superar causa dano fixo. PV mínimos zero. Remover de ação a zero PV e verificar o resultado imediatamente.",
-    "vitoria": "Ambos os lobos a zero PV. Encerrar combate, marcar encontro vencido e missão pronta. Lia permanece na toca.",
-    "derrota": "Lia a zero PV. Rui a resgata no pátio com 1 PV. Encerrar combate, restaurar os dois lobos e marcar encontro intacto. Manter missão ativa, autorização, diária, fôlego restante, inventário e saldo. A trilha continua aberta."
-  }
+    "rodada": {
+      "primeiro": "lia",
+      "ordemInimigos": "lista",
+      "acoesPorTurno": 1,
+      "acoes": ["atacar", "folego", "passar"],
+      "permiteSaida": false,
+      "alvoVivo": true,
+      "somenteVivos": true
+    },
+    "ataque": {"dado": 20, "defesa": "ca", "igualAcerta": true, "dano": "fixo-experimental"},
+    "vitoria": {"todosInimigosPv": 0, "estado": "vencido", "encerrarCombate": true},
+    "derrota": {
+      "personagemPv": 0,
+      "resgate": "rui",
+      "destino": "patio",
+      "pvAposResgate": 1,
+      "restaurarInimigos": true,
+      "estado": "intacto",
+      "encerrarCombate": true
+    }
+  },
+  "itens": [
+    {
+      "id": "espada",
+      "nome": "Espada de ronda",
+      "slot": "arma",
+      "atributo": "forca",
+      "danoFixo": 4,
+      "somarProficiencia": true
+    },
+    {"id": "cota", "nome": "Cota de sentinela", "slot": "armadura", "caFixa": 14},
+    {"id": "escudo", "nome": "Escudo de ronda", "slot": "escudo", "bonusCa": 2},
+    {
+      "id": "tonico",
+      "nome": "Tônico",
+      "uso": {"emCombate": false, "exigeFerida": true, "consumir": 1, "curarPv": 4}
+    },
+    {"id": "cerveja", "nome": "Cerveja"}
+  ],
+  "usoFolego": {"emCombate": true, "exigeFerida": true, "custo": 1, "curarPv": 5}
 }

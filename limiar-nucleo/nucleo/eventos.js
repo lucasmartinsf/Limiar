@@ -1,0 +1,126 @@
+'use strict'
+
+const { verificar } = require('./estado')
+const { transicoes } = require('./conteudo')
+const { exigir, inteiro, campos, validarJson, congelar } = require('./integridade')
+
+function variar(valor, delta, maximo) {
+  inteiro(delta, Number.MIN_SAFE_INTEGER)
+  exigir(delta !== 0, 'Variação nula')
+  const novo = valor + delta
+  inteiro(novo, 0, maximo)
+  return novo
+}
+
+function alterarInventario(a, p, item, delta) {
+  exigir(a.itens.some(i => i.id === item), 'Item inexistente')
+  const entrada = p.inventario.find(i => i.id === item)
+  const quantidade = variar(entrada?.quantidade ?? 0, delta)
+  if (quantidade === 0) {
+    exigir(!Object.values(p.equipamento).includes(item), 'Remoção do último exemplar equipado')
+    p.inventario = p.inventario.filter(i => i.id !== item)
+  } else if (entrada) {
+    entrada.quantidade = quantidade
+  } else {
+    p.inventario.push({ id: item, quantidade })
+  }
+}
+
+// Cada chamada recebe um fato já autorizado. Só a cópia verificada é publicada.
+function aplicar(a, anterior, evento) {
+  verificar(a, anterior)
+  validarJson(evento)
+  exigir(typeof evento?.tipo === 'string', 'Evento sem tipo')
+  const dados = (...nomes) => campos(evento, ['tipo', ...nomes])
+  const e = structuredClone(anterior)
+  const p = e.personagem
+  const { tipo, local, npc, item, delta, valor, estado } = evento
+
+  switch (tipo) {
+    case 'descobrir':
+    case 'mover':
+      dados('local')
+      exigir(a.locais.some(l => l.id === local), 'Local inexistente')
+      if (!e.conhecidos.includes(local)) e.conhecidos.push(local)
+      if (tipo === 'mover') {
+        if (!e.visitados.includes(local)) e.visitados.push(local)
+        p.local = local
+      }
+      break
+    case 'moverNpc':
+    case 'condicaoNpc':
+    case 'atitudeNpc': {
+      const campo = { moverNpc: 'local', condicaoNpc: 'condicao', atitudeNpc: 'atitude' }[tipo]
+      dados('npc', campo)
+      const alvo = e.npcs.find(n => n.id === npc)
+      exigir(alvo, 'NPC inexistente')
+      alvo[campo] = evento[campo]
+      break
+    }
+    case 'moedas':
+      dados('delta')
+      p.dinheiro.moedas = variar(p.dinheiro.moedas, delta)
+      break
+    case 'inventario':
+      dados('item', 'delta')
+      alterarInventario(a, p, item, delta)
+      break
+    case 'equipar':
+      dados('slot', 'item')
+      exigir(typeof evento.slot === 'string' && Object.hasOwn(p.equipamento, evento.slot), 'Slot inexistente')
+      p.equipamento[evento.slot] = item
+      break
+    case 'pv':
+      dados('delta')
+      p.pv.atuais = variar(p.pv.atuais, delta, p.pv.maximo)
+      break
+    case 'recurso': {
+      dados('recurso', 'delta')
+      const id = evento.recurso
+      exigir(typeof id === 'string' && Object.hasOwn(p.recursos, id), 'Recurso inexistente')
+      const recurso = p.recursos[id]
+      recurso.atual = variar(recurso.atual, delta, recurso.maximo)
+      break
+    }
+    case 'flag':
+    case 'direito': {
+      dados('id', 'valor')
+      const grupo = tipo === 'flag' ? e.flags : e.direitos
+      exigir(typeof evento.id === 'string' && Object.hasOwn(grupo, evento.id), 'Chave não declarada')
+      exigir(typeof valor === 'boolean', 'Valor não booleano')
+      if (tipo === 'direito') exigir(grupo[evento.id] !== valor, 'Direito já concedido ou já consumido')
+      grupo[evento.id] = valor
+      break
+    }
+    case 'missao': {
+      dados('id', 'estado')
+      exigir(evento.id === a.missao.id, 'Missão inexistente')
+      const atual = e.missoes[evento.id]
+      exigir(transicoes(a.missao).some(t => t.de === atual && t.para === estado), 'Transição de missão inválida')
+      e.missoes[evento.id] = estado
+      break
+    }
+    case 'encontro':
+      dados('id', 'estado')
+      exigir(evento.id === a.encontro.id, 'Encontro inexistente')
+      exigir(e.encontros[evento.id] === a.inicio.encontro, 'Encontro já vencido')
+      e.encontros[evento.id] = estado
+      break
+    case 'avancarRelogio': {
+      dados('minutos')
+      inteiro(evento.minutos, 1)
+      const total = e.relogio.minuto + evento.minutos
+      inteiro(total)
+      const dia = e.relogio.dia + Math.floor(total / 1440)
+      inteiro(dia, 1)
+      e.relogio = { dia, minuto: total % 1440 }
+      break
+    }
+    default:
+      throw new Error('Tipo de evento desconhecido: ' + tipo)
+  }
+  verificar(a, e)
+  return congelar(e)
+}
+
+module.exports = { aplicar }
