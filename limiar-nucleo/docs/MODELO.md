@@ -11,6 +11,7 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | estado.js | Inicialização, consultas, invariantes centrais e restauração de JSON. |
 | eventos.js | Aplicação de um evento ou de uma ação atômica com vários eventos. |
 | rolagens.js | Faces e total dados uma semente, um contador e um pedido lógico. |
+| acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
 
 Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
 
@@ -29,14 +30,25 @@ Outras autoridades recebem 400 antes da leitura do pedido ou da campanha.
 | GET /campanhas | IDs dos arquivos definitivos, sem abrir os estados. Compatibilidade é verificada na carga. |
 | GET /campanhas/:id | Revisão e visão corrente do personagem e dos NPCs presentes. |
 | POST /campanhas/:id/desfazer | Mesmo formato da criação, com novo ID de operação e revisão atual. |
+| POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir ou subornar. |
+| POST /campanhas/:id/pendencia | `acao` com tipo rolar ou cancelar. |
+
+Os comandos também incluem `operacao` e `revisao`, como neste pedido para ir ao pátio.
+
+```json
+{"operacao":"passo-1","revisao":3,"acao":{"tipo":"mover","destino":"patio"}}
+```
+
+GET / serve a interface de botões. A projeção inclui localização, NPCs presentes, saídas visíveis,
+opções de entrada, histórico público e eventual dado e bônus pendentes. A CD e o diário bruto ficam no servidor.
 
 Os POST exigem JSON de até 4096 bytes, sem campos adicionais. IDs de operação têm 1 a 128 caracteres
 alfanuméricos ASCII, hífen ou sublinhado. Prefira UUIDs novos e preserve o mesmo ID em retentativas.
 O ID da campanha deriva por SHA-256 do ID de criação, com prefixo fixo. Não é credencial.
 
 Pedidos malformados recebem 400, ausências 404, conflitos e incompatibilidade autoral 409 e falhas internas
-500 sem detalhes privados. Não há rotas de ação, pendência ou eventos. Uma futura recusa dentro da ficção
-é um resultado de gameplay, sem erro de transporte. Não há autenticação. Restrinja o uso ao ambiente local.
+500 sem detalhes privados. Comandos reconhecidos mas impedidos retornam 200 com explicação no diário.
+Não existe rota de eventos ou autenticação. Restrinja o uso ao ambiente local.
 
 ## Fontes de verdade
 
@@ -65,6 +77,6 @@ Os lobos são perfis do encontro. Ainda não há instâncias dinâmicas de comba
   Campos sem efeito declarado permanecem como estão, inclusive missão ativa, autorização, diária, inventário,
   fôlego e dinheiro.
 
-São dados para futura resolução. Não existe interpretador de consequências. A validação confere IDs, referências,
+Comércio, descanso, missão e combate continuam planejados. A validação confere IDs, referências,
 tipos e limites da fatia, a sequência da missão e a consistência inicial. Não comprova alcançabilidade de objetivos
 nem detecta toda contradição de autoria.

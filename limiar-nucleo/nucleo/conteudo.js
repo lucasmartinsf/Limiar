@@ -86,7 +86,8 @@ function validar(a, ficha) {
     exigir(encontro.rodada.primeiro === ficha.id, 'Participante inicial inválido')
     inteiro(encontro.rodada.acoesPorTurno, 1)
     inteiro(encontro.ataque.dado, 2)
-    exigir(encontro.ataque.dano === 'fixo-experimental' && encontro.ataque.defesa === 'ca', 'Perfil de ataque inválido')
+    exigir(encontro.ataque.dano === 'fixo-experimental' && encontro.ataque.defesa === 'ca',
+      'Perfil de ataque inválido')
     unicos(encontro.rodada.acoes, 'ações do encontro')
     for (const acao of encontro.rodada.acoes) {
       exigir(['atacar', 'folego', 'passar'].includes(acao), 'Ação do encontro desconhecida')

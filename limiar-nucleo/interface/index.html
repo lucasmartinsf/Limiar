@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limiar · A vigília da Estalagem Azul</title>
+<link rel="stylesheet" href="/tema.css">
+<script defer src="/jogo.js"></script>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="marca" viewBox="0 0 40 40">
+      <path d="M20 1 36 21 20 39 4 21Z M20 8 31 22H9Z M20 8v25 M2 22h36"/>
+      <path fill="currentColor" d="m20 11 2 9 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+    </symbol>
+    <symbol id="coracao" viewBox="0 0 24 24">
+      <path d="M12 21 3 12C-2 4 7 0 12 7 17 0 26 4 21 12Z"/>
+    </symbol>
+    <symbol id="moeda" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="m12 6 4 6-4 6-4-6Z"/>
+    </symbol>
+    <symbol id="voltar" viewBox="0 0 24 24">
+      <path d="M9 4 3 10l6 6M4 10h10q7 0 7 7v3"/>
+    </symbol>
+    <symbol id="livro" viewBox="0 0 24 24">
+      <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+    </symbol>
+    <symbol id="olho" viewBox="0 0 24 24">
+      <path d="M1 12Q12-4 23 12 12 28 1 12Z"/><circle cx="12" cy="12" r="3.5"/>
+    </symbol>
+    <symbol id="fala" viewBox="0 0 24 24">
+      <path d="M5 17a9 8 0 1 1 4 2l-6 2Z M8 10h8M8 14h4"/>
+    </symbol>
+    <symbol id="seta" viewBox="0 0 24 24">
+      <path d="M3 12h18m-7-7 7 7-7 7"/>
+    </symbol>
+    <symbol id="dado" viewBox="0 0 24 24">
+      <path d="m12 1 10 6v10l-10 6-10-6V7ZM12 5l7 11H5ZM2 7l10-2 10 2M5 16l7 7 7-7"/>
+    </symbol>
+  </defs>
+</svg>
+<header>
+  <div class="barra">
+    <div class="marca"><svg><use href="#marca"/></svg>Limiar</div>
+    <div id="ficha" hidden>
+      <strong>Lia</strong>
+      <span><svg class="vida"><use href="#coracao"/></svg><b id="pv"></b> PV</span>
+      <span><svg><use href="#moeda"/></svg><b id="saldo"></b> moedas</span>
+    </div>
+    <button id="campanhas" hidden>Campanhas</button>
+  </div>
+</header>
+<main>
+  <div id="erro" role="alert" hidden></div>
+  <section id="paisagem" data-local="portao">
+    <svg class="cena" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="ceu" x2="0" y2="1">
+          <stop stop-color="#122039"/><stop offset=".48" stop-color="#557897"/>
+          <stop offset=".8" stop-color="#ddaa89"/><stop offset="1" stop-color="#72829c"/>
+        </linearGradient>
+        <linearGradient id="pedra" x2=".9" y2=".3">
+          <stop stop-color="#30445d"/><stop offset=".8" stop-color="#172334"/><stop offset="1" stop-color="#0b182c"/>
+        </linearGradient>
+        <radialGradient id="luz">
+          <stop stop-color="#ffe195"/><stop offset=".28" stop-color="#ff9948" stop-opacity=".53"/>
+          <stop offset="1" stop-color="#ff8637" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="aura">
+          <stop stop-color="#fffbd5" stop-opacity=".8"/><stop offset="1" stop-color="#b0dffc" stop-opacity="0"/>
+        </radialGradient>
+        <pattern id="estrelas" width="197" height="103" patternUnits="userSpaceOnUse" fill="#fffad1">
+          <circle cx="17" cy="39" r="1"/><circle cx="62" cy="57" r="1.4"/><circle cx="114" cy="24" r=".8"/>
+          <circle cx="178" cy="87" r="1"/><circle cx="152" cy="65" r=".6"/><circle cx="53" cy="96" r=".8"/>
+        </pattern>
+        <pattern id="tijolos" width="32" height="14" patternUnits="userSpaceOnUse">
+          <path stroke="#a8b3c3" opacity=".14" d="M0 0h32M0 7h32M5 0v7m16 0v7"/>
+        </pattern>
+        <g id="fogo">
+          <circle r="31" fill="url(#luz)"/><path fill="#fff4ab" d="m0-8 3 10-3 4-3-4Z"/>
+        </g>
+        <g id="pinheiro">
+          <path d="M0 0-10 31-4 28-20 58-8 53-27 81-11 76-36 111-3 105v19h7v-19l30 6-21-35
+                   13 4L9 52l10 6L5 27l6 4Z"/>
+          <path d="M0 1-10 31-4 28-20 58-8 53-27 81-6 70-12 71 1 43-8 47 1 21Z" fill="#8faabb" opacity=".23"/>
+        </g>
+        <g id="bosque">
+          <use href="#pinheiro" transform="translate(0 28) scale(.8)"/>
+          <use href="#pinheiro" transform="translate(43 0)"/>
+          <use href="#pinheiro" transform="translate(83 48) scale(.7)"/>
+          <use href="#pinheiro" transform="translate(112 23) scale(.9)"/>
+        </g>
+        <g id="torre">
+          <path fill="url(#pedra)" d="M-28 0H28V166H-28Z"/>
+          <path fill="url(#tijolos)" d="M-28 0H28V166H-28Z"/>
+          <path d="M-35 5V-9h10v6h10v-6h10v6h10v-6h10v6h10v-6h10V5l-7 10h-56Z" fill="#23354d"/>
+          <path fill="#121d31" d="M-33-9 0-82 34-9Z"/>
+          <path fill="#a7bbc9" d="M-33-9 0-82-17-14 6-12Z"/>
+          <path stroke="#101826" stroke-width="2" d="M0-76v-29"/>
+          <path fill="#bc5244" d="M0-105q24-4 41 9L0-92Z"/>
+          <path fill="#ffc877" d="M-17 34h5v14h-5Zm24 0h5v14H7ZM-6 85h5v13h-5Z"/>
+          <path stroke="#0d1727" stroke-width="4" d="M-28 67h56M-28 116h56"/>
+        </g>
+        <g id="casa">
+          <path fill="#182537" d="M-91 14 0-88 91 14v112H-91Z"/>
+          <path fill="#63493f" d="M-73 19 0-64 73 19v98H-73Z"/>
+          <path fill="#becdd6" d="M-103 17 0-97 103 17h-18L0-78-85 17Z"/>
+          <path fill="#fcb668" d="M-55 42h27v38h-27Zm83 0h27v38H28ZM-13-6h26v26h-26Z"/>
+          <path stroke="#241f2c" stroke-width="5" fill="#172032" d="M-42 41v43m84-43v43M0-8v30
+               M-73 31H73M-73 88H73M-20 120V61Q0 39 20 61v59"/>
+          <use href="#fogo" x="-42" y="61"/><use href="#fogo" x="42" y="61"/>
+        </g>
+      </defs>
+      <rect width="1200" height="360" fill="url(#ceu)"/>
+      <rect width="1200" height="225" fill="url(#estrelas)"/>
+      <circle cx="682" cy="110" r="122" fill="url(#aura)"/>
+      <circle cx="682" cy="110" r="34" fill="#ffedc7"/>
+      <path fill="#8297ac" d="M0 205 345 101 427 140 568 69 722 191 895 119 990 136 1100 53 1200 157V360H0Z"/>
+      <path fill="#d5d9dc" d="M420 146 568 69 655 138 569 94 589 120 553 103 505 140 535 102Z
+             M982 142 1100 53 1197 154 1101 79 1113 106 1084 92 1052 116 1073 85Z"/>
+      <path fill="#425b76" d="M0 240 546 144 609 167 629 158 732 210 928 128 1029 166 1200 110V360H0Z"/>
+      <g fill="#2c4258">
+        <use href="#bosque" x="497" y="160"/><use href="#bosque" x="625" y="180"/>
+        <use href="#bosque" x="1008" y="154"/><use href="#bosque" x="1118" y="149"/>
+      </g>
+      <path fill="#93afc4" d="M0 280Q541 200 893 262L1200 216V360H0Z"/>
+      <path fill="#526a84" d="M853 250 926 254Q805 289 953 301L1200 360H691Q876 325 805 299T853 250Z"/>
+      <path fill="#c6ced4" d="M833 257Q760 286 817 307L650 360H451Z"/>
+      <g class="forte">
+        <use href="#torre" transform="translate(885 115) scale(.77)"/>
+        <use href="#torre" transform="translate(943 132) scale(.62)"/>
+        <path fill="#1a273b" d="M541 204 810 166H984L1200 211V272H541Z"/>
+        <path fill="url(#tijolos)" d="M541 204 810 166H984L1200 211V272H541Z"/>
+        <path fill="url(#pedra)" d="M795 132H978V269H795Z"/>
+        <path fill="url(#tijolos)" d="M795 132H978V269H795Z"/>
+        <path stroke="#93abbd" stroke-width="5" stroke-dasharray="18 6" d="M795 132H978"/>
+        <path fill="#0a101b" stroke="#465064" stroke-width="7" d="M848 269V215Q848 185 886 166Q924 185 924 215V269"/>
+        <path stroke="#502e26" stroke-width="4" d="M863 267V199m13 68v-80m13 80v-85m13 85v-73m13 73v-59"/>
+        <use href="#torre" x="798" y="114"/><use href="#torre" x="976" y="114"/>
+        <use href="#fogo" x="836" y="222"/><use href="#fogo" x="937" y="222"/>
+      </g>
+      <g class="vila">
+        <use href="#casa" transform="translate(724 188) scale(.67)"/>
+        <use href="#casa" transform="translate(1046 166) scale(.81)"/>
+        <use href="#casa" transform="translate(893 147) scale(1.16)"/>
+        <circle cx="930" cy="211" r="26" fill="url(#aura)"/>
+        <rect x="925" y="203" width="10" height="16" fill="#70dfff"/>
+      </g>
+      <g class="banca">
+        <path fill="#593029" d="M737 207H923V267H737Z"/>
+        <path fill="#ba5d49" d="M724 211 756 177H904L937 211Z"/>
+        <path stroke="#f3c795" stroke-width="15" d="M754 207l23-26m16 26 11-26m26 26v-26m32 26-10-26m49 26-22-26"/>
+        <use href="#fogo" x="746" y="221"/><use href="#fogo" x="917" y="221"/>
+      </g>
+      <g fill="#132334">
+        <use href="#bosque" transform="translate(492 136) scale(1.43)"/>
+        <use href="#bosque" transform="translate(1070 85) scale(1.8)"/>
+      </g>
+      <path fill="#122130" d="M0 304Q268 227 672 307L751 360H0ZM991 319 1200 245V360H1034Z"/>
+      <path fill="#8fa7be" d="M0 301Q343 226 647 301L720 333Q381 249 0 317ZM974 324 1200 235V263Z"/>
+      <rect width="1200" height="360" fill="url(#estrelas)" opacity=".38"/>
+    </svg>
+    <div class="titulo">
+      <small id="legenda">Aventura de nível 1</small>
+      <h1 id="titulo">A vigília da Estalagem Azul</h1>
+      <p id="descricao">Guie Lia por uma fortaleza na neve, onde cada uivo faz soar o sino da guarda.</p>
+      <button class="ouro" id="criar">Iniciar campanha <svg><use href="#seta"/></svg></button>
+    </div>
+  </section>
+  <section id="salvas" hidden><h2>Retomar campanha</h2><div id="lista"></div></section>
+  <div class="jogo" id="jogo" hidden>
+    <section id="diario">
+      <div class="linha">
+        <h2><svg><use href="#livro"/></svg>Diário de jornada</h2>
+        <button id="desfazer"><svg><use href="#voltar"/></svg>Desfazer</button>
+      </div>
+      <div id="chat" role="log" tabindex="0"></div>
+    </section>
+    <section id="comandos">
+      <div id="interacoes"></div>
+      <div id="saidas"></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

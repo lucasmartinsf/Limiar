@@ -14,7 +14,8 @@ O formato `limiar-nucleo`, versão 1, referencia a aventura por ID. Contém os s
 - `npcs` guarda ID, local, condição e atitude de cada NPC exatamente uma vez.
 - `conhecidos` e `visitados` são listas sem duplicatas. Visitar implica conhecer. O local atual já foi visitado.
 - `missoes` e `encontros` mapeiam IDs a fases. `flags` e `direitos` mapeiam chaves declaradas a booleanos.
-- `combate` e `pendencia` aceitam somente null. Não há invariantes internas dessas estruturas.
+- `combate` permanece nulo. `pendencia` aceita null ou `{"tipo":"persuasao"}` com guarda presente na passagem,
+  sem autorização nem tentativa gasta. Resolver encerra a pendência antes de marcar tentativa e eventual sucesso.
 
 Leia `e.personagem.local` para obter a posição. `estado.entidade(e, id)` consulta Lia ou um NPC por ID.
 `estado.presentes(e, local)` filtra NPCs ativos no local, por padrão o de Lia.
@@ -29,6 +30,7 @@ Erros de contrato lançam exceção. O original permanece intacto. A cópia é v
 | tipo | Demais campos | Consequência |
 |---|---|---|
 | descobrir | local | Registra o lugar como conhecido. |
+| pendencia | valor | Abre a persuasão ou encerra com null, sem consumir tentativa no cancelamento. |
 | mover | local | Posiciona Lia e registra descoberta e visita. |
 | moverNpc | npc, local | Altera a posição de um NPC. |
 | condicaoNpc | npc, condicao | Define ativo ou afastado. |
@@ -84,7 +86,10 @@ e coincide com o número de confirmações. Fica fora do estado mecânico.
 O único contrato interno é `confirmar(id, { operacao, revisao, acao }, resolver)`. A ação contém `tipo`
 e parâmetros estruturados. O servidor fornece `resolver(estado, rolar, acao)`, uma função síncrona pura.
 Estado, ação e resultados são imutáveis. Cada chamada a `rolar({ chave, quantidade, lados })` devolve
-um grupo com faces e total. O resolvedor retorna eventos ordenados, possivelmente vazios se houve rolagem.
+um grupo com faces e total. O resolvedor de exploração retorna `{ eventos, interacao }`. A fundação também
+aceita a lista de eventos ao resolver operações internas. Uma lista vazia exige interação ou rolagem.
+Interações sem efeito mecânico, inclusive recusas, recebem revisão e snapshot. Desfazer retira a entrada do
+chat ao reverter a operação. O diário completo conserva o registro e seu identificador consumido.
 O diário guarda `acao`, `rolagens` e `eventos`. Desfazer registra o ID revertido em `alvo`.
 
 ## Confirmação e repetição

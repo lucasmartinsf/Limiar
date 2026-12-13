@@ -60,7 +60,9 @@ function verificar(a, assinatura, id, c) {
 }
 
 function resposta(c, situacao, rolagens) {
-  const dados = { id: c.id, revisao: c.revisao, estado: c.estado }
+  const desfeitas = new Set(c.diario.filter(r => r.tipo === 'desfazer').map(r => r.alvo))
+  const chat = c.diario.filter(r => r.interacao && !desfeitas.has(r.operacao)).map(r => r.interacao)
+  const dados = { id: c.id, revisao: c.revisao, estado: c.estado, chat, podeDesfazer: c.historico.length > 0 }
   if (situacao) dados.situacao = situacao
   if (rolagens?.length) dados.rolagens = rolagens
   return congelar(dados)
@@ -98,7 +100,17 @@ function aplicarAcao(a, c, registro, resolver) {
     aberto = false
   }
   if (types.isPromise(eventos)) eventos.catch(() => {})
-  exigir(Array.isArray(eventos) && (eventos.length || rolagens.length), 'Esperada lista síncrona de consequências')
+  if (eventos?.interacao) {
+    validarJson(eventos)
+    campos(eventos, ['eventos', 'interacao'])
+    const { pedido, texto } = eventos.interacao
+    exigir(typeof pedido === 'string' && pedido.trim() && typeof texto === 'string' && texto.trim(),
+      'Interação sem pedido ou resposta')
+    registro.interacao = structuredClone(eventos.interacao)
+    eventos = eventos.eventos
+  }
+  exigir(Array.isArray(eventos), 'Esperada lista síncrona de consequências')
+  exigir(eventos.length || rolagens.length || registro.interacao, 'Operação vazia')
   validarJson(eventos)
   registro.eventos = structuredClone(eventos)
   registro.rolagens = rolagens
@@ -179,6 +191,7 @@ function criarServico({
   }
 
   return {
+    aventura: congelar(a),
     criar: pedido => executar('criar', null, pedido),
     listar: disco.listar,
     carregar,

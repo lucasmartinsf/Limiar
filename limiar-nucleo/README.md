@@ -1,5 +1,10 @@
 # Núcleo do Limiar
 
+Na raiz do repositório, execute `node limiar-nucleo/servidor/http.js` e abra o endereço exibido.
+Inicie ou retome uma campanha. Fale com Nara e escolha persuasão ou suborno.
+No pátio, examine as pegadas ou visite a estalagem. A trilha não inicia combate nesta versão.
+O servidor grava automaticamente em `limiar-nucleo/armazenamento/`. Use Ctrl+C para encerrá-lo.
+
 Consulte [modelo e HTTP](docs/MODELO.md), [estado e persistência](docs/ESTADO.md) e
 [decisões e limites](docs/DECISOES.md). Abaixo estão o conteúdo experimental e o acervo inicial.
 
@@ -11,7 +16,7 @@ O servidor é a única autoridade sobre o estado explícito. Alterações passam
 
 [A aventura](dados/aventuras/fortaleza-fatia.json) e [Lia](dados/personagens/lia.json) são conteúdo autoral isolado. Os IDs ligam os arquivos. Condições e efeitos em prosa orientam a inspeção humana. Os valores de ataque e perícia já incluem atributo e proficiência. PV máximos somam base e modificador de Constituição. A cota fixa a defesa antes do escudo.
 
-Uma rota possível, com resultados de dados escolhidos para inspeção, é a seguinte.
+A rota completa abaixo exemplifica o conteúdo planejado por inspeção. Só a exploração e a entrada estão jogáveis.
 
 1. Lia começa no portão com 8 moedas. Com 8 no dado e +3, falha contra CD 12. Paga 2 a Nara, mantém 6 e atravessa. Com 9 no dado, a persuasão já bastaria e sobrariam 8.
 2. No pátio, compra um tônico de Rui por 2. Fica com 4 moedas e dois tônicos. Na estalagem, aceita a missão de Bram e paga 3 pela diária. Guarda a hospedagem e fica com 1 moeda.
@@ -36,4 +41,5 @@ A amostra favorece conversa, movimento e comércio. Descanso pago, limites da pe
 
 A base legada permanece congelada em `24e1c99`. Na raiz, com Node.js 22.0.0 ou 24.22.3, execute
 `node --test limiar-nucleo/testes/*.test.js` e `node limiar-nucleo/testes/ciclo.js`.
-A demonstração usa eventos previamente autorizados e uma pasta temporária. Não há exploração jogável.
+A demonstração de persistência usa eventos previamente autorizados e uma pasta temporária.
+Os testes HTTP também percorrem a fortaleza com os comandos reais e duas sementes de teste.

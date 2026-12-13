@@ -62,8 +62,11 @@ neste incremento. A recuperação de PV por descanso permanece um efeito declara
 
 ## Limites para a próxima etapa
 
-Não há exploração, testes de perícia, combate ou resolução de pedidos de jogador.
-O futuro emissor precisa verificar elegibilidade e agrupar consequências como débito e entrega.
+O movimento usa uma saída por ação. Passagens comuns ficam visíveis antes da visita. A trilha ligada à
+missão aparece ao examinar o pátio ou cumprir sua condição, mas destinos de encontro ainda estão desativados.
+Persuasão é o único teste. Enquanto pendente, só rolar ou cancelar resolve a interação.
+Uma falha mantém o suborno disponível. Conversas usam respostas locais sem interpretação de texto.
+O futuro motor de comércio e missões precisa verificar elegibilidade e agrupar consequências como débito e entrega.
 Idempotência técnica não impede que IDs diferentes sejam usados para solicitar a mesma recompensa.
 
 Permanecem em aberto a duração do descanso, a defesa sem armadura e o equilíbrio após derrota.

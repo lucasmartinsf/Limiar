@@ -37,6 +37,11 @@ function aplicar(a, anterior, evento) {
   const { tipo, local, npc, item, delta, valor, estado } = evento
 
   switch (tipo) {
+    case 'pendencia':
+      dados('valor')
+      exigir((e.pendencia === null) !== (valor === null), 'Transição de pendência inválida')
+      e.pendencia = structuredClone(valor)
+      break
     case 'descobrir':
     case 'mover':
       dados('local')

@@ -43,7 +43,15 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
   assert.deepEqual(resposta, {
     status: 200,
     dados: {
-      id, revisao: 2, presentes: ['nara'],
+      id, revisao: 2, presentes: [{ id: 'nara', nome: 'Nara', papel: 'guarda' }],
+      local: {
+        nome: 'Portão exterior', descricao: 'Nara guarda a passagem. Um sino toca a cada uivo além da muralha.'
+      },
+      saidas: [{
+        id: 'patio', nome: 'Pátio da fortaleza', visitado: false,
+        bloqueio: 'Você precisa de autorização para atravessar o portão.'
+      }],
+      opcoes: { persuadir: true, suborno: 2 }, pendencia: null, chat: [], podeDesfazer: true,
       personagem: {
         id: 'lia', local: 'portao', pv: { atuais: 12, maximo: 12 }, moedas: 6,
         inventario: r.estado.personagem.inventario
@@ -51,7 +59,7 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
     }
   })
   const arquivo = JSON.parse(await pasta.ler(id))
-  for (const chave of [arquivo.semente, arquivo.hashAventura, 'secreta', 'diario', 'historico', 'matilha', 'toca']) {
+  for (const chave of [arquivo.semente, arquivo.hashAventura, 'secreta', 'diario', 'historico', 'matilha', '"toca"']) {
     assert.ok(!JSON.stringify([primeira, repetida, resposta]).includes(chave))
   }
 })
@@ -76,9 +84,17 @@ test('HTTP rejeita estado, dados, eventos e campos extras sem abrir uma rota de 
     assert.equal((await http('/campanhas', pedido)).status, 400)
     assert.equal((await http(url + '/desfazer', { ...pedido, revisao: 1 })).status, 400)
   }
-  for (const rota of [url, '/acao', '/pendencia', '/eventos', url + '/acao', url + '/confirmar']) {
+  for (const rota of [url, '/acao', '/pendencia', '/eventos', url + '/confirmar']) {
     assert.equal((await http(rota, { eventos: compra })).status, 404)
   }
+  for (const acao of [
+    { tipo: 'moedas', delta: 2 }, { tipo: 'examinar', eventos: compra }, { tipo: 'rolar' },
+    { tipo: 'falar', npc: 'nara', cd: 1 }, { tipo: 'mover', destino: 4 }
+  ]) {
+    assert.equal((await http(url + '/acao', { operacao: 'invalida', revisao: 1, acao })).status, 400)
+  }
+  const falsificado = { operacao: 'r', revisao: 1, acao: { tipo: 'rolar', face: 20 } }
+  assert.equal((await http(url + '/pendencia', falsificado)).status, 400)
   assert.equal(await pasta.ler(id), antes)
   assert.deepEqual(await s.listar(), [id])
 })
@@ -153,4 +169,126 @@ test('Host local exige a porta em uso e Host recusado não cria nem desfaz campa
   }
   assert.deepEqual(await s.listar(), [id])
   assert.equal(await pasta.ler(id), antes)
+})
+
+const disco = require('../servidor/arquivos')
+
+function conferirPrivacidade(dados) {
+  const privado = /"(cd|semente|contador|diario|historico|rolagens|eventos|hashAventura|flags|estado|exige)":/
+  assert.doesNotMatch(JSON.stringify(dados), privado)
+}
+
+for (const [rota, semente, face, sucesso] of [['A', '12', 9, true], ['B', '0c', 6, false]]) {
+  test('jornada HTTP ' + rota + ' por ' + (sucesso ? 'persuasão' : 'suborno após falha'), async t => {
+    const pasta = await temporario(t)
+    let http = await conectar(t, pasta.abrir())
+    const criacao = await http('/campanhas', { operacao: 'iniciar', revisao: 0 })
+    assert.equal(criacao.status, 201)
+    let c = criacao.dados
+    const url = '/campanhas/' + c.id
+    // Somente a fixture em disco fixa a sequência. Nenhum parâmetro HTTP escolhe as faces.
+    const arquivos = disco.abrir(pasta.diretorio)
+    const fixture = await arquivos.ler(c.id)
+    fixture.semente = semente.padStart(64, '0')
+    await arquivos.gravar(fixture)
+    let i = 0
+    async function enviar(acao, endpoint = 'acao') {
+      const pedido = { operacao: 'op-' + ++i, revisao: c.revisao, acao }
+      const r = await http(url + '/' + endpoint, pedido)
+      assert.equal(r.status, 200)
+      assert.equal(r.dados.revisao, c.revisao + 1)
+      conferirPrivacidade(r.dados)
+      c = r.dados
+      return pedido
+    }
+    const ir = destino => enviar({ tipo: 'mover', destino })
+    const falar = npc => enviar({ tipo: 'falar', npc })
+    const desfazer = () => enviar(undefined, 'desfazer')
+    const resolver = () => enviar({ tipo: 'rolar' }, 'pendencia')
+    const presentes = () => c.presentes.map(n => n.id)
+    assert.deepEqual(presentes(), ['nara'])
+    await ir('patio')
+    assert.equal(c.personagem.local, 'portao')
+    assert.match(c.chat.at(-1).texto, /autorização/)
+    const antes = await arquivos.ler(c.id)
+    const conversa = await falar('nara')
+    const apos = await arquivos.ler(c.id)
+    assert.deepEqual(apos.estado, antes.estado)
+    assert.deepEqual(apos.diario.at(-1).eventos, [])
+    assert.match(c.chat.at(-1).texto, /Nara/)
+    assert.deepEqual((await http(url + '/acao', conversa)).dados, { ...c, situacao: 'repetida' })
+    await desfazer()
+    assert.equal(c.chat.length, 1)
+    await enviar({ tipo: 'persuadir' })
+    assert.deepEqual(c.pendencia, { dado: 20, bonus: 3 })
+    http = await conectar(t, pasta.abrir())
+    const reaberta = await http(url)
+    assert.deepEqual(reaberta.dados.pendencia, c.pendencia)
+    conferirPrivacidade(reaberta.dados)
+    await enviar({ tipo: 'subornar' })
+    assert.equal(c.personagem.moedas, 8)
+    assert.ok(c.pendencia)
+    await enviar({ tipo: 'cancelar' }, 'pendencia')
+    assert.equal(c.pendencia, null)
+    assert.equal(c.opcoes.persuadir, true)
+    await enviar({ tipo: 'persuadir' })
+    const original = await resolver()
+    assert.equal(c.pendencia, null)
+    const teste = { face, bonus: 3, total: face + 3, sucesso }
+    assert.deepEqual(c.chat.at(-1).teste, teste)
+    assert.deepEqual((await http(url + '/pendencia', original)).dados, { ...c, situacao: 'repetida' })
+    await desfazer()
+    assert.ok(c.pendencia)
+    assert.ok(!c.chat.some(l => l.teste))
+    assert.equal((await http(url + '/pendencia', original)).dados.situacao, 'revertida')
+    await resolver()
+    assert.deepEqual(c.chat.at(-1).teste, teste)
+    assert.equal(c.opcoes.persuadir, false)
+    if (!sucesso) {
+      await ir('patio')
+      assert.equal(c.personagem.local, 'portao')
+      assert.equal(c.opcoes.suborno, 2)
+      const pagar = await enviar({ tipo: 'subornar' })
+      assert.equal((await http(url + '/acao', pagar)).dados.situacao, 'repetida')
+    }
+    await enviar({ tipo: 'subornar' })
+    assert.equal(c.personagem.moedas, sucesso ? 8 : 6)
+    assert.equal(c.saidas[0].bloqueio, null)
+    await ir('patio')
+    assert.deepEqual(presentes(), ['rui'])
+    assert.ok(!c.saidas.some(s => s.id === 'toca'))
+    await falar('rui')
+    await enviar({ tipo: 'examinar' })
+    assert.match(c.saidas.find(s => s.id === 'toca').bloqueio, /combate/)
+    await ir('toca')
+    assert.equal(c.personagem.local, 'patio')
+    await ir('estalagem')
+    assert.deepEqual(presentes(), ['bram'])
+    await falar('bram')
+    assert.match(c.chat.at(-1).texto, /Bram/)
+    await ir('patio')
+    assert.deepEqual(presentes(), ['rui'])
+    await ir('portao')
+    assert.deepEqual(presentes(), ['nara'])
+    assert.equal(c.personagem.local, 'portao')
+    assert.equal(c.personagem.moedas, sucesso ? 8 : 6)
+    assert.equal((await arquivos.ler(c.id)).contador, 1)
+    assert.deepEqual((await http(url)).dados.chat, c.chat)
+    t.diagnostic(rota + ' · face ' + face + ', Bram visitado, volta ao portão com ' + c.personagem.moedas + ' moedas')
+  })
+}
+
+test('HTTP informa saldo insuficiente sem alterar a ficha ou liberar entrada', async t => {
+  const pasta = await temporario(t)
+  const ficha = structuredClone(require('../dados/personagens/lia.json'))
+  ficha.dinheiro.moedas = 1
+  const http = await conectar(t, pasta.abrir({ ficha }))
+  const { dados } = await http('/campanhas', { operacao: 'criar', revisao: 0 })
+  const r = await http('/campanhas/' + dados.id + '/acao', {
+    operacao: 'pagar', revisao: 1, acao: { tipo: 'subornar' }
+  })
+  assert.equal(r.status, 200)
+  assert.match(r.dados.chat[0].texto, /suficientes/)
+  assert.equal(r.dados.personagem.moedas, 1)
+  assert.ok(r.dados.saidas[0].bloqueio)
 })

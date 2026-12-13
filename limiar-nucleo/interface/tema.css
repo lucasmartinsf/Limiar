@@ -1,0 +1,118 @@
+:root {
+  color-scheme: dark;
+  --ouro: #e5bd80;
+  --borda: #343b40;
+  --muted: #acb7c0;
+  --painel: #171e25;
+  font: 16px/1.5 "Segoe UI", sans-serif;
+  background: #0e141b;
+  color: #efece5;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: radial-gradient(ellipse at 50% 0%, #223040, transparent 75%); min-height: 100vh }
+header { border-bottom: 1px solid var(--borda); background: #10161df2 }
+.barra, main { width: min(1140px, 93vw); margin: auto }
+.barra, .marca, #ficha, #ficha span, button, .linha, h2 { display: flex; align-items: center; gap: 10px }
+.barra { height: 68px; gap: 28px }
+.marca { margin-right: auto; font: 23px Georgia, serif; letter-spacing: .17em; text-transform: uppercase }
+svg:not(.cena) {
+  width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; flex: none;
+  stroke-linejoin: round; stroke-linecap: round;
+}
+.marca svg { width: 37px; height: 37px }
+svg, small { color: var(--ouro) }
+.vida { color: #db867e }
+#ficha { gap: 22px; font-size: 14px; white-space: nowrap }
+#ficha strong { font: 21px Georgia }
+#ficha span { gap: 5px }
+main { padding: 23px 0 38px }
+section { background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; overflow: hidden }
+#paisagem { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 226px }
+.cena { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2 }
+#paisagem:after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg,#0b141f 0%, #0c1622ec 25%, #111d2c99 42%,transparent 66%),
+    linear-gradient(0deg,#06101fa6,transparent 32%);
+}
+.vila, .banca, [data-local="patio"] .forte, [data-local="estalagem"] .forte { display: none }
+[data-local="patio"] :is(.vila,.banca), [data-local="estalagem"] .vila { display: block }
+.titulo { width: 49%; padding: 30px 38px }
+h1, h2, p { margin: 0 }
+h1 { font: 44px/1.1 Georgia, serif; margin: 8px 0 12px; color: #fff3de }
+h2 { font: 22px Georgia, serif }
+small { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 650 }
+.titulo p { color: #d0d6dd; max-width: 42ch }
+button {
+  justify-content: center; color: #ecedf0; font: 500 15px/1.35 "Segoe UI", sans-serif;
+  background: #222c36; padding: 11px 15px; border: 1px solid #3c4852; border-radius: 8px;
+  cursor: pointer; text-align: left;
+}
+button:hover:enabled { background: #313c48; border-color: var(--ouro) }
+button:focus-visible, [tabindex]:focus-visible { outline: 3px solid #91cdf4; outline-offset: 2px }
+button:disabled { color: #9da8af; background: #171f26; cursor: default }
+button:disabled svg { color: #929ca5 }
+button.ouro { background: #e8be82; color: #201808; font-weight: 650; border-color: #edc68e }
+button.ouro:hover:enabled { background: #ffda9d }
+button.ouro svg { color: inherit }
+#campanhas, #desfazer { font-size: 14px; padding: 8px 13px; background: transparent }
+#desfazer:disabled { opacity: .65 }
+#criar { margin-top: 27px; padding: 14px 24px }
+body:not(.em-jogo) #paisagem { min-height: clamp(370px,52vh,510px); margin-top: 3vh }
+body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
+#salvas { padding: 24px; margin-top: 18px }
+#lista { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
+.jogo { display: grid; grid-template-columns: 1.65fr 1fr; gap: 18px; margin-top: 18px }
+.linha { padding: 16px 22px; border-bottom: 1px solid var(--borda); justify-content: space-between }
+#diario { display: flex; flex-direction: column }
+#chat {
+  flex: 1 1 0px; min-height: 285px; padding: 20px 24px; overflow-y: auto;
+  contain: size; scrollbar-color: #52606a transparent;
+}
+#chat p { font: 17px/1.6 Georgia, serif; color: #ebe6dc; margin-top: 5px }
+#chat article + article { border-top: 1px solid var(--borda); margin-top: 18px; padding-top: 18px }
+.intencao { color: #b2c7dc; font-size: 14px; margin-bottom: 12px; text-align: right }
+.resultado { padding: 10px; color: #ffcc93; background: #25282b; border-radius: 6px; margin: 10px 0 }
+.sucesso { color: #91dbc5 }
+#comandos { display: grid; padding: 20px; gap: 18px; align-content: start }
+#comandos > div { display: grid; gap: 9px; align-content: start }
+#comandos small { margin-bottom: 2px }
+#comandos button { justify-content: flex-start; width: 100% }
+#comandos button span { font-size: 13px; color: var(--muted); margin-left: auto }
+#comandos button.ouro span { color: #654729 }
+#comandos p { color: var(--muted); font-size: 14px }
+#saidas { border-top: 1px solid var(--borda); padding-top: 16px }
+#erro { padding: 12px; background: #552c28; border-radius: 8px; margin-bottom: 10px }
+@media (max-width: 900px) {
+  .jogo { grid-template-columns: 1.25fr 1fr }
+  .titulo { padding: 22px; width: 56% }
+  .cena { width: 118%; left: -14% }
+  h1 { font-size: 36px }
+  #comandos { padding: 15px }
+}
+@media (min-width: 901px) and (max-height: 810px) {
+  main { padding: 14px 0 }
+  .em-jogo #paisagem { min-height: 182px }
+  .titulo { padding: 18px 30px }
+  .jogo { margin-top: 14px }
+  #comandos { padding: 16px; gap: 12px }
+  #comandos button { padding: 9px 14px }
+  #saidas { padding-top: 10px }
+}
+@media (max-width: 710px) {
+  main { padding-top: 12px }
+  .barra { min-height: 60px; height: auto; flex-wrap: wrap; gap: 7px; padding: 9px 0 }
+  .marca { font-size: 19px }
+  #ficha { order: 3; width: 100%; justify-content: center; gap: 16px }
+  #paisagem, body:not(.em-jogo) #paisagem { min-height: 0; margin-top: 0; padding-top: 108px }
+  #paisagem:after { background: linear-gradient(transparent 50px,#101923 170px) }
+  .cena { height: 185px; width: 165%; left: -64% }
+  .titulo { width: 100%; padding: 16px }
+  .titulo p { font-size: 14px }
+  .jogo { grid-template-columns: 1fr; gap: 10px; margin-top: 10px }
+  .linha { padding: 11px 14px }
+  h2 { font-size: 19px }
+  #chat { height: 205px; flex: none; min-height: 0; padding: 14px }
+  #chat p { font-size: 16px }
+  #desfazer { padding: 7px }
+}

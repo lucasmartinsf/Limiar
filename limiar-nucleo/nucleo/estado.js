@@ -40,7 +40,7 @@ function verificar(a, e) {
     'npcs', 'missoes', 'encontros', 'flags', 'direitos', 'combate', 'pendencia'
   ])
   exigir(e.formato === 'limiar-nucleo' && e.versao === 1 && e.aventura === a.id, 'Formato ou aventura incompatível')
-  exigir(e.combate === null && e.pendencia === null, 'Combate e pendência ainda não suportados')
+  exigir(e.combate === null, 'Combate ainda não suportado')
   validarRelogio(e.relogio)
   const p = e.personagem
   campos(p, [
@@ -64,6 +64,12 @@ function verificar(a, e) {
   for (const grupo of ['flags', 'direitos']) {
     campos(e[grupo], Object.keys(a.inicio[grupo]))
     for (const valor of Object.values(e[grupo])) exigir(typeof valor === 'boolean', 'Esperado booleano')
+  }
+  if (e.pendencia !== null) {
+    campos(e.pendencia, ['tipo'])
+    const { exige } = a.entrada.persuasao
+    exigir(e.pendencia.tipo === 'persuasao' && entradaDisponivel(a, e) && e.flags[exige.flag] === exige.valor,
+      'Pendência de entrada inválida')
   }
   campos(e.missoes, Object.keys(a.missoes))
   campos(e.encontros, Object.keys(a.encontros))
@@ -102,4 +108,11 @@ function ca(a, e) {
   return defesa(a, e.personagem.equipamento)
 }
 
-module.exports = { criar, verificar, restaurar, entidade, presentes, saidas, ca }
+function entradaDisponivel(a, e) {
+  const { npc, exige } = a.entrada
+  const passagem = saidas(a, e).some(s => s.exige?.flag === exige.flag)
+  return passagem && presentes(e).some(n => n.id === npc) &&
+    e.flags[exige.flag] === exige.valor
+}
+
+module.exports = { criar, verificar, restaurar, entidade, presentes, saidas, ca, entradaDisponivel }

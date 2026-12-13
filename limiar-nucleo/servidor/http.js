@@ -1,18 +1,34 @@
 'use strict'
 
 const http = require('node:http')
+const { readFileSync } = require('node:fs')
+const path = require('node:path')
 const { criarServico, ErroOperacao } = require('./campanhas')
 const { presentes } = require('../nucleo/estado')
+const acoes = require('../nucleo/acoes')
 
-function projetar({ id, revisao, estado, situacao }) {
+function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
   const p = estado.personagem
+  const local = a.locais.find(l => l.id === p.local)
+  const regra = a.entrada.persuasao
   return {
-    id, revisao, situacao,
+    id, revisao, situacao, podeDesfazer,
+    local: { nome: local.nome, descricao: local.descricao },
+    saidas: estado.pendencia ? [] : acoes.caminhos(a, estado),
+    opcoes: estado.pendencia ? null : acoes.opcoes(a, estado),
+    pendencia: estado.pendencia && { dado: regra.dado, bonus: p.pericias[regra.pericia].bonus },
+    chat: chat.map(({ pedido, texto, teste }) => ({
+      pedido, texto,
+      teste: teste && { face: teste.face, bonus: teste.bonus, total: teste.total, sucesso: teste.sucesso }
+    })),
     personagem: {
       id: p.id, local: p.local, pv: { atuais: p.pv.atuais, maximo: p.pv.maximo }, moedas: p.dinheiro.moedas,
       inventario: p.inventario.map(({ id, quantidade }) => ({ id, quantidade }))
     },
-    presentes: presentes(estado).map(n => n.id)
+    presentes: presentes(estado).map(n => {
+      const { id, nome, papel } = a.npcs.find(perfil => perfil.id === n.id)
+      return { id, nome, papel }
+    })
   }
 }
 
@@ -34,6 +50,14 @@ async function lerPedido(req) {
 }
 
 function criarServidor(servico = criarServico()) {
+  const a = servico.aventura
+  const resolver = (e, rolar, acao) => acoes.resolver(a, e, rolar, acao)
+  const paginas = new Map()
+  const arquivos = [['index.html', 'text/html'], ['jogo.js', 'text/javascript'], ['tema.css', 'text/css']]
+  for (const [arquivo, mime] of arquivos) {
+    const conteudo = readFileSync(path.join(__dirname, '..', 'interface', arquivo))
+    paginas.set(arquivo === 'index.html' ? '/' : '/' + arquivo, { mime, conteudo })
+  }
   return http.createServer(async (req, res) => {
     function enviar(status, dados) {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -47,19 +71,31 @@ function criarServidor(servico = criarServico()) {
         return enviar(400, { erro: 'host_invalido' })
       }
       const rota = req.url.split('?')[0]
+      if (req.method === 'GET' && paginas.has(rota)) {
+        const { mime, conteudo } = paginas.get(rota)
+        res.writeHead(200, { 'Content-Type': mime + '; charset=utf-8', 'Cache-Control': 'no-store' })
+        return res.end(conteudo)
+      }
       if (rota === '/campanhas') {
         if (req.method === 'GET') return enviar(200, { campanhas: await servico.listar() })
         if (req.method === 'POST') {
           const criada = await servico.criar(await lerPedido(req))
-          return enviar(criada.situacao === 'confirmada' ? 201 : 200, projetar(criada))
+          return enviar(criada.situacao === 'confirmada' ? 201 : 200, projetar(a, criada))
         }
       }
-      const caminho = /^\/campanhas\/([^/]+)(\/desfazer)?$/.exec(rota)
+      const caminho = /^\/campanhas\/([^/]+)(\/desfazer|\/acao|\/pendencia)?$/.exec(rota)
       if (caminho && !caminho[2] && req.method === 'GET') {
-        return enviar(200, projetar(await servico.carregar(caminho[1])))
+        return enviar(200, projetar(a, await servico.carregar(caminho[1])))
       }
       if (caminho?.[2] && req.method === 'POST') {
-        return enviar(200, projetar(await servico.desfazer(caminho[1], await lerPedido(req))))
+        const pedido = await lerPedido(req)
+        if (caminho[2] === '/desfazer') return enviar(200, projetar(a, await servico.desfazer(caminho[1], pedido)))
+        try {
+          acoes.validar(pedido?.acao, caminho[2] === '/pendencia')
+        } catch {
+          throw new ErroOperacao(400, 'comando_invalido')
+        }
+        return enviar(200, projetar(a, await servico.confirmar(caminho[1], pedido, resolver)))
       }
       enviar(404, { erro: 'rota_inexistente' })
     } catch (erro) {
@@ -71,7 +107,7 @@ function criarServidor(servico = criarServico()) {
 
 if (require.main === module) {
   const servidor = criarServidor()
-  servidor.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + servidor.address().port + '/campanhas'))
+  servidor.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + servidor.address().port + '/'))
 }
 
 module.exports = { criarServidor }
