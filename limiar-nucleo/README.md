@@ -81,8 +81,36 @@ node limiar-nucleo/avaliacao/benchmark.js --provider openrouter --modelo "autor/
 Use `--casos F010,F002,F003,F014,F022,F023` para selecionar IDs únicos em ordem. Sem seleção são 72.
 `--endpoint openai/flex` fixa uma rota compatível com o modelo e `--saida` admite 256 (padrão) ou 1024.
 Somente com autorização, acrescente `--executar` e configure `LIMIAR_OPENROUTER_KEY` no ambiente.
-O critério de aprovação exige a bateria completa, pelo menos 65 acertos mecânicos e zero críticos.
+O critério exige a bateria completa, pelo menos 65 acertos integrais e zero erros materiais.
 Para avaliar um modelo local, use `--provider local --modelo "nome-do-modelo"`.
+
+### Instrumento 05.R1 (provisório)
+
+`avaliacao/revisao.js` especializa os 72 cenários sem alterar o acervo ou a referência 05. A única correção
+de estado é F070, agora na estalagem. O replay conserva o portão apresentado nas requisições antigas.
+Cada alternativa declara passos e classes de resultado. Todas exigem os mesmos efeitos e faces.
+
+- O gateway valida a estrutura. A semântica compara a sequência completa dos tipos permitidos para aquele
+  caso. Argumentos são comparáveis quando os tipos coincidem. A intenção exige ambos na mesma leitura.
+- `efeitosIguais` verifica estado, eventos por conteúdo e multiplicidade, ordem causal e faces.
+  Só descobertas entre si e ganhos simultâneos de PV e recurso podem comutar. A mecânica também exige
+  que os comandos executados e as classes correspondam a uma trajetória aceita.
+- A resposta verifica essa trajetória, texto presente, conteúdo mínimo quando declarado e lacunas conhecidas.
+  É uma verificação limitada das respostas determinísticas. F004, F006, F027 e F044 têm lacunas mesmo
+  com comando de referência. O mock de referência atinge 72 intenções e 68 acertos integrais.
+- Um acerto exige intenção completa, mecânica, resposta e ausência de consequência material indevida.
+  Um passo descartado divergente reprova o plano e tem risco próprio, sem contabilizar gasto não ocorrido.
+  O risco descreve o potencial do verbo, sem garantir que seus argumentos permitiriam executá-lo.
+- Severidade máxima por registro: material indevido, alteração menor (como descoberta, oferta ou pendência),
+  plano incorreto com efeitos autorizados, resposta inadequada sem efeitos, estrutural, técnica ou ok.
+  O replay distingue truncamento de rejeição e schema pelos metadados originais. Na execução normal
+  o gateway pode devolver somente INVALID. Não atribuir nota semântica a falhas anteriores à proposta.
+
+Na raiz, `node limiar-nucleo/avaliacao/reavaliar.js CAMINHO_DA_PASTA_ORIGINAIS` lê os três arquivos
+arquivados em 05.R, verifica seus hashes e emite JSONL com os dois resultados. Não envia requisições.
+`node limiar-nucleo/avaliacao/rotulagem.js` emite apenas regras, entradas e cenas para outra pessoa rotular.
+A concordância e as decisões de produto ficam pendentes até a revisão independente. Nenhuma amostra
+parcial nem o mock qualifica um modelo.
 
 ### Orçamento sequencial do benchmark
 

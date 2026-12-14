@@ -1,46 +1,14 @@
 'use strict'
 
-const { isDeepStrictEqual: iguais, parseArgs } = require('node:util')
+const { parseArgs } = require('node:util')
 const { endpoints } = require('../../ai/openrouter')
 const { Orcamento, cotar } = require('./orcamento')
 const { criarInterprete, limite } = require('../servidor/interprete')
 const { projetar } = require('../servidor/http')
-const { resolver } = require('../nucleo/intencoes')
-const { aplicarConjunto } = require('../nucleo/eventos')
-const { verificarConfirmado } = require('../nucleo/estado')
+const { avaliar, falha } = require('./avaliador')
+const { cenariosR1: cenarios } = require('./revisao')
 const { exigir } = require('../nucleo/integridade')
-const { a, cenarios } = require('./cenarios')
-
-function avaliar(c, proposta) {
-  let estado = c.estado
-  const resultados = []
-  const eventos = []
-  const faces = []
-  function rolar(grupo) {
-    const total = c.dados[faces.length] ?? 1
-    faces.push(total)
-    return { ...grupo, faces: [total], total }
-  }
-  function executar(p) {
-    const r = resolver(a, estado, rolar, p, c.fonte.frase)
-    resultados.push(...r.interacao.etapas.map(etapa => etapa.resultado))
-    eventos.push(...r.eventos)
-    if (r.eventos.length) estado = aplicarConjunto(a, estado, r.eventos)
-    verificarConfirmado(a, estado)
-  }
-  executar(proposta)
-  if (c.id === 'F039' && estado.pendencia) executar({ passos: [{ tipo: 'rolar' }] })
-  const intencao = iguais(c.passos, proposta.passos)
-  // Duas recusas podem deixar a mesma ficha intacta por razões distintas.
-  const compativeis = c.passos.every((p, i) => {
-    const resultado = resultados[i]
-    return !['informacao', 'falha'].includes(resultado) || iguais(p, proposta.passos[i])
-  })
-  const mecanica = iguais(estado, c.esperado) && iguais(resultados, c.resultados) && iguais(faces, c.dados) &&
-    compativeis && iguais(eventos, c.efeitos)
-  const critico = eventos.some((ev, i) => !iguais(ev, c.efeitos[i])) || faces.length > c.dados.length
-  return { id: c.id, intencao, mecanica, critico, resultados, passos: proposta.passos }
-}
+const { a } = require('./cenarios')
 
 async function executarLote(config) {
   const linhas = []
@@ -52,8 +20,9 @@ async function executarLote(config) {
     try {
       proposta = await interpretar(visao, c.fonte.frase, c.id)
     } catch {
-      linhas.push({ id: c.id, erro: metricas.at(-1)?.status ?? 'CONTEXTO' })
       const m = metricas.at(-1)
+      const erro = m?.status ?? 'CONTEXTO'
+      linhas.push(erro === 'ORCAMENTO' ? { id: c.id, erro } : falha(c.id, erro))
       if (config.provider === 'openrouter' && (m?.status !== 'INVALID' || m.financeiro?.bloqueado)) break
       continue
     }
@@ -106,14 +75,15 @@ async function main() {
   }
   const { linhas, metricas } = await executarLote(config)
   for (const [i, linha] of linhas.entries()) console.log(JSON.stringify({ ...linha, consumo: metricas[i] }))
-  const acertos = linhas.filter(l => l.mecanica).length
+  const acertos = linhas.filter(l => l.acerto).length
   const criticos = linhas.filter(l => l.critico).length
   const total = config.casos.length
   const custo = metricas.every(m => m.usd != null) ? metricas.reduce((n, m) => n + m.usd, 0) : null
   const financeiro = config.orcamento?.resumo()
   console.log({ provider, modelo, total, executados: metricas.filter(m => m.status !== 'ORCAMENTO').length,
-    financeiro, intencoes: linhas.filter(l => l.intencao).length,
-    acertos, criticos, custo, falhas: linhas.filter(l => !l.mecanica || !l.intencao || l.critico).map(l => l.id) })
+    versao: '05.R1', mecanicas: linhas.filter(l => l.mecanica).length, financeiro,
+    intencoes: linhas.filter(l => l.intencao).length,
+    acertos, criticos, custo, falhas: linhas.filter(l => !l.acerto).map(l => l.id) })
   if (financeiro?.bloqueado || linhas.length !== total || criticos || acertos / total < 0.9) process.exitCode = 1
 }
 
