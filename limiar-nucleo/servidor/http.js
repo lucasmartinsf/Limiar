@@ -7,6 +7,9 @@ const { criarServico, ErroOperacao } = require('./campanhas')
 const { presentes } = require('../nucleo/estado')
 const acoes = require('../nucleo/acoes')
 const combate = require('../nucleo/combate')
+const intencoes = require('../nucleo/intencoes')
+const { campos } = require('../nucleo/integridade')
+const { criarInterprete } = require('./interprete')
 
 function ofertas(a, e) {
   if (e.pendencia || e.combate) return []
@@ -49,8 +52,8 @@ function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
     saidas: livre ? acoes.caminhos(a, estado) : [],
     opcoes: livre ? acoes.opcoes(a, estado) : null,
     pendencia: estado.pendencia && { dado: regra.dado, bonus: p.pericias[regra.pericia].bonus },
-    chat: chat.map(({ pedido, texto, teste }) => ({
-      pedido, texto,
+    chat: chat.map(({ pedido, texto, teste, resultado, etapas }) => ({
+      pedido, texto, resultado, etapas: etapas?.map(p => ({ tipo: p.tipo, resultado: p.resultado })),
       teste: teste && { face: teste.face, bonus: teste.bonus, total: teste.total, sucesso: teste.sucesso }
     })),
     personagem: {
@@ -88,13 +91,45 @@ async function lerPedido(req) {
   }
 }
 
-function criarServidor(servico = criarServico()) {
+function criarServidor(servico = criarServico(), interpretar = criarInterprete()) {
   const a = servico.aventura
   const resolver = (e, rolar, acao) => acoes.resolver(a, e, rolar, acao)
+  const executar = (e, rolar, proposta, texto) => intencoes.resolver(a, e, rolar, proposta, texto)
+  // Retentar a gravação no mesmo processo pode reutilizar a proposta validada.
+  const pendentes = new Map()
+  async function porTexto(id, pedido) {
+    try {
+      campos(pedido, ['operacao', 'revisao', 'texto'])
+      const t = pedido.texto
+      if (typeof t !== 'string' || !t.trim() || t.length > 500) throw Error()
+    } catch {
+      throw new ErroOperacao(400, 'texto_invalido')
+    }
+    const { operacao, revisao, texto } = pedido
+    const chave = JSON.stringify([id, operacao, revisao, texto])
+    const preparar = async c => {
+      if (pendentes.has(chave)) return pendentes.get(chave)
+      try {
+        const proposta = await interpretar(projetar(a, { ...c, chat: c.chat.slice(-3) }), texto, operacao)
+        if (pendentes.size >= 64) pendentes.delete(pendentes.keys().next().value)
+        pendentes.set(chave, proposta)
+        return proposta
+      } catch (erro) {
+        throw new ErroOperacao(502, erro.message === 'INVALID' ? 'proposta_invalida' : 'provedor_indisponivel')
+      }
+    }
+    const acao = { tipo: 'texto', texto }
+    const r = await servico.texto(id, { operacao, revisao, acao }, preparar, executar)
+    pendentes.delete(chave)
+    return r
+  }
   const paginas = new Map()
   const arquivos = [['index.html', 'text/html'], ['jogo.js', 'text/javascript'], ['tema.css', 'text/css']]
   for (const [arquivo, mime] of arquivos) {
-    const conteudo = readFileSync(path.join(__dirname, '..', 'interface', arquivo))
+    let conteudo = readFileSync(path.join(__dirname, '..', 'interface', arquivo))
+    if (arquivo === 'index.html' && interpretar.provider === 'mock') {
+      conteudo = conteudo.toString().replace('O que Lia faz?', 'Mock · frases de demonstração')
+    }
     paginas.set(arquivo === 'index.html' ? '/' : '/' + arquivo, { mime, conteudo })
   }
   return http.createServer(async (req, res) => {
@@ -122,12 +157,13 @@ function criarServidor(servico = criarServico()) {
           return enviar(criada.situacao === 'confirmada' ? 201 : 200, projetar(a, criada))
         }
       }
-      const caminho = /^\/campanhas\/([^/]+)(\/desfazer|\/acao|\/pendencia)?$/.exec(rota)
+      const caminho = /^\/campanhas\/([^/]+)(\/desfazer|\/acao|\/pendencia|\/texto)?$/.exec(rota)
       if (caminho && !caminho[2] && req.method === 'GET') {
         return enviar(200, projetar(a, await servico.carregar(caminho[1])))
       }
       if (caminho?.[2] && req.method === 'POST') {
         const pedido = await lerPedido(req)
+        if (caminho[2] === '/texto') return enviar(200, projetar(a, await porTexto(caminho[1], pedido)))
         if (caminho[2] === '/desfazer') return enviar(200, projetar(a, await servico.desfazer(caminho[1], pedido)))
         try {
           acoes.validar(pedido?.acao, caminho[2] === '/pendencia')
@@ -145,8 +181,13 @@ function criarServidor(servico = criarServico()) {
 }
 
 if (require.main === module) {
-  const servidor = criarServidor()
+  const provider = process.env.LIMIAR_INTERPRETE || 'mock'
+  if (!['mock', 'local'].includes(provider)) throw Error('Use mock ou local para jogar.')
+  const model = provider === 'mock' ? 'mock' : process.env.LIMIAR_INTERPRETE_MODELO
+  if (!model) throw Error('Defina LIMIAR_INTERPRETE_MODELO.')
+  console.log('Intérprete', provider, model)
+  const servidor = criarServidor(criarServico(), criarInterprete({ provider, model }))
   servidor.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + servidor.address().port + '/'))
 }
 
-module.exports = { criarServidor }
+module.exports = { criarServidor, projetar }

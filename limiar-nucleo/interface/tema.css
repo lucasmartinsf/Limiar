@@ -71,7 +71,7 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
 }
 #chat p { font: 17px/1.6 Georgia, serif; color: #ebe6dc; margin-top: 5px }
 #chat article + article { border-top: 1px solid var(--borda); margin-top: 18px; padding-top: 18px }
-.intencao { color: #b2c7dc; font-size: 14px; margin-bottom: 12px; text-align: right }
+.intencao { color: #b2c7dc; font-size: 14px; margin-bottom: 12px; text-align: right; overflow-wrap: anywhere }
 .resultado { padding: 10px; color: #ffcc93; background: #25282b; border-radius: 6px; margin: 10px 0 }
 .sucesso { color: #91dbc5 }
 #comandos { display: grid; padding: 20px; gap: 18px; align-content: start }
@@ -127,6 +127,10 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
 #bolsa summary { color: var(--ouro); cursor: pointer }
 .item span { color: #97cfc5; font-size: 13px }
 #ofertas { padding-top: 12px }
+#mensagem { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--borda) }
+#texto { flex: 1; min-width: 0; font: inherit; background: #10161d; border: 1px solid #52606a; padding: 8px }
+#mensagem button { width: auto; color: var(--ouro) }
+#retorno:not(:empty) { padding: 0 18px 10px; color: var(--ouro); font-size: 14px }
 .ordem { padding-left: 22px; margin: 6px 0; font-size: 15px }
 .ordem .ativo { color: var(--ouro); font-weight: 600 }
 #chat article p { white-space: pre-line }

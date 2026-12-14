@@ -6,8 +6,8 @@ const { once } = require('node:events')
 const { criarServidor } = require('../servidor/http')
 const { criar, temporario, compra, escritaParcial, rolagem } = require('./temporario')
 
-async function conectar(t, servico) {
-  const servidor = criarServidor(servico)
+async function conectar(t, servico, interpretar) {
+  const servidor = criarServidor(servico, interpretar)
   servidor.listen(0, '127.0.0.1')
   await once(servidor, 'listening')
   t.after(() => new Promise(resolve => servidor.close(resolve)))
@@ -224,8 +224,8 @@ for (const [rota, semente, face, sucesso] of [['A', '12', 9, true], ['B', '0c', 
     assert.deepEqual(apos.diario.at(-1).eventos, [])
     assert.match(c.chat.at(-1).texto, /Nara/)
     assert.deepEqual((await http(url + '/acao', conversa)).dados, { ...c, situacao: 'repetida' })
-    await desfazer()
-    assert.equal(c.chat.length, 1)
+    assert.equal(c.podeDesfazer, false)
+    assert.equal(c.chat.length, 2)
     await enviar({ tipo: 'persuadir' })
     assert.deepEqual(c.pendencia, { dado: 20, bonus: 3 })
     http = await conectar(t, pasta.abrir())
@@ -494,7 +494,7 @@ async function iniciarCombate(t, semente) {
 }
 
 test('04 A por HTTP, ataque indivisível, reabertura, vitória e recompensa única', async t => {
-  const { agir, ir, reabrir, inicio, pedido, enviar, ler } = await iniciarCombate(t, '02')
+  const { agir, ir, reabrir, inicio, pedido, enviar, ler } = await iniciarCombate(t, '76d')
   const cinza = { tipo: 'atacar', alvo: 'lobo-cinza' }
   const ruivo = { tipo: 'atacar', alvo: 'lobo-ruivo' }
   assert.equal((await enviar(pedido({ ...cinza, face: 20 }))).status, 400)
@@ -535,7 +535,7 @@ test('04 A por HTTP, ataque indivisível, reabertura, vitória e recompensa úni
   assert.equal(vitoria.missoes[0].fase, 'pronta')
   assert.equal(vitoria.personagem.moedas, 4)
   const registro = JSON.parse(await ler()).diario.at(-1)
-  assert.deepEqual(registro.rolagens[0].faces, [9])
+  assert.deepEqual(registro.rolagens[0].faces, [8])
   assert.deepEqual(registro.eventos.slice(-3).map(i => i.tipo), ['encerrarCombate', 'encontro', 'missao'])
   assert.deepEqual((await enviar(final)).dados, { ...vitoria, situacao: 'repetida' })
   assert.deepEqual((await agir()).combate, ultimo.combate)
@@ -591,4 +591,186 @@ test('04 B por HTTP, derrota por turnos normais, resgate persistido, cura e nova
   assert.equal(volta.combate.rodada, 1)
   assert.equal(volta.combate.ordem.filter(i => i.derrotado === false).length, 2)
   t.diagnostic('B · 6 turnos sem atacar, resgate no pátio com 1 PV, missão ativa, tônico e reentrada.')
+})
+
+test('B1 conversas preservam snapshots e somem com a alteração de que dependiam', async t => {
+  const pasta = await temporario(t)
+  const http = await conectar(t, pasta.abrir())
+  const { dados: c } = await http('/campanhas', { operacao: 'b1', revisao: 0 })
+  const url = '/campanhas/' + c.id
+  const falar = revisao => ({ operacao: 'fala' + revisao, revisao, acao: { tipo: 'falar', npc: 'nara' } })
+  await http(url + '/acao', falar(1))
+  await http(url + '/acao', { revisao: 2, operacao: 'pagar', acao: { tipo: 'subornar' } })
+  for (let i = 3; i < 35; i++) await http(url + '/acao', falar(i))
+  const salvo = JSON.parse(await pasta.ler(c.id))
+  assert.deepEqual(salvo.historico.map(h => h.operacao), ['pagar'])
+  const r = await http(url + '/desfazer', { operacao: 'voltar', revisao: 35 })
+  assert.equal(r.dados.chat.length, 1)
+  assert.equal(r.dados.personagem.moedas, 8)
+  assert.equal(r.dados.podeDesfazer, false)
+  assert.equal((await http(url + '/acao', falar(34))).dados.situacao, 'revertida')
+  assert.equal((await http(url + '/acao', falar(1))).dados.situacao, 'repetida')
+  assert.equal(JSON.parse(await pasta.ler(c.id)).diario.length, 36)
+})
+
+test('B2 Desfazer e trocar de alvo preserva a rolagem de Lia', async t => {
+  const { agir, ler } = await iniciarCombate(t, '05')
+  await agir({ tipo: 'passar' })
+  async function golpe(alvo) {
+    await agir({ tipo: 'atacar', alvo })
+    return JSON.parse(await ler()).diario.at(-1).rolagens[0]
+  }
+  const primeiro = await golpe('lobo-cinza')
+  await agir()
+  assert.deepEqual(await golpe('lobo-ruivo'), primeiro)
+  assert.equal(primeiro.chave, 'ataque.lia')
+})
+
+const { criarInterprete } = require('../servidor/interprete')
+
+test('05 jornada de texto pelo Gateway e MockProvider, da conversa à recompensa', async t => {
+  const pasta = await temporario(t)
+  const metricas = []
+  const interpretar = criarInterprete({ observar: m => metricas.push(m) })
+  const http = await conectar(t, pasta.abrir(), interpretar)
+  let c = (await http('/campanhas', { operacao: 'inicio05', revisao: 0 })).dados
+  const url = '/campanhas/' + c.id
+  const arquivos = disco.abrir(pasta.diretorio)
+  const fixture = await arquivos.ler(c.id)
+  fixture.semente = '18'.padStart(64, '0')
+  await arquivos.gravar(fixture)
+  async function dizer(texto, resultados) {
+    const pedido = { operacao: 'fala-' + c.revisao, revisao: c.revisao, texto }
+    const r = await http(url + '/texto', pedido)
+    assert.equal(r.status, 200)
+    c = r.dados
+    conferirPrivacidade(c)
+    const ultima = c.chat.at(-1)
+    assert.equal(ultima.pedido, texto)
+    assert.deepEqual(ultima.etapas.map(p => p.resultado), resultados.split(' '))
+    return pedido
+  }
+  await dizer('Oi, Nara!', 'interacao')
+  await dizer('Convenço Nara e entro.', 'pendencia')
+  assert.ok(c.pendencia)
+  assert.equal(c.personagem.local, 'portao')
+  await dizer('Rolo o dado.', 'falha')
+  assert.equal(c.chat.at(-1).teste.face, 1)
+  await dizer('Pago o suborno.', 'sucesso')
+  await dizer('Quero entrar na fortaleza.', 'sucesso')
+  const antes = await arquivos.ler(c.id)
+  await dizer('Quanto custa um tônico?', 'informacao')
+  assert.match(c.chat.at(-1).texto, /2 moedas/)
+  assert.deepEqual((await arquivos.ler(c.id)).estado, antes.estado)
+  const compra = await dizer('Compre dois tônicos.', 'sucesso')
+  assert.equal(c.personagem.moedas, 2)
+  assert.equal(c.personagem.inventario.find(i => i.id === 'tonico').quantidade, 3)
+  await dizer('Vou à estalagem e falo com Bram.', 'sucesso sucesso')
+  await dizer('Compro uma cerveja e aceito a missão.', 'sucesso sucesso')
+  assert.equal(c.missoes[0].fase, 'ativa')
+  assert.equal(c.personagem.moedas, 1)
+  await dizer('Volto ao pátio e examino as pegadas.', 'sucesso sucesso')
+  await dizer('Entro na toca.', 'sucesso')
+  await dizer('Me aproximo do cinza.', 'sucesso')
+  await dizer('Ataco o cinza.', 'sucesso')
+  assert.equal(c.personagem.pv.atuais, 10)
+  await dizer('Uso meu fôlego.', 'sucesso')
+  assert.equal(c.personagem.folego.atual, 0)
+  assert.ok(c.combate.acao)
+  await dizer('Ataco o ruivo.', 'sucesso')
+  assert.equal(c.missoes[0].fase, 'pronta')
+  await dizer('Volto pelo pátio até Bram.', 'sucesso sucesso')
+  await dizer('Entrego a missão.', 'sucesso')
+  const outro = await conectar(t, pasta.abrir(), interpretar)
+  const final = (await outro(url)).dados
+  assert.equal(final.personagem.local, 'estalagem')
+  assert.equal(final.personagem.moedas, 7)
+  assert.equal(final.personagem.pv.atuais, 12)
+  assert.equal(final.missoes[0].fase, 'concluida')
+  assert.equal(final.combate, null)
+  assert.deepEqual((await outro(url + '/texto', compra)).dados, { ...final, situacao: 'repetida' })
+  assert.equal(metricas.length, 17)
+  assert.ok(metricas.every(m => m.usd === 0 && m.status === 'OK' && m.provider === 'mock'))
+  t.diagnostic('17 entradas, 7 moedas, 12 PV, fôlego 0, missão concluída e compra repetida sem chamada.')
+})
+
+test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfazer e cache após falha', async t => {
+  const pasta = await temporario(t)
+  const s = pasta.abrir()
+  const { id } = await criar(s)
+  const url = '/campanhas/' + id
+  const metricas = []
+  const interpretar = criarInterprete({
+    observar: m => metricas.push(m),
+    mock: () => ({ output: { passos: [
+      { tipo: 'subornar' }, { tipo: 'comprar', oferta: 'venda-tonico', quantidade: 1 },
+      { tipo: 'mover', destino: 'patio' }
+    ] } })
+  })
+  let falhar = true
+  const io = { ...escritaParcial, writeFile(...args) {
+    if (falhar) return escritaParcial.writeFile(...args)
+    return require('node:fs/promises').writeFile(...args)
+  } }
+  const http = await conectar(t, pasta.abrir({ io }), interpretar)
+  const p = { operacao: 'tres', revisao: 1, texto: 'Suborno, compro e entro.' }
+  const enviar = pedido => http(url + '/texto', pedido)
+  const original = await pasta.ler(id)
+  assert.equal((await enviar(p)).status, 500)
+  assert.equal(await pasta.ler(id), original)
+  falhar = false
+  const dupla = await Promise.all([enviar(p), enviar(p)])
+  assert.deepEqual(dupla.map(r => r.dados.situacao).sort(), ['confirmada', 'repetida'])
+  const c = dupla[0].dados
+  assert.equal(c.personagem.moedas, 6)
+  assert.equal(c.personagem.local, 'portao')
+  assert.deepEqual(c.chat.at(-1).etapas.map(p => p.resultado), ['sucesso', 'falha'])
+  assert.equal((await enviar({ ...p, texto: 'outra' })).status, 409)
+  assert.equal((await enviar({ ...p, operacao: 'outra' })).status, 409)
+  const volta = await http(url + '/desfazer', { operacao: 'undo', revisao: 2 })
+  assert.equal(volta.dados.personagem.moedas, 8)
+  assert.equal((await enviar(p)).dados.situacao, 'revertida')
+  assert.equal(metricas.length, 1)
+})
+
+test('05 provedor e validação falham sem gravação, retry, exposição de dados ou fallback', async t => {
+  const pasta = await temporario(t)
+  const s = pasta.abrir()
+  const { id } = await criar(s)
+  const url = '/campanhas/' + id + '/texto'
+  const original = await pasta.ler(id)
+  const metricas = []
+  const mensagens = []
+  const incorretos = [
+    { tipo: 'rolar', face: 20 }, { tipo: 'atacar', alvo: 'x', dano: 1 },
+    { tipo: 'comprar', oferta: 'diaria', quantidade: 1, preco: 0 }, { tipo: 'moedas', delta: 30 },
+    { tipo: 'comprar', oferta: 'diaria', quantidade: 0 }, { tipo: 'subornar', eventos: [] }
+  ].map(passo => ({ passos: [{ tipo: 'subornar' }, passo] }))
+  incorretos.push({ passos: Array(4).fill({ tipo: 'examinar' }) }, { passos: [] }, null)
+  const http = await conectar(t, s, criarInterprete({
+    observar: m => metricas.push(m),
+    mock: req => {
+      mensagens.push(req.prompt)
+      if (!incorretos.length) throw Error('sem conexão')
+      return { output: incorretos.shift() }
+    }
+  }))
+  const pedido = { operacao: 'texto', revisao: 1, texto: 'Falo com Nara.' }
+  for (const dados of [{ preco: 0 }, { texto: '' }, { texto: 'x'.repeat(501) }, { eventos: [] }]) {
+    assert.equal((await http(url, { ...pedido, ...dados })).status, 400)
+  }
+  const n = incorretos.length
+  for (let i = 0; i <= n; i++) {
+    const r = await http(url, { ...pedido, operacao: 'o' + i })
+    assert.equal(r.status, 502)
+    assert.equal(r.dados.erro, i < n ? 'proposta_invalida' : 'provedor_indisponivel')
+  }
+  assert.equal(await pasta.ler(id), original)
+  assert.equal(metricas.length, n + 1)
+  assert.equal(mensagens.length, n + 1)
+  assert.ok(metricas.slice(0, n).every(m => m.status === 'INVALID'))
+  for (const prompt of mensagens) {
+    conferirPrivacidade(JSON.parse(prompt))
+    assert.ok(!prompt.includes(id) && !prompt.includes('matilha'))
+  }
 })

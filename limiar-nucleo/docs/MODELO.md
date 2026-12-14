@@ -13,6 +13,7 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | rolagens.js | Faces e total dados uma semente, um contador e um pedido lógico. |
 | combate.js | Opções do turno, iniciativa, aproximação, ataques, respostas automáticas e desfecho. |
 | acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
+| intencoes.js | Executa até três passos pelo motor existente e responde a informações e interações sem efeito. |
 
 Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
 
@@ -33,6 +34,7 @@ Outras autoridades recebem 400 antes da leitura do pedido ou da campanha.
 | POST /campanhas/:id/desfazer | Mesmo formato da criação, com novo ID de operação e revisão atual. |
 | POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir, subornar, comprar (oferta, quantidade), usar (item), descansar, aceitar (missao) ou entregar (missao). |
 | POST /campanhas/:id/pendencia | `acao` com tipo rolar ou cancelar. |
+| POST /campanhas/:id/texto | `operacao`, `revisao` e `texto` de até 500 caracteres. |
 
 Mover para a toca inicia o encontro. Durante a luta, a mesma rota de ação aceita `aproximar` ou `atacar`
 com `alvo` (ID de lobo), além de `folego` e `passar` sem parâmetros. O servidor escolhe ator, equipamento e dados.
@@ -54,6 +56,26 @@ O ID da campanha deriva por SHA-256 do ID de criação, com prefixo fixo. Não �
 Pedidos malformados recebem 400, ausências 404, conflitos e incompatibilidade autoral 409 e falhas internas
 500 sem detalhes privados. Comandos reconhecidos mas impedidos retornam 200 com explicação no diário.
 Não existe rota de eventos ou autenticação. Restrinja o uso ao ambiente local.
+
+## Interpretação
+
+`servidor/interprete.js` usa o AI Gateway e o registro de provedores em `ai/`. A entrada contém a frase,
+opções públicas, NPCs presentes, ofertas, missões conhecidas, itens, pendência, combate público e as três
+interações recentes (até 160 caracteres do pedido e 200 da resposta por entrada). O JSON de entrada tem
+teto de 6.000 caracteres. A instrução fixa e o schema são enviados à parte. Uma tentativa, uma rota,
+45 segundos e 256 tokens de saída. O console recebe operação, modelo, provedor, latência, status, consumo
+e custo quando disponíveis. Falha do provedor ou proposta inválida retorna 502 e mantém a entrada no chat.
+
+A proposta contém apenas `passos`, lista de um a três comandos. Este pedido combina compra e aceite.
+
+```json
+{"passos":[{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1},{"tipo":"aceitar","missao":"vigilia"}]}
+```
+
+Além das ações dos botões, há `informar` com assunto fechado, `interagir`, `esclarecer` e `naoSuportada`.
+O esquema rejeita campos extras. Só o servidor emite eventos e respostas. Cada etapa tem resultado explícito
+entre `sucesso`, `falha`, `pendencia`, `informacao`, `interacao`, `esclarecimento` e `naoSuportada`.
+O diário relaciona etapas a eventos e rolagens por contagens em ordem. O chat mostra somente os resultados.
 
 ## Fontes de verdade
 

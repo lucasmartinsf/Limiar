@@ -59,8 +59,12 @@ function verificar(a, assinatura, id, c) {
   }
 }
 
+function revertidas(c) {
+  return new Set(c.diario.filter(r => r.tipo === 'desfazer').flatMap(r => [r.alvo, ...(r.ocultas ?? [])]))
+}
+
 function resposta(c, situacao, rolagens) {
-  const desfeitas = new Set(c.diario.filter(r => r.tipo === 'desfazer').map(r => r.alvo))
+  const desfeitas = revertidas(c)
   const chat = c.diario.filter(r => r.interacao && !desfeitas.has(r.operacao)).map(r => r.interacao)
   const dados = { id: c.id, revisao: c.revisao, estado: c.estado, chat, podeDesfazer: c.historico.length > 0 }
   if (situacao) dados.situacao = situacao
@@ -75,7 +79,7 @@ function consultarRepeticao(c, registro) {
   if (anterior.tipo !== registro.tipo || !isDeepStrictEqual(anterior.acao, registro.acao)) {
     throw new ErroOperacao(409, 'identificador_incompativel')
   }
-  if (c.diario.some(r => r.alvo === anterior.operacao)) return resposta(c, 'revertida')
+  if (revertidas(c).has(anterior.operacao)) return resposta(c, 'revertida')
   return resposta(c, 'repetida', anterior.rolagens)
 }
 
@@ -116,7 +120,7 @@ function aplicarAcao(a, c, registro, resolver) {
   registro.rolagens = rolagens
   if (eventos.length) c.estado = aplicarConjunto(a, anterior.estado, registro.eventos)
   c.contador += rolagens.length
-  c.historico.push(anterior)
+  if (eventos.length || rolagens.length) c.historico.push(anterior)
   if (c.historico.length > 30) c.historico.shift()
 }
 
@@ -124,6 +128,9 @@ function reverter(c, registro) {
   const anterior = c.historico.pop()
   if (!anterior) throw new ErroOperacao(409, 'historico_vazio')
   registro.alvo = anterior.operacao
+  const indice = c.diario.findIndex(r => r.operacao === anterior.operacao)
+  const ocultas = c.diario.slice(indice + 1).filter(r => r.interacao && !r.eventos.length && !r.rolagens.length)
+  if (ocultas.length) registro.ocultas = ocultas.map(r => r.operacao)
   c.estado = anterior.estado
   c.contador = anterior.contador
 }
@@ -141,7 +148,12 @@ function criarServico({
   async function ler(id) {
     if (!arquivos.idValido(id)) throw new ErroOperacao(400, 'id_invalido')
     const c = await disco.ler(id)
-    if (c) verificar(a, assinatura, id, c)
+    if (c) {
+      verificar(a, assinatura, id, c)
+      // Saves anteriores à 05 podem ter snapshots exclusivamente de conversa.
+      const mecanicas = new Set(c.diario.filter(r => r.eventos?.length || r.rolagens?.length).map(r => r.operacao))
+      c.historico = c.historico.filter(h => mecanicas.has(h.operacao))
+    }
     return c
   }
 
@@ -151,7 +163,7 @@ function criarServico({
     return resposta(c)
   }
 
-  async function executar(tipo, id, pedido, resolver) {
+  async function executar(tipo, id, pedido, resolver, interpretar) {
     validarPedido(tipo, pedido)
     const { revisao, operacao, ...dados } = structuredClone(pedido)
     const registro = { tipo, operacao, ...dados }
@@ -179,6 +191,11 @@ function criarServico({
       } else if (tipo === 'desfazer') {
         reverter(c, registro)
       } else {
+        if (interpretar) {
+          registro.proposta = await interpretar(resposta(c))
+          const executarProposta = resolver
+          resolver = (e, rolar) => executarProposta(e, rolar, congelar(registro.proposta), registro.acao.texto)
+        }
         aplicarAcao(a, c, registro, resolver)
       }
       c.diario.push(registro)
@@ -196,6 +213,7 @@ function criarServico({
     listar: disco.listar,
     carregar,
     confirmar: (id, pedido, resolver) => executar('acao', id, pedido, resolver),
+    texto: (id, pedido, interpretar, resolver) => executar('acao', id, pedido, resolver, interpretar),
     desfazer: (id, pedido) => executar('desfazer', id, pedido)
   }
 }

@@ -69,8 +69,11 @@ function descricao(a, e) {
   return a.locais.find(l => l.id === local).descricao
 }
 
-function resposta(pedido, texto, eventos = [], teste) {
-  const interacao = { pedido, texto }
+function resposta(pedido, texto, eventos = [], teste, semEfeito = 'falha') {
+  let resultado = eventos.length ? 'sucesso' : semEfeito
+  if (eventos.some(e => e.tipo === 'pendencia' && e.valor)) resultado = 'pendencia'
+  if (teste && !teste.sucesso) resultado = 'falha'
+  const interacao = { pedido, texto, resultado }
   if (teste) interacao.teste = teste
   return { eventos, interacao }
 }
@@ -84,6 +87,7 @@ function conversar(a, e, id) {
     return resposta('Falar', 'Não há ninguém aqui a quem dirigir essa pergunta.')
   }
   const npc = a.npcs.find(n => n.id === id)
+  const dialogo = (pedido, texto, eventos) => resposta(pedido, texto, eventos, null, 'interacao')
   const trabalho = Object.entries(a.missoes).find(([, m]) => m.npc === id)
   if (trabalho) {
     const [missao, m] = trabalho
@@ -91,12 +95,13 @@ function conversar(a, e, id) {
     const pedido = 'Falar com ' + npc.nome
     if (fase === m.oferta.de || fase === m.oferta.para) {
       const eventos = fase === m.oferta.de ? [{ tipo: 'missao', id: missao, estado: m.oferta.para }] : []
-      return resposta(pedido, npc.nome + ' — “' + m.pedido + ' Pago ' + m.recompensa.moedas + ' moedas.”', eventos)
+      const fala = npc.nome + ' — “' + m.pedido + ' Pago ' + m.recompensa.moedas + ' moedas.”'
+      return dialogo(pedido, fala, eventos)
     }
-    if (fase === m.objetivo.de && !cumpriu(e, m)) return resposta(pedido, npc.nome + ' — “' + m.pedido + '”')
+    if (fase === m.objetivo.de && !cumpriu(e, m)) return dialogo(pedido, npc.nome + ' — “' + m.pedido + '”')
     if (fase === m.objetivo.de || fase === m.objetivo.para) {
       const eventos = fase === m.objetivo.de ? [{ tipo: 'missao', id: missao, estado: m.objetivo.para }] : []
-      return resposta(pedido, npc.nome + ' — “Ouvi o sino se calar. Como foi a jornada?”', eventos)
+      return dialogo(pedido, npc.nome + ' — “Ouvi o sino se calar. Como foi a jornada?”', eventos)
     }
   }
   let fala
@@ -109,7 +114,7 @@ function conversar(a, e, id) {
   } else {
     fala = 'Entre, aqueça as mãos. Deixo a luz azul acesa para quem volta da trilha. Ouviu os uivos?'
   }
-  return resposta('Falar com ' + npc.nome, npc.nome + ' — “' + fala + '”')
+  return dialogo('Falar com ' + npc.nome, npc.nome + ' — “' + fala + '”')
 }
 
 function resolverEntrada(a, e, rolar, tipo) {
@@ -168,7 +173,7 @@ function resolver(a, e, rolar, acao) {
     const descobertas = lugar.saidas.filter(s => !e.conhecidos.includes(s.para))
     const eventos = descobertas.map(s => ({ tipo: 'descobrir', local: s.para }))
     const pista = descobertas.some(s => s.exige?.missao) ? ' As pegadas revelam a trilha até a toca dos lobos.' : ''
-    return resposta('Examinar o local', descricao(a, e) + pista, eventos)
+    return resposta('Examinar o local', descricao(a, e) + pista, eventos, null, 'informacao')
   }
   if (tipo === 'falar') return conversar(a, e, acao.npc)
   if (tipo === 'comprar') return comprar(a, e, acao)
@@ -189,13 +194,18 @@ function ofertas(a, e) {
 
 function comprar(a, e, { oferta, quantidade }) {
   const o = ofertas(a, e).find(o => o.id === oferta)
-  if (!o) return resposta('Comprar', 'Essa oferta não está disponível aqui.')
+  if (!o) {
+    const reservada = a.comercio.ofertas.some(i =>
+      i.id === oferta && i.entrega.direito && e.direitos[i.entrega.direito])
+    return resposta('Comprar', reservada ? 'A sua diária já está paga.' : 'Essa oferta não está disponível aqui.')
+  }
   if (!Number.isSafeInteger(quantidade) || quantidade < 1 || (o.limite && quantidade > o.limite)) {
     return resposta('Comprar', 'Essa quantidade não está disponível.')
   }
   const total = quantidade * o.preco
   if (!Number.isSafeInteger(total) || total > e.personagem.dinheiro.moedas) {
-    return resposta('Comprar', 'Você não tem moedas suficientes para essa compra.')
+    const falta = total - e.personagem.dinheiro.moedas
+    return resposta('Comprar', falta === 1 ? 'Falta uma moeda para essa compra.' : 'Saldo insuficiente.')
   }
   const { direito, item, valor } = o.entrega
   const debito = { tipo: 'moedas', delta: -total }
@@ -217,7 +227,7 @@ function usar(a, e, item) {
   const uso = produto?.uso
   const posse = e.personagem.inventario.find(i => i.id === item)
   if (!uso || !posse || posse.quantidade < uso.consumir) {
-    return resposta('Usar item', 'Você não pode usar esse item agora.')
+    return resposta('Usar item', uso && !posse ? 'Sem tônico. Procure Rui no pátio.' : 'Não pode usar esse item.')
   }
   const pv = e.personagem.pv
   const cura = Math.min(uso.curarPv, pv.maximo - pv.atuais)
@@ -275,7 +285,7 @@ function tratarMissao(a, e, { tipo, missao: id }) {
       { tipo: 'missao', id, estado: m.aceite.para }
     ])
   }
-  if (!podeEntregar(e, m, fase)) return resposta(m.nome, 'Você ainda não pode entregar este trabalho.')
+  if (!podeEntregar(e, m, fase)) return resposta(m.nome, 'Ainda falta cumprir o pedido. ' + m.pedido)
   const eventos = []
   if (fase === m.objetivo.de) eventos.push({ tipo: 'missao', id, estado: m.objetivo.para })
   eventos.push({ tipo: 'missao', id, estado: m.recompensa.para }, { tipo: 'moedas', delta: m.recompensa.moedas })

@@ -47,9 +47,12 @@ async function carregar(tarefa) {
       aventura_incompativel: 'Esta campanha usa outra versão da aventura. O arquivo foi preservado.',
       revisao_divergente: 'A campanha mudou em outra janela. Confira a versão atual antes de agir.',
       campanha_inexistente: 'Campanha não encontrada.',
+      proposta_invalida: 'O intérprete devolveu uma proposta inválida. Revise ou tente novamente.',
+      provedor_indisponivel: 'O intérprete não respondeu. Tente novamente ou use os botões.',
       historico_vazio: 'Não há ações para desfazer.'
     }
     el('erro').textContent = mensagens[erro.message] || 'Falha ao consultar o servidor. Tente novamente.'
+    el('retorno').textContent = el('erro').textContent
     el('erro').hidden = false
     if (erro.message === 'revisao_divergente' && atual) {
       tentativa = null
@@ -62,13 +65,19 @@ async function carregar(tarefa) {
   }
 }
 
-function enviar(rota, acao) {
+function enviar(rota, acao, texto) {
   carregar(async () => {
+    el('retorno').textContent = texto ? 'Interpretando…' : ''
     const revisao = atual?.revisao ?? 0
-    const chave = JSON.stringify([rota, revisao, acao])
+    const chave = JSON.stringify([rota, revisao, acao, texto])
     if (tentativa?.chave !== chave) tentativa = { chave, operacao: crypto.randomUUID() }
-    const dados = await requisitar(rota, { operacao: tentativa.operacao, revisao, acao })
+    const dados = await requisitar(rota, { operacao: tentativa.operacao, revisao, acao, texto })
     tentativa = null
+    if (texto) {
+      el('texto').value = ''
+      requestAnimationFrame(() => el('texto').focus({ preventScroll: true }))
+    }
+    el('retorno').textContent = ''
     mostrar(dados)
   })
 }
@@ -211,10 +220,15 @@ function diario(c) {
     chat.append(criar('small', 'Início da jornada'),
       criar('p', 'Escolha uma interação para começar a jornada de Lia.'))
   }
-  for (const { pedido, texto, teste } of c.chat) {
+  const rotulos = {
+    sucesso: 'Sucesso', falha: 'Falha', interacao: 'Interação', informacao: 'Informação',
+    pendencia: 'Teste pendente', esclarecimento: 'Esclareça', naoSuportada: 'Ação indisponível'
+  }
+  for (const { pedido, texto, teste, etapas } of c.chat) {
     const artigo = document.createElement('article')
     artigo.append(criar('div', 'Lia · ' + pedido, 'intencao'))
-    artigo.append(criar('small', 'Narrador'))
+    const resumo = etapas?.map(p => rotulos[p.resultado]).join(' → ')
+    artigo.append(criar('small', resumo || 'Narrador'))
     if (teste) {
       const status = teste.sucesso ? 'Sucesso' : 'Falha'
       const conta = teste.face + ' + ' + teste.bonus + ' = ' + teste.total
@@ -254,6 +268,8 @@ function retomar(id) {
 
 function menu() {
   carregar(async () => {
+    el('texto').value = ''
+    el('retorno').textContent = ''
     const { campanhas } = await requisitar(api)
     atual = null
     history.replaceState(null, '', '/')
@@ -270,6 +286,11 @@ function menu() {
   })
 }
 
+el('mensagem').onsubmit = evento => {
+  evento.preventDefault()
+  const texto = el('texto').value.trim()
+  if (!ocupado && texto) enviar(api + '/' + atual.id + '/texto', undefined, texto)
+}
 el('criar').onclick = () => enviar(api)
 el('desfazer').onclick = evento => {
   if (evento.detail < 2) enviar(api + '/' + atual.id + '/desfazer')

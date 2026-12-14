@@ -609,7 +609,7 @@
     "condicoes": "Lia com 9 PV e uma carga, turno dela",
     "frase": "Uso meu fôlego.",
     "intencao": "Recuperar PV",
-    "consequencia": "Lia com 12 PV e zero cargas, consumir ação."
+    "consequencia": "Lia com 12 PV e zero cargas, bônus consumido e ação principal disponível."
   },
   {
     "id": "F049",

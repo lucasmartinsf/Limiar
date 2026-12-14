@@ -63,9 +63,11 @@ ou efeitos externos. Retornos assíncronos são rejeitados. Não há isolamento 
 - Cada lobo começa a 20 pés de Lia. Movimento de 15 pés por turno e alcance de 5 pés para todos.
   Aproximar reduz só a distância do par escolhido até o alcance. Não há geometria entre lobos nem fuga.
 - Uma ação e um bônus por turno. Interpretamos a ação de F048 como bônus de fôlego, disponível antes do
-  ataque com ferimento e carga. Recupera até 5 PV. Tônico permanece exclusivo de fora do combate.
+  ataque com ferimento e carga. F048 agora explicita bônus consumido e ação principal disponível.
+  Apenas a consequência mudou. Recupera até 5 PV. Tônico permanece exclusivo de fora do combate.
   Atacar ou passar encerra o turno. Cada lobo vivo aproxima-se se preciso e ataca Lia se em alcance.
   No máximo um turno por lobo por confirmação automática, limitado pelo tamanho do elenco.
+- O ataque de Lia usa a chave estável `ataque.lia`, independente do alvo. O contador distingue ataques sucessivos.
 - Acerto com d20 mais bônus igual ou superior à CA. Espada equipada usa Força e proficiência, lobos usam
   o bônus do perfil. Dano fixo sem críticos, limitado aos PV restantes. Sem regra de CA desarmadurada,
   a entrada exige CA definida. Essas medidas são escolhas da fatia experimental.
@@ -77,7 +79,16 @@ ou efeitos externos. Retornos assíncronos são rejeitados. Não há isolamento 
 O movimento usa uma saída por ação. Passagens comuns ficam visíveis antes da visita. A trilha ligada à
 missão aparece ao examinar o pátio ou cumprir sua condição. Entrar exige missão ativa e encontro intacto.
 Persuasão é o único teste e igualar a CD basta. Enquanto pendente, só rolar ou cancelar resolve a interação.
-Uma falha mantém o suborno disponível. Conversas usam respostas locais sem interpretação de texto.
+Uma falha mantém o suborno disponível. Conversas usam respostas locais determinísticas.
 Cada interlocutor da fatia oferece no máximo uma missão. Há um único encontro por local na aventura.
 
 Permanecem em aberto a defesa sem armadura e o equilíbrio após derrota.
+
+## Integração de IA
+
+O Gateway, MockProvider, adaptadores local e OpenRouter, catálogo, cotação e estimativa de consumo são
+compartilhados. O executor do AI Lab exige snapshots e validadores dos contratos narrativos legados.
+`ai/gameplay.js` usa identidades, limites de turnos e registros próprios do legado. Para o núcleo, o serviço
+de campanhas mantém a exclusão e o diário, e o benchmark aplica os critérios próprios aos 72 estados.
+A interpretação ocupa a exclusão da campanha até completar ou expirar. Campanhas distintas seguem independentes.
+Uma proposta estruturalmente válida ainda pode interpretar mal o pedido. O mock não estima esse risco.

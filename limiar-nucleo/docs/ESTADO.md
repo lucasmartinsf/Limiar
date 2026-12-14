@@ -100,14 +100,25 @@ e coincide com o número de confirmações. Fica fora do estado mecânico.
 | semente, contador | Segredo da campanha e posição da próxima rolagem. |
 | integridade | SHA-256 do envelope serializado sem este campo, para detectar corrupção acidental. |
 
-O único contrato interno é `confirmar(id, { operacao, revisao, acao }, resolver)`. A ação contém `tipo`
+Os botões usam `confirmar(id, { operacao, revisao, acao }, resolver)`. A ação contém `tipo`
 e parâmetros estruturados. O servidor fornece `resolver(estado, rolar, acao)`, uma função síncrona pura.
 Estado, ação e resultados são imutáveis. Cada chamada a `rolar({ chave, quantidade, lados })` devolve
 um grupo com faces e total. O resolvedor de exploração retorna `{ eventos, interacao }`. A fundação também
 aceita a lista de eventos ao resolver operações internas. Uma lista vazia exige interação ou rolagem.
-Interações sem efeito mecânico, inclusive recusas, recebem revisão e snapshot. Desfazer retira a entrada do
-chat ao reverter a operação. O diário completo conserva o registro e seu identificador consumido.
-O diário guarda `acao`, `rolagens` e `eventos`. Desfazer registra o ID revertido em `alvo`.
+Só há snapshot com eventos ou rolagens. Conversas e recusas mantêm revisão, diário e idempotência.
+Desfazer registra o ID revertido em `alvo` e oculta também as interações posteriores sem efeito que podem
+depender dele (`ocultas`). Todos esses IDs continuam consumidos. Snapshots antigos de conversa são ignorados
+na leitura. Alterações que já saíram da antiga pilha de 30 não podem ser recuperadas.
+
+`texto` usa a mesma exclusão e confirmação. A identidade inclui o texto original. A preparação assíncrona
+só começa após idempotência e revisão. A proposta validada segue para a resolução síncrona sem acesso à IA.
+Uma entrada tem um ID, uma revisão, um registro com proposta e no máximo um snapshot. Falha de jogo,
+esclarecimento, ação incompatível ou pendência interrompem a execução. Atacar, passar, rolar ou cancelar
+também encerram a sequência. Os passos seguintes são descartados. Desfazer reverte o conjunto confirmado.
+
+Erro técnico descarta o candidato inteiro. Após falha de gravação, o servidor retém até 64 propostas
+validadas em memória para repetição idêntica na mesma revisão. Perder esse cache antes da confirmação pode
+exigir nova interpretação. Depois da confirmação a idempotência é persistente.
 
 ## Confirmação e repetição
 

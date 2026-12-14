@@ -42,8 +42,9 @@ function resolver(a, inicial, rolar, acao, inicio) {
   const m = a.encontros[id]
   const eventos = []
   const relato = []
-  const resultado = pedido => ({ eventos, interacao: { pedido, texto: relato.join('\n') } })
-  const recusar = texto => ({ eventos: [], interacao: { pedido: 'Combate', texto } })
+  let status = 'sucesso'
+  const resultado = pedido => ({ eventos, interacao: { pedido, texto: relato.join('\n'), resultado: status } })
+  const recusar = texto => ({ eventos: [], interacao: { pedido: 'Combate', texto, resultado: 'falha' } })
 
   // Simular os próximos turnos exclusivamente com os eventos que serão confirmados em conjunto.
   function emitir(evento) {
@@ -69,13 +70,14 @@ function resolver(a, inicial, rolar, acao, inicio) {
     const prof = p.proficiencias.equipamento.includes(equipamento?.id) ? p.proficiencias.bonus : 0
     const bonus = jogador ? p.atributos[equipamento.atributo].modificador + prof : lobo.ataque
     const defesa = jogador ? lobo.ca : ca(a, e)
-    const chave = (jogador ? 'ataque.lia.' : 'ataque.') + lobo.id
+    const chave = jogador ? 'ataque.' + p.id : 'ataque.' + lobo.id
     const face = rolar({ chave, quantidade: 1, lados: m.ataque.dado }).total
     const total = face + bonus
     const autor = jogador ? 'Lia contra ' + lobo.nome : lobo.nome + ' contra Lia'
     const conta = jogador ? face + ' + ' + bonus + ' = ' + total : 'd20 ' + face
     emitir({ tipo: 'gastar', parte: 'acao' })
     if (total < defesa) {
+      if (jogador) status = 'falha'
       relato.push(autor + ' · ' + conta + '. Erro.')
       return
     }
@@ -98,6 +100,7 @@ function resolver(a, inicial, rolar, acao, inicio) {
       else emitir({ tipo: 'gastar', parte: 'acao' })
       const d = m.derrota
       if (e.personagem.pv.atuais === d.personagemPv) {
+        status = 'falha'
         emitir({ tipo: 'encerrarCombate' })
         emitir({ tipo: 'mover', local: d.destino })
         emitir({ tipo: 'pv', delta: d.pvAposResgate - d.personagemPv })
@@ -166,6 +169,7 @@ function resolver(a, inicial, rolar, acao, inicio) {
       return resultado(pedido)
     }
   } else {
+    if (tipo === 'mover') return recusar('Os lobos bloqueiam a saída. O turno continua.')
     return recusar('Durante o combate, use os comandos do turno de Lia.')
   }
   emitir({ tipo: 'proximoTurno' })

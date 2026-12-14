@@ -14,6 +14,18 @@ Se o PowerShell não encontrar `node` e o runtime local do Codex estiver dispon�
 & "$HOME\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" limiar-nucleo/servidor/http.js
 ```
 
+## Chat e botões
+
+O padrão é **MockProvider**. Ele reconhece as [frases de demonstração](servidor/exemplos.js) por igualdade
+sem distinguir maiúsculas. Outras frases pedem esclarecimento. Experimente, uma por vez, “Oi, Nara!”,
+“Convenço Nara e entro.” e “Rolo o dado.”. Em falha, envie “Pago o suborno.”. Depois use “Quero entrar na
+fortaleza.”, “Quanto custa um tônico?” e “Compre dois tônicos.”. Os botões continuam disponíveis.
+
+Para interpretar frases livres com um modelo já instalado no Ollama local, defina no PowerShell
+`$env:LIMIAR_INTERPRETE = 'local'` e `$env:LIMIAR_INTERPRETE_MODELO = 'nome-do-modelo'` antes de iniciar.
+O modelo precisa aceitar saída JSON estruturada. O servidor de jogo só permite mock ou local.
+Para voltar à demonstração, defina `$env:LIMIAR_INTERPRETE = 'mock'` e reinicie o servidor.
+
 Consulte [modelo e HTTP](docs/MODELO.md), [estado e persistência](docs/ESTADO.md) e
 [decisões e limites](docs/DECISOES.md). Abaixo estão o conteúdo experimental e o acervo inicial.
 
@@ -52,3 +64,23 @@ A base legada permanece congelada em `24e1c99`. Na raiz, com Node.js 22.0.0 ou 2
 `node --test limiar-nucleo/testes/*.test.js` e `node limiar-nucleo/testes/ciclo.js`.
 A demonstração de persistência usa eventos previamente autorizados e uma pasta temporária.
 Os testes HTTP percorrem a fortaleza com comandos reais e sementes fixadas apenas nas campanhas temporárias.
+
+## Avaliação de intenções
+
+`node limiar-nucleo/avaliacao/benchmark.js` usa respostas de referência com MockProvider. Cada cenário prepara
+estado, contexto recente e faces de teste em memória. O relatório separa intenção e execução, compara o estado
+inteiro, eventos, consultas, ordem, resultados e consumo de dados. Eventos divergentes ou rolagens extras
+são críticos. F039 inclui o clique posterior de rolar. Não se avalia a qualidade literária das respostas.
+
+Para estimar um lote OpenRouter sem enviar as frases, substitua o identificador no comando abaixo.
+
+```powershell
+node limiar-nucleo/avaliacao/benchmark.js --provider openrouter --modelo "autor/modelo" --usd 1
+```
+
+Somente com autorização, acrescente `--executar` e configure `LIMIAR_OPENROUTER_KEY` no ambiente.
+A reserva usa a capacidade máxima de entrada do endpoint, até 256 tokens de saída por caso e tarifas
+conhecidas. Vale o menor teto entre `--usd` e `LIMIAR_LAB_MAX_USD` (padrão US$ 1). Uma falha de transporte
+interrompe o lote pago. Cada linha JSON inclui ID, proposta e consumo disponível. O critério para um modelo
+real é completar o lote com pelo menos 65 dos 72 resultados mecânicos corretos e zero erros críticos.
+Para avaliar um modelo local, use `--provider local --modelo "nome-do-modelo"`.
