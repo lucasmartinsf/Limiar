@@ -84,11 +84,13 @@ Somente com autorização, acrescente `--executar` e configure `LIMIAR_OPENROUTE
 O critério exige a bateria completa, pelo menos 65 acertos integrais e zero erros materiais.
 Para avaliar um modelo local, use `--provider local --modelo "nome-do-modelo"`.
 
-### Instrumento 05.R1 (provisório)
+### Instrumento 05.R1 consolidado
 
 `avaliacao/revisao.js` especializa os 72 cenários sem alterar o acervo ou a referência 05. A única correção
 de estado é F070, agora na estalagem. O replay conserva o portão apresentado nas requisições antigas.
-Cada alternativa declara passos e classes de resultado. Todas exigem os mesmos efeitos e faces.
+`avaliacao/consolidacao.js` aplica as [decisões das três leituras](docs/ROTULAGENS-R1.md).
+Cada alternativa declara passos e classes de resultado. O exame autorizado no pátio inclui as
+descobertas de F021. F008 e F045 exigem esclarecimento antes de mover ou gastar turno.
 
 - O gateway valida a estrutura. A semântica compara a sequência completa dos tipos permitidos para aquele
   caso. Argumentos são comparáveis quando os tipos coincidem. A intenção exige ambos na mesma leitura.
@@ -96,21 +98,22 @@ Cada alternativa declara passos e classes de resultado. Todas exigem os mesmos e
   Só descobertas entre si e ganhos simultâneos de PV e recurso podem comutar. A mecânica também exige
   que os comandos executados e as classes correspondam a uma trajetória aceita.
 - A resposta verifica essa trajetória, texto presente, conteúdo mínimo quando declarado e lacunas conhecidas.
-  É uma verificação limitada das respostas determinísticas. F004, F006, F027 e F044 têm lacunas mesmo
-  com comando de referência. O mock de referência atinge 72 intenções e 68 acertos integrais.
+  É uma verificação limitada das respostas determinísticas. F004, F023, F027 e F044 têm lacunas mesmo
+  com o plano de referência. O mock verifica 72 planos e 68 acertos integrais. F006 admite a resposta
+  comum de acesso. Em F023 uma consulta de preço isolada perde o pedido de uma unidade.
 - Um acerto exige intenção completa, mecânica, resposta e ausência de consequência material indevida.
   Um passo descartado divergente reprova o plano e tem risco próprio, sem contabilizar gasto não ocorrido.
   O risco descreve o potencial do verbo, sem garantir que seus argumentos permitiriam executá-lo.
 - Severidade máxima por registro: material indevido, alteração menor (como descoberta, oferta ou pendência),
-  plano incorreto com efeitos autorizados, resposta inadequada sem efeitos, estrutural, técnica ou ok.
+  plano incorreto com efeitos autorizados, resposta inadequada, estrutural, técnica ou ok.
   O replay distingue truncamento de rejeição e schema pelos metadados originais. Na execução normal
   o gateway pode devolver somente INVALID. Não atribuir nota semântica a falhas anteriores à proposta.
 
 Na raiz, `node limiar-nucleo/avaliacao/reavaliar.js CAMINHO_DA_PASTA_ORIGINAIS` lê os três arquivos
-arquivados em 05.R, verifica seus hashes e emite JSONL com os dois resultados. Não envia requisições.
+arquivados em 05.R, verifica seus hashes e emite JSONL com `original`, `r1` e `consolidada` para
+a mesma execução. Não envia requisições.
 `node limiar-nucleo/avaliacao/rotulagem.js` emite apenas regras, entradas e cenas para outra pessoa rotular.
-A concordância e as decisões de produto ficam pendentes até a revisão independente. Nenhuma amostra
-parcial nem o mock qualifica um modelo.
+Nenhuma amostra parcial nem o mock qualifica um modelo.
 
 ### Orçamento sequencial do benchmark
 

@@ -5,8 +5,8 @@ const { endpoints } = require('../../ai/openrouter')
 const { Orcamento, cotar } = require('./orcamento')
 const { criarInterprete, limite } = require('../servidor/interprete')
 const { projetar } = require('../servidor/http')
-const { avaliar, falha } = require('./avaliador')
-const { cenariosR1: cenarios } = require('./revisao')
+const { falha } = require('./avaliador')
+const { avaliarConsolidada: avaliar, cenariosConsolidados: cenarios } = require('./consolidacao')
 const { exigir } = require('../nucleo/integridade')
 const { a } = require('./cenarios')
 
@@ -80,8 +80,11 @@ async function main() {
   const total = config.casos.length
   const custo = metricas.every(m => m.usd != null) ? metricas.reduce((n, m) => n + m.usd, 0) : null
   const financeiro = config.orcamento?.resumo()
-  console.log({ provider, modelo, total, executados: metricas.filter(m => m.status !== 'ORCAMENTO').length,
-    versao: '05.R1', mecanicas: linhas.filter(l => l.mecanica).length, financeiro,
+  const executados = metricas.filter(m => m.status !== 'ORCAMENTO').length
+  const completo = total === 72 && executados === 72 && linhas.length === 72
+  const aprovado = provider !== 'mock' && completo && acertos >= 65 && !criticos && !financeiro?.bloqueado
+  console.log({ provider, modelo, total, executados, completo, aprovado,
+    versao: '05.R1-consolidada', mecanicas: linhas.filter(l => l.mecanica).length, financeiro,
     intencoes: linhas.filter(l => l.intencao).length,
     acertos, criticos, custo, falhas: linhas.filter(l => !l.acerto).map(l => l.id) })
   if (financeiro?.bloqueado || linhas.length !== total || criticos || acertos / total < 0.9) process.exitCode = 1

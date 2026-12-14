@@ -15,7 +15,7 @@ function executarProposta(c, proposta) {
   const etapas = []
   const textos = []
   function rolar(grupo) {
-    const total = c.dados[faces.length] ?? 1
+    const total = (c.facesSimuladas ?? c.dados)[faces.length] ?? 1
     faces.push(total)
     return { ...grupo, faces: [total], total }
   }
@@ -95,10 +95,9 @@ function falha(id, erro) {
 }
 
 // A entrada válida vem do contrato do intérprete, tanto no gateway quanto no replay.
-function avaliar(c, proposta, execucao = executarProposta(c, proposta)) {
+function avaliar(c, proposta, execucao = executarProposta(c, proposta), opcoes = leituras(c)) {
   const { estado, resultados, eventos, faces, etapas, textos } = execucao
   const { passos } = proposta
-  const opcoes = leituras(c)
   const tipos = lista => lista.map(p => p.tipo)
   const semantica = opcoes.some(o => iguais(tipos(o.passos), tipos(passos)))
   const leitura = opcoes.find(o => iguais(o.passos, passos))

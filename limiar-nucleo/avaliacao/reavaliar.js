@@ -9,6 +9,7 @@ const { cenarios, a } = require('./cenarios')
 const { criarInterprete } = require('../servidor/interprete')
 const { projetar } = require('../servidor/http')
 const { executarProposta, avaliarOriginal, avaliar, falha } = require('./avaliador')
+const { avaliarConsolidada } = require('./consolidacao')
 
 const hashes = {
   'oficial.jsonl': 'beba19dc7ec78f65b96a816c269c3660a5a10ad8cc3ea80dee49d448438a3401',
@@ -58,10 +59,12 @@ async function reavaliar(pasta) {
           const execucao = executarProposta(c, p)
           assert.deepEqual(avaliarOriginal(c, p, execucao), r.result, chave)
           linha.r1 = avaliar(c, p, execucao)
+          linha.consolidada = avaliarConsolidada(c, p, execucao)
           const { eventos, faces, textos, etapas } = execucao
           linha.execucao = { eventos, faces, textos, etapas }
         }
       }
+      linha.consolidada ??= linha.r1
       linhas.push(linha)
     }
   }
