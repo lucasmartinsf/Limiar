@@ -78,9 +78,29 @@ Para estimar um lote OpenRouter sem enviar as frases, substitua o identificador 
 node limiar-nucleo/avaliacao/benchmark.js --provider openrouter --modelo "autor/modelo" --usd 1
 ```
 
+Use `--casos F010,F002,F003,F014,F022,F023` para selecionar IDs únicos em ordem. Sem seleção são 72.
+`--endpoint openai/flex` fixa uma rota compatível com o modelo e `--saida` admite 256 (padrão) ou 1024.
 Somente com autorização, acrescente `--executar` e configure `LIMIAR_OPENROUTER_KEY` no ambiente.
-A reserva usa a capacidade máxima de entrada do endpoint, até 256 tokens de saída por caso e tarifas
-conhecidas. Vale o menor teto entre `--usd` e `LIMIAR_LAB_MAX_USD` (padrão US$ 1). Uma falha de transporte
-interrompe o lote pago. Cada linha JSON inclui ID, proposta e consumo disponível. O critério para um modelo
-real é completar o lote com pelo menos 65 dos 72 resultados mecânicos corretos e zero erros críticos.
+O critério de aprovação exige a bateria completa, pelo menos 65 acertos mecânicos e zero críticos.
 Para avaliar um modelo local, use `--provider local --modelo "nome-do-modelo"`.
+
+### Orçamento sequencial do benchmark
+
+Vale o menor teto entre `--usd` e `LIMIAR_LAB_MAX_USD` (padrão US$ 1). A prévia mostra a reserva de um
+pedido e a soma sem liberações. Antes de enviar, o gateway exige saldo para mais uma reserva integral.
+O limite de entrada é o menor entre contexto e máximo de prompt publicados para o endpoint, incluindo
+mensagens, schema e formatação do provedor. O roteador não oferece uma contagem prévia garantida desse
+conjunto. A cotação cobre a maior tarifa de entrada/cache, a maior de saída/raciocínio e a taxa por pedido.
+O raciocínio integra o limite de saída. Cada solicitação usa uma rota, sem retry ou fallback.
+
+O recibo deve identificar modelo, término, tokens coerentes e custo compatível com a tarifa.
+Uma estimativa isolada nunca libera saldo. Custos desconhecidos ou detalhamento divergente mantêm
+a reserva. Falhas de transporte, estouros de custo e recibos com totais inválidos bloqueiam novos envios.
+O relatório distingue custo informado, confirmado, retido, liberado, comprometimento e pico em USD.
+Os limites dependem do catálogo e da contabilização externa. Não controlam outras aplicações ou cobranças tardias.
+
+Para várias baterias no mesmo experimento, crie uma única instância de `Orcamento(usd)` de
+`avaliacao/orcamento.js` e passe-a como terceiro argumento de cada
+`planejar('openrouter', modelo, orcamento, true, undefined, { ids, tag, saida })`.
+Processe sequencialmente e pare ao primeiro bloqueio. A conta vive em memória. Invocações independentes
+do CLI não compartilham saldo. Ao reiniciar, reconcilie gastos e reservas pendentes antes de autorizar novo saldo.

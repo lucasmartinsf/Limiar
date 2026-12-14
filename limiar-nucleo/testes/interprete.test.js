@@ -63,12 +63,14 @@ test('três ações antes da confirmação, interrupção por dúvida e erro té
 test('orçamento do lote bloqueia tarifa ausente, teto insuficiente e chamadas excedentes sem usar rede', async () => {
   const catalogo = async () => [{
     pricing: { prompt: '0.000001', completion: '0.000002' }, tag: 'teste', context_length: 4096,
-    supported_parameters: ['structured_outputs']
+    supported_parameters: ['structured_outputs', 'max_tokens']
   }]
   const plano = (usd, dados = catalogo) => planejar('openrouter', 'teste/modelo', usd, true, dados)
-  await assert.rejects(plano(0.01), /Orçamento/)
+  await assert.rejects(plano(0.004), /Orçamento/)
   await assert.rejects(plano(1, async () => []), /endpoint/)
   const config = await plano(1)
-  for (let i = 0; i < 72; i++) config.charge()
-  assert.throws(config.charge, /Orçamento/)
+  const cobrar = operacao => config.charge({ ...config, operacao })
+  for (const c of cenarios) cobrar(c.id)('OK')
+  assert.throws(() => cobrar('F001'), /Orçamento/)
+  assert.throws(() => cobrar('F073'), /Orçamento/)
 })

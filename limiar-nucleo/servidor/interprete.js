@@ -66,7 +66,8 @@ function contexto(v) {
 }
 
 function criarInterprete({
-  provider = 'mock', model = 'mock', mock, pricing, charge, observar = m => console.info(JSON.stringify(m))
+  provider = 'mock', model = 'mock', mock, pricing, charge, saida = limite,
+  observar = m => console.info(JSON.stringify(m))
 } = {}) {
   exigir(['mock', 'local', 'openrouter'].includes(provider), 'Provedor inválido')
   exigir(provider !== 'openrouter' || (pricing && charge), 'Reserva obrigatória')
@@ -76,31 +77,34 @@ function criarInterprete({
   async function interpretar(visao, texto, operacao) {
     const prompt = JSON.stringify({ contexto: contexto(visao), texto })
     let observado = false
-    let uso
-    let custo
+    let recibo
+    let encerrar
     const registrar = ({ ms, usage, cost, status }) => {
       observado = true
-      const tokens = usage ?? uso ?? null
-      const usd = cost ?? custo ?? (pricing ? estimate(pricing, tokens) : null)
-      observar({ operacao, provider, model, ms, tokens, usd, status, caracteres: prompt.length })
+      const tokens = usage ?? usageOf(recibo?.usage)
+      const financeiro = encerrar?.(status, recibo)
+      const usd = financeiro ? financeiro.custo : cost ?? null
+      const estimativa = pricing && usd == null ? estimate(pricing, tokens) : null
+      observar({ operacao, provider, model, ms, tokens, usd, status, caracteres: prompt.length,
+        ...(pricing && { financeiro, estimativa }) })
     }
     const gerar = gateway(provedores, { interprete: rota }, registrar)
     try {
       exigir(prompt.length <= 6000 && texto.length <= 500, 'Contexto excedido')
       const r = await gerar({
-        task: 'interprete', promptVersion: 'nucleo-05', singleRoute: true, charge,
+        task: 'interprete', promptVersion: 'nucleo-05', singleRoute: true,
+        charge: charge && (() => {
+          encerrar = charge({ operacao, model, pricing, saida })
+        }),
         prepare: () => ({
-          system, prompt, schema, limit: limite, context: 8192, pricing, validate: validarProposta,
+          system, prompt, schema, limit: saida, context: 8192, pricing, validate: validarProposta,
           fixture: provider === 'mock' ? exemplos(texto) : undefined,
-          inspect: info => {
-            if (info.usage) uso = usageOf(info.usage)
-            if (info.cost != null) custo = info.cost
-          }
+          inspect: info => { if (info.usage) recibo = info }
         })
       })
       return r.output
     } catch (erro) {
-      if (!observado) registrar({ status: 'CONFIG', ms: 0 })
+      if (!observado) registrar({ status: erro.message.startsWith('Orçamento') ? 'ORCAMENTO' : 'CONFIG', ms: 0 })
       throw erro
     }
   }
