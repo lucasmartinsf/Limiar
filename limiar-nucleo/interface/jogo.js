@@ -78,6 +78,8 @@ function comandos(c) {
   const saidas = el('saidas')
   const caminho = api + '/' + c.id
   const agir = acao => enviar(caminho + '/acao', acao)
+  informacoes(c, agir)
+  comercio(c, agir)
   painel.replaceChildren()
   saidas.replaceChildren()
   saidas.hidden = Boolean(c.pendencia)
@@ -107,6 +109,69 @@ function comandos(c) {
     const b = botao(saidas, nome, 'seta', ir, visitado ? 'Visitado' : 'Não visitado')
     b.disabled = Boolean(bloqueio)
     if (bloqueio) saidas.append(criar('p', bloqueio))
+  }
+}
+
+function moedas(valor) {
+  return valor + (valor === 1 ? ' moeda' : ' moedas')
+}
+
+function comercio(c, agir) {
+  const painel = el('ofertas')
+  painel.hidden = !c.ofertas.length && !c.descansoMinutos
+  painel.replaceChildren(criar('small', 'Comércio e serviços'))
+  for (const o of c.ofertas) {
+    const linha = criar('div', '', 'oferta')
+    const descricao = criar('div', o.nome + (o.unidades > 1 ? ' × ' + o.unidades : ''))
+    descricao.append(criar('p', o.vendedor + ' · ' + moedas(o.preco) + (o.servico ? ' por diária' : ' cada')))
+    linha.append(descricao)
+    const qtd = document.createElement('input')
+    qtd.type = 'number'
+    qtd.value = qtd.min = '1'
+    qtd.required = true
+    qtd.setAttribute('aria-label', 'Quantidade de ' + o.nome)
+    if (!o.servico) linha.append(qtd)
+    const confirmar = criar('button', o.servico ? 'Contratar' : 'Comprar')
+    confirmar.onclick = evento => {
+      if (evento.detail > 1 || !qtd.reportValidity()) return
+      agir({ tipo: 'comprar', oferta: o.id, quantidade: o.servico ? 1 : qtd.valueAsNumber })
+    }
+    linha.append(confirmar)
+    painel.append(linha)
+  }
+  if (c.descansoMinutos) {
+    const descansar = () => agir({ tipo: 'descansar' })
+    botao(painel, 'Descansar', 'livro', descansar, c.descansoMinutos / 60 + ' horas').className = 'ouro'
+  }
+}
+
+function informacoes(c, agir) {
+  const { dia, minuto } = c.relogio
+  const hora = [Math.floor(minuto / 60), minuto % 60].map(n => String(n).padStart(2, '0')).join(':')
+  const f = c.personagem.folego
+  el('situacao').replaceChildren(criar('span', 'Dia ' + dia + ' · ' + hora),
+    criar('span', 'Fôlego ' + f.atual + '/' + f.maximo),
+    criar('span', c.hospedagem ? 'Diária disponível' : 'Sem diária'))
+  const itens = el('inventario')
+  itens.replaceChildren()
+  for (const item of c.personagem.inventario) {
+    const linha = criar('div', item.nome + ' × ' + item.quantidade, 'item')
+    if (item.equipado) linha.append(criar('span', 'Em uso · ' + item.equipado))
+    if (item.usar) botao(linha, 'Usar', 'coracao', () => agir({ tipo: 'usar', item: item.id }))
+    itens.append(linha)
+  }
+  const missoes = el('missoes')
+  missoes.hidden = !c.missoes.length
+  missoes.replaceChildren()
+  const fases = { oferecida: 'Oferta', ativa: 'Ativa', pronta: 'Pronta para entrega', concluida: 'Concluída' }
+  for (const m of c.missoes) {
+    const titulo = 'Missão · ' + fases[m.fase] + ' · ' + moedas(m.recompensa)
+    missoes.append(criar('small', titulo), criar('strong', m.nome), criar('p', m.pedido))
+    if (m.fase === 'ativa') missoes.append(criar('p', m.objetivoCumprido ? 'Volte a Bram.' : 'Encontro pendente.'))
+    if (m.aceitar || m.entregar) {
+      const escolher = () => agir({ tipo: m.aceitar ? 'aceitar' : 'entregar', missao: m.id })
+      botao(missoes, m.aceitar ? 'Aceitar missão' : 'Entregar missão', 'livro', escolher).className = 'ouro'
+    }
   }
 }
 
@@ -148,7 +213,7 @@ function mostrar(c) {
   el('titulo').textContent = c.local.nome
   el('descricao').textContent = c.local.descricao
   el('pv').textContent = c.personagem.pv.atuais + '/' + c.personagem.pv.maximo
-  el('saldo').textContent = c.personagem.moedas
+  el('saldo').textContent = moedas(c.personagem.moedas)
   el('desfazer').disabled = !c.podeDesfazer
   comandos(c)
   diario(c)

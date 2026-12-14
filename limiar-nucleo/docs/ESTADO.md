@@ -59,7 +59,9 @@ aos atributos e proficiências.
 Cada missão segue `disponivel → oferecida → ativa → pronta → concluida`. O evento valida a transição.
 Nas duas fases finais, inclusive na restauração, o resultado do encontro deve corresponder ao objetivo.
 Registre a vitória antes de atualizar a missão, mesmo em uma única ação. Cada estado intermediário deve ser
-válido. O pagamento e sua elegibilidade dependem do futuro motor de ações.
+válido. A conversa com Bram apresenta a oferta e, após vitória com missão ativa, pode marcar a fase pronta.
+A entrega exige Bram na estalagem e vitória. Ela registra a fase pronta se necessário e confirma conclusão
+e crédito juntos. A fase concluída impede novo pagamento, inclusive com outro ID de operação.
 
 ## Ação e turno
 

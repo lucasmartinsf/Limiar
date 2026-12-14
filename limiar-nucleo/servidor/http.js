@@ -7,12 +7,41 @@ const { criarServico, ErroOperacao } = require('./campanhas')
 const { presentes } = require('../nucleo/estado')
 const acoes = require('../nucleo/acoes')
 
+function ofertas(a, e) {
+  if (e.pendencia) return []
+  return acoes.ofertas(a, e).map(({ id, npc, preco, entrega }) => ({
+    id, vendedor: a.npcs.find(n => n.id === npc).nome, preco,
+    nome: entrega.item ? a.itens.find(i => i.id === entrega.item).nome : 'Hospedagem',
+    unidades: entrega.quantidade ?? 1, servico: Boolean(entrega.direito)
+  }))
+}
+
+function missoes(a, e) {
+  const conhecidas = []
+  for (const [id, m] of Object.entries(a.missoes)) {
+    const fase = e.missoes[id]
+    if (fase === m.oferta.de) continue
+    conhecidas.push({
+      id, nome: m.nome, fase, pedido: m.pedido, recompensa: m.recompensa.moedas,
+      objetivoCumprido: acoes.cumpriu(e, m),
+      aceitar: !e.pendencia && fase === m.aceite.de && presentes(e).some(n => n.id === m.npc),
+      entregar: !e.pendencia && acoes.podeEntregar(e, m, fase)
+    })
+  }
+  return conhecidas
+}
+
 function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
   const p = estado.personagem
   const local = a.locais.find(l => l.id === p.local)
   const regra = a.entrada.persuasao
   return {
     id, revisao, situacao, podeDesfazer,
+    relogio: { dia: estado.relogio.dia, minuto: estado.relogio.minuto },
+    hospedagem: estado.direitos[a.descanso.consumirDireito],
+    descansoMinutos: !estado.pendencia && acoes.podeDescansar(a, estado) ? acoes.minutosDescanso : null,
+    ofertas: ofertas(a, estado),
+    missoes: missoes(a, estado),
     local: { nome: local.nome, descricao: local.descricao },
     saidas: estado.pendencia ? [] : acoes.caminhos(a, estado),
     opcoes: estado.pendencia ? null : acoes.opcoes(a, estado),
@@ -23,7 +52,14 @@ function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
     })),
     personagem: {
       id: p.id, local: p.local, pv: { atuais: p.pv.atuais, maximo: p.pv.maximo }, moedas: p.dinheiro.moedas,
-      inventario: p.inventario.map(({ id, quantidade }) => ({ id, quantidade }))
+      folego: { atual: p.recursos.folego.atual, maximo: p.recursos.folego.maximo },
+      inventario: p.inventario.map(({ id, quantidade }) => {
+        const item = a.itens.find(i => i.id === id)
+        const equipado = item.slot && p.equipamento[item.slot] === id ? item.slot : null
+        const usar = !estado.pendencia && Boolean(item.uso) && p.pv.atuais < p.pv.maximo &&
+          quantidade >= item.uso.consumir
+        return { id, nome: item.nome, quantidade, equipado, usar }
+      })
     },
     presentes: presentes(estado).map(n => {
       const { id, nome, papel } = a.npcs.find(perfil => perfil.id === n.id)

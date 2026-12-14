@@ -2,8 +2,15 @@
 
 Na raiz do repositório, execute `node limiar-nucleo/servidor/http.js` e abra o endereço exibido.
 Inicie ou retome uma campanha. Fale com Nara e escolha persuasão ou suborno.
-No pátio, examine as pegadas ou visite a estalagem. A trilha não inicia combate nesta versão.
+No pátio, compre um tônico de Rui e examine as pegadas. Na estalagem, fale com Bram, aceite a missão,
+contrate uma diária e descanse. Confira o diário e abra **Inventário e equipamentos** ao retomar a campanha.
 O servidor grava automaticamente em `limiar-nucleo/armazenamento/`. Use Ctrl+C para encerrá-lo.
+
+Se o PowerShell não encontrar `node` e o runtime local do Codex estiver disponível, use
+
+```powershell
+& "$HOME\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" limiar-nucleo/servidor/http.js
+```
 
 Consulte [modelo e HTTP](docs/MODELO.md), [estado e persistência](docs/ESTADO.md) e
 [decisões e limites](docs/DECISOES.md). Abaixo estão o conteúdo experimental e o acervo inicial.
@@ -16,7 +23,8 @@ O servidor é a única autoridade sobre o estado explícito. Alterações passam
 
 [A aventura](dados/aventuras/fortaleza-fatia.json) e [Lia](dados/personagens/lia.json) são conteúdo autoral isolado. Os IDs ligam os arquivos. Condições e efeitos em prosa orientam a inspeção humana. Os valores de ataque e perícia já incluem atributo e proficiência. PV máximos somam base e modificador de Constituição. A cota fixa a defesa antes do escudo.
 
-A rota completa abaixo exemplifica o conteúdo planejado por inspeção. Só a exploração e a entrada estão jogáveis.
+Os dois primeiros passos são jogáveis. É possível descansar já no passo 2. A toca continua bloqueada
+até existir combate. Os passos 3 e 4 exemplificam por inspeção o desfecho planejado.
 
 1. Lia começa no portão com 8 moedas. Com 8 no dado e +3, falha contra CD 12. Paga 2 a Nara, mantém 6 e atravessa. Com 9 no dado, a persuasão já bastaria e sobrariam 8.
 2. No pátio, compra um tônico de Rui por 2. Fica com 4 moedas e dois tônicos. Na estalagem, aceita a missão de Bram e paga 3 pela diária. Guarda a hospedagem e fica com 1 moeda.

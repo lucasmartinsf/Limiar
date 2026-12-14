@@ -4,10 +4,19 @@ const { entradaDisponivel, presentes, saidas } = require('./estado')
 const { exigir, campos } = require('./integridade')
 
 function validar(acao, pendencia) {
-  const tipos = pendencia ? ['rolar', 'cancelar'] : ['mover', 'examinar', 'falar', 'persuadir', 'subornar']
+  const tipos = pendencia ? ['rolar', 'cancelar'] : [
+    'mover', 'examinar', 'falar', 'persuadir', 'subornar', 'comprar', 'usar', 'descansar', 'aceitar', 'entregar'
+  ]
   exigir(tipos.includes(acao?.tipo), 'Comando desconhecido')
-  const alvo = { mover: 'destino', falar: 'npc' }[acao.tipo]
-  campos(acao, alvo ? ['tipo', alvo] : ['tipo'])
+  const alvo = {
+    mover: 'destino', falar: 'npc', comprar: 'oferta', usar: 'item', aceitar: 'missao', entregar: 'missao'
+  }[acao.tipo]
+  const chaves = alvo ? ['tipo', alvo] : ['tipo']
+  if (acao.tipo === 'comprar') {
+    chaves.push('quantidade')
+    exigir(Number.isSafeInteger(acao.quantidade) && acao.quantidade > 0, 'Quantidade inválida')
+  }
+  campos(acao, chaves)
   if (alvo) exigir(typeof acao[alvo] === 'string' && acao[alvo].trim(), 'ID inválido')
 }
 
@@ -50,11 +59,30 @@ function resposta(pedido, texto, eventos = [], teste) {
   return { eventos, interacao }
 }
 
+function presente(e, id) {
+  return presentes(e).some(n => n.id === id)
+}
+
 function conversar(a, e, id) {
-  if (!presentes(e).some(n => n.id === id)) {
+  if (!presente(e, id)) {
     return resposta('Falar', 'Não há ninguém aqui a quem dirigir essa pergunta.')
   }
   const npc = a.npcs.find(n => n.id === id)
+  const trabalho = Object.entries(a.missoes).find(([, m]) => m.npc === id)
+  if (trabalho) {
+    const [missao, m] = trabalho
+    const fase = e.missoes[missao]
+    const pedido = 'Falar com ' + npc.nome
+    if (fase === m.oferta.de || fase === m.oferta.para) {
+      const eventos = fase === m.oferta.de ? [{ tipo: 'missao', id: missao, estado: m.oferta.para }] : []
+      return resposta(pedido, npc.nome + ' — “' + m.pedido + ' Pago ' + m.recompensa.moedas + ' moedas.”', eventos)
+    }
+    if (fase === m.objetivo.de && !cumpriu(e, m)) return resposta(pedido, npc.nome + ' — “' + m.pedido + '”')
+    if (fase === m.objetivo.de || fase === m.objetivo.para) {
+      const eventos = fase === m.objetivo.de ? [{ tipo: 'missao', id: missao, estado: m.objetivo.para }] : []
+      return resposta(pedido, npc.nome + ' — “Ouvi o sino se calar. Como foi a jornada?”', eventos)
+    }
+  }
   let fala
   if (npc.id === a.entrada.npc) {
     if (!entradaDisponivel(a, e)) fala = 'Pode passar, Lia. A autorização continua valendo.'
@@ -124,8 +152,115 @@ function resolver(a, e, rolar, acao) {
     return resposta('Examinar o local', lugar.descricao + pista, eventos)
   }
   if (tipo === 'falar') return conversar(a, e, acao.npc)
+  if (tipo === 'comprar') return comprar(a, e, acao)
+  if (tipo === 'usar') return usar(a, e, acao.item)
+  if (tipo === 'descansar') return descansar(a, e)
+  if (tipo === 'aceitar' || tipo === 'entregar') return tratarMissao(a, e, acao)
   exigir(['persuadir', 'subornar', 'rolar', 'cancelar'].includes(tipo), 'Ação desconhecida')
   return resolverEntrada(a, e, rolar, tipo)
 }
 
-module.exports = { validar, caminhos, opcoes, resolver }
+function ofertas(a, e) {
+  return a.comercio.ofertas.filter(o => {
+    if (!presente(e, o.npc)) return false
+    const direito = o.entrega.direito
+    return !direito || (a.descanso.local === e.personagem.local && !e.direitos[direito])
+  })
+}
+
+function comprar(a, e, { oferta, quantidade }) {
+  const o = ofertas(a, e).find(o => o.id === oferta)
+  if (!o) return resposta('Comprar', 'Essa oferta não está disponível aqui.')
+  if (!Number.isSafeInteger(quantidade) || quantidade < 1 || (o.limite && quantidade > o.limite)) {
+    return resposta('Comprar', 'Essa quantidade não está disponível.')
+  }
+  const total = quantidade * o.preco
+  if (!Number.isSafeInteger(total) || total > e.personagem.dinheiro.moedas) {
+    return resposta('Comprar', 'Você não tem moedas suficientes para essa compra.')
+  }
+  const { direito, item, valor } = o.entrega
+  const debito = { tipo: 'moedas', delta: -total }
+  if (direito) {
+    return resposta('Contratar hospedagem', 'Bram reservou um quarto para você. A diária já está paga.', [
+      debito, { tipo: 'direito', id: direito, valor }
+    ])
+  }
+  const delta = quantidade * o.entrega.quantidade
+  const atual = e.personagem.inventario.find(i => i.id === item)?.quantidade ?? 0
+  if (!Number.isSafeInteger(atual + delta)) return resposta('Comprar', 'A quantidade excede o limite do inventário.')
+  const nome = a.itens.find(i => i.id === item).nome
+  const recibo = 'Você pagou ' + total + (total === 1 ? ' moeda.' : ' moedas.')
+  return resposta('Comprar ' + nome + ' × ' + delta, recibo, [debito, { tipo: 'inventario', item, delta }])
+}
+
+function usar(a, e, item) {
+  const produto = a.itens.find(i => i.id === item)
+  const uso = produto?.uso
+  const posse = e.personagem.inventario.find(i => i.id === item)
+  if (!uso || !posse || posse.quantidade < uso.consumir) {
+    return resposta('Usar item', 'Você não pode usar esse item agora.')
+  }
+  const pv = e.personagem.pv
+  const cura = Math.min(uso.curarPv, pv.maximo - pv.atuais)
+  if (!cura) return resposta('Usar item', 'Você já está com os PV completos.')
+  return resposta('Usar ' + produto.nome, 'Você recuperou ' + cura + ' PV.', [
+    { tipo: 'inventario', item, delta: -uso.consumir }, { tipo: 'pv', delta: cura }
+  ])
+}
+
+const minutosDescanso = 480
+
+function podeDescansar(a, e) {
+  const { local, consumirDireito } = a.descanso
+  return e.personagem.local === local && e.direitos[consumirDireito] &&
+    a.comercio.ofertas.some(o => o.entrega.direito === consumirDireito && presente(e, o.npc))
+}
+
+function descansar(a, e) {
+  if (!podeDescansar(a, e)) {
+    return resposta('Descansar', 'Você precisa de uma diária e da presença de Bram na estalagem.')
+  }
+  const { consumirDireito, restaurarPv, restaurarRecursos } = a.descanso
+  const eventos = [
+    { tipo: 'direito', id: consumirDireito, valor: false },
+    { tipo: 'avancarRelogio', minutos: minutosDescanso }
+  ]
+  const { pv, recursos } = e.personagem
+  if (restaurarPv && pv.atuais < pv.maximo) eventos.push({ tipo: 'pv', delta: pv.maximo - pv.atuais })
+  for (const recurso of restaurarRecursos) {
+    const { atual, maximo } = recursos[recurso]
+    if (atual < maximo) eventos.push({ tipo: 'recurso', recurso, delta: maximo - atual })
+  }
+  return resposta('Descansar', 'Você acorda na Estalagem Azul com o fôlego renovado. A diária foi usada.', eventos)
+}
+
+function cumpriu(e, m) {
+  return e.encontros[m.objetivo.encontro] === m.objetivo.resultado
+}
+
+function podeEntregar(e, m, fase) {
+  return presente(e, m.npc) && e.personagem.local === m.recompensa.local && cumpriu(e, m) &&
+    (fase === m.objetivo.de || fase === m.recompensa.de)
+}
+
+function tratarMissao(a, e, { tipo, missao: id }) {
+  const m = Object.hasOwn(a.missoes, id) && a.missoes[id]
+  const fase = e.missoes[id]
+  if (!m || !presente(e, m.npc) || fase === m.oferta.de) {
+    return resposta('Missão', 'Você precisa conversar com quem oferece o trabalho.')
+  }
+  if (fase === m.recompensa.para) return resposta(m.nome, 'Este trabalho já foi pago.')
+  if (tipo === 'aceitar') {
+    if (fase !== m.aceite.de) return resposta(m.nome, 'Você já aceitou esse trabalho.')
+    return resposta('Aceitar · ' + m.nome, 'O pedido de Bram está no seu diário.', [
+      { tipo: 'missao', id, estado: m.aceite.para }
+    ])
+  }
+  if (!podeEntregar(e, m, fase)) return resposta(m.nome, 'Você ainda não pode entregar este trabalho.')
+  const eventos = []
+  if (fase === m.objetivo.de) eventos.push({ tipo: 'missao', id, estado: m.objetivo.para })
+  eventos.push({ tipo: 'missao', id, estado: m.recompensa.para }, { tipo: 'moedas', delta: m.recompensa.moedas })
+  return resposta('Entregar · ' + m.nome, 'Bram agradece e paga ' + m.recompensa.moedas + ' moedas.', eventos)
+}
+
+module.exports = { validar, caminhos, opcoes, resolver, ofertas, podeDescansar, minutosDescanso, cumpriu, podeEntregar }

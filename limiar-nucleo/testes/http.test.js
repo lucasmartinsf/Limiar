@@ -35,7 +35,7 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
   assert.deepEqual(repetida.dados, { ...primeira.dados, situacao: 'repetida' })
   assert.deepEqual(await http('/campanhas'), { status: 200, dados: { campanhas: [id] } })
 
-  const r = await s.confirmar(id, { operacao: 'secreta', revisao: 1, acao: { tipo: 'teste' } }, (_, rolar) => {
+  await s.confirmar(id, { operacao: 'secreta', revisao: 1, acao: { tipo: 'teste' } }, (_, rolar) => {
     rolar(rolagem)
     return compra
   })
@@ -52,9 +52,16 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
         bloqueio: 'Você precisa de autorização para atravessar o portão.'
       }],
       opcoes: { persuadir: true, suborno: 2 }, pendencia: null, chat: [], podeDesfazer: true,
+      relogio: { dia: 1, minuto: 480 }, hospedagem: false, descansoMinutos: null, ofertas: [], missoes: [],
       personagem: {
         id: 'lia', local: 'portao', pv: { atuais: 12, maximo: 12 }, moedas: 6,
-        inventario: r.estado.personagem.inventario
+        folego: { atual: 1, maximo: 1 },
+        inventario: [
+          { id: 'tonico', nome: 'Tônico', quantidade: 2, equipado: null, usar: false },
+          { id: 'espada', nome: 'Espada de ronda', quantidade: 1, equipado: 'arma', usar: false },
+          { id: 'cota', nome: 'Cota de sentinela', quantidade: 1, equipado: 'armadura', usar: false },
+          { id: 'escudo', nome: 'Escudo de ronda', quantidade: 1, equipado: 'escudo', usar: false }
+        ]
       }
     }
   })
@@ -291,4 +298,148 @@ test('HTTP informa saldo insuficiente sem alterar a ficha ou liberar entrada', a
   assert.match(r.dados.chat[0].texto, /suficientes/)
   assert.equal(r.dados.personagem.moedas, 1)
   assert.ok(r.dados.saidas[0].bloqueio)
+})
+
+test('03b por HTTP da persuasão frustrada à retomada após descanso', async t => {
+  const pasta = await temporario(t)
+  let http = await conectar(t, pasta.abrir())
+  const { dados: inicial } = await http('/campanhas', { operacao: 'iniciar', revisao: 0 })
+  const url = '/campanhas/' + inicial.id
+  const arquivos = disco.abrir(pasta.diretorio)
+  const fixture = await arquivos.ler(inicial.id)
+  fixture.semente = '0c'.padStart(64, '0')
+  await arquivos.gravar(fixture)
+  let c = inicial
+  async function agir(acao, rota = 'acao') {
+    const pedido = { operacao: 'o' + c.revisao, revisao: c.revisao, acao }
+    const r = await http(url + '/' + rota, pedido)
+    assert.equal(r.status, 200)
+    assert.equal(r.dados.revisao, c.revisao + 1)
+    conferirPrivacidade(r.dados)
+    c = r.dados
+    return pedido
+  }
+  function tonicos() {
+    return c.personagem.inventario.find(i => i.id === 'tonico').quantidade
+  }
+  assert.equal(c.personagem.moedas, 8)
+  await agir({ tipo: 'persuadir' })
+  await agir({ tipo: 'rolar' }, 'pendencia')
+  assert.deepEqual(c.chat.at(-1).teste, { face: 6, bonus: 3, total: 9, sucesso: false })
+  await agir({ tipo: 'subornar' })
+  assert.equal(c.personagem.moedas, 6)
+  await agir({ tipo: 'mover', destino: 'patio' })
+  assert.equal(c.ofertas.length, 1)
+  const [oferta] = c.ofertas
+  assert.equal(oferta.preco, 2)
+  assert.equal(oferta.vendedor, 'Rui')
+  const comprar = { tipo: 'comprar', oferta: oferta.id, quantidade: 1 }
+  const original = await pasta.ler(c.id)
+  for (const acao of [{ ...comprar, preco: 0 }, { ...comprar, quantidade: -2 }, { ...comprar, item: 'espada' }]) {
+    const pedido = { operacao: 'invalida', revisao: c.revisao, acao }
+    assert.equal((await http(url + '/acao', pedido)).status, 400)
+  }
+  assert.equal(await pasta.ler(c.id), original)
+  const compra = await agir(comprar)
+  assert.equal(c.personagem.moedas, 4)
+  assert.equal(tonicos(), 2)
+  assert.deepEqual((await http(url + '/acao', compra)).dados, { ...c, situacao: 'repetida' })
+  await agir(undefined, 'desfazer')
+  assert.equal(c.personagem.moedas, 6)
+  assert.equal(tonicos(), 1)
+  assert.equal((await http(url + '/acao', compra)).dados.situacao, 'revertida')
+  await agir(comprar)
+  await agir({ tipo: 'examinar' })
+  assert.ok(c.saidas.find(s => s.id === 'toca').bloqueio)
+  await agir({ tipo: 'mover', destino: 'estalagem' })
+  assert.deepEqual(c.missoes, [])
+  const aceitar = { tipo: 'aceitar', missao: 'vigilia' }
+  const entregar = { tipo: 'entregar', missao: 'vigilia' }
+  await agir(aceitar)
+  assert.deepEqual(c.missoes, [])
+  await agir({ tipo: 'falar', npc: 'bram' })
+  assert.equal(c.missoes[0].fase, 'oferecida')
+  assert.ok(c.missoes[0].aceitar)
+  await agir(aceitar)
+  await agir(entregar)
+  assert.equal(c.missoes[0].fase, 'ativa')
+  assert.equal(c.missoes[0].entregar, false)
+  assert.equal(c.personagem.moedas, 4)
+  const diaria = { tipo: 'comprar', oferta: 'diaria', quantidade: 1 }
+  const reserva = await agir(diaria)
+  assert.equal(c.personagem.moedas, 1)
+  assert.equal(c.hospedagem, true)
+  assert.equal(c.descansoMinutos, 480)
+  assert.ok(!c.ofertas.some(o => o.id === 'diaria'))
+  const descanso = await agir({ tipo: 'descansar' })
+  assert.equal(c.hospedagem, false)
+  http = await conectar(t, pasta.abrir())
+  const retomada = (await http(url)).dados
+  assert.equal(retomada.personagem.moedas, 1)
+  assert.deepEqual(retomada.personagem.inventario, c.personagem.inventario)
+  assert.equal(tonicos(), 2)
+  assert.equal(retomada.personagem.inventario.length, 4)
+  assert.equal(retomada.missoes[0].fase, 'ativa')
+  assert.equal(retomada.missoes[0].objetivoCumprido, false)
+  assert.equal(retomada.hospedagem, false)
+  assert.equal(retomada.descansoMinutos, null)
+  assert.deepEqual(retomada.relogio, { dia: 1, minuto: 960 })
+  const salvo = await arquivos.ler(c.id)
+  assert.equal(salvo.estado.encontros.matilha, 'intacto')
+  for (const p of [reserva, descanso]) {
+    const repetida = (await http(url + '/acao', p)).dados
+    assert.deepEqual(repetida, { ...retomada, situacao: 'repetida' })
+  }
+  await agir(undefined, 'desfazer')
+  assert.equal(c.hospedagem, true)
+  assert.equal(c.personagem.moedas, 1)
+  assert.deepEqual(c.relogio, { dia: 1, minuto: 480 })
+  assert.deepEqual((await http(url + '/acao', descanso)).dados, { ...c, situacao: 'revertida' })
+  await agir({ tipo: 'descansar' })
+  assert.deepEqual((await arquivos.ler(c.id)).estado, salvo.estado)
+  await agir({ tipo: 'descansar' })
+  assert.deepEqual((await arquivos.ler(c.id)).estado, salvo.estado)
+  t.diagnostic('Face 6, 1 moeda, 2 tônicos, dia 1 às 16h, sem diária, missão ativa e matilha intacta.')
+})
+
+test('cerveja em campanha independente, recompensa única após vitória em fixture interna', async t => {
+  const pasta = await temporario(t)
+  const servidor = pasta.abrir()
+  const http = await conectar(t, servidor)
+  const { dados } = await http('/campanhas', { operacao: 'cerveja', revisao: 0 })
+  const url = '/campanhas/' + dados.id + '/acao'
+  let revisao = 1
+  async function agir(acao) {
+    const pedido = { operacao: 'p' + revisao, revisao, acao }
+    const r = await http(url, pedido)
+    assert.equal(r.status, 200)
+    revisao = r.dados.revisao
+    return r.dados
+  }
+  await agir({ tipo: 'subornar' })
+  await agir({ tipo: 'mover', destino: 'patio' })
+  await agir({ tipo: 'mover', destino: 'estalagem' })
+  const cerveja = await agir({ tipo: 'comprar', oferta: 'venda-cerveja', quantidade: 1 })
+  assert.equal(cerveja.personagem.moedas, 5)
+  assert.equal(cerveja.personagem.inventario.find(i => i.id === 'cerveja').quantidade, 1)
+  assert.deepEqual(cerveja.personagem.pv, dados.personagem.pv)
+  assert.equal(cerveja.hospedagem, false)
+  await agir({ tipo: 'falar', npc: 'bram' })
+  await agir({ tipo: 'aceitar', missao: 'vigilia' })
+  const fixture = await servidor.confirmar(dados.id, {
+    operacao: 'vitoria', revisao, acao: { tipo: 'fixture' }
+  }, () => [{ tipo: 'encontro', id: 'matilha', estado: 'vencido' }])
+  revisao = fixture.revisao
+  const pronta = await agir({ tipo: 'falar', npc: 'bram' })
+  assert.equal(pronta.missoes[0].fase, 'pronta')
+  assert.equal(pronta.missoes[0].entregar, true)
+  const acao = { tipo: 'entregar', missao: 'vigilia' }
+  const pedido = { operacao: 'p' + revisao, revisao, acao }
+  const paga = await agir(acao)
+  assert.equal(paga.personagem.moedas, 11)
+  assert.equal(paga.missoes[0].fase, 'concluida')
+  const registro = JSON.parse(await pasta.ler(dados.id)).diario.at(-1)
+  assert.deepEqual(registro.eventos.map(e => e.tipo), ['missao', 'moedas'])
+  assert.deepEqual((await http(url, pedido)).dados, { ...paga, situacao: 'repetida' })
+  assert.equal((await agir(acao)).personagem.moedas, 11)
 })

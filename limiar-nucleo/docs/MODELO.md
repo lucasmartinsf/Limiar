@@ -30,7 +30,7 @@ Outras autoridades recebem 400 antes da leitura do pedido ou da campanha.
 | GET /campanhas | IDs dos arquivos definitivos, sem abrir os estados. Compatibilidade é verificada na carga. |
 | GET /campanhas/:id | Revisão e visão corrente do personagem e dos NPCs presentes. |
 | POST /campanhas/:id/desfazer | Mesmo formato da criação, com novo ID de operação e revisão atual. |
-| POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir ou subornar. |
+| POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir, subornar, comprar (oferta, quantidade), usar (item), descansar, aceitar (missao) ou entregar (missao). |
 | POST /campanhas/:id/pendencia | `acao` com tipo rolar ou cancelar. |
 
 Os comandos também incluem `operacao` e `revisao`, como neste pedido para ir ao pátio.
@@ -39,8 +39,9 @@ Os comandos também incluem `operacao` e `revisao`, como neste pedido para ir ao
 {"operacao":"passo-1","revisao":3,"acao":{"tipo":"mover","destino":"patio"}}
 ```
 
-GET / serve a interface de botões. A projeção inclui localização, NPCs presentes, saídas visíveis,
-opções de entrada, histórico público e eventual dado e bônus pendentes. A CD e o diário bruto ficam no servidor.
+GET / serve a interface de botões. A projeção inclui localização, presentes, saídas, opções de entrada,
+histórico público, dado e bônus pendentes, relógio, fôlego, itens, equipamentos, ofertas, diária e missões
+apresentadas. A CD e o diário bruto ficam no servidor.
 
 Os POST exigem JSON de até 4096 bytes, sem campos adicionais. IDs de operação têm 1 a 128 caracteres
 alfanuméricos ASCII, hífen ou sublinhado. Prefira UUIDs novos e preserve o mesmo ID em retentativas.
@@ -67,9 +68,9 @@ Os lobos são perfis do encontro. Ainda não há instâncias dinâmicas de comba
   As saídas apontam para lugares e podem declarar uma flag, fase de missão ou resultado de encontro exigido.
 - A persuasão marca a tentativa, concede autorização em sucesso e deixa o suborno disponível em falha.
   O preço do suborno representa o débito. Nenhuma das duas alternativas desloca Lia.
-- Preço é unitário em moedas. Uma oferta confirmada entrega item com quantidade ou um direito.
-  A diária concede uma hospedagem. Descansar na estalagem a consome e restaura PV e fôlego aos máximos.
-  Curas parciais também têm o máximo como teto. O emissor futuro deve calcular a variação exata.
+- O cliente envia o ID da oferta e a quantidade inteira positiva. O servidor identifica o vendedor presente,
+  calcula o total e confirma débito e entrega juntos. A diária exige quantidade 1 e direito livre.
+  Descansar na estalagem com Bram consome o direito, avança o relógio e restaura PV e fôlego aos máximos.
 - As coleções `missoes` e `encontros` são indexadas por ID e têm fases iniciais em `inicio` sob as mesmas chaves.
   Cada objetivo referencia o encontro correspondente e seu resultado de vitória.
   Relatar a vitória a Bram dá direito a seis moedas uma vez, junto com a conclusão.
@@ -77,6 +78,6 @@ Os lobos são perfis do encontro. Ainda não há instâncias dinâmicas de comba
   Campos sem efeito declarado permanecem como estão, inclusive missão ativa, autorização, diária, inventário,
   fôlego e dinheiro.
 
-Comércio, descanso, missão e combate continuam planejados. A validação confere IDs, referências,
+A vitória só é produzida em testes internos enquanto não há combate. A validação confere IDs, referências,
 tipos e limites da fatia, a sequência da missão e a consistência inicial. Não comprova alcançabilidade de objetivos
 nem detecta toda contradição de autoria.

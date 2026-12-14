@@ -2,7 +2,7 @@
 
 ## Arquitetura consolidada
 
-A autoridade do jogo cabe ao servidor. O futuro motor de ações verificará as regras de gameplay, separadamente
+A autoridade do jogo cabe ao servidor. O motor de ações verifica as regras de gameplay, separadamente
 da interpretação da intenção e da narração. Dadas as mesmas entradas autorizadas, a resolução deve ser
 determinística e independente de IA. A avaliação considera efeitos e ausências de efeito. Uma tentativa
 inviável pede uma resposta dentro da ficção. Eventos inválidos são erros internos.
@@ -20,7 +20,10 @@ tamanho da fatia. A [fronteira de confirmação](ESTADO.md) é uma ação, inclu
 - A espada usa Força (+3) e proficiência (+2). O dano fixo de 4 e o dos lobos de 2 são dados experimentais
   para testes. Estas estatísticas não especificam regras oficiais de D&D 2024.
 - Os IDs tonico e cerveja identificam itens. Suas ofertas têm IDs distintos, venda-tonico e venda-cerveja.
-  A diária é um direito booleano não acumulável, sem expiração definida.
+  A cerveja fica no inventário sem efeito de uso. O tônico só é consumido com ferimento e cura até 4 PV.
+  O botão de compra confirma a quantidade integral. Não há controle de estoque.
+- A diária é um direito booleano não acumulável, sem expiração definida. Como a aventura não indica duração,
+  o descanso avança 480 minutos por decisão experimental, inclusive quando PV e fôlego já estão completos.
 - A oferta é uma fase explícita anterior ao aceite. Os 72 casos e sua proveniência permanecem inalterados.
 
 ## Disco e concorrência
@@ -52,21 +55,18 @@ ou ID de transporte. Inserir ou reordenar ações que consomem dados pode mudar 
 Não há modificadores nem adjudicação. O servidor deve selecionar resolvedores confiáveis, sem E/S, IA
 ou efeitos externos. Retornos assíncronos são rejeitados. Não há isolamento de código arbitrário.
 
-## Regras fixas reservadas ao futuro motor
+## Combate previsto
 
-Igualar a CD ou a CA basta. Comprar requer vendedor presente e confirmação, sem entrega parcial nem limite
-de estoque. A espada soma proficiência. Apenas vivos agem ou são alvos. Não há saída durante o combate.
-Vitória e derrota encerram o combate. Derrota restaura os inimigos. Só se cura quem está ferido, com tônico
-fora do combate ou fôlego durante o combate. Essas decisões não são opções configuráveis nem regras executadas
-neste incremento. A recuperação de PV por descanso permanece um efeito declarado da hospedagem.
+Igualar a CA basta. A espada soma proficiência. Apenas vivos agem ou são alvos. Não há saída durante o combate.
+Vitória e derrota encerram o combate. Derrota restaura os inimigos. A cura em combate usará fôlego em vez
+do tônico. Essas regras ainda não são executadas.
 
 ## Limites para a próxima etapa
 
 O movimento usa uma saída por ação. Passagens comuns ficam visíveis antes da visita. A trilha ligada à
 missão aparece ao examinar o pátio ou cumprir sua condição, mas destinos de encontro ainda estão desativados.
-Persuasão é o único teste. Enquanto pendente, só rolar ou cancelar resolve a interação.
+Persuasão é o único teste e igualar a CD basta. Enquanto pendente, só rolar ou cancelar resolve a interação.
 Uma falha mantém o suborno disponível. Conversas usam respostas locais sem interpretação de texto.
-O futuro motor de comércio e missões precisa verificar elegibilidade e agrupar consequências como débito e entrega.
-Idempotência técnica não impede que IDs diferentes sejam usados para solicitar a mesma recompensa.
+Cada interlocutor da fatia oferece no máximo uma missão. A jornada normal termina com o encontro pendente.
 
-Permanecem em aberto a duração do descanso, a defesa sem armadura e o equilíbrio após derrota.
+Permanecem em aberto a defesa sem armadura e o equilíbrio após derrota.

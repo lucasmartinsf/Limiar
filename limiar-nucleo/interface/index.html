@@ -44,7 +44,7 @@
     <div id="ficha" hidden>
       <strong>Lia</strong>
       <span><svg class="vida"><use href="#coracao"/></svg><b id="pv"></b> PV</span>
-      <span><svg><use href="#moeda"/></svg><b id="saldo"></b> moedas</span>
+      <span><svg><use href="#moeda"/></svg><b id="saldo"></b></span>
     </div>
     <button id="campanhas" hidden>Campanhas</button>
   </div>
@@ -173,10 +173,17 @@
         <h2><svg><use href="#livro"/></svg>Diário de jornada</h2>
         <button id="desfazer"><svg><use href="#voltar"/></svg>Desfazer</button>
       </div>
+      <div id="situacao"></div>
+      <div id="missoes" hidden></div>
       <div id="chat" role="log" tabindex="0"></div>
+      <details id="bolsa">
+        <summary>Inventário e equipamentos</summary>
+        <div id="inventario"></div>
+      </details>
     </section>
     <section id="comandos">
       <div id="interacoes"></div>
+      <div id="ofertas" hidden></div>
       <div id="saidas"></div>
     </section>
   </div>
