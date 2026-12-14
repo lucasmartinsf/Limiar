@@ -51,7 +51,7 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
         id: 'patio', nome: 'Pátio da fortaleza', visitado: false,
         bloqueio: 'Você precisa de autorização para atravessar o portão.'
       }],
-      opcoes: { persuadir: true, suborno: 2 }, pendencia: null, chat: [], podeDesfazer: true,
+      opcoes: { persuadir: true, suborno: 2 }, pendencia: null, combate: null, chat: [], podeDesfazer: true,
       relogio: { dia: 1, minuto: 480 }, hospedagem: false, descansoMinutos: null, ofertas: [], missoes: [],
       personagem: {
         id: 'lia', local: 'portao', pv: { atuais: 12, maximo: 12 }, moedas: 6,
@@ -266,7 +266,7 @@ for (const [rota, semente, face, sucesso] of [['A', '12', 9, true], ['B', '0c', 
     assert.ok(!c.saidas.some(s => s.id === 'toca'))
     await falar('rui')
     await enviar({ tipo: 'examinar' })
-    assert.match(c.saidas.find(s => s.id === 'toca').bloqueio, /combate/)
+    assert.match(c.saidas.find(s => s.id === 'toca').bloqueio, /missão/)
     await ir('toca')
     assert.equal(c.personagem.local, 'patio')
     await ir('estalagem')
@@ -442,4 +442,153 @@ test('cerveja em campanha independente, recompensa única após vitória em fixt
   assert.deepEqual(registro.eventos.map(e => e.tipo), ['missao', 'moedas'])
   assert.deepEqual((await http(url, pedido)).dados, { ...paga, situacao: 'repetida' })
   assert.equal((await agir(acao)).personagem.moedas, 11)
+})
+
+async function iniciarCombate(t, semente) {
+  const pasta = await temporario(t)
+  let http = await conectar(t, pasta.abrir())
+  const nova = await http('/campanhas', { operacao: 'aventura', revisao: 0 })
+  assert.equal(nova.status, 201)
+  let c = nova.dados
+  const url = '/campanhas/' + c.id
+  const arquivos = disco.abrir(pasta.diretorio)
+  const fixture = await arquivos.ler(c.id)
+  fixture.semente = semente.padStart(64, '0')
+  await arquivos.gravar(fixture)
+
+  const pedido = acao => ({ operacao: 'turno-' + c.revisao, revisao: c.revisao, acao })
+  const enviar = (dados, rota = 'acao') => http(url + '/' + rota, dados)
+  async function agir(acao) {
+    const r = await enviar(pedido(acao), acao ? 'acao' : 'desfazer')
+    assert.equal(r.status, 200)
+    assert.equal(r.dados.revisao, c.revisao + 1)
+    conferirPrivacidade(r.dados)
+    c = r.dados
+    return c
+  }
+  async function reabrir(io) {
+    http = await conectar(t, pasta.abrir({ io }))
+    const r = await http(url)
+    assert.equal(r.status, 200)
+    c = r.dados
+    return c
+  }
+  const ir = destino => agir({ tipo: 'mover', destino })
+  await agir({ tipo: 'subornar' })
+  await ir('patio')
+  await agir({ tipo: 'comprar', oferta: 'venda-tonico', quantidade: 1 })
+  await ir('estalagem')
+  await agir({ tipo: 'falar', npc: 'bram' })
+  await agir({ tipo: 'aceitar', missao: 'vigilia' })
+  await ir('patio')
+  await agir({ tipo: 'examinar' })
+  assert.equal(c.saidas.find(s => s.id === 'toca').bloqueio, null)
+  const inicio = await ir('toca')
+  assert.equal(inicio.combate.rodada, 1)
+  assert.equal(inicio.combate.ativo, 'lia')
+  assert.deepEqual(inicio.saidas, [])
+  assert.deepEqual(inicio.ofertas, [])
+  assert.doesNotMatch(JSON.stringify(inicio.combate), /"(ca|pv|ataque|danoFixo|inimigos|total|exige)":/)
+  assert.deepEqual(inicio.combate.ordem.map(i => i.id), ['lia', 'lobo-cinza', 'lobo-ruivo'])
+  return { inicio, agir, ir, reabrir, enviar, pedido, ler: () => pasta.ler(inicio.id) }
+}
+
+test('04 A por HTTP, ataque indivisível, reabertura, vitória e recompensa única', async t => {
+  const { agir, ir, reabrir, inicio, pedido, enviar, ler } = await iniciarCombate(t, '02')
+  const cinza = { tipo: 'atacar', alvo: 'lobo-cinza' }
+  const ruivo = { tipo: 'atacar', alvo: 'lobo-ruivo' }
+  assert.equal((await enviar(pedido({ ...cinza, face: 20 }))).status, 400)
+  const longe = await agir(cinza)
+  assert.deepEqual(longe.combate, inicio.combate)
+  assert.equal(JSON.parse(await ler()).contador, 3)
+  const perto = await agir({ ...cinza, tipo: 'aproximar' })
+  assert.equal(perto.combate.movimento, 0)
+  assert.deepEqual((await reabrir()).combate, perto.combate)
+  const original = pedido(cinza)
+  const erro = await agir(cinza)
+  assert.match(erro.chat.at(-1).texto, /4 \+ 5 = 9. Erro/)
+  assert.equal(erro.combate.rodada, 2)
+  assert.deepEqual((await enviar(original)).dados, { ...erro, situacao: 'repetida' })
+  const antes = await agir()
+  assert.deepEqual(antes.combate, perto.combate)
+  assert.equal((await enviar(original)).dados.situacao, 'revertida')
+  const deNovo = await agir(cinza)
+  assert.deepEqual(deNovo.combate, erro.combate)
+  assert.deepEqual(deNovo.chat, erro.chat)
+  const disputa = pedido(cinza)
+  const respostas = await Promise.all([enviar(disputa), enviar({ ...disputa, operacao: 'outra-aba' })])
+  assert.deepEqual(respostas.map(r => r.status).sort(), [200, 409])
+  const um = await reabrir()
+  assert.equal(um.revisao, deNovo.revisao + 1)
+  assert.equal(um.combate.ordem[1].derrotado, true)
+  assert.equal(JSON.parse(await ler()).diario.at(-1).rolagens.length, 2)
+  const ultimo = await agir(ruivo)
+  assert.equal(ultimo.combate.rodada, 4)
+  const salvo = await ler()
+  await reabrir(escritaParcial)
+  const final = pedido(ruivo)
+  assert.equal((await enviar(final)).status, 500)
+  assert.equal(await ler(), salvo)
+  assert.deepEqual((await reabrir()).combate, ultimo.combate)
+  const vitoria = await agir(ruivo)
+  assert.equal(vitoria.combate, null)
+  assert.equal(vitoria.missoes[0].fase, 'pronta')
+  assert.equal(vitoria.personagem.moedas, 4)
+  const registro = JSON.parse(await ler()).diario.at(-1)
+  assert.deepEqual(registro.rolagens[0].faces, [9])
+  assert.deepEqual(registro.eventos.slice(-3).map(i => i.tipo), ['encerrarCombate', 'encontro', 'missao'])
+  assert.deepEqual((await enviar(final)).dados, { ...vitoria, situacao: 'repetida' })
+  assert.deepEqual((await agir()).combate, ultimo.combate)
+  const repetida = await agir(ruivo)
+  assert.deepEqual(repetida.chat, vitoria.chat)
+  const patio = await ir('patio')
+  assert.ok(patio.saidas.find(s => s.id === 'toca').bloqueio)
+  assert.equal((await ir('toca')).personagem.local, 'patio')
+  await ir('estalagem')
+  const entregar = { tipo: 'entregar', missao: 'vigilia' }
+  const paga = await agir(entregar)
+  assert.equal(paga.personagem.moedas, 10)
+  await agir(entregar)
+  const fim = await reabrir()
+  assert.deepEqual(fim.personagem, paga.personagem)
+  assert.equal(fim.personagem.local, 'estalagem')
+  assert.equal(fim.missoes[0].fase, 'concluida')
+  assert.equal(fim.personagem.pv.atuais, 12)
+  assert.equal(fim.personagem.inventario.find(i => i.id === 'tonico').quantidade, 2)
+  assert.equal(JSON.parse(await ler()).estado.encontros.matilha, 'vencido')
+  t.diagnostic('A · 4 ataques, vitória, Estalagem Azul, 10 moedas, 12 PV, 2 tônicos, missão concluída.')
+})
+
+test('04 B por HTTP, derrota por turnos normais, resgate persistido, cura e nova tentativa', async t => {
+  const { agir, inicio, ir, ler, reabrir, enviar, pedido } = await iniciarCombate(t, '05')
+  const passar = { tipo: 'passar' }
+  for (const pv of [8, 8, 6, 4, 2]) assert.equal((await agir(passar)).personagem.pv.atuais, pv)
+  const antes = await ler()
+  const ultimo = pedido(passar)
+  await reabrir(escritaParcial)
+  assert.equal((await enviar(ultimo)).status, 500)
+  assert.equal(await ler(), antes)
+  await reabrir()
+  const derrota = await agir(passar)
+  assert.match(derrota.chat.at(-1).texto, /Derrota. Rui/)
+  assert.deepEqual((await enviar(ultimo)).dados, { ...derrota, situacao: 'repetida' })
+  const c = await reabrir()
+  assert.equal(c.combate, null)
+  assert.equal(c.personagem.local, 'patio')
+  assert.equal(c.personagem.pv.atuais, 1)
+  assert.equal(c.personagem.moedas, 4)
+  assert.deepEqual(c.personagem.inventario.map(i => i.quantidade), inicio.personagem.inventario.map(i => i.quantidade))
+  assert.equal(c.missoes[0].fase, 'ativa')
+  assert.equal(c.missoes[0].objetivoCumprido, false)
+  assert.equal(JSON.parse(await ler()).estado.encontros.matilha, 'intacto')
+  assert.equal(c.saidas.find(s => s.id === 'toca').bloqueio, null)
+  assert.equal((await agir()).personagem.pv.atuais, 2)
+  assert.deepEqual((await agir(passar)).chat, derrota.chat)
+  const cura = await agir({ tipo: 'usar', item: 'tonico' })
+  assert.equal(cura.personagem.pv.atuais, 5)
+  assert.equal(cura.personagem.inventario.find(i => i.id === 'tonico').quantidade, 1)
+  const volta = await ir('toca')
+  assert.equal(volta.combate.rodada, 1)
+  assert.equal(volta.combate.ordem.filter(i => i.derrotado === false).length, 2)
+  t.diagnostic('B · 6 turnos sem atacar, resgate no pátio com 1 PV, missão ativa, tônico e reentrada.')
 })

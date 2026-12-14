@@ -2,14 +2,17 @@
 
 const { entradaDisponivel, presentes, saidas } = require('./estado')
 const { exigir, campos } = require('./integridade')
+const combate = require('./combate')
 
 function validar(acao, pendencia) {
   const tipos = pendencia ? ['rolar', 'cancelar'] : [
-    'mover', 'examinar', 'falar', 'persuadir', 'subornar', 'comprar', 'usar', 'descansar', 'aceitar', 'entregar'
+    'mover', 'examinar', 'falar', 'persuadir', 'subornar', 'comprar', 'usar', 'descansar', 'aceitar', 'entregar',
+    ...combate.comandos
   ]
   exigir(tipos.includes(acao?.tipo), 'Comando desconhecido')
   const alvo = {
-    mover: 'destino', falar: 'npc', comprar: 'oferta', usar: 'item', aceitar: 'missao', entregar: 'missao'
+    mover: 'destino', falar: 'npc', comprar: 'oferta', usar: 'item', aceitar: 'missao', entregar: 'missao',
+    aproximar: 'alvo', atacar: 'alvo'
   }[acao.tipo]
   const chaves = alvo ? ['tipo', alvo] : ['tipo']
   if (acao.tipo === 'comprar') {
@@ -28,6 +31,7 @@ function atende(e, exige) {
 }
 
 function caminhos(a, e) {
+  if (e.combate) return []
   const visiveis = []
   for (const { para, exige } of saidas(a, e)) {
     const livre = atende(e, exige)
@@ -35,8 +39,11 @@ function caminhos(a, e) {
     if (exige?.missao && !livre && !e.conhecidos.includes(para)) continue
     const local = a.locais.find(l => l.id === para)
     let bloqueio = null
-    if (Object.values(a.encontros).some(encontro => encontro.local === para)) {
-      bloqueio = 'Indisponível nesta versão. O combate ainda não foi implementado.'
+    const encontro = Object.entries(a.encontros).find(([, m]) => m.local === para)
+    if (encontro) {
+      const [id, { exige }] = encontro
+      if (e.encontros[id] !== exige.estadoEncontro) bloqueio = 'Você já venceu este encontro.'
+      else if (!livre || !atende(e, exige)) bloqueio = 'Aceite a missão de Bram antes de entrar na toca.'
     } else if (!livre) {
       bloqueio = exige?.flag ? 'Você precisa de autorização para atravessar o portão.' : 'Passagem fechada.'
     }
@@ -51,6 +58,15 @@ function opcoes(a, e) {
     persuadir: guarda && atende(e, a.entrada.persuasao.exige),
     suborno: guarda ? a.entrada.suborno.preco : null
   }
+}
+
+function descricao(a, e) {
+  const local = e.personagem.local
+  const venceu = Object.entries(a.encontros).some(([id, m]) =>
+    m.local === local && e.encontros[id] === m.vitoria.estado)
+  if (venceu) return 'A toca está em silêncio. A trilha está livre.'
+  if (e.combate) return 'O eco dos rosnados se mistura ao vento na entrada da toca.'
+  return a.locais.find(l => l.id === local).descricao
 }
 
 function resposta(pedido, texto, eventos = [], teste) {
@@ -137,11 +153,14 @@ function resolver(a, e, rolar, acao) {
   if (e.pendencia && tipo !== 'rolar' && tipo !== 'cancelar') {
     return resposta('Aguardando teste', 'Role ou cancele a persuasão antes de prosseguir.')
   }
+  if (e.combate || combate.comandos.includes(tipo)) return combate.resolver(a, e, rolar, acao)
   if (tipo === 'mover') {
     const saida = caminhos(a, e).find(s => s.id === acao.destino)
     if (!saida) return resposta('Caminhar', 'Você não vê essa passagem daqui.')
     const pedido = 'Ir para ' + saida.nome
     if (saida.bloqueio) return resposta(pedido, saida.bloqueio)
+    const encontro = Object.keys(a.encontros).find(id => a.encontros[id].local === saida.id)
+    if (encontro) return combate.resolver(a, e, rolar, acao, encontro)
     return resposta(pedido, a.locais.find(l => l.id === saida.id).descricao, [{ tipo, local: saida.id }])
   }
   if (tipo === 'examinar') {
@@ -149,7 +168,7 @@ function resolver(a, e, rolar, acao) {
     const descobertas = lugar.saidas.filter(s => !e.conhecidos.includes(s.para))
     const eventos = descobertas.map(s => ({ tipo: 'descobrir', local: s.para }))
     const pista = descobertas.some(s => s.exige?.missao) ? ' As pegadas revelam a trilha até a toca dos lobos.' : ''
-    return resposta('Examinar o local', lugar.descricao + pista, eventos)
+    return resposta('Examinar o local', descricao(a, e) + pista, eventos)
   }
   if (tipo === 'falar') return conversar(a, e, acao.npc)
   if (tipo === 'comprar') return comprar(a, e, acao)
@@ -263,4 +282,6 @@ function tratarMissao(a, e, { tipo, missao: id }) {
   return resposta('Entregar · ' + m.nome, 'Bram agradece e paga ' + m.recompensa.moedas + ' moedas.', eventos)
 }
 
-module.exports = { validar, caminhos, opcoes, resolver, ofertas, podeDescansar, minutosDescanso, cumpriu, podeEntregar }
+module.exports = {
+  validar, caminhos, opcoes, resolver, descricao, ofertas, podeDescansar, minutosDescanso, cumpriu, podeEntregar
+}

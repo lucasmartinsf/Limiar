@@ -127,6 +127,10 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
 #bolsa summary { color: var(--ouro); cursor: pointer }
 .item span { color: #97cfc5; font-size: 13px }
 #ofertas { padding-top: 12px }
+.ordem { padding-left: 22px; margin: 6px 0; font-size: 15px }
+.ordem .ativo { color: var(--ouro); font-weight: 600 }
+#chat article p { white-space: pre-line }
+[data-local="toca"] .forte { display: none }
 .oferta > div { flex: 1 }
 .oferta input { width: 55px; background: #10161d; padding: 9px 5px; border: 1px solid #52606a; border-radius: 6px }
 #ofertas .oferta button, #missoes button, .item button { width: auto; font-size: 14px; padding: 8px 11px }

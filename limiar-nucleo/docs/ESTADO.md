@@ -14,7 +14,11 @@ O formato `limiar-nucleo`, versão 1, referencia a aventura por ID. Contém os s
 - `npcs` guarda ID, local, condição e atitude de cada NPC exatamente uma vez.
 - `conhecidos` e `visitados` são listas sem duplicatas. Visitar implica conhecer. O local atual já foi visitado.
 - `missoes` e `encontros` mapeiam IDs a fases. `flags` e `direitos` mapeiam chaves declaradas a booleanos.
-- `combate` permanece nulo. `pendencia` aceita null ou `{"tipo":"persuasao"}` com guarda presente na passagem,
+- `combate` é nulo fora da luta. Em luta contém o ID do encontro, a ordem de iniciativa (ID e face),
+  o índice `turno` nessa ordem, rodada, movimento restante, ação e bônus disponíveis e o mapa de inimigos
+  com PV e distância por ID. Os PV de Lia permanecem em `personagem`. O resultado do encontro continua
+  intacto até a vitória. A presença de `combate` identifica a luta em curso.
+- `pendencia` aceita null ou `{"tipo":"persuasao"}` com guarda presente na passagem,
   sem autorização nem tentativa gasta. Resolver encerra a pendência antes de marcar tentativa e eventual sucesso.
 
 Leia `e.personagem.local` para obter a posição. `estado.entidade(e, id)` consulta Lia ou um NPC por ID.
@@ -44,6 +48,12 @@ Erros de contrato lançam exceção. O original permanece intacto. A cópia é v
 | direito | id, valor | Concede ou consome hospedagem. Repetir o mesmo valor é erro. |
 | missao | id, estado | Avança uma fase autorizada. |
 | encontro | id, estado | Registra intacto ou vencido a partir de intacto. Vitória é terminal. |
+| iniciarCombate | id, faces | Monta a ordem, os inimigos e o primeiro turno. |
+| aproximar | inimigo, pes | Reduz movimento e distância do par. |
+| gastar | parte | Consome acao ou bonus uma vez. |
+| danoInimigo | id, dano | Reduz PV pelo dano efetivo. Lia usa o evento pv. |
+| proximoTurno | — | Pula derrotados, avança rodada ao voltar ao início e renova a economia. |
+| encerrarCombate | — | Remove a luta após derrota de Lia ou de todos os inimigos. |
 | avancarRelogio | minutos | Soma minutos positivos com passagem de dia. |
 
 ## Invariantes
@@ -67,8 +77,13 @@ e crédito juntos. A fase concluída impede novo pagamento, inclusive com outro 
 
 `eventos.aplicarConjunto(aventura, estado, eventos)` executa uma lista não vazia em ordem. Cada chamada
 a `aplicar` verifica seu candidato imutável. Só o último resultado é publicado. Uma etapa inválida descarta
-todo o conjunto. Um futuro turno pode conter várias ações e conservar as anteriores diante de uma falha
-posterior de gameplay. Não existe executor de turnos.
+todo o conjunto. Aproximação e fôlego são comandos separados. Entrada, ataque ou passagem de turno incluem
+as respostas automáticas até o próximo turno de Lia ou o desfecho na mesma confirmação. O resolvedor simula
+cada passo via `aplicar` em memória e devolve os eventos ao serviço. Desfazer reverte o conjunto e o contador.
+
+`verificarCombate` exige missão, local e encontro compatíveis, participantes exatos, iniciativa ordenada,
+ativo vivo e limites de PV, rodada, movimento e distância. `verificarConfirmado` exige ainda turno de Lia
+com ação disponível e ao menos um lobo vivo em qualquer luta salva, inclusive nos snapshots de Desfazer.
 
 ## Campanha persistida
 

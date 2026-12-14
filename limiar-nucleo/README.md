@@ -2,8 +2,10 @@
 
 Na raiz do repositório, execute `node limiar-nucleo/servidor/http.js` e abra o endereço exibido.
 Inicie ou retome uma campanha. Fale com Nara e escolha persuasão ou suborno.
-No pátio, compre um tônico de Rui e examine as pegadas. Na estalagem, fale com Bram, aceite a missão,
-contrate uma diária e descanse. Confira o diário e abra **Inventário e equipamentos** ao retomar a campanha.
+Compre um tônico de Rui. Na estalagem, fale com Bram e aceite a missão. Volte ao pátio, examine as pegadas
+e entre na toca. Aproxime-se de um lobo se necessário e ataque. Use fôlego antes de atacar se precisar de cura.
+Após vencer, volte à estalagem e entregue a missão. Após derrota, use um tônico no inventário ou pague uma
+diária e descanse antes de tentar novamente.
 O servidor grava automaticamente em `limiar-nucleo/armazenamento/`. Use Ctrl+C para encerrá-lo.
 
 Se o PowerShell não encontrar `node` e o runtime local do Codex estiver disponível, use
@@ -23,12 +25,11 @@ O servidor é a única autoridade sobre o estado explícito. Alterações passam
 
 [A aventura](dados/aventuras/fortaleza-fatia.json) e [Lia](dados/personagens/lia.json) são conteúdo autoral isolado. Os IDs ligam os arquivos. Condições e efeitos em prosa orientam a inspeção humana. Os valores de ataque e perícia já incluem atributo e proficiência. PV máximos somam base e modificador de Constituição. A cota fixa a defesa antes do escudo.
 
-Os dois primeiros passos são jogáveis. É possível descansar já no passo 2. A toca continua bloqueada
-até existir combate. Os passos 3 e 4 exemplificam por inspeção o desfecho planejado.
+Exemplo de jornada jogável, supondo que Lia vença a iniciativa e que o cinza venha antes do ruivo.
 
 1. Lia começa no portão com 8 moedas. Com 8 no dado e +3, falha contra CD 12. Paga 2 a Nara, mantém 6 e atravessa. Com 9 no dado, a persuasão já bastaria e sobrariam 8.
 2. No pátio, compra um tônico de Rui por 2. Fica com 4 moedas e dois tônicos. Na estalagem, aceita a missão de Bram e paga 3 pela diária. Guarda a hospedagem e fica com 1 moeda.
-3. Volta ao pátio e entra na toca. Com 6 + 5 contra CA 11, causa 4 ao cinza e o retira. O ruivo tira 14 + 2 contra CA 16 e reduz Lia de 12 a 10 PV. Na rodada seguinte, outro 6 + 5 derrota o ruivo. A missão fica pronta.
+3. Volta ao pátio, entra na toca e se aproxima do cinza. Com 6 + 5 contra CA 11, causa 4 e o derrota. O ruivo se aproxima, tira 14 + 2 contra CA 16 e reduz Lia de 12 a 10 PV. Na rodada seguinte, outro 6 + 5 derrota o ruivo. A missão fica pronta.
 4. Volta pelo pátio à estalagem. Descansa com a diária, recupera 12 PV totais e relata a vitória. Bram paga 6 uma vez. A missão termina com saldo 7.
 
 Mesmo após derrota sem moedas, a trilha continua aberta. Com 1 PV ainda é possível vencer acertando os dois ataques se o ruivo errar sua única resposta. O risco de repetição precisa de teste de equilíbrio.
@@ -50,4 +51,4 @@ A amostra favorece conversa, movimento e comércio. Descanso pago, limites da pe
 A base legada permanece congelada em `24e1c99`. Na raiz, com Node.js 22.0.0 ou 24.22.3, execute
 `node --test limiar-nucleo/testes/*.test.js` e `node limiar-nucleo/testes/ciclo.js`.
 A demonstração de persistência usa eventos previamente autorizados e uma pasta temporária.
-Os testes HTTP também percorrem a fortaleza com os comandos reais e duas sementes de teste.
+Os testes HTTP percorrem a fortaleza com comandos reais e sementes fixadas apenas nas campanhas temporárias.

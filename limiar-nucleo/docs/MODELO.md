@@ -11,6 +11,7 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | estado.js | Inicialização, consultas, invariantes centrais e restauração de JSON. |
 | eventos.js | Aplicação de um evento ou de uma ação atômica com vários eventos. |
 | rolagens.js | Faces e total dados uma semente, um contador e um pedido lógico. |
+| combate.js | Opções do turno, iniciativa, aproximação, ataques, respostas automáticas e desfecho. |
 | acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
 
 Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
@@ -33,6 +34,8 @@ Outras autoridades recebem 400 antes da leitura do pedido ou da campanha.
 | POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir, subornar, comprar (oferta, quantidade), usar (item), descansar, aceitar (missao) ou entregar (missao). |
 | POST /campanhas/:id/pendencia | `acao` com tipo rolar ou cancelar. |
 
+Mover para a toca inicia o encontro. Durante a luta, a mesma rota de ação aceita `aproximar` ou `atacar`
+com `alvo` (ID de lobo), além de `folego` e `passar` sem parâmetros. O servidor escolhe ator, equipamento e dados.
 Os comandos também incluem `operacao` e `revisao`, como neste pedido para ir ao pátio.
 
 ```json
@@ -41,7 +44,8 @@ Os comandos também incluem `operacao` e `revisao`, como neste pedido para ir ao
 
 GET / serve a interface de botões. A projeção inclui localização, presentes, saídas, opções de entrada,
 histórico público, dado e bônus pendentes, relógio, fôlego, itens, equipamentos, ofertas, diária e missões
-apresentadas. A CD e o diário bruto ficam no servidor.
+apresentadas. Em combate inclui ordem, ativo, rodada, economia, distâncias, derrotados e ações por alvo.
+O relato mostra faces e dano efetivo. PV exatos, CA e modificadores dos lobos, CD e diário bruto ficam no servidor.
 
 Os POST exigem JSON de até 4096 bytes, sem campos adicionais. IDs de operação têm 1 a 128 caracteres
 alfanuméricos ASCII, hífen ou sublinhado. Prefira UUIDs novos e preserve o mesmo ID em retentativas.
@@ -60,7 +64,7 @@ A ficha não é consultada novamente. Trate a aventura como constante durante a 
 
 IDs são strings únicas no conteúdo. Rótulos de exibição e descrições podem mudar sem efeito mecânico.
 As posições iniciais dos NPCs na aventura são usadas apenas na criação. A presença atual vem do estado.
-Os lobos são perfis do encontro. Ainda não há instâncias dinâmicas de combatentes.
+Os perfis dos lobos ficam na aventura. Seus PV atuais e distâncias só existem em `estado.combate`.
 
 ## Leitura dos dados autorais
 
@@ -78,6 +82,6 @@ Os lobos são perfis do encontro. Ainda não há instâncias dinâmicas de comba
   Campos sem efeito declarado permanecem como estão, inclusive missão ativa, autorização, diária, inventário,
   fôlego e dinheiro.
 
-A vitória só é produzida em testes internos enquanto não há combate. A validação confere IDs, referências,
+A validação confere IDs, referências,
 tipos e limites da fatia, a sequência da missão e a consistência inicial. Não comprova alcançabilidade de objetivos
 nem detecta toda contradição de autoria.

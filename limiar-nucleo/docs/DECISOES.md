@@ -52,21 +52,32 @@ com 2 a 1000 lados. Uma ação pode chamar o gerador várias vezes.
 O contador avança uma vez por grupo confirmado. A semente não muda e Desfazer restaura o contador.
 Repetir a mesma chave e configuração nessa posição gera as mesmas faces, independentemente de revisão
 ou ID de transporte. Inserir ou reordenar ações que consomem dados pode mudar as faces seguintes.
-Não há modificadores nem adjudicação. O servidor deve selecionar resolvedores confiáveis, sem E/S, IA
+Os resolvedores aplicam modificadores e determinam resultados. O servidor seleciona código confiável, sem E/S, IA
 ou efeitos externos. Retornos assíncronos são rejeitados. Não há isolamento de código arbitrário.
 
-## Combate previsto
+## Combate experimental
 
-Igualar a CA basta. A espada soma proficiência. Apenas vivos agem ou são alvos. Não há saída durante o combate.
-Vitória e derrota encerram o combate. Derrota restaura os inimigos. A cura em combate usará fôlego em vez
-do tônico. Essas regras ainda não são executadas.
+- Iniciativa por d20 mais Destreza de Lia (+1). Os lobos usam +0 por falta de modificador declarado.
+  Em empate, `rodada.primeiro` e `ordemInimigos` dão prioridade a Lia e depois à ordem da lista.
+  A expectativa de F042 pressupõe o cinza como próximo vivo na iniciativa.
+- Cada lobo começa a 20 pés de Lia. Movimento de 15 pés por turno e alcance de 5 pés para todos.
+  Aproximar reduz só a distância do par escolhido até o alcance. Não há geometria entre lobos nem fuga.
+- Uma ação e um bônus por turno. Interpretamos a ação de F048 como bônus de fôlego, disponível antes do
+  ataque com ferimento e carga. Recupera até 5 PV. Tônico permanece exclusivo de fora do combate.
+  Atacar ou passar encerra o turno. Cada lobo vivo aproxima-se se preciso e ataca Lia se em alcance.
+  No máximo um turno por lobo por confirmação automática, limitado pelo tamanho do elenco.
+- Acerto com d20 mais bônus igual ou superior à CA. Espada equipada usa Força e proficiência, lobos usam
+  o bônus do perfil. Dano fixo sem críticos, limitado aos PV restantes. Sem regra de CA desarmadurada,
+  a entrada exige CA definida. Essas medidas são escolhas da fatia experimental.
+- Vitória muda o encontro antes da missão. Derrota descarta os adversários dinâmicos, aplica o resgate e
+  permite nova iniciativa com os dois lobos restaurados. Sem custo ou cura extra.
 
 ## Limites para a próxima etapa
 
 O movimento usa uma saída por ação. Passagens comuns ficam visíveis antes da visita. A trilha ligada à
-missão aparece ao examinar o pátio ou cumprir sua condição, mas destinos de encontro ainda estão desativados.
+missão aparece ao examinar o pátio ou cumprir sua condição. Entrar exige missão ativa e encontro intacto.
 Persuasão é o único teste e igualar a CD basta. Enquanto pendente, só rolar ou cancelar resolve a interação.
 Uma falha mantém o suborno disponível. Conversas usam respostas locais sem interpretação de texto.
-Cada interlocutor da fatia oferece no máximo uma missão. A jornada normal termina com o encontro pendente.
+Cada interlocutor da fatia oferece no máximo uma missão. Há um único encontro por local na aventura.
 
 Permanecem em aberto a defesa sem armadura e o equilíbrio após derrota.

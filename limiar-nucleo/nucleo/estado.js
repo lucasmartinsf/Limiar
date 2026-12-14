@@ -2,8 +2,53 @@
 
 const conteudo = require('./conteudo')
 const {
-  exigir, campos, validarJson, congelar, unicos, validarRelogio, validarNpc, validarPersonagem, defesa
+  exigir, campos, inteiro, validarJson, congelar, unicos, validarRelogio, validarNpc, validarPersonagem, defesa
 } = require('./integridade')
+
+// Distâncias relativas a Lia, em pés. Cada aproximação afeta somente o par escolhido.
+const alcance = 5
+const movimento = 15
+const distanciaInicial = 20
+
+function iniciativa(p, encontro, faces) {
+  const ids = [encontro.rodada.primeiro, ...encontro.inimigos.map(i => i.id)]
+  campos(faces, ids)
+  const total = t => t.face + (t.id === p.id ? p.atributos.destreza.modificador : 0)
+  for (const id of ids) inteiro(faces[id], 1, 20)
+  // Ordenação estável mantém a prioridade autoral nos empates.
+  return ids.map(id => ({ id, face: faces[id] })).sort((a, b) => total(b) - total(a))
+}
+
+function verificarCombate(a, e) {
+  const c = e.combate
+  const p = e.personagem
+  campos(c, ['encontro', 'ordem', 'turno', 'rodada', 'inimigos', 'movimento', 'acao', 'bonus'])
+  exigir(typeof c.encontro === 'string' && Object.hasOwn(a.encontros, c.encontro), 'Encontro desconhecido')
+  const m = a.encontros[c.encontro]
+  exigir(!e.pendencia && p.local === m.local && ca(a, e) !== null, 'Combate incompatível com a personagem')
+  exigir(e.encontros[c.encontro] === m.exige.estadoEncontro && e.missoes[m.exige.missao] === m.exige.estado,
+    'Combate incompatível com a missão ou encontro')
+  campos(c.inimigos, m.inimigos.map(i => i.id))
+  for (const i of m.inimigos) {
+    const alvo = c.inimigos[i.id]
+    campos(alvo, ['pv', 'distancia'])
+    inteiro(alvo.pv, 0, i.pv)
+    inteiro(alvo.distancia, alcance, distanciaInicial)
+  }
+  exigir(Array.isArray(c.ordem) && c.ordem.length === m.inimigos.length + 1, 'Ordem incompleta')
+  const faces = Object.fromEntries(c.ordem.map(t => {
+    campos(t, ['id', 'face'])
+    return [t.id, t.face]
+  }))
+  const ordem = iniciativa(p, m, faces)
+  exigir(ordem.every((t, i) => t.id === c.ordem[i].id), 'Iniciativa inconsistente')
+  inteiro(c.turno, 0, c.ordem.length - 1)
+  inteiro(c.rodada, 1)
+  inteiro(c.movimento, 0, movimento)
+  exigir(typeof c.acao === 'boolean' && typeof c.bonus === 'boolean', 'Economia inválida')
+  const ativo = c.ordem[c.turno].id
+  exigir(ativo === p.id ? p.pv.atuais > 0 : c.inimigos[ativo].pv > 0, 'Participante ativo derrotado')
+}
 
 function criar(a, ficha) {
   conteudo.validar(a, ficha)
@@ -40,7 +85,6 @@ function verificar(a, e) {
     'npcs', 'missoes', 'encontros', 'flags', 'direitos', 'combate', 'pendencia'
   ])
   exigir(e.formato === 'limiar-nucleo' && e.versao === 1 && e.aventura === a.id, 'Formato ou aventura incompatível')
-  exigir(e.combate === null, 'Combate ainda não suportado')
   validarRelogio(e.relogio)
   const p = e.personagem
   campos(p, [
@@ -73,6 +117,7 @@ function verificar(a, e) {
   }
   campos(e.missoes, Object.keys(a.missoes))
   campos(e.encontros, Object.keys(a.encontros))
+  if (e.combate !== null) verificarCombate(a, e)
   for (const [id, encontro] of Object.entries(a.encontros)) {
     exigir([a.inicio.encontros[id], encontro.vitoria.estado].includes(e.encontros[id]), 'Encontro inválido')
   }
@@ -86,9 +131,18 @@ function verificar(a, e) {
   }
 }
 
+// Nenhum turno automático ou desfecho intermediário pode chegar ao disco.
+function verificarConfirmado(a, e) {
+  verificar(a, e)
+  const c = e.combate
+  if (!c) return
+  exigir(c.ordem[c.turno].id === e.personagem.id && c.acao && Object.values(c.inimigos).some(i => i.pv > 0),
+    'Resolução de combate incompleta')
+}
+
 function restaurar(a, json) {
   const e = JSON.parse(json)
-  verificar(a, e)
+  verificarConfirmado(a, e)
   return congelar(e)
 }
 
@@ -115,4 +169,7 @@ function entradaDisponivel(a, e) {
     e.flags[exige.flag] === exige.valor
 }
 
-module.exports = { criar, verificar, restaurar, entidade, presentes, saidas, ca, entradaDisponivel }
+module.exports = {
+  criar, verificar, verificarConfirmado, restaurar, entidade, presentes, saidas, ca, entradaDisponivel,
+  alcance, movimento, distanciaInicial, iniciativa
+}

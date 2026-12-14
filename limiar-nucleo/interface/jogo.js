@@ -82,7 +82,8 @@ function comandos(c) {
   comercio(c, agir)
   painel.replaceChildren()
   saidas.replaceChildren()
-  saidas.hidden = Boolean(c.pendencia)
+  saidas.hidden = Boolean(c.pendencia || c.combate)
+  if (c.combate) return turno(painel, c.combate, agir)
   if (c.pendencia) {
     const { dado, bonus } = c.pendencia
     painel.append(criar('small', 'Teste de persuasão'))
@@ -110,6 +111,31 @@ function comandos(c) {
     b.disabled = Boolean(bloqueio)
     if (bloqueio) saidas.append(criar('p', bloqueio))
   }
+}
+
+function turno(painel, combate, agir) {
+  const { rodada, ativo, ordem, movimento, alcance, acao, bonus } = combate
+  const atual = ordem.find(i => i.id === ativo)
+  painel.append(criar('small', 'Rodada ' + rodada + ' · Turno de ' + atual.nome))
+  const lista = criar('ol', '', 'ordem')
+  for (const i of ordem) {
+    const situacao = i.derrotado ? ' · derrotado' : i.distancia ? ' · ' + i.distancia + ' pés' : ''
+    lista.append(criar('li', i.nome + situacao, i.id === ativo ? 'ativo' : ''))
+  }
+  const recursos = [acao && '1 ação', bonus && '1 bônus', movimento + ' pés de movimento'].filter(Boolean)
+  painel.append(lista, criar('p', recursos.join(' · ')))
+  painel.append(criar('p', 'Alcance de ' + alcance + ' pés. Atacar encerra seu turno.'))
+  if (combate.folego) botao(painel, 'Usar fôlego', 'coracao', () => agir({ tipo: 'folego' }), 'Bônus')
+  for (const { id: alvo, nome, aproximar, atacar } of ordem) {
+    if (aproximar) botao(painel, 'Aproximar de ' + nome, 'seta', () => agir({ tipo: 'aproximar', alvo }))
+    if (atacar) {
+      const atacarAlvo = evento => {
+        if (evento.detail <= 1) agir({ tipo: 'atacar', alvo })
+      }
+      botao(painel, 'Atacar ' + nome, 'dado', atacarAlvo).className = 'ouro'
+    }
+  }
+  if (combate.passar) botao(painel, 'Encerrar turno', 'voltar', () => agir({ tipo: 'passar' }))
 }
 
 function moedas(valor) {
@@ -167,7 +193,10 @@ function informacoes(c, agir) {
   for (const m of c.missoes) {
     const titulo = 'Missão · ' + fases[m.fase] + ' · ' + moedas(m.recompensa)
     missoes.append(criar('small', titulo), criar('strong', m.nome), criar('p', m.pedido))
-    if (m.fase === 'ativa') missoes.append(criar('p', m.objetivoCumprido ? 'Volte a Bram.' : 'Encontro pendente.'))
+    if (m.fase === 'ativa' && !c.combate) {
+      missoes.append(criar('p', m.objetivoCumprido ? 'Volte a Bram.' : 'Encontro pendente.'))
+    }
+    if (m.fase === 'pronta' && !m.entregar) missoes.append(criar('p', 'Volte a Bram na Estalagem Azul.'))
     if (m.aceitar || m.entregar) {
       const escolher = () => agir({ tipo: m.aceitar ? 'aceitar' : 'entregar', missao: m.id })
       botao(missoes, m.aceitar ? 'Aceitar missão' : 'Entregar missão', 'livro', escolher).className = 'ouro'

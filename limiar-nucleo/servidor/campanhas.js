@@ -51,11 +51,11 @@ function verificar(a, assinatura, id, c) {
   unicos(c.diario.map(r => r.operacao), 'operações')
   exigir(arquivos.idValido(c.semente), 'Semente inválida')
   inteiro(c.contador)
-  estado.verificar(a, c.estado)
+  estado.verificarConfirmado(a, c.estado)
   exigir(Array.isArray(c.historico) && c.historico.length <= 30, 'Histórico inválido')
   for (const anterior of c.historico) {
     inteiro(anterior.contador)
-    estado.verificar(a, anterior.estado)
+    estado.verificarConfirmado(a, anterior.estado)
   }
 }
 

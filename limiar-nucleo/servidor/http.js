@@ -6,9 +6,10 @@ const path = require('node:path')
 const { criarServico, ErroOperacao } = require('./campanhas')
 const { presentes } = require('../nucleo/estado')
 const acoes = require('../nucleo/acoes')
+const combate = require('../nucleo/combate')
 
 function ofertas(a, e) {
-  if (e.pendencia) return []
+  if (e.pendencia || e.combate) return []
   return acoes.ofertas(a, e).map(({ id, npc, preco, entrega }) => ({
     id, vendedor: a.npcs.find(n => n.id === npc).nome, preco,
     nome: entrega.item ? a.itens.find(i => i.id === entrega.item).nome : 'Hospedagem',
@@ -24,8 +25,8 @@ function missoes(a, e) {
     conhecidas.push({
       id, nome: m.nome, fase, pedido: m.pedido, recompensa: m.recompensa.moedas,
       objetivoCumprido: acoes.cumpriu(e, m),
-      aceitar: !e.pendencia && fase === m.aceite.de && presentes(e).some(n => n.id === m.npc),
-      entregar: !e.pendencia && acoes.podeEntregar(e, m, fase)
+      aceitar: !e.pendencia && !e.combate && fase === m.aceite.de && presentes(e).some(n => n.id === m.npc),
+      entregar: !e.pendencia && !e.combate && acoes.podeEntregar(e, m, fase)
     })
   }
   return conhecidas
@@ -35,16 +36,18 @@ function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
   const p = estado.personagem
   const local = a.locais.find(l => l.id === p.local)
   const regra = a.entrada.persuasao
+  const livre = !estado.pendencia && !estado.combate
   return {
     id, revisao, situacao, podeDesfazer,
     relogio: { dia: estado.relogio.dia, minuto: estado.relogio.minuto },
     hospedagem: estado.direitos[a.descanso.consumirDireito],
-    descansoMinutos: !estado.pendencia && acoes.podeDescansar(a, estado) ? acoes.minutosDescanso : null,
+    descansoMinutos: livre && acoes.podeDescansar(a, estado) ? acoes.minutosDescanso : null,
     ofertas: ofertas(a, estado),
     missoes: missoes(a, estado),
-    local: { nome: local.nome, descricao: local.descricao },
-    saidas: estado.pendencia ? [] : acoes.caminhos(a, estado),
-    opcoes: estado.pendencia ? null : acoes.opcoes(a, estado),
+    local: { nome: local.nome, descricao: acoes.descricao(a, estado) },
+    combate: combate.opcoes(a, estado),
+    saidas: livre ? acoes.caminhos(a, estado) : [],
+    opcoes: livre ? acoes.opcoes(a, estado) : null,
     pendencia: estado.pendencia && { dado: regra.dado, bonus: p.pericias[regra.pericia].bonus },
     chat: chat.map(({ pedido, texto, teste }) => ({
       pedido, texto,
@@ -56,7 +59,7 @@ function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
       inventario: p.inventario.map(({ id, quantidade }) => {
         const item = a.itens.find(i => i.id === id)
         const equipado = item.slot && p.equipamento[item.slot] === id ? item.slot : null
-        const usar = !estado.pendencia && Boolean(item.uso) && p.pv.atuais < p.pv.maximo &&
+        const usar = livre && Boolean(item.uso) && p.pv.atuais < p.pv.maximo &&
           quantidade >= item.uso.consumir
         return { id, nome: item.nome, quantidade, equipado, usar }
       })

@@ -35,8 +35,9 @@ test('saída visível, passagem desconhecida, descoberta, visita e bloqueio da t
   assert.ok(!examinado.visitados.includes('toca'))
   const ativo = eventos.aplicarConjunto(a, examinado, ['oferecida', 'ativa'].map(estado =>
     ({ tipo: 'missao', id: 'vigilia', estado })))
-  assert.match(acoes.caminhos(a, ativo).find(s => s.id === 'toca').bloqueio, /combate/)
-  assert.equal(agir(ativo, trilha), ativo)
+  assert.equal(agir(examinado, trilha), examinado)
+  assert.equal(acoes.caminhos(a, ativo).find(s => s.id === 'toca').bloqueio, null)
+  assert.equal(agir(ativo, trilha, () => ({ total: 10 })).combate.encontro, 'matilha')
   assert.equal(ativo.combate, null)
 })
 
