@@ -2,7 +2,7 @@
 
 ## NÚCLEO.UI.01 — acabamento e usabilidade da fatia jogável
 
-Tarefa: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md) | autor: Claude Code | base: `0129c4f` (06.P integrada em `f1270e0`) | checkpoint de código: `2c6ec29` | branch: `claude/project-thread-tcq6uk` | [PR #3](https://github.com/lucasmartinsf/Limiar/pull/3).
+Tarefa: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md) | autor: Claude Code | base: `0129c4f` (06.P integrada em `f1270e0`) | checkpoints de código: `2c6ec29` (entrega) e `e0bf35a` (correções da revisão) | branch: `claude/project-thread-tcq6uk` | [PR #3](https://github.com/lucasmartinsf/Limiar/pull/3).
 
 - Alterações: só `limiar-nucleo/interface/` (index.html, jogo.js, tema.css), [INTERFACE-UI01.md](../limiar-nucleo/docs/INTERFACE-UI01.md) e uma linha em MODELO.md.
   - Diário com a fala de Lia e a resposta oficial separadas. O selo vem do `resultado` público, com etapas e teste.
@@ -11,7 +11,7 @@ Tarefa: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md) | autor: Claude Code | base: `012
   - Estado de Lia, inventário e comércio com total por quantidade, validação e aviso de saldo.
   - Progresso para toda requisição, com Campanhas bloqueado. Um erro técnico tem repetição idêntica, e um conflito não reenvia. O foco é restaurado e os alertas ficam fora da região inerte.
 - Decisões:
-  - O selo de `sucesso` diz "Realizada", porque um ataque que erra também é `sucesso`.
+  - O selo mostra o `resultado` público sem reclassificação: `sucesso` vira "Realizada". O combate marca `falha` quando o ataque de Lia erra ou ela é derrotada; ataques dos lobos não alteram o resultado.
   - Saldo insuficiente é aviso, não bloqueio, e o servidor segue como autoridade.
   - A verificação no navegador fica fora do repositório (Playwright do ambiente); o roteiro está no PR.
 - Verificação em `2c6ec29`:
@@ -20,8 +20,13 @@ Tarefa: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md) | autor: Claude Code | base: `012
   - Erros e conflitos: erro técnico após a gravação (mesma operação, 1 registro), erro do intérprete, conflito sem reenvio, requisição lenta e clique duplo com 1 requisição.
   - Interação: scroll e troca de campanha, teclado, e celular 390x844 com toque.
   - Antes e depois: diário de 285→537 px (1440x900), 285→416 px (1366x768) e 205→444 px (390x844). Sem overflow horizontal em 11 tamanhos.
+- Correções da revisão GPT (PR 3, sobre `2c6ec29`):
+  - UI.01-01: "Ir para o fim do diário" salta ao fim real, inclusive dentro de uma resposta longa. Uma nova resposta longa continua abrindo pelo início.
+  - UI.01-02: se o GET após um 409 falhar, o aviso diz que o estado está desatualizado e oferece só "Recarregar campanha" (GET). Comandos, envio e Desfazer ficam bloqueados até a leitura; rascunho e menu ficam acessíveis, sem reenvio.
+  - A documentação do resultado de combate foi corrigida.
+  - Regressões: 12 verificações em Chromium, das quais 8 falham em `2c6ec29` e todas passam em `e0bf35a`. O fluxo completo foi refeito (25 verificações), com 120/120 no núcleo, 200/200 no legado, demonstração e ciclo.
 - Limitações: sem leitor de tela real. Rolagens de ataque, iniciativa e dano só existem no texto, e expô-las é mudança de projeção. No celular, o combate fica abaixo do diário.
-- Próximo passo: revisão GPT do PR #3 sobre `2c6ec29`. 05.V e a integração 06 seguem bloqueadas.
+- Próximo passo: revalidação GPT do PR #3 sobre `e0bf35a`. 05.V e a integração 06 seguem bloqueadas.
 
 ## Formato para próximas entregas
 
