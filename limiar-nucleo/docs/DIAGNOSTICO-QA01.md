@@ -1,0 +1,105 @@
+# Diagnóstico local de sessão (NÚCLEO.QA.01)
+
+`servidor/diagnostico.js` gera, depois de um playtest, um relatório para GPT ou Claude analisarem falhas de
+interpretação, resultados mecânicos, operações revertidas e problemas técnicos sem receber o save bruto.
+É um comando local e somente leitura. Não há rota HTTP, painel, telemetria persistente, replay, chamada de
+modelo ou transmissão pela rede.
+
+## Uso
+
+Na raiz do repositório:
+
+```
+node limiar-nucleo/servidor/diagnostico.js listar
+node limiar-nucleo/servidor/diagnostico.js exportar <id> [--registros ARQUIVO] [--markdown] [--texto] [--nome NOME]
+```
+
+- `listar` mostra os IDs das campanhas em `limiar-nucleo/armazenamento/`. `--armazenamento DIR` troca a pasta.
+- `exportar` grava `armazenamento/diagnosticos/diagnostico-<data>.json` (e `.md` com `--markdown`). A pasta já é
+  ignorada pelo Git. O comando nunca sobrescreve um arquivo: um nome repetido falha sem alterar nada.
+- `--registros` aceita o console do servidor salvo pelo mantenedor. Exemplo no PowerShell:
+  `node limiar-nucleo/servidor/http.js | Tee-Object -FilePath limiar-nucleo/armazenamento/registros.log`.
+  UTF-8 e o UTF-16 do Windows PowerShell 5.1 são aceitos. Nada é gravado automaticamente.
+- `--texto` inclui os textos livres; veja Privacidade.
+
+Para compartilhar, abra o arquivo gerado, revise e anexe manualmente à conversa. A saída do terminal mostra
+um resumo das contagens e o caminho do arquivo.
+
+## Leitura
+
+A campanha é lida por `arquivos.ler` (integridade SHA-256) e validada por `criarServico().carregar`, o mesmo
+caminho do servidor: formato, revisão, aventura, invariantes do estado e dos snapshots. Nada é salvo, migrado
+ou reparado. ID inválido, campanha inexistente, arquivo corrompido ou alterado e aventura incompatível
+encerram com mensagem curta, sem conteúdo do arquivo, caminho ou stack trace. A exportação não chama o
+intérprete nem altera bytes, revisão ou idempotência.
+
+## Formato `diagnostico-qa01.1`
+
+- Cabeçalho: `formato`, `versao`, `privacidade` (modo e aviso), `campanha` (referência `C1`, formato do save,
+  revisão, ID e hash da aventura) e `limitacoes`.
+- `resumo`: operações por tipo (`criar`, `botao`, `texto`, `desfazer`) e por situação (`vigente`, `revertida`,
+  `oculta`), interações visíveis e ocultas, resultados por categoria, ações com e sem efeito público, com rolagem,
+  etapas propostas, executadas e não executadas, e um resumo das métricas. Visíveis coincidem com o chat público.
+- `linhaDoTempo`: uma entrada por registro do diário, na ordem da revisão confirmada. IDs locais `O001…`
+  substituem os IDs reais de campanha e operação; o mapa não é exportado. Cada entrada separa:
+  - `solicitado`: o comando do botão, ou só `{ tipo: 'texto' }` para texto livre;
+  - `proposta`: contrato e passos do intérprete por campos conhecidos;
+  - `resultado` e `etapas`: o que foi efetivamente resolvido; `naoExecutadas` conta passos propostos não executados;
+  - `efeitos`: eventos públicos confirmados, `rolagem` e `desfazivel` (há snapshot), `teste` e `termos` públicos;
+  - `desfaz` (alvo e ocultas), `revertidaPor` e `ocultadaPor`.
+- `estadoFinal`: relógio, local, PV, moedas, fôlego, inventário, missões conhecidas, pendência, combate e Desfazer.
+- `narrador`: indisponível. O 06.P não está integrado ao gameplay.
+- `metricas`: linhas do arquivo (total, vazias, não reconhecidas, malformadas, válidas), correlação e agregado.
+
+O Markdown é gerado a partir do mesmo objeto, sem dados adicionais.
+
+Exemplo sintético (MockProvider, persuasão composta interrompida pela pendência):
+
+```json
+{ "id": "O002", "revisao": 2, "tipo": "acao", "origem": "texto", "situacao": "vigente",
+  "solicitado": { "tipo": "texto" },
+  "proposta": { "contrato": "nucleo-05r2", "excedente": false,
+    "passos": [{ "tipo": "persuadir" }, { "tipo": "mover", "destino": "patio", "referencia": null }] },
+  "resultado": "pendencia", "etapas": [{ "tipo": "persuadir", "resultado": "pendencia" }], "naoExecutadas": 1,
+  "efeitos": [{ "tipo": "pendencia", "aberta": true }], "rolagem": false, "desfazivel": true,
+  "metricas": { "registros": 1, "sucessos": 1, "falhas": 0, "ambigua": false, "status": { "OK": 1 }, "...": "..." } }
+```
+
+## Métricas do intérprete
+
+O observador do gateway imprime uma linha JSON por chamada: operação, provedor, modelo, status, ms, tokens,
+`usd`, `estimativa` e, com reserva, `financeiro`. A linha não traz o ID da campanha.
+
+- Correlação apenas pelo ID de operação de uma entrada de texto gravada no diário. Nunca por ordem ou horário.
+- Linha de operação ausente do diário (`foraDoDiario`) ou de botão, criação ou Desfazer (`operacaoSemInterprete`)
+  é contada como não correlacionável, sem nenhum conteúdo. Isso inclui falhas técnicas sem commit desta campanha:
+  sem a operação no diário, não há como distingui-las de outras campanhas.
+- Por operação: registros, distintos, duplicatas idênticas (`tentativas` de mínimo a máximo), sucessos e falhas.
+  Falhas com o mesmo ID de uma entrada confirmada são tentativas técnicas dessa entrada (a interface repete o ID).
+- Mais de uma resposta `OK` para a mesma operação é **ambígua** (reinterpretação após falha de gravação ou
+  mesmo ID em outra campanha) e fica fora do agregado.
+- Custos ficam separados: `efetivo` (`usd`; mock = 0), `estimado` (`estimativa`) e `reservado` (`financeiro.reserva`).
+  Nunca são somados entre si. Sem nenhum valor conhecido a soma é `null`; `ausentes` conta os registros sem valor.
+- O agregado soma registros distintos das operações não ambíguas e não representa o consumo completo da sessão.
+- Campos do registro são copiados por allowlist. Modelo com caminho ou caracteres fora do padrão vira `[omitido]`.
+- Botões não chamam IA (`nao_aplicavel`). Entrada de texto sem linha correspondente é `sem_registro`.
+
+## Privacidade
+
+Por padrão (`estruturado`) o relatório não contém texto livre do jogador, do modelo ou de NPCs, nem referências
+textuais da proposta (`"[texto]"` indica que havia uma). Nunca contém semente, contador de rolagens, faces não
+exibidas, flags, direitos internos, atitudes e posições de NPCs, estado de encontros, PV, dano, CA ou CDs,
+snapshots, prompts, linhas brutas do registro, mensagens de erro, caminhos locais, IDs reais ou dados de outros saves.
+
+Os IDs de conteúdo só aparecem quando pertencem à aventura e já foram revelados nesta campanha (conhecidos no
+estado final, presentes em efeitos públicos ou termos, ou ofertas de NPCs conhecidos). Os demais viram `[omitido]`.
+
+`--texto` acrescenta, por entrada, o pedido digitado (ou o rótulo do botão), o texto exibido e as referências
+textuais da proposta. O arquivo recebe o aviso: o texto livre pode conter dados pessoais ou segredos digitados e
+nada é anonimizado automaticamente. Prompts e erros brutos continuam fora.
+
+## Lacunas para etapas futuras
+
+Não são registrados hoje e não foram inventados: ID da campanha nos registros do intérprete, erros HTTP,
+respostas servidas pelo cache de propostas, tempo de sessão, latência de botões e da gravação, e qualquer prosa
+do narrador. Obter esses dados exige mudar o observador, a persistência ou o fluxo, fora do escopo da QA.01.

@@ -29,6 +29,9 @@ Para interpretar frases livres com um modelo já instalado no Ollama local, defi
 O modelo precisa aceitar saída JSON estruturada. O servidor de jogo só permite mock ou local.
 Para voltar à demonstração, defina `$env:LIMIAR_INTERPRETE = 'mock'` e reinicie o servidor.
 
+Após um playtest, `node limiar-nucleo/servidor/diagnostico.js exportar <id>` gera um relatório local para
+análise, sem o save bruto e sem textos livres por padrão. Veja [DIAGNOSTICO-QA01.md](docs/DIAGNOSTICO-QA01.md).
+
 Consulte [modelo e HTTP](docs/MODELO.md), [estado e persistência](docs/ESTADO.md) e
 [decisões e limites](docs/DECISOES.md). Abaixo estão o conteúdo experimental e o acervo inicial.
 
