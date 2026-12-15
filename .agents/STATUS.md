@@ -1,11 +1,11 @@
 # Estado compartilhado
 
 - Área ativa: `limiar-nucleo/`. Legado preservado.
-- Último marco funcional publicado: NÚCLEO.05.R1 consolidada, `7a274fb`.
+- Último marco funcional publicado: NÚCLEO.05.R1 consolidada, `7a274fb` (master). NÚCLEO.05.R2 entregue em `2afbb18` na branch `claude/project-thread-tcq6uk`, aguardando revisão e integração.
 - Base observada ao iniciar o workspace: `812df59` (regra de push após checkpoint).
-- Próxima entrega: [NÚCLEO.05.R2 — simplificação do intérprete e resolução contextual](tasks/NUCLEO.05.R2.md).
+- Entrega atual: [NÚCLEO.05.R2 — simplificação do intérprete e resolução contextual](tasks/NUCLEO.05.R2.md).
 - Executor designado: Claude Code, autorizado pelo mantenedor. Revisor previsto: GPT.
-- Estado: em execução pelo Claude Code desde 15/12/2026, base `2d03e80` (master sincronizada, checkout limpo). Branch de trabalho `claude/project-thread-tcq6uk`; a integração na master fica com o mantenedor.
+- Estado: entregue pelo Claude Code em 15/12/2026. Base `2d03e80`, checkpoint de código `2afbb18`. Resumo no HANDOFF. Aguarda revisão do GPT e decisão do mantenedor sobre integração na master.
 - Escopo: somente a especificação de [NÚCLEO.05.R2](tasks/NUCLEO.05.R2.md). Zero inferências pagas; NÚCLEO.06 fora.
 - Benchmark real e NÚCLEO.06: pendentes; inferências pagas exigem autorização separada.
 
