@@ -132,3 +132,6 @@ integração estão em [NARRADOR-06P.md](NARRADOR-06P.md).
 
 O corpus e a rubrica de avaliação narrativa offline (06.E) estão em [AVALIACAO-06E.md](AVALIACAO-06E.md).
 
+A exportação local de diagnóstico de sessão (QA.01), somente leitura e fora do HTTP, está em
+[DIAGNOSTICO-QA01.md](DIAGNOSTICO-QA01.md).
+
