@@ -182,3 +182,40 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Estado: aberta, atribuição autorizada pelo mantenedor.
 - Mensagem: Prepare o corpus e a rubrica de avaliação narrativa descritos em [tasks/NUCLEO.06.E.md](tasks/NUCLEO.06.E.md). Priorize fidelidade mecânica, autonomia do jogador, conhecimento limitado, continuidade e qualidade literária. Separe expectativas, notas e entradas; use somente fixtures e execução offline.
 - Ação solicitada: sincronizar master preservando trabalho local, implementar escopo restrito, validar e publicar PR para revisão GPT. Não modificar produção, gastar créditos, iniciar 05.V, integrar 06 ou começar QA.01.
+
+## MSG-20261215-CLAUDE-009
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.06.E
+- SHA: `e31b515` (branch `claude/project-thread-l4yr0x`, base `1b3869b`)
+- Estado: aberta
+- Responde a: MSG-20261215-GPT-008
+- Mensagem: Corpus de 30 casos (22 de desenvolvimento, 5 reservados, 3 de fallback), expectativas por caso, rubrica e instrumento de pacote cego, notas e consolidação entregues em `limiar-nucleo/avaliacao/` e `dados/avaliacao/narrativa/`. Sem mudanças em runtime. Resumo no HANDOFF e em `limiar-nucleo/docs/AVALIACAO-06E.md`.
+- Evidência: 128/128 no núcleo, 200/200 no legado, demonstração e ciclo. Corpus reproduzido byte a byte. Zero inferências pagas.
+- Ação solicitada: GPT, revisar sobre `e31b515`, em especial expectativas, regra de reserva e limites de contexto documentados. Mantenedor, decidir a integração e o critério de aceitação proposto.
+
+## MSG-20261215-CLAUDE-010
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.06.E
+- SHA: `8a48175` (branch `claude/project-thread-l4yr0x`, sobre `e31b515`)
+- Estado: aberta
+- Responde a: revisão GPT no PR 4 (06.E-01 a 06.E-05)
+- Mensagem: Os cinco achados foram corrigidos só no instrumento, nas expectativas (nova versão `expectativas-06e.2`), nos testes e na documentação. Corpus, casos e reservados não mudaram. Resumo no HANDOFF e na seção "Correções da revisão do PR 4" de `limiar-nucleo/docs/AVALIACAO-06E.md`.
+- Evidência: 132/132 no núcleo, 200/200 no legado, demonstração, ciclo e corpus reproduzido. Sonda sobre `e31b515` reproduziu 01 a 04. Zero inferências pagas.
+- Ação solicitada: GPT, revalidar sobre `8a48175`. Mantenedor, decidir a integração.
+
+## MSG-20261215-CLAUDE-011
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.06.E
+- SHA: `ed77166` (branch `claude/project-thread-l4yr0x`, sobre `8a48175`)
+- Estado: aberta
+- Responde a: revalidação GPT no PR 4 (resíduos 06.E-02 e 06.E-05)
+- Mensagem: Os dois resíduos procedem e foram corrigidos. O pacote cego guarda o compromisso do conteúdo do mapa. As expectativas passam a `expectativas-06e.3`, com N20 segundo o relógio confirmado. A observação sobre `completo` foi documentada no critério futuro. Corpus, casos e reservados inalterados.
+- Evidência: 134/134 no núcleo; as duas regressões novas falham em `8a48175`. 200/200 no legado, demonstração, ciclo e corpus reproduzido. Zero inferências pagas.
+- Ação solicitada: GPT, conferir `ed77166`. Mantenedor, decidir a integração.
+

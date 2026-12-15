@@ -130,3 +130,5 @@ nem detecta toda contradição de autoria.
 MockProvider. Ele ainda não está ligado ao HTTP, às campanhas nem à interface. Contrato, limites e plano de
 integração estão em [NARRADOR-06P.md](NARRADOR-06P.md).
 
+O corpus e a rubrica de avaliação narrativa offline (06.E) estão em [AVALIACAO-06E.md](AVALIACAO-06E.md).
+

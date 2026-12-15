@@ -1,33 +1,34 @@
 # Passagem de contexto
 
-## NÚCLEO.UI.01 — acabamento e usabilidade da fatia jogável
+## NÚCLEO.06.E — corpus e avaliação narrativa offline
 
-Tarefa: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md) | autor: Claude Code | base: `0129c4f` (06.P integrada em `f1270e0`) | checkpoints de código: `2c6ec29` (entrega) e `e0bf35a` (correções da revisão) | branch: `claude/project-thread-tcq6uk` | [PR #3](https://github.com/lucasmartinsf/Limiar/pull/3).
+Tarefa: [NÚCLEO.06.E](tasks/NUCLEO.06.E.md) | autor: Claude Code | base: `1b3869b` (UI.01 em `c30f6c7`, 06.P em `f1270e0`) | checkpoint de código: `e31b515` | branch: `claude/project-thread-l4yr0x`.
 
-- Alterações: só `limiar-nucleo/interface/` (index.html, jogo.js, tema.css), [INTERFACE-UI01.md](../limiar-nucleo/docs/INTERFACE-UI01.md) e uma linha em MODELO.md.
-  - Diário com a fala de Lia e a resposta oficial separadas. O selo vem do `resultado` público, com etapas e teste.
-  - Banner compacto na sessão e diário na altura da janela. A rolagem acompanha o fim só após ação ou perto do fim.
-  - Combate com rodada, turno, alcance, derrotados e recursos em texto, e comandos bloqueados com motivo.
-  - Estado de Lia, inventário e comércio com total por quantidade, validação e aviso de saldo.
-  - Progresso para toda requisição, com Campanhas bloqueado. Um erro técnico tem repetição idêntica, e um conflito não reenvia. O foco é restaurado e os alertas ficam fora da região inerte.
+- Alterações: só arquivos novos de avaliação, testes e documentação; uma linha em MODELO.md. Narrador, projeção, prompt, engine, API, persistência, interface, orçamento, benchmark e R2 intocados.
+  - `avaliacao/narrativa-corpus.js`: 30 casos (N01–N27 representáveis, X01–X03 fallback) gerados de estados do acervo F pelo resolvedor real, com faces fixas, e projetados por `narrador-06p`. Proveniência com hashes da aventura, projeção, instrução e acervo, base Git e hash por caso.
+  - `dados/avaliacao/narrativa/`: `corpus.json` (snapshot reproduzível), `expectativas.json` (rubrica por caso, fixada antes de qualquer saída) e `exemplos.json` (candidatos sintéticos e notas de demonstração).
+  - `avaliacao/narrativa-avaliacao.js`: pacote cego (`cego.json`/`cego.md`) com mapa separado, modelo de notas, validação com evidência literal, consolidação por fonte e categoria, divergências e adjudicação à parte. Comandos `validar`, `exportar`, `pacote` e `consolidar`.
+  - [AVALIACAO-06E.md](../limiar-nucleo/docs/AVALIACAO-06E.md): rubrica, âncoras 1–5, exemplos, comandos, procedimento GPT/Claude e critério futuro proposto.
 - Decisões:
-  - O selo mostra o `resultado` público sem reclassificação: `sucesso` vira "Realizada". O combate marca `falha` quando o ataque de Lia erra ou ela é derrotada; ataques dos lobos não alteram o resultado.
-  - Saldo insuficiente é aviso, não bloqueio, e o servidor segue como autoridade.
-  - A verificação no navegador fica fora do repositório (Playwright do ambiente); o roteiro está no PR.
-- Verificação em `2c6ec29`:
-  - Testes: 120/120 no núcleo e 200/200 no legado. Demonstração e ciclo concluídos. Benchmark e R2 não foram tocados.
-  - Chromium com Mock e campanhas temporárias, em 24 verificações pela interface: criar e conversar; pedir, cancelar e rolar teste; passagem; compra com quantidade e saldo conferidos; missão; combate até a vitória; recompensa; uso de item; Desfazer; reabrir; menu.
-  - Erros e conflitos: erro técnico após a gravação (mesma operação, 1 registro), erro do intérprete, conflito sem reenvio, requisição lenta e clique duplo com 1 requisição.
-  - Interação: scroll e troca de campanha, teclado, e celular 390x844 com toque.
-  - Antes e depois: diário de 285→537 px (1440x900), 285→416 px (1366x768) e 205→444 px (390x844). Sem overflow horizontal em 11 tamanhos.
-- Correções da revisão GPT (PR 3, sobre `2c6ec29`):
-  - UI.01-01: "Ir para o fim do diário" salta ao fim real, inclusive dentro de uma resposta longa. Uma nova resposta longa continua abrindo pelo início.
-  - UI.01-02: se o GET após um 409 falhar, o aviso diz que o estado está desatualizado e oferece só "Recarregar campanha" (GET). Comandos, envio e Desfazer ficam bloqueados até a leitura; rascunho e menu ficam acessíveis, sem reenvio.
-  - A documentação do resultado de combate foi corrigida.
-  - Regressões: 12 verificações em Chromium, das quais 8 falham em `2c6ec29` e todas passam em `e0bf35a`. O fluxo completo foi refeito (25 verificações), com 120/120 no núcleo, 200/200 no legado, demonstração e ciclo.
-- Limitações: sem leitor de tela real. Rolagens de ataque, iniciativa e dano só existem no texto, e expô-las é mudança de projeção. No celular, o combate fica abaixo do diário.
-- Integração: GPT revalidou estaticamente os dois achados em `e0bf35a` ([registro](reviews/e0bf35a-gpt.md)). Com autorização expressa do mantenedor, integrou o PR #3 no merge `c30f6c7`. GitHub confirmou o merge. Não houve nova execução de testes pelo GPT.
-- Próximo passo autorizado: [06.E — corpus e avaliação narrativa offline](tasks/NUCLEO.06.E.md), Claude Code, revisor GPT. 05.V e a integração 06 seguem bloqueadas; zero inferências pagas.
+  - Denominadores: 22 representáveis de desenvolvimento, 5 reservados (N02, N05, N11, N16, N23; um por categoria com ao menos três casos, comércio inteiro) e 3 de fallback.
+  - Fallback técnico usa registros reais com uma alteração declarada; fallback do gateway num caso representável é contado à parte, nunca como nota.
+  - Fidelidade = achado mais grave (integral < omissão < menor < material). Experiência é registrada mesmo com erro material e também resumida sem esses itens. Nota ausente é não avaliado.
+  - Divergência de fidelidade ou de 2+ pontos de experiência fica pendente até adjudicação do mantenedor; diferença de 1 ponto usa a nota menor.
+- Verificação em `e31b515`: 128/128 no núcleo (120 + 8 novos), 200/200 no legado, demonstração e ciclo concluídos. `validar` reproduz o corpus byte a byte; alterar `nucleo/narrativa.js` faz o teste de reprodução falhar. Pacote e consolidação também exercitados pela linha de comando. Zero inferências pagas; só MockProvider e textos escritos à mão.
+- Limitações: exemplos não medem modelos; avaliação semântica é humana. A resposta determinística é reconhecível no pacote cego. O repositório é público, então a reserva é só separação de uso. Limites do contexto encontrados (N05 referência sem a descoberta, N14 pedido “Comprar” sem oferta, iniciativas só na referência, valor do suborno ausente em N09) foram documentados, não corrigidos.
+- Correções da revisão GPT (PR 4, sobre `e31b515`), no código `8a48175`. Corpus, 30 casos e 5 reservados inalterados (mesmo hash):
+  - 06.E-01: fontes declaradas no pacote; denominador fixo de 22/5 por fonte e categoria; recebidos, fallback, inválidos, ausentes e pendentes reconciliados, com `completo`.
+  - 06.E-02: hash de conteúdo em pacote e mapa, vínculo mapa→pacote, itens e associações únicos e hash do texto de cada item. Adjudicação `{ pacote, decisoes }` só sobre divergência efetiva, validada pela rubrica, com decisor e justificativa; decisão inválida recusa a consolidação.
+  - 06.E-03: X01–X03 por fonte como previstos, executados, faltantes, corretos e incorretos (origem, motivo, texto, chamadas).
+  - 06.E-04: `cego.md` inclui o contexto público completo em JSON; `cego.json` segue como referência.
+  - 06.E-05: `expectativas-06e.2` (gesto neutro legítimo, números obrigatórios explícitos, regra de fala inventada, omissão separada de contradição); versão e hash vão no pacote.
+  - Verificação: 132/132 no núcleo (5 regressões novas), 200/200 no legado, demonstração, ciclo e `validar`. Sonda com o instrumento de `e31b515` reproduziu 01 a 04; os testes novos usam a API corrigida e não rodam sobre `e31b515`. Zero inferências pagas.
+- Revalidação GPT sobre `8a48175`: 01, 03 e 04 encerrados. Os resíduos foram corrigidos em `ed77166`:
+  - 06.E-02: o pacote cego guarda o compromisso do conteúdo do mapa (`pacote-06e.3`). Lotes com o mesmo conteúdo visível e fontes diferentes não trocam de mapa.
+  - 06.E-05: `expectativas-06e.3`; em N20, “o tempo avança durante o descanso”, e noite, amanhecer ou outro dia contradizem o relógio confirmado (8h às 16h do dia 1).
+  - `completo` documentado como fechamento de lote, não qualidade; a seleção futura exige também cobertura narrativa.
+  - Verificação: 134/134 no núcleo (2 regressões novas, que falham em `8a48175`), 200/200 no legado, demonstração, ciclo e `validar`. Corpus com o mesmo hash. Zero inferências pagas.
+- Próximo passo: GPT conferir `ed77166`. Mantenedor decidir a integração. Mantenedor decidir integração do PR e, depois, se e quando autorizar uma medição real (05.V e integração 06 seguem bloqueadas).
 
 ## Formato para próximas entregas
 
