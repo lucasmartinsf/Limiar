@@ -50,6 +50,8 @@ GET / serve a interface de botões. A projeção inclui localização, presentes
 histórico público, dado e bônus pendentes, relógio, fôlego, itens, equipamentos, ofertas, diária e missões
 apresentadas. Em combate inclui ordem, ativo, rodada, economia, distâncias, derrotados e ações por alvo.
 O relato mostra faces e dano efetivo. PV exatos, CA e modificadores dos lobos, CD e diário bruto ficam no servidor.
+A interface usa só essa projeção; diário, combate, comércio e estados de requisição estão em
+[INTERFACE-UI01.md](INTERFACE-UI01.md).
 
 Os POST exigem JSON de até 4096 bytes, sem campos adicionais. IDs de operação têm 1 a 128 caracteres
 alfanuméricos ASCII, hífen ou sublinhado. Prefira UUIDs novos e preserve o mesmo ID em retentativas.

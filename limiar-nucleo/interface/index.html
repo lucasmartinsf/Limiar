@@ -43,14 +43,18 @@
     <div class="marca"><svg><use href="#marca"/></svg>Limiar</div>
     <div id="ficha" hidden>
       <strong>Lia</strong>
-      <span><svg class="vida"><use href="#coracao"/></svg><b id="pv"></b> PV</span>
+      <span class="pv">
+        <svg class="vida"><use href="#coracao"/></svg><b id="pv"></b> PV
+        <span class="medidor" aria-hidden="true"><i id="medidor"></i></span>
+      </span>
       <span><svg><use href="#moeda"/></svg><b id="saldo"></b></span>
     </div>
     <button id="campanhas" hidden>Campanhas</button>
   </div>
+  <div id="atividade" role="status"></div>
 </header>
 <main>
-  <div id="erro" role="alert" hidden></div>
+  <div id="erro" class="aviso" role="alert" hidden></div>
   <section id="paisagem" data-local="portao">
     <svg class="cena" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
@@ -168,30 +172,38 @@
   </section>
   <section id="salvas" hidden><h2>Retomar campanha</h2><div id="lista"></div></section>
   <div class="jogo" id="jogo" hidden>
-    <section id="diario">
+    <section id="diario" aria-labelledby="titulo-diario">
       <div class="linha">
-        <h2><svg><use href="#livro"/></svg>Diário de jornada</h2>
+        <h2 id="titulo-diario"><svg><use href="#livro"/></svg>Diário de jornada</h2>
         <button id="desfazer"><svg><use href="#voltar"/></svg>Desfazer</button>
       </div>
-      <div id="situacao"></div>
-      <div id="missoes" hidden></div>
-      <div id="chat" role="log" tabindex="0"></div>
+      <div class="rolagem">
+        <div id="chat" role="log" aria-live="off" aria-labelledby="titulo-diario" tabindex="0"></div>
+        <button id="fim" type="button" hidden>Ir para o fim do diário</button>
+      </div>
       <form id="mensagem">
-        <input id="texto" aria-label="Mensagem de Lia" placeholder="O que Lia faz?" maxlength="500" required>
+        <label class="leitor" for="texto">Mensagem de Lia</label>
+        <input id="texto" placeholder="O que Lia faz?" maxlength="500" autocomplete="off" required>
         <button type="submit">Enviar</button>
       </form>
-      <div id="retorno" role="status"></div>
-      <details id="bolsa">
-        <summary>Inventário e equipamentos</summary>
-        <div id="inventario"></div>
-      </details>
+      <div id="aviso" class="aviso" role="alert" hidden></div>
     </section>
-    <section id="comandos">
+    <section id="comandos" aria-label="Ações, missões e estado de Lia">
       <div id="interacoes"></div>
-      <div id="ofertas" hidden></div>
       <div id="saidas"></div>
+      <div id="missoes" hidden></div>
+      <div id="ofertas" hidden></div>
+      <div id="estado">
+        <small>Estado de Lia</small>
+        <ul id="situacao"></ul>
+        <details id="bolsa">
+          <summary id="resumo-bolsa">Inventário e equipamentos</summary>
+          <ul id="inventario"></ul>
+        </details>
+      </div>
     </section>
   </div>
 </main>
+<p id="anuncio" class="leitor" aria-live="polite"></p>
 </body>
 </html>

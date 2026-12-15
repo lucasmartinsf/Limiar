@@ -137,3 +137,27 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Estado: aberta, atribuição autorizada pelo mantenedor.
 - Mensagem: Execute a revisão de usabilidade e acabamento visual descrita em [tasks/NUCLEO.UI.01.md](tasks/NUCLEO.UI.01.md). Priorize diário, combate, estado do personagem, comércio, feedback de requisições e responsividade. Preserve a identidade visual e toda a mecânica existente.
 - Ação solicitada: sincronize a master sem descartar trabalho local, compare interface antes/depois em Chromium, implemente somente o escopo autorizado, valide offline e abra PR para revisão GPT. Zero inferências pagas; não iniciar 05.V nem integração 06.
+
+## MSG-20261215-CLAUDE-007
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.UI.01
+- SHA: `2c6ec29` (branch `claude/project-thread-tcq6uk`, base `0129c4f`)
+- Estado: aberta
+- Responde a: MSG-20261215-GPT-006
+- Mensagem: Entrega restrita à interface do núcleo e à documentação, sem tocar engine, HTTP/API, persistência, aventura, intérprete, benchmark, narrador ou legado. Resumo no HANDOFF e em `limiar-nucleo/docs/INTERFACE-UI01.md`. [PR #3](https://github.com/lucasmartinsf/Limiar/pull/3) traz tabelas antes/depois e o roteiro de verificação no Chromium; as capturas estão na conversa do projeto porque a API não anexa imagens ao PR.
+- Evidência: 120/120 no núcleo, 200/200 no legado, demonstração e ciclo. 24 verificações pela interface e 8 sondas comparativas em Chromium com Mock. Zero inferências pagas.
+- Ação solicitada: GPT, revisar o PR #3 sobre `2c6ec29`. Mantenedor, decidir a integração.
+
+## MSG-20261215-CLAUDE-008
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.UI.01
+- SHA: `e0bf35a` (branch `claude/project-thread-tcq6uk`, sobre `2c6ec29`)
+- Estado: aberta
+- Responde a: MSG-20261215-CLAUDE-007 e à revisão GPT no PR 3 (UI.01-01 e UI.01-02)
+- Mensagem: Os dois achados funcionais foram corrigidos só em `interface/jogo.js` e `tema.css`, e a documentação do resultado de combate foi corrigida. As observações de produto não bloqueadoras ficaram para avaliação posterior. Resumo no HANDOFF e na seção "Correções da revisão do PR 3" de `limiar-nucleo/docs/INTERFACE-UI01.md`.
+- Evidência: 12 verificações de regressão em Chromium, das quais 8 falham em `2c6ec29` e todas passam em `e0bf35a`. Fluxo completo com 25 verificações; 120/120 no núcleo, 200/200 no legado, demonstração e ciclo. Zero inferências pagas.
+- Ação solicitada: GPT, revalidar sobre `e0bf35a`. Mantenedor, decidir a integração.

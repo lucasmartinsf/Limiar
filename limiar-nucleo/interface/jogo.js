@@ -2,9 +2,41 @@
 
 const el = id => document.getElementById(id)
 const api = '/campanhas'
+const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)')
 let atual
 let ocupado = false
 let tentativa
+// Campanha cujo histórico está no diário; outra campanha recomeça a leitura pelo fim.
+let exibida = null
+// Conflito cuja recarga falhou: o estado na tela é sabidamente antigo até uma leitura bem-sucedida.
+let desatualizada = false
+
+const rotulos = {
+  sucesso: 'Realizada', falha: 'Falha', interacao: 'Interação', informacao: 'Informação',
+  pendencia: 'Teste pendente', esclarecimento: 'Esclareça', naoSuportada: 'Ação indisponível',
+  confirmacao: 'Confirme a compra'
+}
+const etapas = {
+  mover: 'Deslocamento', falar: 'Conversa', examinar: 'Exame do local', persuadir: 'Persuasão',
+  subornar: 'Suborno', comprar: 'Compra', confirmar: 'Confirmação', aceitar: 'Aceite de missão',
+  entregar: 'Entrega de missão', rolar: 'Rolagem', cancelar: 'Cancelamento do teste', informar: 'Pergunta',
+  interagir: 'Gesto', esclarecer: 'Esclarecimento', naoSuportada: 'Pedido', aproximar: 'Aproximação',
+  atacar: 'Ataque', folego: 'Fôlego', passar: 'Fim do turno', usar: 'Uso de item', descansar: 'Descanso'
+}
+const mensagens = {
+  aventura_incompativel: 'Esta campanha usa outra versão da aventura. O arquivo foi preservado.',
+  revisao_divergente: 'A campanha mudou em outra janela. O estado foi atualizado: confira e escolha de novo.',
+  campanha_inexistente: 'Campanha não encontrada.',
+  proposta_invalida: 'O intérprete devolveu uma proposta inválida. Revise ou tente novamente.',
+  provedor_indisponivel: 'O intérprete não respondeu. Tente novamente ou use os botões.',
+  historico_vazio: 'Não há ações para desfazer.'
+}
+const antiga = 'A campanha mudou em outra janela e a versão atual não pôde ser carregada. ' +
+  'Recarregue a campanha antes de agir; seu rascunho foi mantido.'
+// Erros que uma repetição idêntica não resolve.
+const definitivos = new Set(['aventura_incompativel', 'revisao_divergente', 'campanha_inexistente', 'historico_vazio',
+  'texto_invalido', 'comando_invalido', 'pedido_invalido', 'id_invalido', 'identificador_incompativel',
+  'campanha_existente'])
 
 function criar(tag, texto, classe) {
   const item = document.createElement(tag)
@@ -15,6 +47,8 @@ function criar(tag, texto, classe) {
 
 function botao(pai, texto, icone, executar, detalhe) {
   const b = criar('button', texto)
+  b.type = 'button'
+  b.dataset.chave = texto
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const uso = document.createElementNS(svg.namespaceURI, 'use')
   uso.setAttribute('href', '#' + icone)
@@ -26,6 +60,14 @@ function botao(pai, texto, icone, executar, detalhe) {
   return b
 }
 
+let descritos = 0
+function descrever(alvo, texto, classe) {
+  const nota = criar('p', texto, classe)
+  nota.id = 'nota-' + ++descritos
+  alvo.setAttribute('aria-describedby', nota.id)
+  return nota
+}
+
 async function requisitar(rota, pedido) {
   const res = await fetch(rota, pedido && {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido)
@@ -35,51 +77,102 @@ async function requisitar(rota, pedido) {
   return dados
 }
 
-async function carregar(tarefa) {
-  if (ocupado) return
-  ocupado = true
-  document.querySelector('main').inert = true
-  el('erro').hidden = true
-  try {
-    await tarefa()
-  } catch (erro) {
-    const mensagens = {
-      aventura_incompativel: 'Esta campanha usa outra versão da aventura. O arquivo foi preservado.',
-      revisao_divergente: 'A campanha mudou em outra janela. Confira a versão atual antes de agir.',
-      campanha_inexistente: 'Campanha não encontrada.',
-      proposta_invalida: 'O intérprete devolveu uma proposta inválida. Revise ou tente novamente.',
-      provedor_indisponivel: 'O intérprete não respondeu. Tente novamente ou use os botões.',
-      historico_vazio: 'Não há ações para desfazer.'
-    }
-    el('erro').textContent = mensagens[erro.message] || 'Falha ao consultar o servidor. Tente novamente.'
-    el('retorno').textContent = el('erro').textContent
-    el('erro').hidden = false
-    if (erro.message === 'revisao_divergente' && atual) {
-      tentativa = null
-      const dados = await requisitar(api + '/' + atual.id).catch(() => null)
-      if (dados) mostrar(dados)
-    }
-  } finally {
-    ocupado = false
-    document.querySelector('main').inert = false
+// Toda requisição bloqueia a página inteira, inclusive o botão Campanhas no cabeçalho.
+function ocupar(sim, progresso = '') {
+  document.body.classList.toggle('ocupado', sim)
+  document.querySelector('main').inert = sim
+  document.querySelector('main').setAttribute('aria-busy', String(sim))
+  el('campanhas').disabled = sim
+  el('atividade').textContent = progresso
+}
+
+function avisar(texto, repetir, rotulo = 'Tentar de novo') {
+  for (const id of ['erro', 'aviso']) {
+    const caixa = el(id)
+    caixa.replaceChildren()
+    caixa.hidden = !texto
+    if (!texto) continue
+    caixa.append(criar('span', texto))
+    if (repetir) botao(caixa, rotulo, 'voltar', repetir)
   }
 }
 
+function lembrarFoco() {
+  const f = document.activeElement
+  if (!f || f === document.body) return null
+  return f.dataset.chave ? { chave: f.dataset.chave } : f.id ? { id: f.id } : null
+}
+
+const substitutos = '#interacoes button, #missoes button, #ofertas button, #saidas button, #criar, #lista button'
+
+function restaurarFoco(foco) {
+  if (!foco) return
+  const visivel = b => b && !b.disabled && b.getClientRects().length
+  let alvo = foco.id ? el(foco.id) : document.querySelector('[data-chave="' + CSS.escape(foco.chave) + '"]')
+  // Sem o controle anterior, o foco vai ao primeiro comando disponível da nova situação.
+  if (!visivel(alvo)) alvo = [...document.querySelectorAll(substitutos)].find(visivel)
+  if (visivel(alvo)) alvo.focus({ preventScroll: true })
+}
+
+async function carregar(tarefa, { progresso = 'Consultando o servidor…', repetir, foco } = {}) {
+  if (ocupado) return
+  ocupado = true
+  const anterior = foco ?? lembrarFoco()
+  let falha = null
+  avisar(null)
+  ocupar(true, progresso)
+  try {
+    await tarefa()
+  } catch (erro) {
+    const codigo = erro.message
+    falha = [mensagens[codigo] || 'Falha ao consultar o servidor. Tente novamente.',
+      !definitivos.has(codigo) && repetir]
+    if (codigo === 'identificador_incompativel') tentativa = null
+    if (codigo === 'revisao_divergente' && atual) {
+      tentativa = null
+      const dados = await requisitar(api + '/' + atual.id).catch(() => null)
+      if (dados) mostrar(dados, false)
+      else desatualizar(true)
+    }
+  } finally {
+    ocupado = false
+    ocupar(false)
+    // Só uma leitura (GET) recupera o estado; nenhum comando é repetido.
+    if (falha && desatualizada) falha = [antiga, recarregar, 'Recarregar campanha']
+    // Alertas só são anunciados fora da região inerte.
+    if (falha) avisar(...falha)
+    restaurarFoco(anterior)
+  }
+}
+
+function desatualizar(sim) {
+  desatualizada = sim
+  el('jogo').classList.toggle('desatualizado', sim)
+  el('comandos').inert = sim
+  el('mensagem').querySelector('button').disabled = sim
+  el('desfazer').disabled = sim || !atual?.podeDesfazer
+}
+
+function recarregar() {
+  const id = atual.id
+  carregar(async () => mostrar(await requisitar(api + '/' + id), false),
+    { progresso: 'Recarregando a campanha…', foco: { chave: 'Recarregar campanha' } })
+}
+
 function enviar(rota, acao, texto) {
+  if (desatualizada) return
+  const progresso = texto ? 'Interpretando o pedido…' : !atual ? 'Criando campanha…'
+    : rota.endsWith('/desfazer') ? 'Desfazendo a última ação…' : 'Resolvendo a ação…'
   carregar(async () => {
-    el('retorno').textContent = texto ? 'Interpretando…' : ''
     const revisao = atual?.revisao ?? 0
     const chave = JSON.stringify([rota, revisao, acao, texto])
     if (tentativa?.chave !== chave) tentativa = { chave, operacao: crypto.randomUUID() }
     const dados = await requisitar(rota, { operacao: tentativa.operacao, revisao, acao, texto })
     tentativa = null
-    if (texto) {
-      el('texto').value = ''
-      requestAnimationFrame(() => el('texto').focus({ preventScroll: true }))
-    }
-    el('retorno').textContent = ''
-    mostrar(dados)
-  })
+    // Apaga só o texto confirmado, nunca um rascunho diferente.
+    if (texto && el('texto').value.trim() === texto) el('texto').value = ''
+    mostrar(dados, true)
+  }, { progresso, repetir: () => enviar(rota, acao, texto), foco: texto ? { id: 'texto' } : undefined })
 }
 
 function comandos(c) {
@@ -88,11 +181,12 @@ function comandos(c) {
   const caminho = api + '/' + c.id
   const agir = acao => enviar(caminho + '/acao', acao)
   informacoes(c, agir)
+  missoes(c, agir)
   comercio(c, agir)
   painel.replaceChildren()
   saidas.replaceChildren()
   saidas.hidden = Boolean(c.pendencia || c.combate)
-  if (c.combate) return turno(painel, c.combate, agir)
+  if (c.combate) return turno(painel, c, agir)
   if (c.pendencia) {
     const { dado, bonus } = c.pendencia
     painel.append(criar('small', 'Teste de persuasão'))
@@ -111,67 +205,134 @@ function comandos(c) {
     botao(painel, 'Persuadir Nara', 'dado', () => agir({ tipo: 'persuadir' })).className = 'ouro'
   }
   if (c.opcoes.suborno !== null) {
-    botao(painel, 'Oferecer suborno', 'moeda', () => agir({ tipo: 'subornar' }), c.opcoes.suborno + ' moedas')
+    botao(painel, 'Oferecer suborno', 'moeda', () => agir({ tipo: 'subornar' }), moedas(c.opcoes.suborno))
   }
   saidas.append(criar('small', 'Saídas'))
   for (const { nome, id, visitado, bloqueio } of c.saidas) {
     const ir = () => agir({ tipo: 'mover', destino: id })
-    const b = botao(saidas, nome, 'seta', ir, visitado ? 'Visitado' : 'Não visitado')
+    const b = botao(saidas, nome, 'seta', ir, bloqueio ? 'Bloqueada' : visitado ? 'Visitado' : 'Não visitado')
     b.disabled = Boolean(bloqueio)
-    if (bloqueio) saidas.append(criar('p', bloqueio))
+    if (bloqueio) saidas.append(descrever(b, bloqueio))
   }
 }
 
-function turno(painel, combate, agir) {
-  const { rodada, ativo, ordem, movimento, alcance, acao, bonus } = combate
-  const atual = ordem.find(i => i.id === ativo)
-  painel.append(criar('small', 'Rodada ' + rodada + ' · Turno de ' + atual.nome))
+function etiqueta(texto, tipo) {
+  const marca = criar('span', texto, 'etiqueta')
+  marca.dataset.tipo = tipo
+  return marca
+}
+
+function turno(painel, c, agir) {
+  const { rodada, ativo, ordem, movimento, alcance, acao, bonus } = c.combate
+  const vez = ordem.find(i => i.id === ativo)
+  const proprio = ativo === c.personagem.id
+  painel.append(criar('small', 'Combate · Rodada ' + rodada), criar('strong', 'Turno de ' + vez.nome, 'vez'))
   const lista = criar('ol', '', 'ordem')
+  lista.setAttribute('aria-label', 'Ordem de iniciativa')
   for (const i of ordem) {
-    const situacao = i.derrotado ? ' · derrotado' : i.distancia ? ' · ' + i.distancia + ' pés' : ''
-    lista.append(criar('li', i.nome + situacao, i.id === ativo ? 'ativo' : ''))
-  }
-  const recursos = [acao && '1 ação', bonus && '1 bônus', movimento + ' pés de movimento'].filter(Boolean)
-  painel.append(lista, criar('p', recursos.join(' · ')))
-  painel.append(criar('p', 'Alcance de ' + alcance + ' pés. Atacar encerra seu turno.'))
-  if (combate.folego) botao(painel, 'Usar fôlego', 'coracao', () => agir({ tipo: 'folego' }), 'Bônus')
-  for (const { id: alvo, nome, aproximar, atacar } of ordem) {
-    if (aproximar) botao(painel, 'Aproximar de ' + nome, 'seta', () => agir({ tipo: 'aproximar', alvo }))
-    if (atacar) {
-      const atacarAlvo = evento => {
-        if (evento.detail <= 1) agir({ tipo: 'atacar', alvo })
-      }
-      botao(painel, 'Atacar ' + nome, 'dado', atacarAlvo).className = 'ouro'
+    const linha = criar('li', '')
+    linha.append(criar('span', i.nome, 'nome'))
+    if (i.id === ativo) {
+      linha.setAttribute('aria-current', 'true')
+      linha.append(etiqueta('Agindo', 'ativo'))
     }
+    if (i.derrotado) linha.append(etiqueta('Derrotado', 'derrotado'))
+    else if (i.distancia !== undefined) {
+      const perto = i.distancia <= alcance
+      const texto = i.distancia + ' pés · ' + (perto ? 'ao alcance' : 'fora de alcance')
+      linha.append(etiqueta(texto, perto ? 'perto' : 'longe'))
+    }
+    linha.dataset.derrotado = Boolean(i.derrotado)
+    lista.append(linha)
   }
-  if (combate.passar) botao(painel, 'Encerrar turno', 'voltar', () => agir({ tipo: 'passar' }))
+  painel.append(lista)
+  if (!proprio) return painel.append(criar('p', 'Aguardando o turno de ' + vez.nome + '.'))
+  const recursos = criar('ul', '', 'recursos')
+  recursos.setAttribute('aria-label', 'Recursos do turno')
+  for (const [nome, livre, valor] of [['Ação', acao, acao ? 'disponível' : 'usada'],
+    ['Bônus', bonus, bonus ? 'disponível' : 'usado'], ['Movimento', movimento > 0, movimento + ' pés']]) {
+    const item = criar('li', '')
+    item.append(criar('span', nome), criar('b', valor))
+    item.dataset.livre = Boolean(livre)
+    recursos.append(item)
+  }
+  painel.append(recursos, criar('p', 'Alcance da arma: ' + alcance + ' pés. Atacar encerra o turno.'))
+  for (const { id: alvo, nome, distancia, derrotado, aproximar, atacar } of ordem) {
+    if (alvo === c.personagem.id || derrotado) continue
+    if (aproximar) {
+      botao(painel, 'Aproximar de ' + nome, 'seta', () => agir({ tipo: 'aproximar', alvo }), 'Movimento')
+    }
+    const atacarAlvo = evento => {
+      if (evento.detail <= 1) agir({ tipo: 'atacar', alvo })
+    }
+    const motivo = distancia > alcance ? 'Fora de alcance' : !acao ? 'Ação usada' : 'Indisponível'
+    const b = botao(painel, 'Atacar ' + nome, 'dado', atacarAlvo, atacar ? 'Ação' : motivo)
+    if (atacar) b.className = 'ouro'
+    else b.disabled = true
+  }
+  const pv = c.personagem.pv
+  const semFolego = !bonus ? 'Bônus usado' : pv.atuais >= pv.maximo ? 'PV no máximo' : 'Indisponível'
+  const folego = botao(painel, 'Usar fôlego', 'coracao', () => agir({ tipo: 'folego' }),
+    c.combate.folego ? 'Bônus' : semFolego)
+  folego.disabled = !c.combate.folego
+  if (c.combate.passar) botao(painel, 'Encerrar turno', 'voltar', () => agir({ tipo: 'passar' }))
 }
 
 function moedas(valor) {
   return valor + (valor === 1 ? ' moeda' : ' moedas')
 }
 
+function unidades(valor) {
+  return valor + (valor === 1 ? ' unidade' : ' unidades')
+}
+
+// Prévia local do custo; preço, limite e elegibilidade continuam decididos pelo servidor.
 function comercio(c, agir) {
   const painel = el('ofertas')
   painel.hidden = !c.ofertas.length && !c.descansoMinutos
   painel.replaceChildren(criar('small', 'Comércio e serviços'))
   for (const o of c.ofertas) {
     const linha = criar('div', '', 'oferta')
-    const descricao = criar('div', o.nome + (o.unidades > 1 ? ' × ' + o.unidades : ''))
-    descricao.append(criar('p', o.vendedor + ' · ' + moedas(o.preco) + (o.servico ? ' por diária' : ' cada')))
+    const descricao = criar('div', '', 'produto')
+    const lote = o.unidades > 1 ? ' (' + unidades(o.unidades) + ')' : ''
+    descricao.append(criar('strong', o.nome),
+      criar('p', o.vendedor + ' · ' + moedas(o.preco) + (o.servico ? ' por diária' : ' por compra' + lote)))
     linha.append(descricao)
+    const confirmar = criar('button', o.servico ? 'Contratar' : 'Comprar')
+    confirmar.type = 'button'
+    confirmar.dataset.chave = confirmar.textContent + ' ' + o.nome
+    confirmar.setAttribute('aria-label', confirmar.dataset.chave)
+    const total = criar('p', '', 'total')
+    total.setAttribute('aria-live', 'polite')
     const qtd = document.createElement('input')
     qtd.type = 'number'
-    qtd.value = qtd.min = '1'
+    qtd.value = qtd.min = qtd.step = '1'
+    qtd.inputMode = 'numeric'
     qtd.required = true
-    qtd.setAttribute('aria-label', 'Quantidade de ' + o.nome)
-    if (!o.servico) linha.append(qtd)
-    const confirmar = criar('button', o.servico ? 'Contratar' : 'Comprar')
+    qtd.setAttribute('aria-label', 'Quantidade de compras de ' + o.nome)
+    const atualizar = () => {
+      const q = o.servico ? 1 : qtd.valueAsNumber
+      const valido = Number.isSafeInteger(q) && q >= 1 && Number.isSafeInteger(q * o.preco)
+      qtd.setCustomValidity(valido ? '' : 'Informe uma quantidade inteira a partir de 1.')
+      const falta = valido && q * o.preco > c.personagem.moedas
+      total.dataset.alerta = !valido || falta
+      if (!valido) total.textContent = 'Quantidade inválida: use um número inteiro a partir de 1.'
+      else if (o.servico) total.textContent = 'Total: ' + moedas(o.preco) + ' por 1 diária'
+      else total.textContent = 'Total: ' + moedas(q * o.preco) + ' por ' + unidades(q * o.unidades)
+      if (falta) total.textContent += '. Saldo insuficiente: Lia tem ' + moedas(c.personagem.moedas) + '.'
+    }
+    qtd.oninput = atualizar
     confirmar.onclick = evento => {
       if (evento.detail > 1 || !qtd.reportValidity()) return
       agir({ tipo: 'comprar', oferta: o.id, quantidade: o.servico ? 1 : qtd.valueAsNumber })
     }
-    linha.append(confirmar)
+    const controles = criar('div', '', 'controles')
+    if (!o.servico) controles.append(qtd)
+    controles.append(confirmar)
+    linha.append(controles, total)
+    total.id = 'total-' + o.id
+    confirmar.setAttribute('aria-describedby', total.id)
+    atualizar()
     painel.append(linha)
   }
   if (c.descansoMinutos) {
@@ -184,95 +345,169 @@ function informacoes(c, agir) {
   const { dia, minuto } = c.relogio
   const hora = [Math.floor(minuto / 60), minuto % 60].map(n => String(n).padStart(2, '0')).join(':')
   const f = c.personagem.folego
-  el('situacao').replaceChildren(criar('span', 'Dia ' + dia + ' · ' + hora),
-    criar('span', 'Fôlego ' + f.atual + '/' + f.maximo),
-    criar('span', c.hospedagem ? 'Diária disponível' : 'Sem diária'))
+  const situacao = el('situacao')
+  situacao.replaceChildren()
+  for (const [nome, valor] of [['Relógio', 'Dia ' + dia + ' · ' + hora], ['Fôlego', f.atual + '/' + f.maximo],
+    ['Hospedagem', c.hospedagem ? 'Diária disponível' : 'Sem diária']]) {
+    const item = criar('li', '')
+    item.append(criar('span', nome), criar('b', valor))
+    situacao.append(item)
+  }
+  const slots = { arma: 'Arma', armadura: 'Armadura', escudo: 'Escudo' }
   const itens = el('inventario')
   itens.replaceChildren()
-  for (const item of c.personagem.inventario) {
-    const linha = criar('div', item.nome + ' × ' + item.quantidade, 'item')
-    if (item.equipado) linha.append(criar('span', 'Em uso · ' + item.equipado))
-    if (item.usar) botao(linha, 'Usar', 'coracao', () => agir({ tipo: 'usar', item: item.id }))
+  const inventario = c.personagem.inventario
+  el('resumo-bolsa').textContent = 'Inventário e equipamentos (' + inventario.length + ')'
+  for (const item of inventario) {
+    const linha = criar('li', '', 'item')
+    const nome = criar('span', item.nome, 'nome')
+    nome.append(criar('b', ' × ' + item.quantidade))
+    linha.append(nome)
+    if (item.equipado) linha.append(etiqueta('Em uso · ' + (slots[item.equipado] ?? item.equipado), 'uso'))
+    if (item.usar) {
+      const b = botao(linha, 'Usar', 'coracao', () => agir({ tipo: 'usar', item: item.id }))
+      b.dataset.chave = 'Usar ' + item.nome
+      b.setAttribute('aria-label', b.dataset.chave)
+    }
     itens.append(linha)
   }
-  const missoes = el('missoes')
-  missoes.hidden = !c.missoes.length
-  missoes.replaceChildren()
+}
+
+function missoes(c, agir) {
+  const painel = el('missoes')
+  painel.hidden = !c.missoes.length
+  painel.replaceChildren()
   const fases = { oferecida: 'Oferta', ativa: 'Ativa', pronta: 'Pronta para entrega', concluida: 'Concluída' }
   for (const m of c.missoes) {
-    const titulo = 'Missão · ' + fases[m.fase] + ' · ' + moedas(m.recompensa)
-    missoes.append(criar('small', titulo), criar('strong', m.nome), criar('p', m.pedido))
+    painel.append(criar('small', 'Missão · ' + (fases[m.fase] ?? m.fase) + ' · ' + moedas(m.recompensa)),
+      criar('strong', m.nome), criar('p', m.pedido))
     if (m.fase === 'ativa' && !c.combate) {
-      missoes.append(criar('p', m.objetivoCumprido ? 'Volte a Bram.' : 'Encontro pendente.'))
+      painel.append(criar('p', m.objetivoCumprido ? 'Volte a Bram.' : 'Encontro pendente.', 'objetivo'))
     }
-    if (m.fase === 'pronta' && !m.entregar) missoes.append(criar('p', 'Volte a Bram na Estalagem Azul.'))
+    if (m.fase === 'pronta' && !m.entregar) painel.append(criar('p', 'Volte a Bram na Estalagem Azul.', 'objetivo'))
     if (m.aceitar || m.entregar) {
       const escolher = () => agir({ tipo: m.aceitar ? 'aceitar' : 'entregar', missao: m.id })
-      botao(missoes, m.aceitar ? 'Aceitar missão' : 'Entregar missão', 'livro', escolher).className = 'ouro'
+      botao(painel, m.aceitar ? 'Aceitar missão' : 'Entregar missão', 'livro', escolher).className = 'ouro'
     }
   }
 }
 
-function diario(c) {
+function registro({ pedido, texto, teste, etapas: passos, resultado }) {
+  const artigo = document.createElement('article')
+  const fala = criar('div', '', 'fala')
+  fala.append(criar('small', 'Lia'), criar('p', pedido))
+  const resposta = criar('div', '', 'resposta')
+  const selos = criar('div', '', 'selos')
+  if (resultado) {
+    const selo = criar('span', rotulos[resultado] ?? resultado, 'selo')
+    selo.dataset.resultado = resultado
+    selos.append(selo)
+  }
+  if (teste) {
+    const conta = 'Teste: ' + teste.face + ' + ' + teste.bonus + ' = ' + teste.total
+    const selo = criar('span', conta + ' · ' + (teste.sucesso ? 'Sucesso' : 'Falha'), 'selo teste')
+    selo.dataset.resultado = teste.sucesso ? 'sucesso' : 'falha'
+    selos.append(selo)
+  }
+  if (selos.childElementCount) resposta.append(selos)
+  if (passos?.length > 1) {
+    const lista = criar('ol', '', 'etapas')
+    lista.setAttribute('aria-label', 'Etapas do pedido')
+    for (const { tipo, resultado: r } of passos) {
+      const item = criar('li', (etapas[tipo] ?? tipo) + ': ' + (rotulos[r] ?? r))
+      item.dataset.resultado = r
+      lista.append(item)
+    }
+    resposta.append(lista)
+  }
+  resposta.append(criar('p', texto, 'texto'))
+  artigo.append(fala, resposta)
+  return artigo
+}
+
+function distanciaDoFim(chat) {
+  return chat.scrollHeight - chat.scrollTop - chat.clientHeight
+}
+
+function suavidade(suave) {
+  return suave && !movimentoReduzido.matches ? 'smooth' : 'auto'
+}
+
+// Salto explícito: vai ao fim do diário, inclusive dentro de uma resposta longa.
+function irAoFim(chat) {
+  chat.scrollTo({ top: chat.scrollHeight - chat.clientHeight, behavior: suavidade(true) })
+}
+
+// Nova resposta: mostra a mais recente desde o início, mesmo quando é maior que a área visível.
+function acompanhar(chat, suave) {
+  const ultimo = chat.lastElementChild
+  const fim = chat.scrollHeight - chat.clientHeight
+  const topo = ultimo && ultimo.offsetHeight > chat.clientHeight ? Math.min(ultimo.offsetTop - 8, fim) : fim
+  chat.scrollTo({ top: topo, behavior: suavidade(suave) })
+}
+
+function diario(c, nova, interacao) {
   const chat = el('chat')
+  const seguir = nova || interacao || distanciaDoFim(chat) < 60
+  const posicao = chat.scrollTop
   chat.replaceChildren()
   if (!c.chat.length) {
     chat.append(criar('small', 'Início da jornada'),
-      criar('p', 'Escolha uma interação para começar a jornada de Lia.'))
+      criar('p', 'Escolha uma interação para começar a jornada de Lia.', 'texto'))
   }
-  const rotulos = {
-    sucesso: 'Sucesso', falha: 'Falha', interacao: 'Interação', informacao: 'Informação',
-    pendencia: 'Teste pendente', esclarecimento: 'Esclareça', naoSuportada: 'Ação indisponível',
-    confirmacao: 'Confirme a compra'
-  }
-  for (const { pedido, texto, teste, etapas } of c.chat) {
-    const artigo = document.createElement('article')
-    artigo.append(criar('div', 'Lia · ' + pedido, 'intencao'))
-    const resumo = etapas?.map(p => rotulos[p.resultado]).join(' → ')
-    artigo.append(criar('small', resumo || 'Narrador'))
-    if (teste) {
-      const status = teste.sucesso ? 'Sucesso' : 'Falha'
-      const conta = teste.face + ' + ' + teste.bonus + ' = ' + teste.total
-      artigo.append(criar('div', status + ' · ' + conta, 'resultado' + (teste.sucesso ? ' sucesso' : '')))
-    }
-    artigo.append(criar('p', texto))
-    chat.append(artigo)
-  }
-  chat.scrollTop = chat.scrollHeight
+  for (const entrada of c.chat) chat.append(registro(entrada))
+  if (seguir) acompanhar(chat, !nova)
+  else chat.scrollTop = posicao
+  marcarFim()
+  const ultima = c.chat.at(-1)
+  if (interacao && ultima) el('anuncio').textContent = (rotulos[ultima.resultado] ?? 'Resposta') + '. ' + ultima.texto
+}
+
+function marcarFim() {
+  el('fim').hidden = distanciaDoFim(el('chat')) < 60
 }
 
 function tela(jogando) {
+  desatualizar(false)
   document.body.classList.toggle('em-jogo', jogando)
   for (const id of ['jogo', 'ficha', 'campanhas']) el(id).hidden = !jogando
   el('criar').hidden = jogando
   el('salvas').hidden = true
 }
 
-function mostrar(c) {
+function mostrar(c, interacao) {
+  const nova = exibida !== c.id
   atual = c
+  exibida = c.id
   tela(true)
   history.replaceState(null, '', '#' + c.id)
   el('paisagem').dataset.local = c.personagem.local
   el('legenda').textContent = 'A vigília da Estalagem Azul'
   el('titulo').textContent = c.local.nome
   el('descricao').textContent = c.local.descricao
-  el('pv').textContent = c.personagem.pv.atuais + '/' + c.personagem.pv.maximo
+  const { atuais, maximo } = c.personagem.pv
+  el('pv').textContent = atuais + '/' + maximo
+  el('medidor').style.width = Math.max(0, Math.min(100, atuais / maximo * 100)) + '%'
+  el('ficha').dataset.ferida = atuais * 3 <= maximo
   el('saldo').textContent = moedas(c.personagem.moedas)
   el('desfazer').disabled = !c.podeDesfazer
   comandos(c)
-  diario(c)
+  diario(c, nova, interacao)
 }
 
 function retomar(id) {
-  carregar(async () => mostrar(await requisitar(api + '/' + id)))
+  carregar(async () => mostrar(await requisitar(api + '/' + id), false),
+    { progresso: 'Carregando a campanha…', repetir: () => retomar(id) })
 }
 
 function menu() {
   carregar(async () => {
-    el('texto').value = ''
-    el('retorno').textContent = ''
     const { campanhas } = await requisitar(api)
+    el('texto').value = ''
+    el('anuncio').textContent = ''
     atual = null
+    exibida = null
+    tentativa = null
     history.replaceState(null, '', '/')
     tela(false)
     el('paisagem').dataset.local = 'portao'
@@ -284,7 +519,7 @@ function menu() {
       botao(el('lista'), 'Lia · ' + id.slice(0, 8), 'livro', () => retomar(id))
     }
     el('salvas').hidden = !campanhas.length
-  })
+  }, { progresso: 'Carregando campanhas…', repetir: menu })
 }
 
 el('mensagem').onsubmit = evento => {
@@ -297,5 +532,10 @@ el('desfazer').onclick = evento => {
   if (evento.detail < 2) enviar(api + '/' + atual.id + '/desfazer')
 }
 el('campanhas').onclick = menu
+el('chat').onscroll = marcarFim
+el('fim').onclick = () => {
+  irAoFim(el('chat'))
+  el('chat').focus({ preventScroll: true })
+}
 if (/^#[a-f0-9]{64}$/.test(location.hash)) retomar(location.hash.slice(1))
 else menu()
