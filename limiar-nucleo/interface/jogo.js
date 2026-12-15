@@ -222,7 +222,8 @@ function diario(c) {
   }
   const rotulos = {
     sucesso: 'Sucesso', falha: 'Falha', interacao: 'Interação', informacao: 'Informação',
-    pendencia: 'Teste pendente', esclarecimento: 'Esclareça', naoSuportada: 'Ação indisponível'
+    pendencia: 'Teste pendente', esclarecimento: 'Esclareça', naoSuportada: 'Ação indisponível',
+    confirmacao: 'Confirme a compra'
   }
   for (const { pedido, texto, teste, etapas } of c.chat) {
     const artigo = document.createElement('article')

@@ -8,6 +8,7 @@ const { presentes } = require('../nucleo/estado')
 const acoes = require('../nucleo/acoes')
 const combate = require('../nucleo/combate')
 const intencoes = require('../nucleo/intencoes')
+const referencias = require('../nucleo/referencias')
 const { campos } = require('../nucleo/integridade')
 const { criarInterprete } = require('./interprete')
 
@@ -35,6 +36,11 @@ function missoes(a, e) {
   return conhecidas
 }
 
+// Entidades que Lia conhece, sem as palavras de correspondência usadas pelo servidor.
+function publicas(r) {
+  return Object.fromEntries(Object.entries(r).map(([k, lista]) => [k, lista.map(({ palavras, ...x }) => x)]))
+}
+
 function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
   const p = estado.personagem
   const local = a.locais.find(l => l.id === p.local)
@@ -52,10 +58,12 @@ function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
     saidas: livre ? acoes.caminhos(a, estado) : [],
     opcoes: livre ? acoes.opcoes(a, estado) : null,
     pendencia: estado.pendencia && { dado: regra.dado, bonus: p.pericias[regra.pericia].bonus },
-    chat: chat.map(({ pedido, texto, teste, resultado, etapas }) => ({
+    chat: chat.map(({ pedido, texto, teste, resultado, etapas, termos }) => ({
       pedido, texto, resultado, etapas: etapas?.map(p => ({ tipo: p.tipo, resultado: p.resultado })),
-      teste: teste && { face: teste.face, bonus: teste.bonus, total: teste.total, sucesso: teste.sucesso }
+      teste: teste && { face: teste.face, bonus: teste.bonus, total: teste.total, sucesso: teste.sucesso },
+      ...(termos && { termos: termos.map(({ oferta, quantidade, total }) => ({ oferta, quantidade, total })) })
     })),
+    referencias: publicas(referencias.conhecidas(a, estado)),
     personagem: {
       id: p.id, local: p.local, pv: { atuais: p.pv.atuais, maximo: p.pv.maximo }, moedas: p.dinheiro.moedas,
       folego: { atual: p.recursos.folego.atual, maximo: p.recursos.folego.maximo },
@@ -94,7 +102,7 @@ async function lerPedido(req) {
 function criarServidor(servico = criarServico(), interpretar = criarInterprete()) {
   const a = servico.aventura
   const resolver = (e, rolar, acao) => acoes.resolver(a, e, rolar, acao)
-  const executar = (e, rolar, proposta, texto) => intencoes.resolver(a, e, rolar, proposta, texto)
+  const executar = (e, rolar, proposta, texto, anterior) => intencoes.resolver(a, e, rolar, proposta, texto, anterior)
   // Retentar a gravação no mesmo processo pode reutilizar a proposta validada.
   const pendentes = new Map()
   async function porTexto(id, pedido) {

@@ -24,7 +24,8 @@ test('R1 preserva os IDs, usa propostas válidas e distingue a resposta da mecâ
   for (const c of cenariosR1) {
     for (const leitura of leituras(c)) {
       const proposta = { passos: leitura.passos }
-      const interpretar = criarInterprete({ mock: () => ({ output: proposta }), observar() {} })
+      const mock = () => ({ output: proposta })
+      const interpretar = criarInterprete({ mock, observar() {}, contrato: 'nucleo-05' })
       const v = projetar(a, { estado: c.estado, chat: c.chat })
       const r = avaliar(c, await interpretar(v, c.fonte.frase, c.id))
       assert.ok(r.intencao && r.mecanica && !r.critico, c.id)

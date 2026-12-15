@@ -113,8 +113,15 @@ na leitura. Alterações que já saíram da antiga pilha de 30 não podem ser re
 `texto` usa a mesma exclusão e confirmação. A identidade inclui o texto original. A preparação assíncrona
 só começa após idempotência e revisão. A proposta validada segue para a resolução síncrona sem acesso à IA.
 Uma entrada tem um ID, uma revisão, um registro com proposta e no máximo um snapshot. Falha de jogo,
-esclarecimento, ação incompatível ou pendência interrompem a execução. Atacar, passar, rolar ou cancelar
-também encerram a sequência. Os passos seguintes são descartados. Desfazer reverte o conjunto confirmado.
+esclarecimento, confirmação comercial, ação incompatível ou pendência interrompem a execução. Atacar, passar,
+rolar ou cancelar também encerram a sequência. No contrato R2 a resposta nomeia os passos não executados.
+Desfazer reverte o conjunto confirmado.
+
+A resolução recebe também a última interação visível. Só ela pode carregar `termos` para `confirmar`,
+e só a primeira etapa do pedido pode consumi-los.
+Os termos ficam no diário com a interação, sem alterar o estado mecânico. Valem enquanto forem a última
+interação visível, com as mesmas ofertas disponíveis pelo mesmo total. Qualquer nova interação, inclusive
+por botão, os substitui. Desfazer uma compra confirmada torna a proposta anterior visível outra vez.
 
 Erro técnico descarta o candidato inteiro. Após falha de gravação, o servidor retém até 64 propostas
 validadas em memória para repetição idêntica na mesma revisão. Perder esse cache antes da confirmação pode

@@ -19,7 +19,10 @@ Se o PowerShell não encontrar `node` e o runtime local do Codex estiver dispon�
 O padrão é **MockProvider**. Ele reconhece as [frases de demonstração](servidor/exemplos.js) por igualdade
 sem distinguir maiúsculas. Outras frases pedem esclarecimento. Experimente, uma por vez, “Oi, Nara!”,
 “Convenço Nara e entro.” e “Rolo o dado.”. Em falha, envie “Pago o suborno.”. Depois use “Quero entrar na
-fortaleza.”, “Quanto custa um tônico?” e “Compre dois tônicos.”. Os botões continuam disponíveis.
+fortaleza.”, “Quanto custa um tônico?” e “Compre dois tônicos.”. O servidor apresenta os termos sem cobrar.
+Responda “Confirmo.” para comprar. Na toca, “Ataco ele.” pergunta o alvo e “Corto o último lobo.” resolve o
+único vivo. “Bebo.” pergunta qual item quando há mais de um. Os botões continuam disponíveis. O contrato do
+intérprete está em [INTERPRETE-R2.md](docs/INTERPRETE-R2.md).
 
 Para interpretar frases livres com um modelo já instalado no Ollama local, defina no PowerShell
 `$env:LIMIAR_INTERPRETE = 'local'` e `$env:LIMIAR_INTERPRETE_MODELO = 'nome-do-modelo'` antes de iniciar.
@@ -67,7 +70,8 @@ Os testes HTTP percorrem a fortaleza com comandos reais e sementes fixadas apena
 
 ## Avaliação de intenções
 
-`node limiar-nucleo/avaliacao/benchmark.js` usa respostas de referência com MockProvider. Cada cenário prepara
+`node limiar-nucleo/avaliacao/benchmark.js` usa o contrato e o instrumento 05.R2 (`avaliacao/r2.js`) com respostas
+de referência pelo MockProvider. O resultado esperado é 72/72, e mede só representabilidade e execução. Cada cenário prepara
 estado, contexto recente e faces de teste em memória. O relatório separa intenção e execução, compara o estado
 inteiro, eventos, consultas, ordem, resultados e consumo de dados. Eventos divergentes ou rolagens extras
 são críticos. F039 inclui o clique posterior de rolar. Não se avalia a qualidade literária das respostas.
@@ -85,6 +89,9 @@ O critério exige a bateria completa, pelo menos 65 acertos integrais e zero err
 Para avaliar um modelo local, use `--provider local --modelo "nome-do-modelo"`.
 
 ### Instrumento 05.R1 consolidado
+
+Preservado para comparação histórica. Use `criarInterprete({ contrato: 'nucleo-05' })` para validar
+propostas nesse formato. `reavaliar.js` já faz isso.
 
 `avaliacao/revisao.js` especializa os 72 cenários sem alterar o acervo ou a referência 05. A única correção
 de estado é F070, agora na estalagem. O replay conserva o portão apresentado nas requisições antigas.

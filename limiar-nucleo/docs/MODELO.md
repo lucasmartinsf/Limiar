@@ -13,7 +13,8 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | rolagens.js | Faces e total dados uma semente, um contador e um pedido lógico. |
 | combate.js | Opções do turno, iniciativa, aproximação, ataques, respostas automáticas e desfecho. |
 | acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
-| intencoes.js | Executa até três passos pelo motor existente e responde a informações e interações sem efeito. |
+| referencias.js | Entidades conhecidas (lugares, pessoas, adversários, itens, ofertas, missões) e resolução de referências. |
+| intencoes.js | Executa até dois passos (três no contrato 05) pelo motor e responde a consultas sem efeito. |
 
 Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
 
@@ -59,23 +60,35 @@ Não existe rota de eventos ou autenticação. Restrinja o uso ao ambiente local
 
 ## Interpretação
 
-`servidor/interprete.js` usa o AI Gateway e o registro de provedores em `ai/`. A entrada contém a frase,
-opções públicas, NPCs presentes, ofertas, missões conhecidas, itens, pendência, combate público e as três
-interações recentes (até 160 caracteres do pedido e 200 da resposta por entrada). O JSON de entrada tem
-teto de 6.000 caracteres. A instrução fixa e o schema são enviados à parte. Uma tentativa, uma rota,
-45 segundos e 256 tokens de saída. O console recebe operação, modelo, provedor, latência, status, consumo
-e custo quando disponíveis. Falha do provedor ou proposta inválida retorna 502 e mantém a entrada no chat.
+`servidor/interprete.js` usa o AI Gateway e o registro de provedores em `ai/`. O contrato padrão é
+`nucleo-05r2`, descrito em [INTERPRETE-R2.md](INTERPRETE-R2.md). O contrato `nucleo-05` continua disponível
+com `criarInterprete({ contrato: 'nucleo-05' })` apenas para replays e para o instrumento R1.
 
-A proposta contém apenas `passos`, lista de um a três comandos. Este pedido combina compra e aceite.
+A entrada contém a cena pública: local, PV, moedas, fôlego, pendência, combate, entrada, hospedagem,
+as entidades conhecidas com a elegibilidade calculada pelo motor, a proposta comercial confirmável e as três
+interações recentes (até 160 caracteres do pedido e 200 da resposta). O JSON de entrada tem teto de 6.000
+caracteres. A instrução fixa e o schema, montado a cada pedido com enums dos IDs conhecidos, são enviados à
+parte. Uma tentativa, uma rota, 45 segundos e 256 tokens de saída. O console recebe operação, modelo,
+provedor, latência, status, consumo e custo quando disponíveis. Falha do provedor ou proposta inválida
+retorna 502 e mantém a entrada no chat.
+
+A proposta contém `passos`, lista de um ou dois comandos, e `excedente`. Este pedido combina uma compra
+com preço declarado e um aceite.
 
 ```json
-{"passos":[{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1},{"tipo":"aceitar","missao":"vigilia"}]}
+{"passos":[{"tipo":"comprar","oferta":"venda-cerveja","referencia":null,"quantidade":1,"total":1},
+ {"tipo":"aceitar","missao":"vigilia","referencia":null}],"excedente":false}
 ```
 
-Além das ações dos botões, há `informar` com assunto fechado, `interagir`, `esclarecer` e `naoSuportada`.
-O esquema rejeita campos extras. Só o servidor emite eventos e respostas. Cada etapa tem resultado explícito
-entre `sucesso`, `falha`, `pendencia`, `informacao`, `interacao`, `esclarecimento` e `naoSuportada`.
+Cada referência traz um ID conhecido, uma `referencia` textual curta para algo fora do contexto, ou ambos
+nulos quando o pedido não especifica. Em `informar`, `referencia` pode acompanhar `sobre` como o detalhe
+perguntado. O servidor resolve a referência no estado de cada etapa, sem revelar
+entidades ocultas. Além das ações dos botões há `informar` (tema e entidade), `interagir`, `esclarecer`
+(opções conhecidas), `confirmar` (proposta comercial anterior) e `naoSuportada`. O esquema rejeita campos
+extras. Só o servidor emite eventos e respostas. Cada etapa tem resultado explícito entre `sucesso`, `falha`,
+`pendencia`, `informacao`, `interacao`, `esclarecimento`, `confirmacao` e `naoSuportada`.
 O diário relaciona etapas a eventos e rolagens por contagens em ordem. O chat mostra somente os resultados.
+Uma resposta comercial grava `termos` na interação. A projeção os expõe como dados públicos.
 
 ## Fontes de verdade
 

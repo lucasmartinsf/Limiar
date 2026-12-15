@@ -192,9 +192,13 @@ function criarServico({
         reverter(c, registro)
       } else {
         if (interpretar) {
-          registro.proposta = await interpretar(resposta(c))
+          const visao = resposta(c)
+          registro.proposta = await interpretar(visao)
+          // A última interação visível é o único antecedente que uma confirmação elíptica pode retomar.
+          const anterior = visao.chat.length ? congelar(structuredClone(visao.chat.at(-1))) : null
           const executarProposta = resolver
-          resolver = (e, rolar) => executarProposta(e, rolar, congelar(registro.proposta), registro.acao.texto)
+          resolver = (e, rolar) =>
+            executarProposta(e, rolar, congelar(registro.proposta), registro.acao.texto, anterior)
         }
         aplicarAcao(a, c, registro, resolver)
       }

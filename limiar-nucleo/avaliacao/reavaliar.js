@@ -45,7 +45,7 @@ async function reavaliar(pasta) {
         linha.r1 = falha(c.id, r.meta.error ? r.err : 'TRUNCADA')
       } else {
         const interpretar = criarInterprete({
-          mock: () => ({ output: JSON.parse(r.meta.raw) }), observar() {}
+          mock: () => ({ output: JSON.parse(r.meta.raw) }), observar() {}, contrato: 'nucleo-05'
         })
         const visao = projetar(a, { estado: c.estado, chat: c.chat })
         const validar = () => interpretar(visao, c.fonte.frase, c.id)

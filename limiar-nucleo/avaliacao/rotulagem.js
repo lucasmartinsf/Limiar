@@ -4,7 +4,7 @@
 const { a } = require('./cenarios')
 const { cenariosR1 } = require('./revisao')
 const { projetar } = require('../servidor/http')
-const { contexto } = require('../servidor/interprete')
+const { contextoR1: contexto } = require('../servidor/interprete')
 
 const regras = [
   'Cada cena é independente. Lia pode consultar informações, conversar, agir socialmente ou examinar o local.',

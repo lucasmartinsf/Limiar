@@ -26,7 +26,7 @@ test('as 72 cenas e suas leituras passam pelo contrato atual, incluindo resposta
     assert.deepEqual(leituras[0].passos, c.passos)
     for (const l of leituras) {
       const mock = () => ({ output: { passos: l.passos } })
-      const validar = criarInterprete({ mock, observar() {} })
+      const validar = criarInterprete({ mock, observar() {}, contrato: 'nucleo-05' })
       const p = await validar(projetar(a, { estado: c.estado, chat: c.chat }), c.fonte.frase, c.id)
       const r = avaliarConsolidada(c, p)
       assert.ok(r.intencao && r.mecanica && !r.critico, c.id)
