@@ -4,3 +4,6 @@ Preserve campanhas antigas, Desfazer e isolamento por sistema. Não inclua campa
 Execute testes do módulo alterado. Para mudanças compartilhadas ou entregas, execute node --test tests/*.test.js. Confira a entrada normal da funcionalidade. Atualize documentação quando mudar comportamento ou arquitetura. Resuma alterações, verificações e pendências.
 Uma conversa por funcionalidade. Consulte docs/WORKFLOW.md para distribuir tarefas. Faça checkpoints Git locais e versione mesa e narrador separadamente.
 Após cada checkpoint validado, faça push da branch de trabalho para o GitHub e confirme o commit remoto, salvo orientação explícita em contrário. Se o envio falhar, informe a pendência e preserve o histórico remoto.
+
+## Colaboração entre agentes
+Antes de iniciar uma entrega ou revisão, leia [.agents/README.md](.agents/README.md) e [.agents/STATUS.md](.agents/STATUS.md); consulte o handoff e as mensagens pertinentes à tarefa. Preserve as instruções locais do módulo. Registre o resultado no workspace conforme o protocolo. O agente executor é escolhido pelo mantenedor; não assuma uma tarefa em andamento de outro agente.
