@@ -29,7 +29,7 @@ Tarefa: [NÚCLEO.06.E](tasks/NUCLEO.06.E.md) | autor: Claude Code | base: `1b386
   - `completo` documentado como fechamento de lote, não qualidade; a seleção futura exige também cobertura narrativa.
   - Verificação: 134/134 no núcleo (2 regressões novas, que falham em `8a48175`), 200/200 no legado, demonstração, ciclo e `validar`. Corpus com o mesmo hash. Zero inferências pagas.
 - Integração: GPT revalidou os cinco achados estaticamente em `ed77166` ([registro](reviews/ed77166-gpt.md)) e conferiu novamente o diff completo, HEAD aprovado, corpus idêntico ao checkpoint original e cobertura de IDs pelas expectativas. Com autorização do mantenedor, integrou o PR #4 no merge `a5d18a9`, confirmado pelo GitHub. Não reexecutou testes.
-- Próximo passo candidato: QA.01 (exportação de diagnóstico de sessões), sujeito à atribuição do mantenedor. 05.V e integração 06 seguem bloqueadas. Medição real e critérios definitivos de aceitação exigem decisão separada.
+- Próximo passo autorizado: [QA.01 — exportação de diagnóstico de sessões](tasks/NUCLEO.QA.01.md), Claude Code, revisor GPT. Exportação local somente leitura, privacidade por allowlist, métricas existentes com cobertura explícita. 05.V e integração 06 seguem bloqueadas. Medição real e critérios definitivos de aceitação exigem decisão separada.
 
 ## Formato para próximas entregas
 
