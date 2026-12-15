@@ -21,7 +21,8 @@ Tarefa: [NÚCLEO.QA.01](tasks/NUCLEO.QA.01.md) | autor: Claude Code | base: `d8b
   - QA.01-03: `naoSuportada` na allowlist de resultados; conjunto conferido com `acoes`, `combate` e `intencoes` (R1/R2). Removidos `acerto`/`erro`, que são do narrador, não de interações.
   - Observação: `desfazivel` renomeado para `snapshotNaConfirmacao` e documentado como fato da confirmação, não reversibilidade atual.
   - Verificação: 139/139 no núcleo (2 regressões novas: duas campanhas reais com o mesmo ID de texto, log só com a resposta da outra e OK+falha de origens diferentes; NPC movido à toca desconhecida com botão recusado, `naoSuportada` por HTTP+Mock e mover público reconhecido). As duas falham em `d3ce173`; a parte 03 falha isoladamente sem a correção. 200/200 no legado, demonstração, ciclo e corpus 06.E reproduzido. Zero inferências pagas.
-- Próximo passo: revalidação GPT do PR. 05.V e integração 06 seguem bloqueadas.
+- Integração: GPT revalidou os três achados em `b325067` ([registro](reviews/b325067-gpt.md)). Mantenedor confirmou validação e autorizou merge; PR #5 integrado em `19b3d29`, confirmado pelo GitHub. GPT não reexecutou suítes.
+- Próximo passo: 05.V. Confirmar executor/ambiente/credenciais seguras e realizar preflight de compatibilidade e orçamento antes de solicitar autorização de inferência paga. Claude Code é o executor preferido discutido, não acionado. Integração 06 aguarda decisão após benchmark; sem novas tarefas preparatórias autorizadas.
 
 ## Formato para próximas entregas
 
