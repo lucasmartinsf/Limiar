@@ -146,13 +146,16 @@ function alcance(a, e, alvo) {
     'A cena registra apenas distâncias; não há ângulos, cobertura ou linha de visão.'
 }
 
+// Com sobre, referencia é o detalhe perguntado. Sem sobre, nomeia uma entidade; sem correspondência, é o detalhe.
 function informar(a, e, { assunto, sobre, referencia }) {
   const r = ref.conhecidas(a, e)
   const conhecidas = ref.todas(r)
   let alvo = conhecidas.find(x => x.id === sobre)
-  if (!alvo && referencia) {
+  let detalhe = sobre ? referencia : null
+  if (!sobre && referencia) {
     const achados = ref.corresponder(conhecidas, referencia)
     if (achados.length === 1) [alvo] = achados
+    if (!achados.length) detalhe = referencia
   }
   const de = colecao => r[colecao].includes(alvo) ? alvo : null
   switch (assunto) {
@@ -180,9 +183,12 @@ function informar(a, e, { assunto, sobre, referencia }) {
     case 'missao': return textoMissoes(a, e, id => !de('missoes') || id === alvo.id)
     case 'alcance': return alcance(a, e, de('inimigos'))
     default: {
+      const pedido = 'sobre ' + (detalhe ? detalhe.replace(/\s+/g, ' ').trim() : 'isso') + '.'
       const npc = de('npcs')
-      if (npc?.presente) return npc.nome + ' não tem informação sobre isso.'
-      return 'Não há informação disponível sobre isso.'
+      if (npc?.presente) return npc.nome + ' não tem informação ' + pedido
+      const lugar = de('lugares')
+      if (lugar) return caminho(a, e, lugar) + ' Não há informação ' + pedido
+      return 'Não há informação disponível ' + pedido
     }
   }
 }
@@ -352,21 +358,31 @@ function passoR2(a, e, rolar, passo, anterior) {
   return acoes.resolver(a, e, rolar, comando)
 }
 
-// Duas compras no mesmo pedido formam uma proposta conjunta. Nenhuma é cobrada sem as duas.
+// Duas compras no mesmo pedido formam uma proposta conjunta: as duas são cobradas juntas ou nenhuma.
+// Uma etapa recusada responde pelo pedido inteiro, sem efeito, e a outra fica registrada como não executada.
 function comprarJuntos(a, e, rolar, passos) {
-  if (passos.length !== 2 || !passos.every(p => p.tipo === 'comprar') || e.pendencia || e.combate) return null
-  const preparados = passos.map(p => preparar(a, e, p))
-  if (preparados.some(p => p.resposta)) return null
+  if (passos.length !== 2 || !passos.every(p => p.tipo === 'comprar')) return null
+  const recusar = (etapa, { interacao: { resultado, texto } }) => {
+    const nada = texto.includes('Nada foi cobrado') ? '' : ' Nada foi cobrado.'
+    return { eventos: [], etapa, interacao: { resultado, texto: texto + nada } }
+  }
+  if (e.pendencia || e.combate) return recusar(0, acoes.resolver(a, e, rolar, { tipo: 'comprar' }))
   const ofertas = acoes.ofertas(a, e)
   const termos = []
-  for (const [i, { comando }] of preparados.entries()) {
+  for (const [i, passo] of passos.entries()) {
+    const { resposta, comando } = preparar(a, e, passo)
+    if (resposta) return recusar(i, resposta)
     const o = ofertas.find(x => x.id === comando.oferta)
-    if (!o || comando.oferta === termos[0]?.oferta || (o.limite && comando.quantidade > o.limite)) return null
     const { quantidade } = comando
-    termos.push({ oferta: o.id, quantidade, total: o.preco * quantidade, pedido: passos[i].total })
+    const valida = Number.isSafeInteger(quantidade) && quantidade > 0 && !(o?.limite && quantidade > o.limite)
+    if (!o || !valida) return recusar(i, acoes.resolver(a, e, rolar, comando))
+    termos.push({ oferta: o.id, quantidade, total: o.preco * quantidade, pedido: passo.total })
   }
   const limpos = termos.map(({ oferta, quantidade, total }) => ({ oferta, quantidade, total }))
-  if (termos.every(t => t.pedido === t.total)) return comprarTodos(a, e, rolar, limpos)
+  if (termos.every(t => t.pedido === t.total)) {
+    const r = comprarTodos(a, e, rolar, limpos)
+    return r.interacao.resultado === 'sucesso' ? r : recusar(0, r)
+  }
   const divergentes = termos.filter(t => t.pedido !== null && t.pedido !== t.total)
   const soma = termos.reduce((n, t) => n + t.total, 0)
   const declarado = termos.every(t => t.pedido !== null) ? termos.reduce((n, t) => n + t.pedido, 0) : null
@@ -374,6 +390,8 @@ function comprarJuntos(a, e, rolar, passos) {
   const divergencia = divergentes.length ? 'O total é ' + moedas(soma) + nao + '. ' : null
   return oferecer(a, e, limpos, divergencia)
 }
+
+const confirmacaoTardia = 'Uma confirmação só vale como primeira etapa do pedido. Esta não cobrou nada.'
 
 function continuar(passo, resultado, e) {
   return ['sucesso', 'interacao', 'informacao'].includes(resultado) && !e.pendencia &&
@@ -390,12 +408,13 @@ function resolver(a, e, rolar, proposta, pedido, anterior = null) {
   const conjunta = r2 && comprarJuntos(a, e, rolar, proposta.passos)
   if (conjunta) {
     const { resultado, texto, termos } = conjunta.interacao
-    const n = resultado === 'falha' ? 1 : 2
-    for (const [i, passo] of proposta.passos.slice(0, n).entries()) {
+    const { etapa } = conjunta
+    const feitas = etapa === undefined ? proposta.passos : [proposta.passos[etapa]]
+    for (const [i, passo] of feitas.entries()) {
       etapas.push({ tipo: passo.tipo, resultado, eventos: conjunta.contagens?.[i] ?? 0, rolagens: 0 })
     }
     linhas.push(texto)
-    if (n === 1) linhas.push('Não executado: ' + rotulo(a, e, proposta.passos[1]) + '.')
+    if (etapa !== undefined) linhas.push('Não executado: ' + rotulo(a, e, proposta.passos[1 - etapa]) + '.')
     if (termos) interacao.termos = termos
     eventos.push(...conjunta.eventos)
   } else {
@@ -405,7 +424,10 @@ function resolver(a, e, rolar, proposta, pedido, anterior = null) {
         dados++
         return rolar(grupo)
       }
-      const r = r2 ? passoR2(a, e, contar, acao, anterior) : passoR1(a, e, contar, acao)
+      // O antecedente vale só para a primeira etapa: um pedido nunca consome a mesma proposta duas vezes.
+      const tardia = r2 && i > 0 && acao.tipo === 'confirmar'
+      const r = !r2 ? passoR1(a, e, contar, acao) : tardia ? simples('esclarecimento', confirmacaoTardia) :
+        passoR2(a, e, contar, acao, anterior)
       const { resultado, texto, teste, termos } = r.interacao
       exigir(resultado, 'Resultado ausente')
       if (teste) interacao.teste = teste

@@ -81,7 +81,8 @@ com preço declarado e um aceite.
 ```
 
 Cada referência traz um ID conhecido, uma `referencia` textual curta para algo fora do contexto, ou ambos
-nulos quando o pedido não especifica. O servidor resolve a referência no estado de cada etapa, sem revelar
+nulos quando o pedido não especifica. Em `informar`, `referencia` pode acompanhar `sobre` como o detalhe
+perguntado. O servidor resolve a referência no estado de cada etapa, sem revelar
 entidades ocultas. Além das ações dos botões há `informar` (tema e entidade), `interagir`, `esclarecer`
 (opções conhecidas), `confirmar` (proposta comercial anterior) e `naoSuportada`. O esquema rejeita campos
 extras. Só o servidor emite eventos e respostas. Cada etapa tem resultado explícito entre `sucesso`, `falha`,

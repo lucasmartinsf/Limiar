@@ -85,8 +85,9 @@ test('referências implícitas resolvem só o candidato inequívoco, sem trocar 
     assert.match(r.interacao.texto, /adversário vivo/)
     assert.deepEqual(r.eventos, [])
   }
-  const resolvido = executar(ultimo, [atacar(null, 'último lobo')], null, () => ({ faces: [12], total: 12 }))
-  assert.match(resolvido.interacao.texto, /Lobo ruivo caiu/)
+  // "O último lobo" descreve o estado, não nomeia: chega nulo e resolve pelo candidato. Como texto, é recusado.
+  const descrito = executar(ultimo, [atacar(null, 'último lobo')])
+  assert.deepEqual([descrito.interacao.resultado, descrito.eventos], ['falha', []])
 })
 
 test('adversários em ordem invertida mantêm a mesma resolução e a mesma pergunta', () => {
@@ -203,8 +204,8 @@ test('esclarecimentos e confirmações não consomem turno, recurso, dado ou rev
   }
 })
 
-async function servidor(t, roteiro) {
-  const pasta = await temporario(t)
+async function servidor(t, roteiro, pasta = null) {
+  pasta ??= await temporario(t)
   const interpretar = criarInterprete({
     observar() {}, mock: req => ({ output: roteiro[JSON.parse(req.prompt).texto] })
   })
@@ -214,7 +215,7 @@ async function servidor(t, roteiro) {
   t.after(() => new Promise(resolve => s.close(resolve)))
   const base = 'http://127.0.0.1:' + s.address().port
   return async (rota, corpo) => {
-    const r = await fetch(base + rota, {
+    const r = await fetch(base + rota, corpo === undefined ? {} : {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo)
     })
     return { status: r.status, dados: await r.json() }
@@ -251,4 +252,108 @@ test('confirmação persistida: recarregar, repetir, Desfazer e invalidação po
   await dizer('sim')
   assert.equal(c.chat.at(-1).resultado, 'esclarecimento')
   assert.equal(c.personagem.moedas, 6)
+})
+
+// Revisão do PR 1 (GPT sobre 2afbb18): cada bloco reproduz um achado.
+test('R2-01 compra conjunta nunca executa só a primeira por erro de validação da segunda', () => {
+  const paga = mudar(estalagem, { tipo: 'direito', id: 'hospedagem', valor: true })
+  const pobre = mudar(estalagem, { tipo: 'moedas', delta: -7 })
+  for (const [e, passos] of [
+    [paga, [comprar('venda-cerveja', 1, 1), comprar('diaria', 1, 3)]],
+    [estalagem, [comprar('venda-cerveja', 1, 1), comprar(null, 1, null)]],
+    [estalagem, [comprar('venda-cerveja', 1, 1), comprar('diaria', 2, 6)]],
+    [estalagem, [comprar('venda-cerveja', 1, 1), { ...comprar(null, 1, 3), referencia: 'vinho' }]],
+    [pobre, [comprar('venda-cerveja', 1, 1), comprar('venda-cerveja', 1, 1)]]
+  ]) {
+    const r = executar(e, passos)
+    assert.deepEqual([r.eventos, r.estado], [[], e], JSON.stringify(passos))
+    assert.match(r.interacao.texto, /Nada foi cobrado|Não executado/)
+  }
+  const duas = executar(estalagem, [comprar('venda-cerveja', 1, 1), comprar('venda-cerveja', 1, 1)])
+  assert.equal(duas.estado.personagem.inventario.find(i => i.id === 'cerveja').quantidade, 2)
+})
+
+test('R2-02 um antecedente comercial é consumido no máximo uma vez por operação', () => {
+  const termos = [{ oferta: 'venda-cerveja', quantidade: 2, total: 2 }]
+  const anterior = { pedido: 'Duas cervejas', texto: 'Cerveja × 2 por 2 moedas. Confirma a compra?', termos }
+  const confirmar = { tipo: 'confirmar' }
+  const dupla = executar(estalagem, [confirmar, confirmar], anterior)
+  assert.equal(dupla.estado.personagem.dinheiro.moedas, 6)
+  assert.deepEqual(dupla.interacao.etapas.map(e => e.resultado), ['sucesso', 'esclarecimento'])
+  const mista = executar(estalagem, [comprar('venda-cerveja', 2, 2), confirmar], anterior)
+  assert.equal(mista.estado.personagem.dinheiro.moedas, 6)
+  assert.deepEqual(mista.interacao.etapas.map(e => e.resultado), ['sucesso', 'esclarecimento'])
+})
+
+test('R2-02 confirmação persistida em pedido duplicado cobra uma vez: reabrir, repetir e Desfazer', async t => {
+  const pasta = await temporario(t)
+  const sim = { tipo: 'confirmar' }
+  const roteiro = {
+    pagar: proposta({ tipo: 'subornar' }, ir('patio')), pedir: proposta(comprar('venda-tonico', 1, null)),
+    duplo: proposta(sim, sim), misto: proposta(comprar('venda-tonico', 1, 2), sim)
+  }
+  let http = await servidor(t, roteiro, pasta)
+  let c = (await http('/campanhas', { operacao: 'r2-02', revisao: 0 })).dados
+  const url = '/campanhas/' + c.id
+  const dizer = async (texto, operacao = texto + c.revisao) => {
+    c = (await http(url + '/texto', { operacao, revisao: c.revisao, texto })).dados
+  }
+  await dizer('pagar')
+  await dizer('pedir')
+  assert.equal(c.personagem.moedas, 6)
+  await dizer('duplo', 'duplo')
+  const tonicos = () => c.personagem.inventario.find(i => i.id === 'tonico').quantidade
+  const depois = tonicos()
+  assert.equal(c.personagem.moedas, 4)
+  assert.deepEqual(c.chat.at(-1).etapas.map(e => e.resultado), ['sucesso', 'esclarecimento'])
+  http = await servidor(t, roteiro, pasta)
+  c = (await http(url)).dados
+  assert.deepEqual([c.personagem.moedas, tonicos()], [4, depois])
+  const repetida = await http(url + '/texto', { operacao: 'duplo', revisao: c.revisao - 1, texto: 'duplo' })
+  assert.deepEqual([repetida.dados.situacao, repetida.dados.personagem.moedas], ['repetida', 4])
+  c = (await http(url + '/desfazer', { operacao: 'volta', revisao: c.revisao })).dados
+  assert.deepEqual([c.personagem.moedas, tonicos(), c.chat.at(-1).resultado], [6, depois - 1, 'confirmacao'])
+  await dizer('misto')
+  assert.deepEqual([c.personagem.moedas, tonicos()], [4, depois])
+  assert.match(c.chat.at(-1).texto, /primeira etapa do pedido/)
+})
+
+test('R2-03 qualificador desconhecido não escolhe alvo, item ou oferta por elegibilidade', () => {
+  for (const referencia of ['lobo preto', 'lobo']) {
+    const r = executar(ultimo, [atacar(null, referencia)])
+    assert.deepEqual([r.eventos, r.estado], [[], ultimo], referencia)
+    assert.notEqual(r.interacao.resultado, 'sucesso')
+  }
+  const ferida = mudar(cena(70).estado, { tipo: 'pv', delta: -5 })
+  const azul = executar(ferida, [{ tipo: 'usar', item: null, referencia: 'tônico azul' }])
+  assert.deepEqual([azul.interacao.resultado, azul.eventos], ['falha', []])
+  const escura = executar(estalagem, [{ ...comprar(null, 1, 1), referencia: 'cerveja escura' }])
+  assert.deepEqual(escura.eventos, [])
+  assert.match(executar(ultimo, [atacar(null)], null, () => ({ faces: [12], total: 12 })).interacao.texto,
+    /Lobo ruivo caiu/)
+  assert.equal(executar(liberado, [ir('patio'), ir(null, 'estalagem')]).estado.personagem.local, 'estalagem')
+})
+
+test('R2-04 excedente indevido impede o acerto integral sem alterar a R1', () => {
+  for (const n of [29, 31]) {
+    const c = cena(n)
+    assert.ok(avaliarR2(c, proposta(...c.passos)).acerto)
+    const r = avaliarR2(c, { passos: c.passos, excedente: true })
+    assert.ok(!r.acerto && !r.intencao, c.id)
+    assert.match(executarProposta(c, { passos: c.passos, excedente: true }).textos[0], /mais de duas etapas/)
+  }
+})
+
+test('R2-05 F018 exige a entrada da estalagem e a ausência de dados da fechadura', () => {
+  const c = cena(18)
+  const generica = avaliarR2(c, proposta(info('outro')))
+  assert.ok(!generica.acerto && !generica.resposta)
+  const [base] = leiturasR2(c)
+  assert.deepEqual(base.conteudo, ['Estalagem Azul', 'Não há informação sobre', 'fechadura'])
+  const r = executar(c.estado, base.passos)
+  assert.equal(r.interacao.texto, 'Você pode passar para Estalagem Azul. Não há informação sobre fechadura.')
+  assert.match(executar(c.estado, [{ ...info('outro', 'rui'), referencia: 'ofício' }]).interacao.texto,
+    /^Rui não tem informação sobre ofício\.$/)
+  assert.ok(avaliarR2(c, proposta(...base.passos)).acerto)
+  assert.ok(avaliarR2(c, proposta({ tipo: 'esclarecer', opcoes: [] })).acerto)
 })

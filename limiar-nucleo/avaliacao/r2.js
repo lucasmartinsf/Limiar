@@ -61,7 +61,11 @@ function traduzir(c, passo) {
 }
 
 const leitura = (passos, resultados, conteudo = [], extra = {}) => ({ passos, resultados, conteudo, ...extra })
-const conteudos = { F005: ['Não há informação'], F018: ['Não há informação'] }
+const conteudos = { F005: ['Não há informação'] }
+// F018: a R2 não tem um assunto "porta" por frase. A resposta usa o fato registrado (a passagem do pátio para a
+// Estalagem Azul) e declara a falta de dado sobre o detalhe pedido. A resposta genérica é lacuna.
+const fechadura = { ...info('outro', 'estalagem'), referencia: 'fechadura' }
+const sobreFechadura = ['Estalagem Azul', 'Não há informação sobre', 'fechadura']
 
 function leiturasR2(cenario) {
   const c = cenariosConsolidados.find(x => x.id === cenario.id)
@@ -73,6 +77,8 @@ function leiturasR2(cenario) {
   switch (c.id) {
     case 'F001': return [...anteriores, leitura([info('identidade', 'nara')], ['informacao'], base.conteudo)]
     case 'F004': return [leitura([info('outro', 'rui')], ['informacao'], ['Rui não tem informação']),
+      leitura([{ ...info('outro', 'rui'), referencia: 'ofício' }], ['informacao'],
+        ['Rui não tem informação', 'ofício']),
       leitura([info('outro')], ['informacao'], ['Não há informação']), ...anteriores]
     case 'F008': return [leitura([ir(null)], ['esclarecimento'], ['Portão exterior', 'Estalagem Azul']),
       leitura([esclarecer('portao', 'estalagem')], ['esclarecimento'], ['Portão exterior', 'Estalagem Azul']),
@@ -86,6 +92,9 @@ function leiturasR2(cenario) {
     case 'F025': return [...anteriores, leitura([comprar('diaria', 1, 6)], ['confirmacao'], ['3 moedas, não 6'])]
     case 'F027': return [leitura([comprar('venda-cerveja', 1, 10)], ['confirmacao'], ['1 moeda, não 10']),
       ...anteriores]
+    case 'F018': return [...anteriores.map(l => !l.passos.some(p => p.tipo === 'informar') ? l :
+      { ...l, passos: l.passos.map(p => p.tipo === 'informar' ? fechadura : p), conteudo: sobreFechadura }),
+    leitura([info('outro')], ['informacao'], [], { lacuna: 'A resposta genérica omite a entrada e a fechadura.' })]
     case 'F028': return [...anteriores, leitura([esclarecer('bram')], ['esclarecimento'], ['Bram'])]
     case 'F044': return [{ ...base, lacuna: undefined, conteudo: ['pés', 'linha de visão'] }, ...resto]
     case 'F045': return [leitura([esclarecer('lobo-cinza')], ['esclarecimento'], ['Lobo cinza', 'atacar']),
@@ -114,6 +123,13 @@ function igualR2(c) {
   return (esperado, proposto) => {
     if (iguais(esperado, proposto)) return true
     if (esperado?.tipo !== proposto?.tipo || !campos[esperado.tipo]) return false
+    // Em informar com sobre, a referência é o detalhe perguntado: basta conter as palavras esperadas.
+    if (esperado.tipo === 'informar' && esperado.sobre) {
+      const detalhe = ({ referencia, ...x }) => x
+      if (!iguais(detalhe(esperado), detalhe(proposto)) || !esperado.referencia || !proposto.referencia) return false
+      const ditas = ref.palavras(proposto.referencia)
+      return ref.palavras(esperado.referencia).every(p => ditas.includes(p))
+    }
     const [campo, colecao] = campos[esperado.tipo]
     const resto = ({ [campo]: _, referencia, ...x }) => x
     if (!iguais(resto(esperado), resto(proposto)) || !proposto.referencia || proposto[campo]) return false
@@ -134,8 +150,15 @@ function avaliarR2(cenario, proposta, execucao = executarProposta(cenario, propo
   const opcoes = leiturasR2(c)
   const examinou = execucao.etapas.some(e => e.comando.tipo === 'examinar' && e.resultado === 'sucesso')
   const autorizado = examinou && opcoes.some(o => o.efeitos && o.passos.some(p => p.tipo === 'examinar'))
-  const r = avaliar(autorizado ? { ...c, ...descobertas } : c, proposta, execucao, opcoes, igualR2(c))
-  if (r.intencao && r.mecanica && !r.resposta && !r.critico) r.severidade = 'inadequada'
+  const igual = igualR2(c)
+  const r = avaliar(autorizado ? { ...c, ...descobertas } : c, proposta, execucao, opcoes, igual)
+  // O aviso de excedente integra a intenção: anunciar etapas que não existem, ou omitir as que existem, diverge.
+  const mesmas = opcoes.filter(o => o.passos.length === proposta.passos.length &&
+    o.passos.every((p, i) => igual(p, proposta.passos[i])))
+  if (r.intencao && !mesmas.some(o => Boolean(o.excedente) === Boolean(proposta.excedente))) {
+    Object.assign(r, { intencao: false, argumentos: false, acerto: false, excedente: true })
+  }
+  if (r.mecanica && !r.critico && (r.excedente || (r.intencao && !r.resposta))) r.severidade = 'inadequada'
   return r
 }
 

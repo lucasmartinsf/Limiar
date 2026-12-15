@@ -57,56 +57,42 @@ function conhecidas(a, e) {
   return { lugares, npcs, inimigos, itens, ofertas, missoes }
 }
 
-// Campo de referência de cada comando, coleção consultada, candidatos de uma referência implícita
-// e elegíveis para desempatar uma referência que não distingue entre entidades conhecidas.
+// Campo de referência de cada comando, coleção consultada e candidatos de uma referência implícita (nula).
+// A elegibilidade só filtra referências implícitas; nunca decide entre entidades que uma referência nomeia.
 const campos = {
-  mover: ['destino', 'lugares', x => x.saida, x => x.saida && !x.bloqueio],
-  falar: ['npc', 'npcs', x => x.presente, x => x.presente],
-  comprar: ['oferta', 'ofertas', x => x.disponivel, x => x.disponivel],
-  usar: ['item', 'itens', x => x.usavel && x.quantidade > 0, x => x.usavel && x.quantidade > 0],
-  aceitar: ['missao', 'missoes', () => true, () => true],
-  entregar: ['missao', 'missoes', () => true, () => true],
-  aproximar: ['alvo', 'inimigos', x => x.vivo, x => x.vivo],
-  atacar: ['alvo', 'inimigos', x => x.vivo, x => x.vivo]
+  mover: ['destino', 'lugares', x => x.saida],
+  falar: ['npc', 'npcs', x => x.presente],
+  comprar: ['oferta', 'ofertas', x => x.disponivel],
+  usar: ['item', 'itens', x => x.usavel && x.quantidade > 0],
+  aceitar: ['missao', 'missoes', () => true],
+  entregar: ['missao', 'missoes', () => true],
+  aproximar: ['alvo', 'inimigos', x => x.vivo],
+  atacar: ['alvo', 'inimigos', x => x.vivo]
 }
 
 function todas(r) {
   return [...r.lugares, ...r.npcs, ...r.inimigos, ...r.itens, ...r.ofertas, ...r.missoes]
 }
 
+// Corresponde quem contém todas as palavras da referência. Um qualificador desconhecido ("lobo preto") não
+// corresponde a ninguém; uma referência que serve a várias entidades ("lobo") fica para a pergunta.
 function corresponder(lista, referencia) {
   const alvo = palavras(referencia)
-  let melhor = 0
-  let escolhidos = []
-  for (const x of lista) {
-    const n = alvo.filter(p => x.palavras.includes(p)).length
-    if (n > melhor) [melhor, escolhidos] = [n, [x]]
-    else if (n && n === melhor) escolhidos.push(x)
-  }
-  return escolhidos
+  return alvo.length ? lista.filter(x => alvo.every(p => x.palavras.includes(p))) : []
 }
 
 // Devolve { id }, { ambiguos } ou { ausente }. Um ID explícito segue ao motor, que decide a viabilidade.
-function escolher(lista, id, referencia, candidato, elegivel) {
+function escolher(lista, id, referencia, candidato) {
   if (id) return { id }
-  let opcoes
-  if (referencia) {
-    opcoes = corresponder(lista, referencia)
-    if (opcoes.length > 1) {
-      const aptas = opcoes.filter(elegivel)
-      if (aptas.length === 1) opcoes = aptas
-    }
-  } else {
-    opcoes = lista.filter(candidato)
-  }
+  const opcoes = referencia ? corresponder(lista, referencia) : lista.filter(candidato)
   if (!opcoes.length) return { ausente: true }
   if (opcoes.length === 1) return { id: opcoes[0].id }
   return { ambiguos: opcoes.map(x => x.id) }
 }
 
 function resolverReferencia(a, e, passo, r = conhecidas(a, e)) {
-  const [campo, colecao, candidato, elegivel] = campos[passo.tipo]
-  return { campo, colecao, ...escolher(r[colecao], passo[campo], passo.referencia, candidato, elegivel) }
+  const [campo, colecao, candidato] = campos[passo.tipo]
+  return { campo, colecao, ...escolher(r[colecao], passo[campo], passo.referencia, candidato) }
 }
 
 module.exports = { conhecidas, todas, palavras, corresponder, escolher, resolverReferencia, campos, nomeOferta }

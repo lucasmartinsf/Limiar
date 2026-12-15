@@ -117,7 +117,8 @@ esclarecimento, confirmação comercial, ação incompatível ou pendência inte
 rolar ou cancelar também encerram a sequência. No contrato R2 a resposta nomeia os passos não executados.
 Desfazer reverte o conjunto confirmado.
 
-A resolução recebe também a última interação visível. Só ela pode carregar `termos` para `confirmar`.
+A resolução recebe também a última interação visível. Só ela pode carregar `termos` para `confirmar`,
+e só a primeira etapa do pedido pode consumi-los.
 Os termos ficam no diário com a interação, sem alterar o estado mecânico. Valem enquanto forem a última
 interação visível, com as mesmas ofertas disponíveis pelo mesmo total. Qualquer nova interação, inclusive
 por botão, os substitui. Desfazer uma compra confirmada torna a proposta anterior visível outra vez.

@@ -97,7 +97,9 @@ Uma proposta estruturalmente válida ainda pode interpretar mal o pedido. O mock
 
 O intérprete descreve o pedido. O servidor resolve referências, preço, saldo, antecedente e viabilidade.
 Referências não especificadas ficam nulas. Um candidato único é resolvido, e vários candidatos geram uma
-pergunta sem gasto. Uma referência textual só é resolvida contra entidades conhecidas no estado da etapa.
+pergunta sem gasto. Uma referência textual só é resolvida contra entidades conhecidas no estado da etapa e
+só corresponde a quem contém todas as suas palavras. A elegibilidade não desempata identidades nomeadas.
 Compra por texto exige total aceito. Sem ele, os termos ficam registrados na interação e `confirmar` os
-retoma enquanto forem a última interação visível e continuarem válidos. Duas compras no mesmo pedido não
-são parciais. Até dois passos por entrada. Detalhes, medidas e limites em [INTERPRETE-R2.md](INTERPRETE-R2.md).
+retoma enquanto forem a última interação visível e continuarem válidos, só na primeira etapa e uma vez
+por pedido. Duas compras no mesmo pedido não são parciais: qualquer etapa recusada anula o pedido inteiro.
+Até dois passos por entrada. Detalhes, medidas e limites em [INTERPRETE-R2.md](INTERPRETE-R2.md).
