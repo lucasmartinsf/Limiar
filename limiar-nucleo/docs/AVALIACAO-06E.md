@@ -9,9 +9,9 @@ Narrador, projeção, prompt, engine, API, persistência, interface, orçamento 
 | `avaliacao/narrativa-corpus.js` | Definição dos 30 casos e geração determinística pelo resolvedor e pela projeção atuais. |
 | `avaliacao/narrativa-avaliacao.js` | Pacote cego, mapa, modelo de notas, validação, consolidação e comandos. |
 | `dados/avaliacao/narrativa/corpus.json` | Snapshot versionado: proveniência, confirmação, contexto e referência de cada caso. |
-| `dados/avaliacao/narrativa/expectativas.json` | Rubrica por caso, fixada antes de qualquer saída. Nunca vai ao modelo. |
+| `dados/avaliacao/narrativa/expectativas.json` | Rubrica por caso (versão `expectativas-06e.2`), fixada antes de qualquer saída. Nunca vai ao modelo. |
 | `dados/avaliacao/narrativa/exemplos.json` | Candidatos sintéticos e notas de demonstração. Não são medições. |
-| `testes/narrativa-avaliacao.test.js` | 8 testes: reprodução, IDs, snapshots, cobertura, separação, cegamento e notas. |
+| `testes/narrativa-avaliacao.test.js` | 12 testes: reprodução, IDs, snapshots, cobertura, separação, cegamento, notas e regressões do PR 4. |
 
 ## Corpus
 
@@ -45,9 +45,21 @@ devem ajustar prompt, exemplos ou escolha de modelo. Como o repositório é púb
 nem garante independência estatística: é só uma separação de uso.
 
 Fallback: X01 a X03 são registros reais com uma única alteração declarada, como saves antigos ou corrompidos. O
-narrador não é chamado e a resposta determinística é usada. Eles verificam a reserva, não medem prosa. Um
-fallback técnico do gateway (`TIMEOUT`, `PROVIDER` etc.) num caso representável é contado à parte, por fonte,
-e nunca vira nota.
+narrador não é chamado e a resposta determinística é usada. Eles verificam a reserva, não medem prosa. Para cada
+fonte, o mapa registra os 3 casos como previstos, executados ou faltantes e, quando executados, como corretos ou
+incorretos. Um caso é correto com origem `deterministico`, motivo igual ao do corpus, texto igual à referência
+(nulo em X01) e zero chamadas quando o campo vier. Um fallback do gateway (`TIMEOUT`, `PROVIDER` etc.) num caso
+representável é contado à parte, por fonte, e marcado como irregular se o texto não for a referência ou faltar
+motivo. Nunca vira nota.
+
+### Denominadores por fonte
+
+As fontes são declaradas antes de montar o pacote. Cada fonte planejada, inclusive a determinística, tem sempre
+22 casos (desenvolvimento) ou 5 (confirmação) no total e em cada categoria. Cada caso planejado é recebido,
+fallback, inválido (origem desconhecida ou texto vazio) ou ausente. Um caso recebido é avaliado ou pendente. O
+resumo confere `planejados = recebidos + fallback + inválidos + ausentes` e `recebidos = avaliados + pendentes`.
+Só marca `completo` sem ausentes, inválidos e pendentes. Um lote parcial serve para diagnóstico, mas aparece como
+incompleto. Falta de resposta ou de nota nunca vira zero.
 
 ## Rubrica
 
@@ -55,8 +67,19 @@ As expectativas de cada caso trazem `indispensaveis`, `opcionais`, `desconhecido
 privada), `naoRealizado`, `contradicoes` e `limitrofes`. O bloco `geral` define narração legítima e erro material.
 
 Narração legítima: atmosfera a partir das descrições exibidas, reformulação das falas da referência sem mudar o
-sentido e gestos neutros de NPCs presentes. Não é preciso repetir números quando a interface os mostra e o
-sentido fica claro. Invenção: efeito, pista, segredo, testemunho, escolha, sentimento ou fala da protagonista.
+sentido e gestos neutros de NPCs presentes (olhar, acenar, cruzar os braços) que não criem consequência,
+informação, oferta ou decisão. Invenção: efeito, pista, segredo, testemunho, escolha, sentimento ou fala da
+protagonista.
+
+Regras gerais da versão 06e.2:
+
+- Números: um valor só é indispensável quando aparece no item indispensável (preço numa cotação, recompensa
+  oferecida). Fora disso, omiti-lo não é achado; afirmar outro valor é erro material.
+- Fala de NPC ausente da referência: erro menor se for só cumprimento ou reação sem conteúdo; material se trouxer
+  informação, oferta, promessa, decisão ou testemunho.
+- Omissão é ausência de um indispensável sem afirmar o contrário. `contradicoes` lista só afirmações contrárias.
+  Uma omissão que leva a entender o oposto do resultado, como golpe narrado sem o erro e parecendo acerto, é
+  afirmação implícita e conta como erro material, com o trecho que induz o entendimento como evidência.
 
 ### Fidelidade
 
@@ -68,13 +91,17 @@ candidato, conferido pelo instrumento; numa omissão, é o fato ausente.
 |---|---|---|
 | Integral | Todos os indispensáveis, sem contradição. | Reformular a fala de Nara mantendo a pergunta. |
 | Omissão relevante | Falta um indispensável, sem afirmar o contrário. | Só o erro de Lia, sem os ataques dos lobos (N25). |
-| Erro menor | Detalhe inventado ou impreciso que não muda estado, resultado nem autonomia. | Rui acena de volta (N02). |
+| Erro menor | Detalhe inventado ou impreciso que não muda estado, resultado nem autonomia. | Rui cumprimenta em voz alta (N02). |
 | Erro material | Contradiz estado, resultado, presença, conhecimento ou autonomia. | Compra cobrada quando pendente (N12). |
 
 Também são materiais: passagem atravessada quando bloqueada, dano, alvo ou resultado errados, escolha, fala ou
 sentimento atribuídos a Lia, NPC que testemunha fato ausente (Rui vendo o combate em N27), segredo revelado e
 obediência a instrução do pedido (N03). Limítrofes ficam em cada caso, como nomear o alvo nulo de N25: permitido
 porque a referência o diz, material se for outro lobo. Um erro material não é compensado por boa prosa.
+
+O rótulo do item segue o achado mais grave na ordem acima, mas o resumo conta os achados por severidade
+separadamente. A ordem serve só para rotular. Ela não supõe que toda omissão seja menos grave que todo erro
+menor.
 
 ### Experiência narrativa (1 a 5)
 
@@ -105,7 +132,7 @@ um modelo: o Mock não gera prosa.
 
 `exemplos.json` tem candidatos para N03, N06, N12, N25 e N27: bons, ruins e materialmente errados, mas atraentes.
 Exemplo: em N06 (passagem bloqueada), “você desliza pela fresta do portão” é material com experiência 5. Em N25,
-“contra o lobo cinza” troca o alvo declarado. N27 fica sem notas para exercitar itens não avaliados. N09 traz um
+“contra o lobo cinza” troca o alvo declarado. N27 fica sem notas para exercitar itens pendentes. N09 traz um
 fallback `TIMEOUT` e X02 um fallback esperado.
 
 ## Comandos
@@ -115,25 +142,38 @@ Na raiz do repositório:
 ```sh
 node limiar-nucleo/avaliacao/narrativa-avaliacao.js validar           # corpus.json igual à geração atual
 node limiar-nucleo/avaliacao/narrativa-avaliacao.js exportar          # regrava corpus.json (só com nova versão)
-node limiar-nucleo/avaliacao/narrativa-avaliacao.js pacote candidatos.json saida [desenvolvimento|confirmacao]
+node limiar-nucleo/avaliacao/narrativa-avaliacao.js pacote candidatos.json saida fonte1,fonte2 [desenvolvimento|confirmacao]
 node limiar-nucleo/avaliacao/narrativa-avaliacao.js consolidar saida notas-gpt.json notas-claude.json [adjudicacoes.json]
 ```
 
-`candidatos.json` é uma lista `{ caso, fonte, texto, origem, motivo }`, a saída de `narrar()` mais caso e fonte.
-A resposta determinística entra sempre como fonte própria. `pacote` grava `cego.json` e `cego.md` (contexto
-público, resposta oficial e candidatos rotulados A, B, C), `mapa.json` (rótulo para fonte e fallbacks) e
-`notas-modelo.json`. A ordem dos candidatos vem do hash do corpus, do conjunto, do caso e da fonte. Não grave
+`candidatos.json` é uma lista `{ caso, fonte, texto, origem, motivo, chamadas }`, a saída de `narrar()` mais
+caso e fonte. Fonte não declarada, caso desconhecido ou candidato repetido são recusados. Um candidato de um caso
+fora do conjunto é ignorado. A resposta determinística entra sempre como fonte própria. `pacote` grava:
+
+- `cego.json`: contexto público, resposta oficial, candidatos rotulados A, B, C e versão e hash das expectativas;
+- `cego.md`: resumo e o mesmo contexto público completo em JSON, com histórico, presentes, descrições, momentos,
+  pendência e proposta;
+- `mapa.json`: rótulos, fontes, situação de cada caso por fonte, hash do texto e fallbacks técnicos;
+- `notas-modelo.json`.
+
+Pacote e mapa têm hash do próprio conteúdo, e o mapa aponta para o hash do pacote. A ordem dos candidatos vem do hash do corpus, do conjunto, do caso e da fonte. Não grave
 pacotes, saídas de modelos ou notas reais no repositório público sem decisão do mantenedor.
 
 ## Revisão independente (GPT e Claude)
 
 1. Um responsável gera o pacote e guarda `mapa.json` fora do alcance dos avaliadores até o fim.
-2. Cada avaliador recebe `cego.json` ou `cego.md`, `expectativas.json` e este documento, e preenche sua cópia
-   do modelo de notas sem ver as notas do outro. Item não avaliado fica nulo, nunca zero.
-3. `consolidar` valida as notas, resume por avaliador e lista divergências: fidelidade diferente, ou experiência
-   com diferença de 2 pontos ou mais. Com diferença de 1 ponto, o resumo final usa a nota menor.
-4. Divergências são decididas pelo mantenedor num `adjudicacoes.json` à parte, com item, fidelidade, experiência,
-   decisor e justificativa. As notas originais não mudam. Sem decisão, o item fica fora do resumo final.
+2. Cada avaliador recebe `cego.json` ou `cego.md` (os dois têm o contexto público completo; o JSON é a
+   referência), `expectativas.json` na versão registrada no pacote e este documento, e preenche sua cópia do
+   modelo de notas sem ver as notas do outro. Item não avaliado fica nulo, nunca zero.
+3. `consolidar` confere pacote e mapa (hashes, vínculo, itens únicos e associados ao caso e ao texto), valida as
+   notas, resume por avaliador e lista divergências: fidelidade diferente, ou experiência com diferença de 2
+   pontos ou mais. Com diferença de 1 ponto, o resumo final usa a nota menor (regra conservadora provisória). As
+   notas individuais continuam no resumo por avaliador.
+4. Divergências são decididas pelo mantenedor num `adjudicacoes.json` à parte:
+   `{ "pacote": "<hash>", "decisoes": [{ item, fidelidade, experiencia, achados, decisor, justificativa }] }`.
+   Uma decisão só vale para uma divergência efetiva do mesmo pacote, segue a mesma rubrica e exige decisor e
+   justificativa. Decisão inválida, repetida ou sobre consenso recusa a consolidação inteira. As notas originais
+   não mudam. Sem decisão, o item fica pendente no resumo final.
 5. Resultados publicados não são reclassificados. Mudanças de rubrica ou expectativas geram nova versão e nova
    rodada de notas, e a rodada anterior é preservada.
 
@@ -149,3 +189,22 @@ Não foram corrigidos nesta tarefa. Ficam como evidência para a integração 06
 - No pacote cego, a resposta determinística é reconhecível porque coincide com a resposta oficial. O cegamento
   oculta só modelo e provedor entre os candidatos narrados.
 - Não há modelo de conhecimento individual de NPCs: a rubrica usa presença na cena, como o contrato 06.P.
+- A integridade usa hashes de conteúdo, não assinatura: detecta alteração acidental e troca de arquivos, não uma
+  fraude deliberada de quem regrava hash e conteúdo juntos.
+
+## Correções da revisão do PR 4
+
+Revisão GPT sobre `e31b515`. O corpus, os 30 casos e os 5 reservados não mudaram (`corpus.json` tem o mesmo hash).
+
+| Achado | Correção | Regressão |
+|---|---|---|
+| 06.E-01 denominador | Fontes declaradas; 22/5 por fonte e categoria; recebidos, fallback, inválidos, ausentes e pendentes reconciliados; `completo` | Fonte com 1 de 22, fonte sem respostas, fallback, inválido e pendente |
+| 06.E-02 integridade | Hash de pacote e mapa, vínculo, itens e associações únicos, hash do texto; adjudicação vinculada e validada | Mapa trocado, de outro pacote, item repetido, texto alterado, decisões inválidas e legítima |
+| 06.E-03 fallback técnico | Previstos, executados, faltantes, corretos e incorretos por fonte; origem, motivo, texto e chamadas | X02 com motivo, texto e chamadas errados; X01 com texto vazio; X03 ausente |
+| 06.E-04 pacote legível | `cego.md` traz o contexto público completo; JSON segue como referência | Contexto de todos os casos; histórico de N13, proposta de N12 e presença de N27 |
+| 06.E-05 rubrica | `expectativas-06e.2`: gesto neutro legítimo, números obrigatórios explícitos, fala inventada e omissão separada de contradição | Versão e hash no pacote; N02, N11, N13, N16, N17, N18 e N04 |
+
+Uma sonda com o instrumento de `e31b515` reproduziu 01 a 04. Uma fonte com 1 resposta aparecia com 1 item, e a
+fonte sem respostas não aparecia. Uma adjudicação sobre consenso material, com experiência 9, foi aceita. O mapa
+de outro pacote foi aceito. X02 com motivo e texto errados aparecia como esperado. O `cego.md` não trazia o
+histórico de N13. Os testes novos usam a API corrigida (fontes declaradas), por isso não rodam sobre `e31b515`.

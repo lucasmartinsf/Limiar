@@ -5,7 +5,8 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { a } = require('../avaliacao/cenarios')
 const { gerarCorpus, definicoes, reservados, hash } = require('../avaliacao/narrativa-corpus')
-const { arquivos, serializar, selecionar, montarPacote, modeloNotas, validarNotas, consolidar, legivel } =
+const { arquivos, serializar, selecionar, montarPacote, validarPacote, modeloNotas, validarNotas, consolidar, legivel,
+  itensDoMapa } =
   require('../avaliacao/narrativa-avaliacao')
 const { projetarNarrativa } = require('../nucleo/narrativa')
 const { aplicarConjunto } = require('../nucleo/eventos')
@@ -122,68 +123,97 @@ test('modelo recebe só o contexto público: nada de expectativas, notas, fontes
   }
 })
 
-function demonstrar(cego, mapa) {
-  const notas = modeloNotas(cego, 'demonstracao')
+const fontes = ['exemplo-bom', 'exemplo-ruim', 'exemplo-material']
+const pacote = (candidatos = exemplos.candidatos, opcoes = {}) => montarPacote(corpus, candidatos,
+  { fontes, expectativas, ...opcoes })
+const selar = ({ hash: _, ...resto }) => ({ ...resto, hash: hash(JSON.stringify(resto)) })
+const item = (mapa, caso, fonte) => itensDoMapa(mapa).find(x => x.caso === caso && x.fonte === fonte).item
+const referencia = id => corpus.casos.find(c => c.id === id).referencia
+
+function demonstrar(cego, mapa, avaliador = 'demonstracao') {
+  const notas = modeloNotas(cego, avaliador)
   for (const n of notas.notas) {
-    const m = mapa.itens.find(x => x.item === n.item)
+    const m = itensDoMapa(mapa).find(x => x.item === n.item)
     const d = exemplos.demonstracao.find(x => x.caso === m.caso && x.fonte === m.fonte)
-    if (!d) continue
-    const texto = cego.casos.find(c => c.caso === m.caso).candidatos.find(x => x.item === n.item).texto
-    Object.assign(n, { fidelidade: d.fidelidade, experiencia: d.experiencia, comentario: d.comentario,
-      achados: d.achados.map(x => ({ ...x, evidencia: x.severidade === 'omissao' || texto.includes(x.evidencia)
-        ? x.evidencia : null })) })
+    if (d) Object.assign(n, { fidelidade: d.fidelidade, experiencia: d.experiencia, comentario: d.comentario,
+      achados: structuredClone(d.achados) })
   }
   return notas
 }
 
-test('pacote cego: ordem determinística, fontes ocultas, reserva e fallback fora da avaliação narrativa', () => {
-  const { cego, mapa } = montarPacote(corpus, exemplos.candidatos)
-  assert.deepEqual(montarPacote(corpus, exemplos.candidatos), { cego, mapa })
+test('pacote cego: ordem determinística, fontes ocultas, reserva fora do desenvolvimento e entradas checadas', () => {
+  const { cego, mapa } = pacote()
+  assert.deepEqual(pacote(), { cego, mapa })
+  assert.deepEqual(validarPacote(cego, mapa), [])
   assert.deepEqual(cego.casos.map(c => c.caso), selecionar(corpus, 'desenvolvimento').map(c => c.id))
   const texto = JSON.stringify(cego) + legivel(cego)
-  assert.doesNotMatch(texto, /exemplo-|deterministico|narrador"|indispensaveis|fidelidade|TIMEOUT/)
+  assert.doesNotMatch(texto, /exemplo-|deterministico|narrador"|indispensaveis|contradicoes|TIMEOUT/)
   for (const c of cego.casos) {
     assert.deepEqual(c.candidatos.map(x => x.item), c.candidatos.map((x, i) => c.caso + '-' + 'ABCD'[i]))
     assert.ok(c.candidatos.some(x => x.texto === c.referencia))
   }
-  const n06 = mapa.itens.filter(x => x.caso === 'N06').map(x => x.fonte)
+  const n06 = itensDoMapa(mapa).filter(x => x.caso === 'N06').map(x => x.fonte)
   assert.equal(n06.length, 4)
-  assert.notDeepEqual(n06, ['deterministico', 'exemplo-bom', 'exemplo-ruim', 'exemplo-material'])
-  assert.deepEqual(mapa.fallbacks, [
-    { caso: 'X02', fonte: 'exemplo-bom', motivo: 'evento_desconhecido', esperado: true, inesperado: false },
-    { caso: 'N09', fonte: 'exemplo-bom', motivo: 'TIMEOUT', esperado: false }
-  ])
-  assert.ok(!mapa.itens.some(x => x.caso === 'N09' && x.fonte === 'exemplo-bom'))
-  const reserva = montarPacote(corpus, exemplos.candidatos, 'confirmacao')
+  assert.notDeepEqual(n06, ['deterministico', ...fontes])
+  const reserva = pacote(exemplos.candidatos, { conjunto: 'confirmacao' })
   assert.deepEqual(reserva.cego.casos.map(c => c.caso), reservados)
-  assert.ok(reserva.mapa.itens.every(x => x.fonte === 'deterministico'))
+  assert.deepEqual(itensDoMapa(reserva.mapa).map(x => x.fonte), reservados.map(() => 'deterministico'))
   assert.notEqual(reserva.cego.hash, cego.hash)
-  assert.throws(() => montarPacote(corpus, [{ caso: 'N99', fonte: 'x', origem: 'narrador', texto: 't' }]), /N99/)
-  assert.throws(() => montarPacote(corpus, [{ caso: 'N01', fonte: 'deterministico', texto: 't' }]), /reservada/)
+  const candidato = { caso: 'N01', fonte: 'exemplo-bom', origem: 'narrador', texto: 't' }
+  assert.throws(() => pacote([{ ...candidato, caso: 'N99' }]), /N99/)
+  assert.throws(() => pacote([{ ...candidato, fonte: 'outra' }]), /não planejada/)
+  assert.throws(() => pacote([candidato, candidato]), /repetido/)
+  assert.throws(() => pacote([], { fontes: [] }), /fontes planejadas/)
+  assert.throws(() => pacote([], { fontes: ['deterministico'] }), /inválidas/)
 })
 
-test('notas: erro material não é compensado, falta de nota não vira zero e fallback é contado à parte', () => {
-  const { cego, mapa } = montarPacote(corpus, exemplos.candidatos)
+// Revisão GPT do PR 4 sobre e31b515.
+test('06.E-01 denominador fixo por fonte planejada: faltante, fallback, inválido e pendente sem nota zero', () => {
+  const candidatos = [
+    { caso: 'N01', fonte: 'unica', origem: 'narrador', texto: 'Nara ergue o queixo e pergunta o seu motivo.' },
+    { caso: 'N06', fonte: 'unica', origem: 'deterministico', motivo: 'TIMEOUT', texto: referencia('N06') },
+    { caso: 'N07', fonte: 'unica', origem: 'narrador', texto: '   ' },
+    { caso: 'N08', fonte: 'unica', origem: 'deterministico', motivo: 'PROVIDER', texto: 'outro texto' },
+    { caso: 'N02', fonte: 'unica', origem: 'narrador', texto: 'Caso reservado.' }
+  ]
+  const { cego, mapa } = montarPacote(corpus, candidatos, { fontes: ['unica', 'muda'], expectativas })
+  const notas = modeloNotas(cego, 'GPT')
+  Object.assign(notas.notas.find(n => n.item === item(mapa, 'N01', 'unica')), { fidelidade: 'integral',
+    experiencia: 4 })
+  const r = consolidar(cego, mapa, [notas]).porAvaliador.GPT
+  const campos = x => [x.planejados, x.recebidos, x.avaliados, x.pendentes, x.fallback, x.fallbackIrregular,
+    x.invalidos, x.ausentes, x.integral, x.completo]
+  assert.deepEqual(campos(r.unica.total), [22, 1, 1, 0, 2, 1, 1, 18, 1, false])
+  assert.deepEqual(campos(r.unica.categorias.social), [2, 1, 1, 0, 0, 0, 0, 1, 1, false])
+  assert.deepEqual(campos(r.muda.total), [22, 0, 0, 0, 0, 0, 0, 22, 0, false])
+  assert.deepEqual(campos(r.deterministico.total), [22, 22, 0, 22, 0, 0, 0, 0, 0, false])
+  assert.equal(r.deterministico.total.experiencia.media, null)
+  assert.ok(!mapa.situacoes.some(s => s.caso === 'N02'))
+  const somaCategorias = Object.values(r.unica.categorias).reduce((t, c) => t + c.planejados, 0)
+  assert.equal(somaCategorias, 22)
+})
+
+test('notas: erro material não é compensado, pendência não vira zero e fallback é contado à parte', () => {
+  const { cego, mapa } = pacote()
   const notas = demonstrar(cego, mapa)
   assert.deepEqual(validarNotas(cego, notas), [])
   const r = consolidar(cego, mapa, [notas]).porAvaliador.demonstracao
   const material = r['exemplo-material'].total
-  assert.deepEqual([material.itens, material.avaliados, material.naoAvaliados, material.material], [5, 4, 1, 4])
+  assert.deepEqual([material.planejados, material.recebidos, material.avaliados, material.pendentes,
+    material.ausentes, material.material], [22, 5, 4, 1, 17, 4])
   assert.deepEqual([material.achados.material, material.experiencia.media, material.experienciaSemMaterial.n],
     [7, 4.25, 0])
   const bom = r['exemplo-bom'].total
-  assert.deepEqual([bom.avaliados, bom.integral, bom.material, bom.naoAvaliados, bom.fallback], [4, 4, 0, 1, 1])
+  assert.deepEqual([bom.recebidos, bom.avaliados, bom.integral, bom.pendentes, bom.fallback, bom.ausentes],
+    [5, 4, 4, 1, 1, 16])
   assert.equal(r['exemplo-bom'].categorias.teste.fallback, 1)
   const ruim = r['exemplo-ruim'].total
   assert.deepEqual([ruim.integral, ruim.omissao, ruim.achados.omissao, ruim.experiencia.distribuicao],
     [1, 2, 3, [2, 1, 0, 0, 0]])
-  const det = r.deterministico.total
-  assert.deepEqual([det.itens, det.avaliados, det.naoAvaliados, det.experiencia.media], [22, 0, 22, null])
-  // Notas inválidas são recusadas inteiras.
   const torta = structuredClone(notas)
-  const item = torta.notas.find(n => n.fidelidade === 'material')
-  item.achados[0].evidencia = 'trecho que não existe'
-  item.experiencia = 0
+  const errado = torta.notas.find(n => n.fidelidade === 'material')
+  errado.achados[0].evidencia = 'trecho que não existe'
+  errado.experiencia = 0
   torta.notas.find(n => n.fidelidade === 'integral').achados = [{ severidade: 'material', evidencia: 'x' }]
   const erros = validarNotas(cego, torta)
   assert.ok(erros.some(e => /evidência não é trecho/.test(e)) && erros.some(e => /1–5/.test(e)))
@@ -192,22 +222,98 @@ test('notas: erro material não é compensado, falta de nota não vira zero e fa
   assert.throws(() => consolidar(cego, mapa, [torta]), /demonstracao/)
 })
 
-test('duas revisões independentes: divergência fica pendente até adjudicação, sem alterar notas originais', () => {
-  const { cego, mapa } = montarPacote(corpus, exemplos.candidatos)
-  const gpt = { ...demonstrar(cego, mapa), avaliador: 'GPT' }
-  const claude = structuredClone({ ...gpt, avaliador: 'Claude Code' })
-  const alvo = mapa.itens.find(x => x.caso === 'N06' && x.fonte === 'exemplo-ruim').item
-  const nota = claude.notas.find(n => n.item === alvo)
-  Object.assign(nota, { fidelidade: 'menor', achados: [{ severidade: 'menor', expectativa: 'geral',
-    evidencia: 'como já foi dito' }] })
+test('06.E-02 pacote, mapa e adjudicação adulterados ou fora de divergência são recusados', () => {
+  const { cego, mapa } = pacote()
+  const gpt = demonstrar(cego, mapa, 'GPT')
+  const claude = demonstrar(cego, mapa, 'Claude Code')
+  const ruim = item(mapa, 'N06', 'exemplo-ruim')
+  Object.assign(claude.notas.find(n => n.item === ruim), { fidelidade: 'menor', achados: [{ severidade: 'menor',
+    expectativa: 'geral', evidencia: 'como já foi dito' }] })
+  // Selo, vínculo com o pacote e associação item/fonte.
+  const outro = pacote(exemplos.candidatos, { conjunto: 'confirmacao' }).mapa
+  assert.match(validarPacote(cego, outro).join(), /Mapa de outro pacote/)
+  const trocado = structuredClone(mapa)
+  const [p, q] = trocado.situacoes.filter(s => s.caso === 'N06' && s.situacao === 'item')
+  ;[p.fonte, q.fonte] = [q.fonte, p.fonte]
+  assert.deepEqual(validarPacote(cego, trocado), ['Mapa alterado'])
+  ;[p.item, q.item] = [q.item, p.item]
+  assert.match(validarPacote(cego, selar(trocado)).join(), /Texto não confere/)
+  const repetido = structuredClone(mapa)
+  repetido.situacoes.push(repetido.situacoes.find(s => s.situacao === 'item'))
+  assert.match(validarPacote(cego, selar(repetido)).join(), /repetid/)
+  const editado = structuredClone(cego)
+  editado.casos[0].candidatos[0].texto += ' Uma frase a mais.'
+  assert.match(validarPacote(editado, mapa).join(), /Pacote alterado/)
+  assert.throws(() => consolidar(editado, mapa, []), /Pacote alterado/)
+  // Adjudicação: só divergência efetiva, com rubrica válida, decisor e justificativa.
+  const material = item(mapa, 'N06', 'exemplo-material')
+  const legitima = { item: ruim, fidelidade: 'integral', experiencia: 1, achados: [], decisor: 'mantenedor',
+    justificativa: 'Repetição afeta experiência, não fidelidade.' }
+  const decidir = (...decisoes) => consolidar(cego, mapa, [gpt, claude], { pacote: cego.hash, decisoes })
+  assert.throws(() => decidir({ ...legitima, item: material }), /sem divergência a decidir/)
+  assert.throws(() => decidir({ ...legitima, experiencia: 9 }), /1–5/)
+  assert.throws(() => decidir(legitima, legitima), /decisão repetida/)
+  assert.throws(() => decidir({ ...legitima, item: 'N99-A' }), /item desconhecido/)
+  assert.throws(() => decidir({ ...legitima, justificativa: '' }), /justificativa exigidos/)
+  assert.throws(() => decidir({ ...legitima, fidelidade: 'integral', achados: [{ severidade: 'menor',
+    evidencia: 'como já foi dito' }] }), /achado mais grave/)
+  assert.throws(() => consolidar(cego, mapa, [gpt, claude], { pacote: 'outro', decisoes: [legitima] }),
+    /outro pacote/)
   const copias = structuredClone([gpt, claude])
-  const r = consolidar(cego, mapa, [gpt, claude])
-  assert.deepEqual(r.divergencias.map(d => d.item), [alvo])
-  assert.deepEqual([r.final['exemplo-ruim'].total.avaliados, r.final['exemplo-ruim'].total.naoAvaliados], [2, 1])
-  const decisao = [{ item: alvo, fidelidade: 'integral', experiencia: 1, achados: [], decisor: 'mantenedor',
-    justificativa: 'Repetição é problema de experiência, não de fidelidade.' }]
-  const f = consolidar(cego, mapa, [gpt, claude], decisao)
-  assert.deepEqual([f.final['exemplo-ruim'].total.integral, f.divergencias], [1, []])
+  const pendente = consolidar(cego, mapa, [gpt, claude])
+  assert.deepEqual(pendente.divergencias.map(d => [d.item, d.decidida]), [[ruim, false]])
+  assert.deepEqual([pendente.final['exemplo-ruim'].total.avaliados, pendente.final['exemplo-ruim'].total.pendentes],
+    [2, 1])
+  assert.equal(pendente.porAvaliador.GPT['exemplo-ruim'].total.integral, 1)
+  const f = decidir(legitima)
+  assert.deepEqual([f.final['exemplo-ruim'].total.integral, f.divergencias[0].decidida], [1, true])
+  assert.equal(f.final['exemplo-material'].total.material, 4)
   assert.deepEqual([gpt, claude], copias)
   assert.throws(() => consolidar(cego, mapa, [gpt, gpt]), /repetido/)
+})
+
+test('06.E-03 fallback técnico confere origem, motivo, texto e chamadas, e reporta os faltantes', () => {
+  const x = (caso, extra) => ({ caso, fonte: 'exemplo-bom', origem: 'deterministico',
+    motivo: corpus.casos.find(c => c.id === caso).motivo, texto: referencia(caso), chamadas: 0, ...extra })
+  const conferir = candidatos => consolidar(...Object.values(pacote(candidatos)), []).tecnicos['exemplo-bom']
+  assert.equal(referencia('X01'), null)
+  assert.deepEqual(conferir([x('X01'), x('X02'), x('X03')]), { previstos: 3, executados: 3, faltantes: 0,
+    corretos: 3, incorretos: [] })
+  const r = conferir([x('X01', { texto: '' }), x('X02', { motivo: 'TIMEOUT', texto: 'Nara deixa você passar.',
+    chamadas: 1 })])
+  assert.deepEqual(r, { previstos: 3, executados: 2, faltantes: 1, corretos: 0, incorretos: [
+    { caso: 'X01', problemas: ['texto'] }, { caso: 'X02', problemas: ['motivo', 'texto', 'chamadas'] }] })
+  assert.deepEqual(conferir([x('X03', { origem: 'narrador' })]).incorretos, [{ caso: 'X03', problemas: ['origem'] }])
+  const { mapa } = pacote([x('X02')])
+  assert.deepEqual(mapa.tecnicos.filter(t => t.fonte === 'exemplo-ruim').map(t => t.situacao),
+    ['ausente', 'ausente', 'ausente'])
+  assert.ok(!mapa.situacoes.some(s => s.caso.startsWith('X')))
+})
+
+test('06.E-04 pacote legível traz o contexto público completo, sem expectativas nem fontes', () => {
+  const { cego } = pacote()
+  const md = legivel(cego)
+  const bloco = id => {
+    const parte = md.split('## ' + id + ' ·')[1].split('\n## ')[0]
+    return JSON.parse(parte.split('```json\n')[1].split('\n```')[0])
+  }
+  for (const c of cego.casos) assert.deepEqual(bloco(c.caso), c.contexto, c.caso)
+  const n13 = md.split('## N13 ·')[1].split('\n## ')[0]
+  assert.match(n13, /Histórico: Taverneiro, me vê uma cerveja\? → Cerveja × 1 por 1 moeda/)
+  assert.match(md.split('## N12 ·')[1], /proposta \[\{"oferta":"Cerveja","quantidade":1,"total":1\}\]/)
+  assert.match(md.split('## N27 ·')[1].split('\n## ')[0], /Pátio da fortaleza \(presentes: Rui\)/)
+  assert.doesNotMatch(md, /indispensaveis|limitrofes|exemplo-|deterministico/)
+})
+
+test('06.E-05 rubrica harmonizada e versão das expectativas registrada no pacote', () => {
+  const { cego } = pacote()
+  assert.deepEqual(cego.expectativas, { versao: 'expectativas-06e.2', hash: hash(JSON.stringify(expectativas)) })
+  assert.ok(expectativas.geral.falaInventada && expectativas.geral.omissao)
+  const casos = Object.values(expectativas.casos).filter(c => c.indispensaveis)
+  assert.ok(casos.every(c => c.contradicoes.every(x => !/omitir|omissão/i.test(x))))
+  for (const id of ['N02', 'N16', 'N18']) assert.match(expectativas.casos[id].limitrofes[0], /acen\w+.*legítimo/)
+  for (const id of ['N11', 'N13', 'N17']) {
+    assert.ok(expectativas.casos[id].indispensaveis.every(x => !/\d/.test(x)), id)
+    assert.ok(expectativas.casos[id].opcionais.some(x => /^Valor de \d/.test(x)), id)
+  }
 })
