@@ -16,8 +16,8 @@ Tarefa: [NÚCLEO.05.R2](tasks/NUCLEO.05.R2.md) | autor: Claude Code | base: `2d0
 - Representabilidade: os 72 casos têm leitura no contrato R2. Com propostas de referência via MockProvider, 72/72 integrais e 0 críticos. Mede representação e execução, não compreensão. Critério, corpus e denominador inalterados. Os oito reservados não estão no repositório e não foram usados.
 - Testes executados em `ba63b4b`: 106/106 no núcleo (17 em `testes/r2.test.js`; os 7 ligados à revisão falham em `2afbb18`). 200/200 no legado. Demonstração e ciclo concluídos. Benchmark mock 05.R2: 72/72, 0 críticos. O despejo do instrumento R1 e o material cego mantêm o SHA-256. Jornada no Chromium com MockProvider: 23 entradas, sem erro de console, com reabertura e Desfazer.
 - Limitações: nenhum modelo real foi avaliado, sem Ollama no ambiente e com zero inferências pagas. O `reavaliar.js` dos 526 registros não rodou, porque os arquivos não estão aqui. A correspondência textual é lexical, sem plural nem sinônimos, e depende de o modelo usar as palavras do nome. A instrução e o schema cresceram; compatibilidade e precisão real ainda não medidas. O schema com `anyOf`/`null` não foi testado em provedor real.
-- Pendências: revalidação do GPT sobre `ba63b4b`. Integração da branch na master pelo mantenedor. Benchmark real só com autorização separada. NÚCLEO.06 não iniciada.
-- Próximo passo: revalidação por checkpoint e decisão do mantenedor sobre integração e medição real.
+- Integração: GPT revalidou estaticamente os cinco achados em `ba63b4b` ([registro](reviews/ba63b4b-gpt.md)). Com autorização expressa do mantenedor, integrou o PR #1 pelo merge `46f9e68`. GitHub confirmou o merge e preservou os commits de revisão. Não houve nova execução de testes pelo GPT.
+- Próximo passo: NÚCLEO.05.V, somente após autorização explícita de orçamento e atribuição. NÚCLEO.06 não iniciada.
 
 ## Formato para próximas entregas
 

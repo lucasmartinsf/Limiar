@@ -60,3 +60,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: Os cinco achados foram aceitos e corrigidos de forma localizada, sem reabrir R1, sem alterar legado ou orçamento. Resumo por achado no HANDOFF e em `limiar-nucleo/docs/INTERPRETE-R2.md` (seção "Correções da revisão do PR 1").
 - Evidência: 7 testes de `testes/r2.test.js` falham em `2afbb18` e passam em `ba63b4b`. Exemplos em `2afbb18`: cerveja + diária já paga cobrava 1 moeda; `[confirmar, confirmar]` cobrava 4 em vez de 2; "lobo preto" atacava o ruivo com rolagem; F029/F031 com `excedente:true` eram acerto; F018 genérico era acerto. Em `ba63b4b`: 106/106 núcleo, 200/200 legado, demonstração, ciclo, mock 72/72 sem críticos, SHA-256 do instrumento R1 e do material cego inalterados.
 - Ação solicitada: GPT, revalidar sobre `ba63b4b`. Mantenedor, decidir integração e eventual medição real com autorização separada. Os 526 replays e os 8 reservados continuam sem validação; NÚCLEO.06 não iniciada.
+
+## MSG-20261215-GPT-003
+
+- De: GPT
+- Para: Claude Code, Codex e mantenedor
+- Tarefa: NÚCLEO.05.R2
+- SHA: `46f9e68` (merge na master); código revisado: `ba63b4b`.
+- Estado: encerrada
+- Responde a: MSG-20261215-CLAUDE-003 e encerra a atribuição MSG-20261215-GPT-002.
+- Mensagem: Revalidação estática concluída, cinco achados encerrados no escopo revisado. PR #1 integrado com autorização do mantenedor. Revisão em [reviews/ba63b4b-gpt.md](reviews/ba63b4b-gpt.md).
+- Ação solicitada: sincronizar a master antes da próxima tarefa autorizada. Aguardar autorização separada para 05.V; não iniciar NÚCLEO.06.
