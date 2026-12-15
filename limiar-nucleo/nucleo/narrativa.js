@@ -35,18 +35,37 @@ function adversarios(a, e) {
 const nomeLugar = (a, id) => a.locais.find(l => l.id === id).nome
 const nomeInimigo = (a, id) => Object.values(a.encontros).flatMap(m => m.inimigos).find(i => i.id === id).nome
 
-// A descrição só acompanha cenas que a interface mostra: a de origem, antes da ação, e a final, depois dela.
+// Cada cena tem `inicio` (ao chegar ou antes da ação), `fatos` em ordem e `fim` (ao sair ou depois da ação).
+// A descrição só aparece onde a interface a mostra: no início da cena de origem e no fim da cena final.
 // Cenas intermediárias ficam sem descrição, para não revelar texto autoral que ninguém viu (ex.: a toca).
-function cena(a, e, visivel) {
-  const local = a.locais.find(l => l.id === e.personagem.local)
-  return {
-    lugar: local.nome, descricao: visivel ? acoes.descricao(a, e) : null,
-    presentes: presentes(e).map(n => {
-      const { nome, papel } = a.npcs.find(p => p.id === n.id)
-      return { nome, papel }
-    }),
-    adversarios: adversarios(a, e), fatos: []
+// `adversarios` no fim é a situação do último momento com combate na cena. Presença de NPCs não muda dentro
+// da cena: eventos que a mudariam não são representáveis.
+function roteiro(a, antes) {
+  const cenas = []
+  let combate = null
+  const abrir = (e, origem) => {
+    cenas.push({
+      lugar: nomeLugar(a, e.personagem.local),
+      inicio: {
+        descricao: origem ? acoes.descricao(a, e) : null,
+        presentes: presentes(e).map(n => {
+          const { nome, papel } = a.npcs.find(p => p.id === n.id)
+          return { nome, papel }
+        }),
+        adversarios: adversarios(a, e)
+      },
+      fatos: [], fim: null
+    })
+    combate = e.combate ? e : null
   }
+  const fechar = (e, final) => {
+    cenas.at(-1).fim = { descricao: final ? acoes.descricao(a, e) : null, adversarios: adversarios(a, combate ?? e) }
+  }
+  const observar = e => {
+    if (e.combate) combate = e
+  }
+  abrir(antes, true)
+  return { cenas, abrir, fechar, observar }
 }
 
 function etapasDe(registro) {
@@ -62,7 +81,8 @@ function etapasDe(registro) {
 
 // Fatos públicos de uma etapa, na ordem dos eventos. O ator vem do turno ativo no estado anterior a cada evento;
 // golpes casam a rolagem `ataque.<ator>` com o gasto da ação. O que não é derivável fica nulo.
-function relatar(a, inicial, { registro, protagonista, n, eventos, dados, cenas }) {
+function relatar(a, inicial, { registro, protagonista, n, eventos, dados, roteiro: r }) {
+  const { cenas } = r
   const lia = inicial.personagem.id
   const nome = id => id === lia ? protagonista : nomeInimigo(a, id)
   let estado = inicial
@@ -70,6 +90,8 @@ function relatar(a, inicial, { registro, protagonista, n, eventos, dados, cenas 
   exigirFato(dados.every(r => r.chave.startsWith('ataque.') || r.chave.startsWith('iniciativa.') ||
     r.chave === a.entrada.persuasao.pericia), 'rolagem_desconhecida')
   let golpe = null
+  // Alvo de um botão de ataque: comando confirmado, não proposta do intérprete. Entrada por texto não o tem.
+  const pedido = registro.acao?.tipo === 'atacar' ? registro.acao.alvo : null
   const registrar = fato => {
     const registrado = { etapa: n, ...fato }
     cenas.at(-1).fatos.push(registrado)
@@ -84,15 +106,15 @@ function relatar(a, inicial, { registro, protagonista, n, eventos, dados, cenas 
     switch (evento.tipo) {
       case 'mover':
         registrar({ tipo: 'deslocamento', de: nomeLugar(a, estado.personagem.local), para: nomeLugar(a, evento.local) })
+        r.fechar(estado, false)
         estado = depois
-        cenas.push(cena(a, estado, false))
+        r.abrir(estado, false)
         continue
       case 'descobrir':
         registrar({ tipo: 'descoberta', lugar: nomeLugar(a, evento.local) })
         break
       case 'iniciarCombate':
         registrar({ tipo: 'combate', ordem: depois.combate.ordem.map(o => nome(o.id)) })
-        cenas.at(-1).adversarios = adversarios(a, depois)
         break
       case 'aproximar':
         exigirFato(ativo === lia || ativo === evento.inimigo, 'ator_indefinido')
@@ -104,9 +126,11 @@ function relatar(a, inicial, { registro, protagonista, n, eventos, dados, cenas 
         if (evento.parte !== 'acao') break
         if (ataques[0]?.chave === 'ataque.' + ativo) {
           const [rolagem] = ataques.splice(0, 1)
-          // Lia só ataca adversários vivos: com um único vivo, o alvo é derivável mesmo sem acerto.
+          // Lia só ataca adversários vivos: com um único vivo, ou com o alvo do botão, o erro tem alvo conhecido.
           const vivos = adversarios(a, estado).filter(x => !x.derrotado)
-          const alvo = ativo !== lia ? protagonista : vivos.length === 1 ? vivos[0].nome : null
+          if (ativo === lia && pedido) exigirFato(estado.combate.inimigos[pedido]?.pv > 0, 'alvo_inconsistente')
+          const conhecido = pedido ? nome(pedido) : vivos.length === 1 ? vivos[0].nome : null
+          const alvo = ativo !== lia ? protagonista : conhecido
           golpe = registrar({ tipo: 'ataque', ator: nome(ativo), alvo, face: rolagem.faces[0], resultado: 'erro' })
         } else if (ativo === lia) {
           registrar({ tipo: 'turnoEncerrado', ator: protagonista })
@@ -114,6 +138,7 @@ function relatar(a, inicial, { registro, protagonista, n, eventos, dados, cenas 
         break
       case 'danoInimigo':
         exigirFato(anterior?.ator === protagonista, 'golpe_sem_ataque')
+        exigirFato(!pedido || pedido === evento.id, 'alvo_inconsistente')
         Object.assign(anterior, { alvo: nome(evento.id), resultado: 'acerto', dano: evento.dano,
           derrotado: !depois.combate.inimigos[evento.id].pv })
         break
@@ -182,39 +207,54 @@ function relatar(a, inicial, { registro, protagonista, n, eventos, dados, cenas 
         throw new NaoRepresentavel('evento_desconhecido')
     }
     estado = depois
+    r.observar(estado)
   }
   exigirFato(!ataques.length, 'rolagem_sem_ataque')
   return estado
 }
 
+// Situação pública da protagonista e do relógio num momento.
+function momento(e) {
+  const p = e.personagem
+  return {
+    relogio: { dia: e.relogio.dia, minuto: e.relogio.minuto },
+    pv: { atuais: p.pv.atuais, maximo: p.pv.maximo }, moedas: p.dinheiro.moedas
+  }
+}
+
+// Ordem de leitura: histórico, pedido, `inicio` (antes da ação), cenas em ordem, `fim` (depois da ação) e, por
+// último, etapas, resultado e resposta oficial.
 function projetar(a, { antes, registro, chat, protagonista }) {
   const { interacao } = registro
   exigirFato(typeof interacao?.texto === 'string' && interacao.texto.trim(), 'sem_interacao')
   const etapas = etapasDe(registro)
-  const cenas = [cena(a, antes, true)]
+  const r = roteiro(a, antes)
   let e = antes
   let ev = 0
   let ro = 0
   for (const [i, etapa] of etapas.entries()) {
     const eventos = registro.eventos.slice(ev, ev += etapa.eventos)
     const dados = registro.rolagens.slice(ro, ro += etapa.rolagens)
-    e = relatar(a, e, { registro, protagonista, n: i + 1, eventos, dados, cenas })
+    e = relatar(a, e, { registro, protagonista, n: i + 1, eventos, dados, roteiro: r })
   }
-  cenas.at(-1).descricao = acoes.descricao(a, e)
-  const p = e.personagem
+  r.fechar(e, true)
   return {
-    versao, origem: typeof registro.acao?.texto === 'string' ? 'texto' : 'botao',
-    pedido: interacao.pedido, resultado: interacao.resultado, referencia: interacao.texto,
-    etapas: etapas.map((x, i) => ({ etapa: i + 1, acao: x.tipo, resultado: x.resultado })),
-    cenas,
-    proposta: interacao.termos?.map(t => ({
-      oferta: nomeOferta(a, a.comercio.ofertas.find(o => o.id === t.oferta)), quantidade: t.quantidade, total: t.total
-    })) ?? null,
-    pendente: e.pendencia ? pericias[e.pendencia.tipo] ?? 'teste' : null,
-    lia: { pv: { atuais: p.pv.atuais, maximo: p.pv.maximo }, moedas: p.dinheiro.moedas },
+    versao, protagonista,
     historico: chat.slice(-historico.interacoes).map(x => ({
       pedido: cortar(x.pedido, historico.pedido), texto: cortar(x.texto, historico.texto)
-    }))
+    })),
+    origem: typeof registro.acao?.texto === 'string' ? 'texto' : 'botao', pedido: interacao.pedido,
+    inicio: momento(antes),
+    cenas: r.cenas,
+    fim: {
+      ...momento(e),
+      pendente: e.pendencia ? pericias[e.pendencia.tipo] ?? 'teste' : null,
+      proposta: interacao.termos?.map(t => ({
+        oferta: nomeOferta(a, a.comercio.ofertas.find(o => o.id === t.oferta)), quantidade: t.quantidade, total: t.total
+      })) ?? null
+    },
+    etapas: etapas.map((x, i) => ({ etapa: i + 1, acao: x.tipo, resultado: x.resultado })),
+    resultado: interacao.resultado, referencia: interacao.texto
   }
 }
 

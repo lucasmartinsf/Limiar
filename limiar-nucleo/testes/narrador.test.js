@@ -42,7 +42,9 @@ function contexto(confirmacao) {
 }
 
 const fatos = c => c.cenas.flatMap(x => x.fatos.map(({ etapa, ...f }) => f))
-const nomes = c => c.cenas.map(x => [x.lugar, x.presentes.map(p => p.nome)])
+const nomes = c => c.cenas.map(x => [x.lugar, x.inicio.presentes.map(p => p.nome)])
+const descricoes = c => c.cenas.map(x => [x.inicio.descricao, x.fim.descricao])
+const situacao = lista => lista.map(x => [x.nome, x.derrotado, x.distancia])
 
 test('conversa e consulta não viram acontecimento; a missão revelada pela fala é o único fato', () => {
   const nara = contexto(confirmar(estado('F001'), { tipo: 'falar', npc: 'nara' }))
@@ -58,8 +60,8 @@ test('conversa e consulta não viram acontecimento; a missão revelada pela fala
 test('proposta sem débito, confirmação, recusa e esclarecimento mantêm o que de fato aconteceu', () => {
   const cotacao = confirmar(estado('F023'), proposta(comprar('venda-cerveja', 1, null)))
   const termos = contexto(cotacao)
-  assert.deepEqual([termos.resultado, fatos(termos), termos.lia.moedas], ['confirmacao', [], 8])
-  assert.deepEqual(termos.proposta, [{ oferta: 'Cerveja', quantidade: 1, total: 1 }])
+  assert.deepEqual([termos.resultado, fatos(termos), termos.fim.moedas], ['confirmacao', [], 8])
+  assert.deepEqual(termos.fim.proposta, [{ oferta: 'Cerveja', quantidade: 1, total: 1 }])
   const aceite = contexto(confirmar(estado('F023'), proposta({ tipo: 'confirmar' }), [], cotacao.registro.interacao))
   assert.deepEqual(fatos(aceite), [
     { tipo: 'moedas', delta: -1, saldo: 7 }, { tipo: 'item', nome: 'Cerveja', delta: 1, quantidade: 1 }
@@ -74,7 +76,7 @@ test('passagem bloqueada, teste pendente e resultado público da persuasão', ()
   const bloqueio = contexto(confirmar(estado('F012'), { tipo: 'mover', destino: 'patio' }))
   assert.deepEqual([bloqueio.resultado, fatos(bloqueio), bloqueio.cenas.length], ['falha', [], 1])
   const pedido = contexto(confirmar(estado('F039'), { tipo: 'persuadir' }))
-  assert.deepEqual([pedido.resultado, pedido.pendente], ['pendencia', 'persuasão'])
+  assert.deepEqual([pedido.resultado, pedido.fim.pendente], ['pendencia', 'persuasão'])
   assert.deepEqual(fatos(pedido), [{ tipo: 'teste', estado: 'pendente', pericia: 'persuasão' }])
   const sucesso = contexto(confirmar(estado('F038'), { tipo: 'rolar' }, [15]))
   assert.deepEqual(fatos(sucesso), [
@@ -82,7 +84,7 @@ test('passagem bloqueada, teste pendente e resultado público da persuasão', ()
     { tipo: 'entrada', autorizada: true }
   ])
   const falha = contexto(confirmar(estado('F038'), { tipo: 'rolar' }, [2]))
-  assert.deepEqual([falha.resultado, falha.pendente, fatos(falha).map(f => f.sucesso)], ['falha', null, [false]])
+  assert.deepEqual([falha.resultado, falha.fim.pendente, fatos(falha).map(f => f.sucesso)], ['falha', null, [false]])
   const recuo = contexto(confirmar(estado('F038'), { tipo: 'cancelar' }))
   assert.deepEqual(fatos(recuo), [{ tipo: 'teste', estado: 'cancelado' }])
 })
@@ -95,7 +97,7 @@ test('movimento separa origem, trecho intermediário e destino, cada um com quem
     [{ etapa: 1, tipo: 'deslocamento', de: 'Portão exterior', para: 'Pátio da fortaleza' }],
     [{ etapa: 2, tipo: 'deslocamento', de: 'Pátio da fortaleza', para: 'Estalagem Azul' }], []
   ])
-  assert.deepEqual(rota.cenas.map(x => Boolean(x.descricao)), [true, false, true])
+  assert.deepEqual(descricoes(rota).map(d => d.map(Boolean)), [[true, false], [false, false], [false, true]])
   assert.doesNotMatch(JSON.stringify(rota), /Toca dos lobos|Dois lobos|Lobo|matilha|Silêncio para o sino/)
   // Interrompida na primeira etapa, a sequência não sai do portão nem nomeia Bram, ainda desconhecido.
   const parada = contexto(confirmar(estado('F012'), proposta(ir('patio'), { tipo: 'falar', npc: 'bram',
@@ -123,10 +125,9 @@ test('combate atribui cada aproximação e golpe ao ator do turno, com vitória,
     { tipo: 'aproximacao', ator: 'Lobo cinza', alvo: 'Lia', pes: 15 },
     { tipo: 'ataque', ator: 'Lobo cinza', alvo: 'Lia', face: 3, resultado: 'erro' }
   ])
-  assert.equal(entrada.cenas[1].descricao, 'O eco dos rosnados se mistura ao vento na entrada da toca.')
-  // Com dois lobos de pé, o alvo de um erro não está nos eventos: fica nulo.
+  assert.deepEqual(descricoes(entrada)[1], [null, 'O eco dos rosnados se mistura ao vento na entrada da toca.'])
   const erro = contexto(confirmar(estado('F042'), { tipo: 'atacar', alvo: 'lobo-cinza' }, [2, 3, 4]))
-  assert.deepEqual(fatos(erro)[0], { tipo: 'ataque', ator: 'Lia', alvo: null, face: 2, resultado: 'erro' })
+  assert.deepEqual(fatos(erro)[0], { tipo: 'ataque', ator: 'Lia', alvo: 'Lobo cinza', face: 2, resultado: 'erro' })
   const ultimo = contexto(confirmar(estado('F046'), { tipo: 'atacar', alvo: 'lobo-ruivo' }, [12]))
   assert.deepEqual(fatos(ultimo), [
     { tipo: 'ataque', ator: 'Lia', alvo: 'Lobo ruivo', face: 12, resultado: 'acerto', dano: 4, derrotado: true },
@@ -140,8 +141,8 @@ test('combate atribui cada aproximação e golpe ao ator do turno, com vitória,
     { tipo: 'derrota', resgate: 'Rui' }, { tipo: 'deslocamento', de: 'Toca dos lobos', para: 'Pátio da fortaleza' },
     { tipo: 'pv', delta: 1, atuais: 1, maximo: 12 }
   ])
-  assert.deepEqual(derrota.cenas.map(x => x.descricao), ['O eco dos rosnados se mistura ao vento na entrada da toca.',
-    a.locais.find(l => l.id === 'patio').descricao])
+  assert.deepEqual(descricoes(derrota), [['O eco dos rosnados se mistura ao vento na entrada da toca.', null],
+    [null, a.locais.find(l => l.id === 'patio').descricao]])
   const recompensa = contexto(confirmar(estado('F036'), { tipo: 'entregar', missao: 'vigilia' }))
   assert.deepEqual(fatos(recompensa), [{ tipo: 'missao', nome: 'Silêncio para o sino', fase: 'concluida' },
     { tipo: 'moedas', delta: 6, saldo: 7 }])
@@ -169,7 +170,9 @@ test('contexto e prompt passam por allowlist, sem segredos do motor nem do diár
     assert.doesNotMatch(texto, /semente|contador|operacao|revisao|hashAventura|persuasaoTentada|autorizacao/)
     assert.doesNotMatch(texto, /"(cd|ca|ataque|danoFixo|flags|exige|direitos|eventos|rolagens|chave|inimigos)":/)
     for (const cena of contexto(c).cenas) {
-      for (const x of cena.adversarios) assert.deepEqual(Object.keys(x), ['nome', 'derrotado', 'distancia'])
+      for (const x of [...cena.inicio.adversarios, ...cena.fim.adversarios]) {
+        assert.deepEqual(Object.keys(x), ['nome', 'derrotado', 'distancia'])
+      }
     }
     await narrar(a, c)
   }
@@ -274,3 +277,60 @@ test('o fluxo atual não muda: campanha persistida, repetição e Desfazer segue
   const volta = await servico.desfazer(c.id, { operacao: 'volta', revisao: c.revisao })
   assert.deepEqual([volta.estado.personagem.dinheiro.moedas, volta.chat.length], [8, 0])
 })
+
+// Revisão do PR 2 (GPT sobre 8bee6a3).
+test('06.P-01 a protagonista age; quem um fato introduz participa só desse fato', () => {
+  const derrota = contexto(confirmar(estado('F049'), { tipo: 'passar' }, [18]))
+  assert.equal(derrota.protagonista, 'Lia')
+  assert.deepEqual(nomes(derrota), [['Toca dos lobos', []], ['Pátio da fortaleza', ['Rui']]])
+  assert.deepEqual(derrota.cenas[0].fatos.filter(f => f.tipo === 'derrota'), [{ etapa: 1, tipo: 'derrota',
+    resgate: 'Rui' }])
+  assert.ok(derrota.cenas[0].fatos.every(f => f.tipo === 'derrota' || ![f.ator, f.alvo].includes('Rui')))
+  assert.equal(contexto(confirmar(estado('F012'), { tipo: 'mover', destino: 'patio' }, [], null)).protagonista, 'Lia')
+  assert.match(system, /A protagonista executa as ações dos fatos\./)
+  assert.match(system, /Outras pessoas só falam ou agem na cena em que estão entre presentes\s+ou adversarios/)
+  assert.match(system, /Quem um fato introduz, como quem resgata na derrota, participa só desse fato/)
+})
+
+test('06.P-02 erro de Lia usa o alvo confirmado pelo botão; pelo texto, sem fato estruturado, fica nulo', () => {
+  const botao = contexto(confirmar(estado('F042'), { tipo: 'atacar', alvo: 'lobo-ruivo' }, [2, 3, 4]))
+  assert.deepEqual(fatos(botao)[0], { tipo: 'ataque', ator: 'Lia', alvo: 'Lobo ruivo', face: 2, resultado: 'erro' })
+  const texto = contexto(confirmar(estado('F042'), proposta({ tipo: 'atacar', alvo: 'lobo-ruivo', referencia: null }),
+    [2, 3, 4]))
+  assert.deepEqual(fatos(texto)[0], { tipo: 'ataque', ator: 'Lia', alvo: null, face: 2, resultado: 'erro' })
+  assert.match(texto.referencia, /Lia contra Lobo ruivo · 2 \+ 5 = 7\. Erro\./)
+  // O alvo do botão é conferido no estado do golpe e contra o dano confirmado.
+  const acerto = confirmar(estado('F042'), { tipo: 'atacar', alvo: 'lobo-cinza' }, [15, 18])
+  const trocado = { ...acerto, registro: { ...acerto.registro, acao: { tipo: 'atacar', alvo: 'lobo-ruivo' } } }
+  assert.deepEqual(projetarNarrativa(a, trocado), { contexto: null, motivo: 'alvo_inconsistente' })
+  const morto = confirmar(estado('F046'), { tipo: 'atacar', alvo: 'lobo-ruivo' }, [1, 1])
+  const caido = { ...morto, registro: { ...morto.registro, acao: { tipo: 'atacar', alvo: 'lobo-cinza' } } }
+  assert.deepEqual(projetarNarrativa(a, caido), { contexto: null, motivo: 'alvo_inconsistente' })
+  assert.match(system, /Campo nulo não foi determinado pelos fatos: não o deduza; use-o só se a referência/)
+})
+
+test('06.P-03 início e fim de cada cena e da ação têm significado temporal explícito', () => {
+  const entrada = contexto(confirmar(estado('F015'), { tipo: 'mover', destino: 'toca' }, [5, 15, 18, 18, 3]))
+  const toca = entrada.cenas[1]
+  assert.deepEqual([situacao(toca.inicio.adversarios), situacao(toca.fim.adversarios)], [[],
+    [['Lobo cinza', false, 5], ['Lobo ruivo', false, 5]]])
+  assert.deepEqual(Object.keys(toca), ['lugar', 'inicio', 'fatos', 'fim'])
+  assert.deepEqual(Object.keys(entrada).slice(0, 8), ['versao', 'protagonista', 'historico', 'origem', 'pedido',
+    'inicio', 'cenas', 'fim'])
+  assert.deepEqual([entrada.inicio.pv.atuais, entrada.fim.pv.atuais], [12, 10])
+  const vitoria = contexto(confirmar(estado('F046'), { tipo: 'atacar', alvo: 'lobo-ruivo' }, [12])).cenas[0]
+  assert.deepEqual([situacao(vitoria.inicio.adversarios), situacao(vitoria.fim.adversarios)], [
+    [['Lobo cinza', true, 5], ['Lobo ruivo', false, 5]], [['Lobo cinza', true, 5], ['Lobo ruivo', true, 5]]])
+  assert.deepEqual([vitoria.inicio.descricao, vitoria.fim.descricao], [
+    'O eco dos rosnados se mistura ao vento na entrada da toca.', 'A toca está em silêncio. A trilha está livre.'])
+  const derrota = contexto(confirmar(estado('F049'), { tipo: 'passar' }, [18]))
+  assert.deepEqual(derrota.cenas.map(x => [situacao(x.inicio.adversarios), situacao(x.fim.adversarios)]), [
+    [[['Lobo cinza', false, 5], ['Lobo ruivo', true, 5]], [['Lobo cinza', false, 5], ['Lobo ruivo', true, 5]]],
+    [[], []]])
+  assert.deepEqual([derrota.inicio.pv.atuais, derrota.fim.pv.atuais], [2, 1])
+  const descanso = contexto(confirmar(estado('F051'), { tipo: 'descansar' }))
+  assert.ok(descanso.fim.relogio.dia * 1440 + descanso.fim.relogio.minuto >
+    descanso.inicio.relogio.dia * 1440 + descanso.inicio.relogio.minuto)
+  assert.match(system, /inicio e fim são os momentos antes e depois da ação/)
+})
+

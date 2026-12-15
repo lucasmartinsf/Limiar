@@ -8,7 +8,7 @@ intérprete e avaliação R2 continuam iguais.
 |---|---|
 | `nucleo/narrativa.js` | `projetarNarrativa(aventura, confirmacao)`: função pura que monta o contexto `narrador-06p`. |
 | `servidor/narrador.js` | `criarNarrador(opcoes)` devolve `narrar(aventura, confirmacao)`, com AI Gateway e MockProvider. |
-| `testes/narrador.test.js` | Onze testes da seção 4 da tarefa, com estados sintéticos e eventos reais do motor. |
+| `testes/narrador.test.js` | 14 testes: seção 4 da tarefa e regressões da revisão, com estados sintéticos e eventos reais. |
 
 ## Entrada
 
@@ -25,16 +25,25 @@ divide eventos e rolagens pelas contagens de cada etapa. Para botões, a ação 
 
 ## Contexto `narrador-06p`
 
+A ordem dos campos é a ordem de leitura. `inicio` é o momento antes da ação e `fim` o momento depois dela.
+Em cada cena, `inicio` vale ao chegar (ou antes da ação, na cena de origem), os fatos vêm em ordem e `fim` vale
+ao sair (ou depois da ação, na cena final).
+
 | Campo | Conteúdo |
 |---|---|
-| `origem`, `pedido` | `texto` ou `botao`, e o pedido registrado. É dado de quem joga, não instrução. |
-| `resultado`, `referencia` | Resultado de jogo e resposta determinística, que continua sendo a referência. |
-| `etapas` | Número, ação e resultado de cada etapa executada. Etapas não executadas ficam só na referência. |
-| `cenas` | Lugar, descrição visível, `presentes` (nome e papel), `adversarios` (nome, derrotado, distância) e `fatos`. |
-| `proposta` | Termos comerciais aguardando confirmação (oferta, quantidade e total). Nada foi cobrado. |
-| `pendente` | Teste pendente depois da ação, sem resultado. |
-| `lia` | PV e moedas depois da ação. |
+| `protagonista` | Nome de quem executa as ações dos fatos. |
 | `historico` | Até 3 interações anteriores, com pedido de até 160 e texto de até 240 caracteres. |
+| `origem`, `pedido` | `texto` ou `botao`, e o pedido registrado. É dado de quem joga, não instrução. |
+| `inicio` | Relógio público, PV e moedas da protagonista antes da ação. |
+| `cenas[].lugar` | Nome do lugar. |
+| `cenas[].inicio` | Descrição (só na cena de origem), `presentes` (nome e papel) e `adversarios` (nome, derrotado, distância). |
+| `cenas[].fatos` | Fatos executados nessa cena, em ordem. |
+| `cenas[].fim` | Descrição (só na cena final) e `adversarios` no último momento com combate na cena. |
+| `fim` | Relógio, PV e moedas depois da ação, teste `pendente` e `proposta` comercial sem débito. |
+| `etapas`, `resultado`, `referencia` | Etapas executadas, resultado de jogo e resposta determinística, que é a referência. |
+
+A presença de NPCs não muda dentro de uma cena: eventos que a mudariam não são representáveis. Etapas não
+executadas ficam só na referência.
 
 Cada fato traz a etapa e um tipo: `deslocamento` (de, para), `descoberta` (nome do lugar), `combate` (ordem),
 `aproximacao` (ator, alvo, pés), `ataque` (ator, alvo, face, acerto ou erro, dano, derrotado),
@@ -45,14 +54,18 @@ resolvido com face, bônus, total e sucesso; ou cancelado).
 Exemplo (suborno no portão, depois de falar com Nara):
 
 ```json
-{"versao":"narrador-06p","origem":"botao","pedido":"Oferecer suborno","resultado":"sucesso",
- "referencia":"Nara guarda as moedas e libera sua entrada.",
- "etapas":[{"etapa":1,"acao":"subornar","resultado":"sucesso"}],
- "cenas":[{"lugar":"Portão exterior","descricao":"Nara guarda a passagem. Um sino toca a cada uivo além da muralha.",
-  "presentes":[{"nome":"Nara","papel":"guarda"}],"adversarios":[],
-  "fatos":[{"etapa":1,"tipo":"moedas","delta":-2,"saldo":6},{"etapa":1,"tipo":"entrada","autorizada":true}]}],
- "proposta":null,"pendente":null,"lia":{"pv":{"atuais":12,"maximo":12},"moedas":6},
- "historico":[{"pedido":"Falar com Nara","texto":"Nara — “Alto, viajante. Por que eu deveria deixar você entrar?”"}]}
+{"versao":"narrador-06p","protagonista":"Lia",
+ "historico":[{"pedido":"Falar com Nara","texto":"Nara — “Alto, viajante. Por que eu deveria deixar você entrar?”"}],
+ "origem":"botao","pedido":"Oferecer suborno",
+ "inicio":{"relogio":{"dia":1,"minuto":480},"pv":{"atuais":12,"maximo":12},"moedas":8},
+ "cenas":[{"lugar":"Portão exterior",
+  "inicio":{"descricao":"Nara guarda a passagem. Um sino toca a cada uivo além da muralha.",
+   "presentes":[{"nome":"Nara","papel":"guarda"}],"adversarios":[]},
+  "fatos":[{"etapa":1,"tipo":"moedas","delta":-2,"saldo":6},{"etapa":1,"tipo":"entrada","autorizada":true}],
+  "fim":{"descricao":"Nara guarda a passagem. Um sino toca a cada uivo além da muralha.","adversarios":[]}}],
+ "fim":{"relogio":{"dia":1,"minuto":480},"pv":{"atuais":12,"maximo":12},"moedas":6,"pendente":null,"proposta":null},
+ "etapas":[{"etapa":1,"acao":"subornar","resultado":"sucesso"}],"resultado":"sucesso",
+ "referencia":"Nara guarda as moedas e libera sua entrada."}
 ```
 
 Saída: `{ texto, origem, motivo, chamadas }`. Com narração válida, `origem` é `narrador`. Este é um exemplo
@@ -63,9 +76,12 @@ pressa, e dá um passo para o lado. O portão está aberto para você.”
 
 - O ator de aproximação e ataque é quem tem o turno no estado anterior ao evento. Cada golpe casa a rolagem
   `ataque.<ator>` com o gasto da ação; o dano vem de `danoInimigo` ou da perda de PV de Lia. O alvo de um erro
-  de Lia só é dado quando há um único adversário vivo. Com dois, fica nulo.
-- Quem resgata Lia vem da definição autoral da derrota, aplicada ao fato confirmado. Ninguém fora de
-  `presentes` é posto em cena. Falas existem só na referência.
+  de Lia vem do botão de ataque (comando confirmado, conferido no estado do golpe e contra o dano) ou do único
+  adversário vivo. Pelo texto, com dois vivos, fica nulo: o registro não guarda o comando resolvido, e a
+  instrução proíbe deduzir um campo nulo, salvo o que a referência oficial disser explicitamente.
+- A protagonista executa as ações dos fatos. Outras pessoas só agem na cena em que estão presentes ou entre os
+  adversários. Quem um fato introduz, como Rui no resgate da derrota (definição autoral aplicada ao fato
+  confirmado), participa só desse fato e não presenciou o combate. Falas existem só na referência.
 - Allowlist. Entram nomes, papéis, distâncias, faces públicas, a soma do teste já mostrada e os saldos de Lia.
   Não entram CD, semente, contador, flags, direitos crus, PV, CA e bônus dos lobos, missões não reveladas,
   IDs internos nem o diário.
@@ -85,6 +101,16 @@ pressa, e dá um passo para o lado. O portão está aberto para você.”
   técnico do gateway (`CONTEXTO`, `TIMEOUT`, `INVALID`, `PROVIDER`). O resultado de jogo não muda.
 - A prosa é tratada só como texto. Não há leitura de comandos, eventos ou números, nem validador semântico.
   A instrução pede fidelidade aos fatos, mas o prompt sozinho não garante ausência de contradições.
+
+## Correções da revisão do PR 2
+
+| Achado | Correção | Regressão |
+|---|---|---|
+| 06.P-01 presença | A instrução inclui a protagonista e limita quem um fato introduz a esse fato. Campo `protagonista`. | Derrota: Rui só no resgate e no pátio; instrução conferida |
+| 06.P-02 alvo do erro | O alvo do botão é usado quando confere com o estado do golpe e com o dano; texto segue nulo | Erro por botão e por texto; alvo trocado ou derrotado é inconsistente |
+| 06.P-03 tempo | `inicio` e `fim` por cena e na ação, com relógio, PV e moedas | Entrada com aproximação, vitória, derrota e descanso |
+
+As regressões falham em `8bee6a3` e passam na correção.
 
 ## O que foi reutilizado e o que fica para 06
 
