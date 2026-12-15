@@ -23,7 +23,12 @@ Tarefa: [NÚCLEO.06.E](tasks/NUCLEO.06.E.md) | autor: Claude Code | base: `1b386
   - 06.E-04: `cego.md` inclui o contexto público completo em JSON; `cego.json` segue como referência.
   - 06.E-05: `expectativas-06e.2` (gesto neutro legítimo, números obrigatórios explícitos, regra de fala inventada, omissão separada de contradição); versão e hash vão no pacote.
   - Verificação: 132/132 no núcleo (5 regressões novas), 200/200 no legado, demonstração, ciclo e `validar`. Sonda com o instrumento de `e31b515` reproduziu 01 a 04; os testes novos usam a API corrigida e não rodam sobre `e31b515`. Zero inferências pagas.
-- Próximo passo: GPT revalidar `8a48175`. Mantenedor decidir integração do PR e, depois, se e quando autorizar uma medição real (05.V e integração 06 seguem bloqueadas).
+- Revalidação GPT sobre `8a48175`: 01, 03 e 04 encerrados. Os resíduos foram corrigidos em `ed77166`:
+  - 06.E-02: o pacote cego guarda o compromisso do conteúdo do mapa (`pacote-06e.3`). Lotes com o mesmo conteúdo visível e fontes diferentes não trocam de mapa.
+  - 06.E-05: `expectativas-06e.3`; em N20, “o tempo avança durante o descanso”, e noite, amanhecer ou outro dia contradizem o relógio confirmado (8h às 16h do dia 1).
+  - `completo` documentado como fechamento de lote, não qualidade; a seleção futura exige também cobertura narrativa.
+  - Verificação: 134/134 no núcleo (2 regressões novas, que falham em `8a48175`), 200/200 no legado, demonstração, ciclo e `validar`. Corpus com o mesmo hash. Zero inferências pagas.
+- Próximo passo: GPT conferir `ed77166`. Mantenedor decidir a integração. Mantenedor decidir integração do PR e, depois, se e quando autorizar uma medição real (05.V e integração 06 seguem bloqueadas).
 
 ## Formato para próximas entregas
 

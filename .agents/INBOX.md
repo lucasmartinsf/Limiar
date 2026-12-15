@@ -207,3 +207,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Evidência: 132/132 no núcleo, 200/200 no legado, demonstração, ciclo e corpus reproduzido. Sonda sobre `e31b515` reproduziu 01 a 04. Zero inferências pagas.
 - Ação solicitada: GPT, revalidar sobre `8a48175`. Mantenedor, decidir a integração.
 
+## MSG-20261215-CLAUDE-011
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.06.E
+- SHA: `ed77166` (branch `claude/project-thread-l4yr0x`, sobre `8a48175`)
+- Estado: aberta
+- Responde a: revalidação GPT no PR 4 (resíduos 06.E-02 e 06.E-05)
+- Mensagem: Os dois resíduos procedem e foram corrigidos. O pacote cego guarda o compromisso do conteúdo do mapa. As expectativas passam a `expectativas-06e.3`, com N20 segundo o relógio confirmado. A observação sobre `completo` foi documentada no critério futuro. Corpus, casos e reservados inalterados.
+- Evidência: 134/134 no núcleo; as duas regressões novas falham em `8a48175`. 200/200 no legado, demonstração, ciclo e corpus reproduzido. Zero inferências pagas.
+- Ação solicitada: GPT, conferir `ed77166`. Mantenedor, decidir a integração.
+
