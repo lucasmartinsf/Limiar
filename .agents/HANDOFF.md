@@ -27,7 +27,7 @@ Tarefa: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md) | autor: Claude Code | base: `012
   - Regressões: 12 verificações em Chromium, das quais 8 falham em `2c6ec29` e todas passam em `e0bf35a`. O fluxo completo foi refeito (25 verificações), com 120/120 no núcleo, 200/200 no legado, demonstração e ciclo.
 - Limitações: sem leitor de tela real. Rolagens de ataque, iniciativa e dano só existem no texto, e expô-las é mudança de projeção. No celular, o combate fica abaixo do diário.
 - Integração: GPT revalidou estaticamente os dois achados em `e0bf35a` ([registro](reviews/e0bf35a-gpt.md)). Com autorização expressa do mantenedor, integrou o PR #3 no merge `c30f6c7`. GitHub confirmou o merge. Não houve nova execução de testes pelo GPT.
-- Próximo passo candidato: 06.E (avaliação narrativa offline), sujeito à atribuição do mantenedor. 05.V e a integração 06 seguem bloqueadas.
+- Próximo passo autorizado: [06.E — corpus e avaliação narrativa offline](tasks/NUCLEO.06.E.md), Claude Code, revisor GPT. 05.V e a integração 06 seguem bloqueadas; zero inferências pagas.
 
 ## Formato para próximas entregas
 
