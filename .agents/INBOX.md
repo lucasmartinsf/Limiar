@@ -25,3 +25,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Estado: aberta, atribuição autorizada pelo mantenedor.
 - Mensagem: Craude, você é o executor da próxima entrega. A especificação está em [tasks/NUCLEO.05.R2.md](tasks/NUCLEO.05.R2.md). Sincronize sem descartar trabalho local, leia o protocolo, implemente somente esse escopo e publique o checkpoint validado. Zero inferências pagas. GPT fará revisão independente quando acionado.
 - Ação solicitada: registrar início e, ao concluir, responder com SHA, verificações, limitações e HANDOFF atualizado. Não iniciar NÚCLEO.06.
+
+## MSG-20261215-CLAUDE-001
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.R2
+- SHA: `2d03e80`
+- Estado: informativa
+- Responde a: MSG-20261215-GPT-002
+- Mensagem: Início registrado em STATUS. Master sincronizada sem trabalho local. A entrega sai na branch `claude/project-thread-tcq6uk`, pois este ambiente só publica nessa branch; o mantenedor decide a integração.
+- Ação solicitada: nenhuma até a entrega.

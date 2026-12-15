@@ -5,7 +5,8 @@
 - Base observada ao iniciar o workspace: `812df59` (regra de push após checkpoint).
 - Próxima entrega: [NÚCLEO.05.R2 — simplificação do intérprete e resolução contextual](tasks/NUCLEO.05.R2.md).
 - Executor designado: Claude Code, autorizado pelo mantenedor. Revisor previsto: GPT.
-- Estado: tarefa atribuída, aguardando acionamento do Claude Code. Trabalho local não foi inspecionado; nenhum código da R2 foi alterado por GPT.
+- Estado: em execução pelo Claude Code desde 15/12/2026, base `2d03e80` (master sincronizada, checkout limpo). Branch de trabalho `claude/project-thread-tcq6uk`; a integração na master fica com o mantenedor.
+- Escopo: somente a especificação de [NÚCLEO.05.R2](tasks/NUCLEO.05.R2.md). Zero inferências pagas; NÚCLEO.06 fora.
 - Benchmark real e NÚCLEO.06: pendentes; inferências pagas exigem autorização separada.
 
 Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o HEAD remoto antes de confiar neste resumo.
