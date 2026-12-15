@@ -15,6 +15,7 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
 | referencias.js | Entidades conhecidas (lugares, pessoas, adversários, itens, ofertas, missões) e resolução de referências. |
 | intencoes.js | Executa até dois passos (três no contrato 05) pelo motor e responde a consultas sem efeito. |
+| narrativa.js | Projeção pura de uma confirmação já aplicada em fatos públicos para o narrador (06.P, sem uso no fluxo). |
 
 Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
 
@@ -120,3 +121,10 @@ Os perfis dos lobos ficam na aventura. Seus PV atuais e distâncias só existem 
 A validação confere IDs, referências,
 tipos e limites da fatia, a sequência da missão e a consistência inicial. Não comprova alcançabilidade de objetivos
 nem detecta toda contradição de autoria.
+
+## Narrador (06.P)
+
+`servidor/narrador.js` prepara uma narração opcional de uma confirmação já aplicada, com o AI Gateway e o
+MockProvider. Ele ainda não está ligado ao HTTP, às campanhas nem à interface. Contrato, limites e plano de
+integração estão em [NARRADOR-06P.md](NARRADOR-06P.md).
+

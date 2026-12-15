@@ -103,3 +103,12 @@ Compra por texto exige total aceito. Sem ele, os termos ficam registrados na int
 retoma enquanto forem a última interação visível e continuarem válidos, só na primeira etapa e uma vez
 por pedido. Duas compras no mesmo pedido não são parciais: qualquer etapa recusada anula o pedido inteiro.
 Até dois passos por entrada. Detalhes, medidas e limites em [INTERPRETE-R2.md](INTERPRETE-R2.md).
+
+## Narrador 06.P
+
+O narrador recebe só fatos confirmados: o estado anterior e o registro da confirmação, projetados por
+allowlist. Ele nunca lê a proposta do intérprete e nunca produz eventos. A prosa é só texto, sem validação
+semântica. Sem narração válida, o texto é a resposta determinística, e o resultado de jogo não muda.
+Uma rota própria (`narrador`), uma tentativa e só MockProvider nesta etapa. A ligação ao fluxo, a persistência
+e o Desfazer da narração ficam para a 06. Detalhes em [NARRADOR-06P.md](NARRADOR-06P.md).
+
