@@ -2,7 +2,7 @@
 
 ## NÚCLEO.QA.01 — exportação de diagnóstico de sessões
 
-Tarefa: [NÚCLEO.QA.01](tasks/NUCLEO.QA.01.md) | autor: Claude Code | base: `d8baea1` (06.E integrada em `a5d18a9`) | checkpoint de código: `d3ce173` | branch: `claude/project-thread-btmsx6`.
+Tarefa: [NÚCLEO.QA.01](tasks/NUCLEO.QA.01.md) | autor: Claude Code | base: `d8baea1` (06.E integrada em `a5d18a9`) | checkpoints de código: `d3ce173`, `b325067` | branch: `claude/project-thread-btmsx6`.
 
 - Alterações: só arquivos novos e documentação. `servidor/diagnostico.js` (CLI `listar` e `exportar`), `testes/diagnostico.test.js`, [DIAGNOSTICO-QA01.md](../limiar-nucleo/docs/DIAGNOSTICO-QA01.md) e uma referência em README e MODELO. Engine, HTTP, persistência, interface, intérprete, narrador, gateway, orçamento, corpus e legado intocados; `.gitignore` não precisou mudar (`armazenamento/` já ignorado).
 - Decisões:
@@ -15,7 +15,13 @@ Tarefa: [NÚCLEO.QA.01](tasks/NUCLEO.QA.01.md) | autor: Claude Code | base: `d8b
   - Saída só em `<armazenamento>/diagnosticos/`, com `wx`, nome validado e remoção do par parcial em falha. UTF-16 com BOM (Windows PowerShell 5.1) aceito no arquivo de registros.
 - Verificação em `d3ce173`: 137/137 no núcleo (134 + 3 novos), 200/200 no legado, demonstração e ciclo concluídos, `narrativa-avaliacao.js validar` reproduziu o corpus (`20bcf319…`). Os testes novos jogam uma sessão sintética pelo HTTP real com MockProvider (botão, texto sem efeito, composta interrompida, persuasão e rolagem, suborno, compra com termos, Desfazer com alvo e oculta, combate, repetição idempotente), conferem contagens, ordem, etapas, efeitos e vínculos com o diário e a visão pública, bytes do save antes e depois, ausência de chamadas ao modelo, reexportação idêntica, sentinelas de privacidade nos dois modos, registros parciais, malformados, de outra campanha, falha sem commit, duplicatas, ambiguidade, custo desconhecido e estimado, e a CLI (ID/caminho inválido, inexistente, corrompido, integridade alterada, aventura incompatível, sobrescrita, argumento desconhecido, ausência de rota HTTP). Zero inferências pagas.
 - Limitações: os registros do intérprete não têm ID de campanha, então uma falha sem commit desta campanha não é atribuível e um ID repetido em outra campanha só é detectado quando gera mais de um `OK` ou cai numa operação que não é texto. Erros HTTP, cache de propostas, tempo de sessão e latência de botões não existem nos dados atuais (documentado como lacuna). Ofertas são tratadas como reveladas quando o NPC vendedor é conhecido. Não foi validado com playtest real nem com modelo local.
-- Próximo passo: revisão GPT do PR. 05.V e integração 06 seguem bloqueadas.
+- Correções da revisão GPT (PR #5, sobre `d3ce173`), no código `b325067`:
+  - QA.01-01: sem proveniência de campanha, o arquivo de registros não é atribuído por padrão (`atribuicao: nao_atribuida`): só contagens de linhas e possíveis correspondências, sem provedor, modelo, status, latência, tokens ou custo. `--registros-exclusivos` declara o escopo (`escopo_declarado`): atribuição por ID como hipótese do mantenedor, registrada no relatório, nas limitações e no terminal; ambiguidades, duplicatas e totais parciais continuam explícitos. Procedimento de captura documentado. Observador e telemetria intocados.
+  - QA.01-02: revelação de IDs só por campos de eventos públicos (mover/descobrir, inventário, equipamento, missão, aproximação, alvo de dano, inimigos do combate iniciado) e termos; `moverNpc` e demais privados não revelam. Removida a regra de ofertas de NPCs conhecidos.
+  - QA.01-03: `naoSuportada` na allowlist de resultados; conjunto conferido com `acoes`, `combate` e `intencoes` (R1/R2). Removidos `acerto`/`erro`, que são do narrador, não de interações.
+  - Observação: `desfazivel` renomeado para `snapshotNaConfirmacao` e documentado como fato da confirmação, não reversibilidade atual.
+  - Verificação: 139/139 no núcleo (2 regressões novas: duas campanhas reais com o mesmo ID de texto, log só com a resposta da outra e OK+falha de origens diferentes; NPC movido à toca desconhecida com botão recusado, `naoSuportada` por HTTP+Mock e mover público reconhecido). As duas falham em `d3ce173`; a parte 03 falha isoladamente sem a correção. 200/200 no legado, demonstração, ciclo e corpus 06.E reproduzido. Zero inferências pagas.
+- Próximo passo: revalidação GPT do PR. 05.V e integração 06 seguem bloqueadas.
 
 ## Formato para próximas entregas
 
