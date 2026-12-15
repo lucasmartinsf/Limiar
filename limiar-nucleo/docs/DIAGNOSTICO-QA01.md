@@ -11,15 +11,21 @@ Na raiz do repositório:
 
 ```
 node limiar-nucleo/servidor/diagnostico.js listar
-node limiar-nucleo/servidor/diagnostico.js exportar <id> [--registros ARQUIVO] [--markdown] [--texto] [--nome NOME]
+node limiar-nucleo/servidor/diagnostico.js exportar <id> [--registros ARQUIVO [--registros-exclusivos]] [--markdown]
+     [--texto] [--nome NOME]
 ```
 
 - `listar` mostra os IDs das campanhas em `limiar-nucleo/armazenamento/`. `--armazenamento DIR` troca a pasta.
 - `exportar` grava `armazenamento/diagnosticos/diagnostico-<data>.json` (e `.md` com `--markdown`). A pasta já é
   ignorada pelo Git. O comando nunca sobrescreve um arquivo: um nome repetido falha sem alterar nada.
-- `--registros` aceita o console do servidor salvo pelo mantenedor. Exemplo no PowerShell:
-  `node limiar-nucleo/servidor/http.js | Tee-Object -FilePath limiar-nucleo/armazenamento/registros.log`.
-  UTF-8 e o UTF-16 do Windows PowerShell 5.1 são aceitos. Nada é gravado automaticamente.
+- `--registros` aceita o console do servidor salvo pelo mantenedor. UTF-8 e o UTF-16 do Windows PowerShell 5.1
+  são aceitos. Nada é gravado automaticamente. Sem `--registros-exclusivos`, o arquivo só gera contagens anônimas.
+- `--registros-exclusivos` declara que o arquivo contém apenas registros da campanha exportada. Só então as
+  métricas são atribuídas, como hipótese do mantenedor, não verificação. Captura recomendada no PowerShell:
+  com o servidor parado, inicie-o num arquivo novo,
+  `node limiar-nucleo/servidor/http.js | Tee-Object -FilePath limiar-nucleo/armazenamento/registros-<sessao>.log`,
+  jogue somente a campanha selecionada (sem criar ou abrir outra) e encerre o servidor antes de exportar.
+  Um arquivo misto, reaproveitado ou com outra campanha não é seguro nesse modo.
 - `--texto` inclui os textos livres; veja Privacidade.
 
 Para compartilhar, abra o arquivo gerado, revise e anexe manualmente à conversa. A saída do terminal mostra
@@ -45,15 +51,18 @@ intérprete nem altera bytes, revisão ou idempotência.
   - `solicitado`: o comando do botão, ou só `{ tipo: 'texto' }` para texto livre;
   - `proposta`: contrato e passos do intérprete por campos conhecidos;
   - `resultado` e `etapas`: o que foi efetivamente resolvido; `naoExecutadas` conta passos propostos não executados;
-  - `efeitos`: eventos públicos confirmados, `rolagem` e `desfazivel` (há snapshot), `teste` e `termos` públicos;
+  - `efeitos`: eventos públicos confirmados, `rolagem`, `teste` e `termos` públicos;
+  - `snapshotNaConfirmacao`: a confirmação teve eventos ou rolagens e criou um snapshot naquele momento. Não indica
+    que a operação ainda possa ser desfeita (o histórico guarda 30 snapshots e operações revertidas continuam listadas);
   - `desfaz` (alvo e ocultas), `revertidaPor` e `ocultadaPor`.
 - `estadoFinal`: relógio, local, PV, moedas, fôlego, inventário, missões conhecidas, pendência, combate e Desfazer.
 - `narrador`: indisponível. O 06.P não está integrado ao gameplay.
-- `metricas`: linhas do arquivo (total, vazias, não reconhecidas, malformadas, válidas), correlação e agregado.
+- `metricas`: linhas do arquivo (total, vazias, não reconhecidas, malformadas, válidas) e `atribuicao`
+  (`nao_atribuida` por padrão, `escopo_declarado` com a opção). Correlação e agregado só no escopo declarado.
 
 O Markdown é gerado a partir do mesmo objeto, sem dados adicionais.
 
-Exemplo sintético (MockProvider, persuasão composta interrompida pela pendência):
+Exemplo sintético (MockProvider, persuasão composta interrompida pela pendência, escopo declarado):
 
 ```json
 { "id": "O002", "revisao": 2, "tipo": "acao", "origem": "texto", "situacao": "vigente",
@@ -61,16 +70,22 @@ Exemplo sintético (MockProvider, persuasão composta interrompida pela pendênc
   "proposta": { "contrato": "nucleo-05r2", "excedente": false,
     "passos": [{ "tipo": "persuadir" }, { "tipo": "mover", "destino": "patio", "referencia": null }] },
   "resultado": "pendencia", "etapas": [{ "tipo": "persuadir", "resultado": "pendencia" }], "naoExecutadas": 1,
-  "efeitos": [{ "tipo": "pendencia", "aberta": true }], "rolagem": false, "desfazivel": true,
+  "efeitos": [{ "tipo": "pendencia", "aberta": true }], "rolagem": false, "snapshotNaConfirmacao": true,
   "metricas": { "registros": 1, "sucessos": 1, "falhas": 0, "ambigua": false, "status": { "OK": 1 }, "...": "..." } }
 ```
 
 ## Métricas do intérprete
 
 O observador do gateway imprime uma linha JSON por chamada: operação, provedor, modelo, status, ms, tokens,
-`usd`, `estimativa` e, com reserva, `financeiro`. A linha não traz o ID da campanha.
+`usd`, `estimativa` e, com reserva, `financeiro`. A linha não traz o ID da campanha, e o ID de operação só é
+único dentro de uma campanha: outra campanha pode ter usado o mesmo.
 
-- Correlação apenas pelo ID de operação de uma entrada de texto gravada no diário. Nunca por ordem ou horário.
+- Padrão (`nao_atribuida`): o arquivo não comprova a campanha de origem. O relatório traz só as contagens de
+  linhas e de possíveis correspondências (registros e operações de texto com ID igual), sem provedor, modelo,
+  status, latência, tokens ou custo, por operação ou agregados.
+- Escopo declarado (`escopo_declarado`): as regras abaixo valem sob a hipótese do mantenedor, registrada no
+  relatório e avisada no terminal. Correlação apenas pelo ID de operação de uma entrada de texto gravada no diário.
+  Nunca por ordem ou horário.
 - Linha de operação ausente do diário (`foraDoDiario`) ou de botão, criação ou Desfazer (`operacaoSemInterprete`)
   é contada como não correlacionável, sem nenhum conteúdo. Isso inclui falhas técnicas sem commit desta campanha:
   sem a operação no diário, não há como distingui-las de outras campanhas.
@@ -91,8 +106,13 @@ textuais da proposta (`"[texto]"` indica que havia uma). Nunca contém semente, 
 exibidas, flags, direitos internos, atitudes e posições de NPCs, estado de encontros, PV, dano, CA ou CDs,
 snapshots, prompts, linhas brutas do registro, mensagens de erro, caminhos locais, IDs reais ou dados de outros saves.
 
-Os IDs de conteúdo só aparecem quando pertencem à aventura e já foram revelados nesta campanha (conhecidos no
-estado final, presentes em efeitos públicos ou termos, ou ofertas de NPCs conhecidos). Os demais viram `[omitido]`.
+Os IDs de conteúdo só aparecem quando pertencem à aventura e já foram revelados nesta campanha: conhecidos no
+estado final (`referencias.conhecidas`), campos de eventos públicos (mover e descobrir de Lia, inventário,
+equipamento, missão, aproximação, alvo de dano e inimigos do combate iniciado) ou termos exibidos. Eventos privados,
+como `moverNpc`, nunca revelam IDs. Os demais viram `[omitido]`.
+
+Resultados aceitos: `sucesso`, `falha`, `interacao`, `informacao`, `pendencia`, `esclarecimento`, `confirmacao`
+e `naoSuportada` (contratos R1 e R2). Outro valor vira `[omitido]`.
 
 `--texto` acrescenta, por entrada, o pedido digitado (ou o rótulo do botão), o texto exibido e as referências
 textuais da proposta. O arquivo recebe o aviso: o texto livre pode conter dados pessoais ou segredos digitados e

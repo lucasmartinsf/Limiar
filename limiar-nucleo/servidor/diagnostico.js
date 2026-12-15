@@ -16,8 +16,9 @@ const omitido = '[omitido]'
 const tiposAcao = new Set(['mover', 'examinar', 'falar', 'persuadir', 'subornar', 'comprar', 'usar', 'descansar',
   'aceitar', 'entregar', 'aproximar', 'atacar', 'passar', 'folego', 'rolar', 'cancelar', 'informar', 'interagir',
   'esclarecer', 'naoSuportada', 'confirmar'])
+// Resultados públicos das interações (acoes.resposta, combate e intencoes, contratos R1 e R2).
 const resultados = new Set(['sucesso', 'falha', 'interacao', 'informacao', 'pendencia', 'esclarecimento',
-  'confirmacao', 'acerto', 'erro'])
+  'confirmacao', 'naoSuportada'])
 const situacoesGateway = new Set(['OK', 'INVALID', 'TIMEOUT', 'PROVIDER', 'CONFIG', 'AUTH', 'REJECTED', 'CANCELLED',
   'UNSUPPORTED', 'ORCAMENTO'])
 const chavesTokens = ['input_tokens', 'output_tokens', 'cached_input_tokens', 'cache_write_tokens',
@@ -27,8 +28,9 @@ const camposId = { destino: 'locais', npc: 'npcs', item: 'itens', oferta: 'ofert
   alvo: 'inimigos', sobre: 'todos' }
 
 const limitacoes = [
-  'Os registros do intérprete não trazem o ID da campanha; a correlação usa só o ID de operação do diário.',
-  'Registros sem operação no diário não são atribuídos a esta campanha, mesmo que sejam falhas dela.',
+  'Os registros do intérprete não trazem o ID da campanha. Por padrão nenhuma métrica é atribuída à campanha.',
+  'Com escopo declarado, o vínculo é uma hipótese do mantenedor por ID de operação, não uma verificação.',
+  'Registros sem operação no diário nunca são atribuídos, mesmo que sejam falhas desta campanha.',
   'Erros HTTP, repetições atendidas pelo cache, tempo de sessão e latência de botões não são registrados.',
   'Repetições idempotentes não criam entrada no diário e não aparecem como novas operações.',
   'Efeitos privados (flags, atitudes, posição de NPCs, estado de encontros, PV e dano de inimigos) são omitidos.',
@@ -56,14 +58,15 @@ function catalogo(a, c) {
   }
   const reveladas = new Set(referencias.todas(referencias.conhecidas(a, c.estado)).map(x => x.id))
   for (const r of c.diario) {
+    // Só campos de eventos públicos. Eventos privados (moverNpc, flags, encontros) nunca revelam IDs.
     for (const e of Array.isArray(r.eventos) ? r.eventos : []) {
-      for (const campo of ['local', 'item', 'inimigo']) if (typeof e[campo] === 'string') reveladas.add(e[campo])
-      if (e.tipo === 'missao' || e.tipo === 'danoInimigo') reveladas.add(e.id)
-      if (e.tipo === 'iniciarCombate') a.encontros[e.id]?.inimigos.forEach(i => reveladas.add(i.id))
+      const campo = { mover: 'local', descobrir: 'local', inventario: 'item', equipar: 'item', missao: 'id',
+        aproximar: 'inimigo', danoInimigo: 'id' }[e?.tipo]
+      if (campo && typeof e[campo] === 'string') reveladas.add(e[campo])
+      if (e?.tipo === 'iniciarCombate') a.encontros[e.id]?.inimigos.forEach(i => reveladas.add(i.id))
     }
     for (const t of Array.isArray(r.interacao?.termos) ? r.interacao.termos : []) reveladas.add(t?.oferta)
   }
-  for (const o of a.comercio.ofertas) if (reveladas.has(o.npc)) reveladas.add(o.id)
   return (tipo, id) => {
     if (id === null) return null
     const conjunto = tipo === 'todos' ? Object.values(porTipo).find(s => s.has(id)) : porTipo[tipo]
@@ -236,7 +239,7 @@ function metricasOperacao(lista) {
   }
 }
 
-function gerar(a, c, publico, { registros = null, comTexto = false } = {}) {
+function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclarado = false } = {}) {
   const id = catalogo(a, c)
   const local = new Map(c.diario.map((r, i) => [r.operacao, 'O' + String(i + 1).padStart(3, '0')]))
   const ref = op => local.get(op) ?? omitido
@@ -288,12 +291,12 @@ function gerar(a, c, publico, { registros = null, comTexto = false } = {}) {
     const rolagens = Array.isArray(r.rolagens) ? r.rolagens : []
     item.efeitos = eventos.map(e => efeito(a, e, id)).filter(Boolean)
     item.rolagem = rolagens.length > 0
-    item.desfazivel = eventos.length > 0 || rolagens.length > 0
+    item.snapshotNaConfirmacao = eventos.length > 0 || rolagens.length > 0
     if (comTexto) {
       item.texto = { pedido: porTexto ? textoCurto(r.acao.texto) : textoCurto(it?.pedido, 200),
         exibido: textoCurto(it?.texto, 4000) }
     }
-    if (log) {
+    if (log && escopoDeclarado) {
       if (!porTexto) item.metricas = 'nao_aplicavel'
       else if (!log.porOperacao.has(r.operacao)) item.metricas = 'sem_registro'
       else {
@@ -336,13 +339,26 @@ function gerar(a, c, publico, { registros = null, comTexto = false } = {}) {
   }
 
   let metricas = { disponivel: false, motivo: 'Nenhum arquivo de registros do intérprete foi fornecido.' }
-  if (log) {
+  if (log && !escopoDeclarado) {
+    // Sem proveniência de campanha, igualdade de ID não comprova origem: só contagens anônimas.
+    const possiveis = [...log.porOperacao.values()]
+    metricas = {
+      disponivel: true, atribuicao: 'nao_atribuida',
+      motivo: 'O arquivo não comprova a campanha de origem; um ID de operação só é único dentro da campanha.',
+      linhas: log.linhas,
+      possiveisCorrespondencias: { registros: possiveis.reduce((s, l) => s + l.length, 0),
+        operacoesDeTexto: possiveis.length, textoTotal: textos.length }
+    }
+  }
+  if (log && escopoDeclarado) {
     const correlacionadas = []
     const operacoes = [...log.porOperacao.values()].map(metricasOperacao)
     for (const m of operacoes) if (!m.ambigua) correlacionadas.push(...m._distintas)
     const geral = agregar(correlacionadas)
     metricas = {
-      disponivel: true, criterio: 'Mesmo ID de operação de uma entrada de texto gravada no diário desta campanha.',
+      disponivel: true, atribuicao: 'escopo_declarado',
+      motivo: 'O mantenedor declarou que o arquivo contém só registros desta campanha. Vínculo por hipótese, ' +
+        'não verificado: mesmo ID de operação de uma entrada de texto do diário.',
       linhas: log.linhas,
       correlacao: {
         registrosCorrelacionados: operacoes.reduce((s, m) => s + m.registros, 0),
@@ -360,13 +376,17 @@ function gerar(a, c, publico, { registros = null, comTexto = false } = {}) {
       }
     }
   }
-  resumo.metricas = metricas.disponivel ? {
-    disponivel: true, registrosCorrelacionados: metricas.correlacao.registrosCorrelacionados,
+  resumo.metricas = !metricas.disponivel ? { disponivel: false } : !escopoDeclarado ? {
+    disponivel: true, atribuicao: 'nao_atribuida', registrosValidos: metricas.linhas.validas,
+    possiveisCorrespondencias: metricas.possiveisCorrespondencias.registros
+  } : {
+    disponivel: true, atribuicao: 'escopo_declarado',
+    registrosCorrelacionados: metricas.correlacao.registrosCorrelacionados,
     naoCorrelacionaveis: metricas.correlacao.naoCorrelacionaveis.foraDoDiario +
       metricas.correlacao.naoCorrelacionaveis.operacaoSemInterprete,
     falhasCorrelacionadas: Object.entries(metricas.agregado.status).filter(([s]) => s !== 'OK')
       .reduce((s, [, n]) => s + n, 0)
-  } : { disponivel: false }
+  }
 
   const e = publico.estado
   const p = e.personagem
@@ -439,7 +459,7 @@ function markdown(r) {
 }
 
 // Lê e valida a campanha com o mesmo caminho do servidor, sem gravar, migrar ou reparar.
-async function exportar({ diretorio, id, registros = null, comTexto = false, servico }) {
+async function exportar({ diretorio, id, registros = null, comTexto = false, escopoDeclarado = false, servico } = {}) {
   if (!arquivos.idValido(id)) throw new ErroDiagnostico('ID de campanha inválido.')
   const s = servico ?? criarServico({ diretorio })
   const disco = arquivos.abrir(diretorio)
@@ -461,7 +481,7 @@ async function exportar({ diretorio, id, registros = null, comTexto = false, ser
   }
   if (publico.revisao !== c.revisao) throw new ErroDiagnostico('A campanha mudou durante a leitura. Tente novamente.')
   try {
-    return gerar(s.aventura, c, publico, { registros, comTexto })
+    return gerar(s.aventura, c, publico, { registros, comTexto, escopoDeclarado })
   } catch {
     throw new ErroDiagnostico('Campanha com registro em formato não suportado.')
   }
@@ -505,8 +525,8 @@ async function salvar(diretorio, nome, conteudos) {
 const uso = [
   'Uso:',
   '  node limiar-nucleo/servidor/diagnostico.js listar [--armazenamento DIR]',
-  '  node limiar-nucleo/servidor/diagnostico.js exportar <id> [--registros ARQUIVO] [--texto] [--markdown]',
-  '       [--nome NOME] [--armazenamento DIR]'
+  '  node limiar-nucleo/servidor/diagnostico.js exportar <id> [--registros ARQUIVO [--registros-exclusivos]]',
+  '       [--texto] [--markdown] [--nome NOME] [--armazenamento DIR]'
 ].join('\n')
 
 function argumentos(lista) {
@@ -516,6 +536,7 @@ function argumentos(lista) {
     const a = resto[i]
     if (a === '--texto') opcoes.texto = true
     else if (a === '--markdown') opcoes.markdown = true
+    else if (a === '--registros-exclusivos') opcoes.exclusivos = true
     else if (['--registros', '--nome', '--armazenamento'].includes(a) && i + 1 < resto.length) {
       opcoes[a.slice(2)] = resto[++i]
     } else if (!a.startsWith('--') && opcoes.id === undefined) opcoes.id = a
@@ -533,20 +554,28 @@ async function principal(lista, saida = console) {
     return
   }
   if (o.comando !== 'exportar' || !o.id) throw new ErroDiagnostico(uso)
+  if (o.exclusivos && !o.registros) throw new ErroDiagnostico('--registros-exclusivos exige --registros.')
   const registros = o.registros ? await lerRegistros(o.registros) : null
-  const r = await exportar({ diretorio, id: o.id, registros, comTexto: o.texto })
+  const escopoDeclarado = Boolean(o.exclusivos)
+  const r = await exportar({ diretorio, id: o.id, registros, comTexto: o.texto, escopoDeclarado })
   const nome = o.nome ?? 'diagnostico-' + new Date().toISOString().replace(/\D/g, '').slice(0, 14) +
     (o.texto ? '-texto' : '')
   const conteudos = [['.json', JSON.stringify(r, null, 2) + '\n']]
   if (o.markdown) conteudos.push(['.md', markdown(r)])
   const criados = await salvar(diretorio, nome, conteudos)
   if (o.texto) saida.error('Aviso: ' + avisoTexto)
+  if (o.exclusivos) {
+    saida.error('Aviso: escopo declarado. As métricas supõem que o arquivo tem só registros desta campanha; ' +
+      'um arquivo misto atribui registros de outras campanhas.')
+  }
   const { operacoes, interacoes, metricas } = r.resumo
   const situacoes = JSON.stringify(operacoes.porSituacao)
   saida.log(`Revisão ${r.campanha.revisao}: ${operacoes.total} operações (${situacoes}), ` +
     `${interacoes.visiveis} interações visíveis e ${interacoes.ocultas} ocultas. Métricas: ` +
-    (metricas.disponivel ? `${metricas.registrosCorrelacionados} registros correlacionados, ` +
-      `${metricas.naoCorrelacionaveis} não correlacionáveis.` : 'indisponíveis.'))
+    (!metricas.disponivel ? 'indisponíveis.' : metricas.atribuicao === 'nao_atribuida'
+      ? `${metricas.registrosValidos} registros válidos, nenhum atribuído (escopo não declarado).`
+      : `${metricas.registrosCorrelacionados} registros atribuídos por escopo declarado, ` +
+        `${metricas.naoCorrelacionaveis} não correlacionáveis.`))
   saida.log('Relatório local, não enviado a nenhum serviço. Revise antes de compartilhar:')
   for (const f of criados) saida.log('  ' + path.relative(process.cwd(), f))
 }

@@ -130,7 +130,8 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   const original = await pasta.ler(id)
   const registros = registrosSinteticos(metricas, ops)
   const chamadas = metricas.length
-  const r = await exportar({ diretorio: pasta.diretorio, id, registros })
+  const padrao = await exportar({ diretorio: pasta.diretorio, id, registros })
+  const r = await exportar({ diretorio: pasta.diretorio, id, registros, escopoDeclarado: true })
   assert.equal(await pasta.ler(id), original)
   assert.equal(metricas.length, chamadas)
   const c = JSON.parse(original)
@@ -215,6 +216,8 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.equal(m.agregado.registros, 17)
   assert.ok(m.agregado.provedores.includes('mock:[omitido]'))
   assert.equal(r.resumo.metricas.falhasCorrelacionadas, 2)
+  assert.equal(r.metricas.atribuicao, 'escopo_declarado')
+  assert.match(r.metricas.motivo, /hipótese, não verificado/)
 
   const texto = JSON.stringify(r) + markdown(r)
   const proibidos = ['SENTINELA', semente, id, pasta.diretorio, 'autorizacao', '"flag"', 'atitudeNpc', '"faces"',
@@ -222,7 +225,7 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   for (const x of proibidos) assert.ok(!texto.includes(x), 'vazou ' + x)
   for (const operacao of ref.keys()) assert.ok(!texto.includes(operacao))
 
-  const comTexto = await exportar({ diretorio: pasta.diretorio, id, registros, comTexto: true })
+  const comTexto = await exportar({ diretorio: pasta.diretorio, id, registros, comTexto: true, escopoDeclarado: true })
   const tudo = JSON.stringify(comTexto) + markdown(comTexto)
   assert.equal(comTexto.privacidade.modo, 'texto')
   assert.match(comTexto.privacidade.aviso, /dados pessoais ou segredos/)
@@ -233,7 +236,14 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
     'SENTINELA-FIN', semente, id, pasta.diretorio, 'opx-']) assert.ok(!tudo.includes(x), 'vazou ' + x)
 
   // Reabrir o serviço e exportar outra vez produz o mesmo relatório.
-  assert.deepEqual(await exportar({ diretorio: pasta.diretorio, id, registros }), r)
+  assert.deepEqual(await exportar({ diretorio: pasta.diretorio, id, registros, escopoDeclarado: true }), r)
+
+  // Sem escopo declarado: só contagens anônimas, nenhuma métrica por operação ou agregada.
+  assert.deepEqual(padrao.metricas.possiveisCorrespondencias, { registros: 20, operacoesDeTexto: 16, textoTotal: 17 })
+  assert.equal(padrao.metricas.atribuicao, 'nao_atribuida')
+  assert.equal(padrao.metricas.agregado, undefined)
+  assert.ok(padrao.linhaDoTempo.every(x => x.metricas === undefined))
+  assert.deepEqual(padrao.linhaDoTempo, r.linhaDoTempo.map(({ metricas, ...x }) => x))
   assert.equal(await pasta.ler(id), original)
   assert.equal((await http('/campanhas/' + id + '/diagnostico')).status, 404)
   assert.equal((await http('/diagnosticos')).status, 404)
@@ -266,7 +276,7 @@ test('QA.01 sem registros, metadados ausentes, efeitos privados e ação de form
   for (const p of ['SENTINELA', 'autorizacao', 'atitudeNpc', 'sorte', '"faces"']) assert.ok(!texto.includes(p), p)
 
   // Registro parcial: só linhas não correlacionáveis; nenhuma métrica atribuída e ausente não vira zero.
-  const parcial = await exportar({ diretorio: pasta.diretorio, id, registros:
+  const parcial = await exportar({ diretorio: pasta.diretorio, id, escopoDeclarado: true, registros:
     JSON.stringify({ operacao: 'privada', provider: 'local', model: 'm', status: 'OK', ms: 3 }) + '\n' +
     JSON.stringify({ operacao: 'nenhuma', provider: 'local', model: 'm', status: 'TIMEOUT' }) })
   assert.deepEqual(parcial.metricas.correlacao.naoCorrelacionaveis, { foraDoDiario: 1, operacaoSemInterprete: 1 })
@@ -295,14 +305,20 @@ test('QA.01 CLI grava só em diagnosticos, sem sobrescrever, e recusa ID, arquiv
   assert.equal(lista.stdout.trim(), id)
   const ok = await executar(['exportar', id, '--nome', 'r1', '--markdown', '--registros', registros, ...base])
   assert.equal(ok.codigo, 0, ok.stderr)
-  assert.match(ok.stdout, /Revisão 2: 2 operações/)
+  assert.match(ok.stdout, /Revisão 2: 2 operações.*1 registros válidos, nenhum atribuído/)
   assert.match(ok.stdout, /não enviado/)
   const destino = path.join(pasta.diretorio, 'diagnosticos')
   assert.deepEqual((await fs.readdir(destino)).sort(), ['r1.json', 'r1.md'])
   const json = await fs.readFile(path.join(destino, 'r1.json'), 'utf8')
   const md = await fs.readFile(path.join(destino, 'r1.md'), 'utf8')
   assert.equal(md, markdown(JSON.parse(json)))
-  assert.equal(JSON.parse(json).linhaDoTempo[1].metricas, 'nao_aplicavel')
+  assert.equal(JSON.parse(json).linhaDoTempo[1].metricas, undefined)
+  const declarado = await executar(['exportar', id, '--nome', 'r0', '--registros', registros, '--registros-exclusivos',
+    ...base])
+  assert.match(declarado.stderr, /escopo declarado/)
+  assert.equal(JSON.parse(await fs.readFile(path.join(destino, 'r0.json'), 'utf8')).linhaDoTempo[1].metricas,
+    'nao_aplicavel')
+  await fs.unlink(path.join(destino, 'r0.json'))
   assert.equal(sha(await pasta.ler(id)), sha(original))
   assert.deepEqual(await s.listar(), [id])
 
@@ -318,7 +334,7 @@ test('QA.01 CLI grava só em diagnosticos, sem sobrescrever, e recusa ID, arquiv
   await fs.writeFile(utf16, Buffer.concat([bom, Buffer.from(await fs.readFile(registros, 'utf8'), 'utf16le')]))
   assert.equal((await executar(['exportar', id, '--nome', 'r3', '--registros', utf16, ...base])).codigo, 0)
   const r3 = JSON.parse(await fs.readFile(path.join(destino, 'r3.json'), 'utf8'))
-  assert.deepEqual(r3.metricas.correlacao.naoCorrelacionaveis, { foraDoDiario: 0, operacaoSemInterprete: 1 })
+  assert.deepEqual(r3.metricas.linhas, { total: 1, vazias: 0, naoReconhecidas: 0, malformadas: 0, validas: 1 })
 
   const falhas = [
     [['exportar', '../' + id, ...base], /ID de campanha inválido/],
@@ -327,6 +343,7 @@ test('QA.01 CLI grava só em diagnosticos, sem sobrescrever, e recusa ID, arquiv
     [['exportar', id, '--nome', '../fora', ...base], /Nome de relatório inválido/],
     [['exportar', id, '--registros', path.join(pasta.diretorio, 'nada.log'), ...base], /registros inacessível/],
     [['exportar', id, '--sobrescrever', ...base], /Argumento não reconhecido/],
+    [['exportar', id, '--registros-exclusivos', ...base], /exige --registros/],
     [['apagar', id, ...base], /Uso:/]
   ]
   for (const [args, erro] of falhas) {
@@ -354,4 +371,87 @@ test('QA.01 CLI grava só em diagnosticos, sem sobrescrever, e recusa ID, arquiv
   assert.match(r.stderr, /incompatível com a aventura/)
   assert.equal(await pasta.ler(id), salvo)
   assert.deepEqual((await fs.readdir(destino)).sort(), ['r1.json', 'r1.md', 'r2.json', 'r3.json'])
+})
+
+// QA.01-01: o mesmo ID de texto em duas campanhas reais. Sem escopo declarado, nada de B é atribuído a A.
+test('QA.01-01 registros de outra campanha com o mesmo ID de operação não são atribuídos', async t => {
+  const pasta = await temporario(t)
+  const linhas = { A: [], B: [] }
+  const campanhas = {}
+  for (const nome of ['A', 'B']) {
+    const http = await conectar(t, pasta.abrir(), criarInterprete({ observar: m => linhas[nome].push(m) }))
+    const c = (await http('/campanhas', { operacao: 'criar-' + nome, revisao: 0 })).dados
+    const r = await http('/campanhas/' + c.id + '/texto', { operacao: 'mesma-x', revisao: 1, texto: 'Faço um aceno.' })
+    assert.equal(r.status, 200)
+    campanhas[nome] = c.id
+  }
+  const deB = { ...linhas.B[0], model: 'modelo-b', usd: 7, ms: 999 }
+  const falhaB = { ...deB, status: 'TIMEOUT', usd: null }
+  const id = campanhas.A
+  const original = await pasta.ler(id)
+  const casos = {
+    somenteB: JSON.stringify(deB) + '\n',
+    okAFalhaB: JSON.stringify(linhas.A[0]) + '\n' + JSON.stringify(falhaB) + '\n'
+  }
+  for (const [caso, registros] of Object.entries(casos)) {
+    const r = await exportar({ diretorio: pasta.diretorio, id, registros })
+    const texto = JSON.stringify(r) + markdown(r)
+    assert.equal(r.metricas.atribuicao, 'nao_atribuida', caso)
+    assert.equal(r.metricas.agregado, undefined, caso)
+    assert.equal(r.metricas.correlacao, undefined, caso)
+    assert.equal(r.linhaDoTempo[1].metricas, undefined, caso)
+    assert.equal(r.resumo.metricas.falhasCorrelacionadas, undefined, caso)
+    for (const x of ['modelo-b', '999', 'TIMEOUT', 'mesma-x']) assert.ok(!texto.includes(x), caso + ' ' + x)
+    assert.match(r.metricas.motivo, /não comprova a campanha de origem/)
+  }
+  assert.deepEqual((await exportar({ diretorio: pasta.diretorio, id, registros: casos.okAFalhaB }))
+    .metricas.possiveisCorrespondencias, { registros: 2, operacoesDeTexto: 1, textoTotal: 1 })
+  // Escopo declarado é hipótese explícita do mantenedor: atribui, mas diz que não verificou.
+  const declarado = await exportar({ diretorio: pasta.diretorio, id, registros: casos.okAFalhaB,
+    escopoDeclarado: true })
+  assert.equal(declarado.metricas.atribuicao, 'escopo_declarado')
+  assert.match(declarado.metricas.motivo, /não verificado/)
+  assert.ok(declarado.limitacoes.some(l => /hipótese do mantenedor/.test(l)))
+  assert.deepEqual(declarado.linhaDoTempo[1].metricas.status, { OK: 1, TIMEOUT: 1 })
+  assert.equal(await pasta.ler(id), original)
+})
+
+// QA.01-02 e QA.01-03 pelo fluxo real: evento privado não revela lugar; ação indisponível mantém o resultado.
+test('QA.01-02/03 moverNpc não revela a toca e naoSuportada permanece no relatório', async t => {
+  const pasta = await temporario(t)
+  const s = pasta.abrir()
+  const http = await conectar(t, s, criarInterprete({ observar() {} }))
+  const { id } = await criar(s)
+  const url = '/campanhas/' + id
+  await s.confirmar(id, { operacao: 'npc', revisao: 1, acao: { tipo: 'mover' } },
+    () => [{ tipo: 'moverNpc', npc: 'bram', local: 'toca' }])
+  let c = await s.carregar(id)
+  assert.ok(!c.estado.conhecidos.includes('toca'))
+  const acao = async (operacao, a) => {
+    const r = await http(url + '/acao', { operacao, revisao: c.revisao, acao: a })
+    assert.equal(r.status, 200, operacao)
+    c = r.dados
+  }
+  await acao('toca', { tipo: 'mover', destino: 'toca' })
+  assert.equal(c.chat.at(-1).resultado, 'falha')
+  const voar = await http(url + '/texto', { operacao: 'voar', revisao: c.revisao, texto: 'Quero voar.' })
+  assert.equal(voar.dados.chat.at(-1).resultado, 'naoSuportada')
+  c = voar.dados
+  await acao('suborno', { tipo: 'subornar' })
+  await acao('patio', { tipo: 'mover', destino: 'patio' })
+  assert.equal(c.personagem.local, 'patio')
+
+  const r = await exportar({ diretorio: pasta.diretorio, id })
+  const [, privada, toca, naoSuportada,, patio] = r.linhaDoTempo
+  assert.deepEqual(privada.efeitos, [])
+  assert.deepEqual(toca.solicitado, { tipo: 'mover', destino: '[omitido]' })
+  assert.equal(toca.resultado, 'falha')
+  assert.ok(!JSON.stringify(r).includes('toca'))
+  assert.equal(naoSuportada.resultado, 'naoSuportada')
+  assert.deepEqual(naoSuportada.etapas, [{ tipo: 'naoSuportada', resultado: 'naoSuportada' }])
+  assert.deepEqual(naoSuportada.proposta.passos, [{ tipo: 'naoSuportada' }])
+  assert.equal(r.resumo.resultados.naoSuportada, 1)
+  assert.deepEqual(patio.solicitado, { tipo: 'mover', destino: 'patio' })
+  assert.deepEqual(patio.efeitos.filter(e => e.tipo === 'mover'), [{ tipo: 'mover', local: 'patio' }])
+  assert.ok(!JSON.stringify(r).includes('Quero voar') && !JSON.stringify(r).includes('Essa ação não está'))
 })
