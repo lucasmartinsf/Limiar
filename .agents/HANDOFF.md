@@ -16,7 +16,14 @@ Tarefa: [NÚCLEO.06.E](tasks/NUCLEO.06.E.md) | autor: Claude Code | base: `1b386
   - Divergência de fidelidade ou de 2+ pontos de experiência fica pendente até adjudicação do mantenedor; diferença de 1 ponto usa a nota menor.
 - Verificação em `e31b515`: 128/128 no núcleo (120 + 8 novos), 200/200 no legado, demonstração e ciclo concluídos. `validar` reproduz o corpus byte a byte; alterar `nucleo/narrativa.js` faz o teste de reprodução falhar. Pacote e consolidação também exercitados pela linha de comando. Zero inferências pagas; só MockProvider e textos escritos à mão.
 - Limitações: exemplos não medem modelos; avaliação semântica é humana. A resposta determinística é reconhecível no pacote cego. O repositório é público, então a reserva é só separação de uso. Limites do contexto encontrados (N05 referência sem a descoberta, N14 pedido “Comprar” sem oferta, iniciativas só na referência, valor do suborno ausente em N09) foram documentados, não corrigidos.
-- Próximo passo: GPT revisar `e31b515`. Mantenedor decidir integração do PR e, depois, se e quando autorizar uma medição real (05.V e integração 06 seguem bloqueadas).
+- Correções da revisão GPT (PR 4, sobre `e31b515`), no código `8a48175`. Corpus, 30 casos e 5 reservados inalterados (mesmo hash):
+  - 06.E-01: fontes declaradas no pacote; denominador fixo de 22/5 por fonte e categoria; recebidos, fallback, inválidos, ausentes e pendentes reconciliados, com `completo`.
+  - 06.E-02: hash de conteúdo em pacote e mapa, vínculo mapa→pacote, itens e associações únicos e hash do texto de cada item. Adjudicação `{ pacote, decisoes }` só sobre divergência efetiva, validada pela rubrica, com decisor e justificativa; decisão inválida recusa a consolidação.
+  - 06.E-03: X01–X03 por fonte como previstos, executados, faltantes, corretos e incorretos (origem, motivo, texto, chamadas).
+  - 06.E-04: `cego.md` inclui o contexto público completo em JSON; `cego.json` segue como referência.
+  - 06.E-05: `expectativas-06e.2` (gesto neutro legítimo, números obrigatórios explícitos, regra de fala inventada, omissão separada de contradição); versão e hash vão no pacote.
+  - Verificação: 132/132 no núcleo (5 regressões novas), 200/200 no legado, demonstração, ciclo e `validar`. Sonda com o instrumento de `e31b515` reproduziu 01 a 04; os testes novos usam a API corrigida e não rodam sobre `e31b515`. Zero inferências pagas.
+- Próximo passo: GPT revalidar `8a48175`. Mantenedor decidir integração do PR e, depois, se e quando autorizar uma medição real (05.V e integração 06 seguem bloqueadas).
 
 ## Formato para próximas entregas
 

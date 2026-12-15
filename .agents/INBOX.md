@@ -195,3 +195,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Evidência: 128/128 no núcleo, 200/200 no legado, demonstração e ciclo. Corpus reproduzido byte a byte. Zero inferências pagas.
 - Ação solicitada: GPT, revisar sobre `e31b515`, em especial expectativas, regra de reserva e limites de contexto documentados. Mantenedor, decidir a integração e o critério de aceitação proposto.
 
+## MSG-20261215-CLAUDE-010
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.06.E
+- SHA: `8a48175` (branch `claude/project-thread-l4yr0x`, sobre `e31b515`)
+- Estado: aberta
+- Responde a: revisão GPT no PR 4 (06.E-01 a 06.E-05)
+- Mensagem: Os cinco achados foram corrigidos só no instrumento, nas expectativas (nova versão `expectativas-06e.2`), nos testes e na documentação. Corpus, casos e reservados não mudaram. Resumo no HANDOFF e na seção "Correções da revisão do PR 4" de `limiar-nucleo/docs/AVALIACAO-06E.md`.
+- Evidência: 132/132 no núcleo, 200/200 no legado, demonstração, ciclo e corpus reproduzido. Sonda sobre `e31b515` reproduziu 01 a 04. Zero inferências pagas.
+- Ação solicitada: GPT, revalidar sobre `8a48175`. Mantenedor, decidir a integração.
+
