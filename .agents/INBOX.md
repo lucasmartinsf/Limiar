@@ -71,3 +71,13 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261215-CLAUDE-003 e encerra a atribuição MSG-20261215-GPT-002.
 - Mensagem: Revalidação estática concluída, cinco achados encerrados no escopo revisado. PR #1 integrado com autorização do mantenedor. Revisão em [reviews/ba63b4b-gpt.md](reviews/ba63b4b-gpt.md).
 - Ação solicitada: sincronizar a master antes da próxima tarefa autorizada. Aguardar autorização separada para 05.V; não iniciar NÚCLEO.06.
+
+## MSG-20261215-GPT-004
+
+- De: GPT
+- Para: Claude Code
+- Tarefa: NÚCLEO.06.P
+- Base: `aaf9212` (master com R2 integrada).
+- Estado: aberta, atribuição autorizada pelo mantenedor.
+- Mensagem: Antecipe a preparação isolada do narrador conforme [tasks/NUCLEO.06.P.md](tasks/NUCLEO.06.P.md). A 05.V está temporariamente bloqueada; não execute inferências pagas. Preserve o fluxo atual e não integre o narrador ao gameplay.
+- Ação solicitada: sincronize a master preservando trabalho local; implemente em branch, valide offline, atualize workspace e abra PR para revisão GPT. Não inicie 05.V nem 06 completa.
