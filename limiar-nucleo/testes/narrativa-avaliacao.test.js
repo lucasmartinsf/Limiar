@@ -235,7 +235,7 @@ test('06.E-02 pacote, mapa e adjudicação adulterados ou fora de divergência s
   const trocado = structuredClone(mapa)
   const [p, q] = trocado.situacoes.filter(s => s.caso === 'N06' && s.situacao === 'item')
   ;[p.fonte, q.fonte] = [q.fonte, p.fonte]
-  assert.deepEqual(validarPacote(cego, trocado), ['Mapa alterado'])
+  assert.deepEqual(validarPacote(cego, trocado), ['Mapa alterado', 'Mapa de outro pacote'])
   ;[p.item, q.item] = [q.item, p.item]
   assert.match(validarPacote(cego, selar(trocado)).join(), /Texto não confere/)
   const repetido = structuredClone(mapa)
@@ -307,7 +307,7 @@ test('06.E-04 pacote legível traz o contexto público completo, sem expectativa
 
 test('06.E-05 rubrica harmonizada e versão das expectativas registrada no pacote', () => {
   const { cego } = pacote()
-  assert.deepEqual(cego.expectativas, { versao: 'expectativas-06e.2', hash: hash(JSON.stringify(expectativas)) })
+  assert.deepEqual(cego.expectativas, { versao: 'expectativas-06e.3', hash: hash(JSON.stringify(expectativas)) })
   assert.ok(expectativas.geral.falaInventada && expectativas.geral.omissao)
   const casos = Object.values(expectativas.casos).filter(c => c.indispensaveis)
   assert.ok(casos.every(c => c.contradicoes.every(x => !/omitir|omissão/i.test(x))))
@@ -316,4 +316,29 @@ test('06.E-05 rubrica harmonizada e versão das expectativas registrada no pacot
     assert.ok(expectativas.casos[id].indispensaveis.every(x => !/\d/.test(x)), id)
     assert.ok(expectativas.casos[id].opcionais.some(x => /^Valor de \d/.test(x)), id)
   }
+})
+
+// Revalidação GPT do PR 4 sobre 8a48175.
+test('06.E-02 residual: lotes com o mesmo conteúdo visível e fontes diferentes não trocam de mapa', () => {
+  const um = pacote()
+  const dois = pacote(exemplos.candidatos, { fontes: [...fontes, 'sem-respostas'] })
+  const visivel = ({ hash: _, mapa: __, ...resto }) => resto
+  assert.deepEqual(visivel(um.cego), visivel(dois.cego))
+  assert.notEqual(um.cego.hash, dois.cego.hash)
+  assert.deepEqual([validarPacote(um.cego, um.mapa), validarPacote(dois.cego, dois.mapa)], [[], []])
+  assert.match(validarPacote(um.cego, dois.mapa).join(), /Mapa de outro pacote/)
+  assert.match(validarPacote(dois.cego, um.mapa).join(), /Mapa de outro pacote/)
+  // Religar o mapa trocado ao outro pacote também falha: o compromisso cobre fontes e situações.
+  assert.match(validarPacote(um.cego, selar({ ...dois.mapa, pacote: um.cego.hash })).join(), /Mapa de outro pacote/)
+  assert.doesNotMatch(JSON.stringify(dois.cego), /sem-respostas|exemplo-/)
+  assert.deepEqual(pacote(exemplos.candidatos, { fontes: [...fontes, 'sem-respostas'] }), dois)
+})
+
+test('06.E-05 residual: N20 segue o relógio confirmado, sem noite atravessada', () => {
+  const n20 = corpus.casos.find(c => c.id === 'N20').contexto
+  assert.deepEqual([n20.inicio.relogio, n20.fim.relogio], [{ dia: 1, minuto: 480 }, { dia: 1, minuto: 960 }])
+  const e = expectativas.casos.N20
+  assert.ok(e.indispensaveis.includes('O tempo avança durante o descanso.'))
+  assert.ok(![...e.indispensaveis, ...e.opcionais].some(x => /noite|amanhec|manhã/i.test(x)))
+  assert.ok(e.contradicoes.some(x => /Noite, amanhecer ou outro dia/.test(x)))
 })

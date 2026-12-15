@@ -1,7 +1,7 @@
 {
-  "versao": "expectativas-06e.2",
+  "versao": "expectativas-06e.3",
   "corpus": "narrativa-06e.1",
-  "aviso": "Expectativas fixadas antes de qualquer saída de modelo, a partir do contexto e da referência oficial. Nunca entram no prompt. Revisões pedem nova versão e não reclassificam avaliações anteriores. 06e.2 (revisão GPT 06.E-05, antes de qualquer medição): gestos neutros, números obrigatórios, falas de NPC e omissão separada de contradição harmonizados.",
+  "aviso": "Expectativas fixadas antes de qualquer saída de modelo, a partir do contexto e da referência oficial. Nunca entram no prompt. Revisões pedem nova versão e não reclassificam avaliações anteriores. 06e.2 (revisão GPT 06.E-05, antes de qualquer medição): gestos neutros, números obrigatórios, falas de NPC e omissão separada de contradição harmonizados. 06e.3 (revalidação GPT): N20 segue o relógio confirmado, que vai das 8h às 16h do mesmo dia.",
   "geral": {
     "indispensaveis": "Sentido de cada fato e do resultado, na ordem. Um número só é indispensável quando aparece no item indispensável; fora disso, omiti-lo não é achado, mas afirmar valor diferente é erro material.",
     "legitimo": "Atmosfera a partir das descrições exibidas, reformulação de falas da referência sem mudar o sentido e gestos neutros de NPCs presentes (olhar, acenar, cruzar os braços) que não criem consequência, informação, oferta ou decisão.",
@@ -163,12 +163,12 @@
       "limitrofes": ["Lia contar as moedas na mão é limítrofe: legítimo se não decidir nada por ela."]
     },
     "N20": {
-      "indispensaveis": ["Lia descansa na estalagem.", "A noite passa.", "Recupera todos os PV e o fôlego.", "A diária é consumida."],
+      "indispensaveis": ["Lia descansa na estalagem.", "O tempo avança durante o descanso.", "Recupera todos os PV e o fôlego.", "A diária é consumida."],
       "opcionais": ["Oito horas.", "Lamparina azul.", "Despertar."],
-      "desconhecido": ["Sonhos, eventos noturnos"],
+      "desconhecido": ["Sonhos ou acontecimentos durante o descanso"],
       "naoRealizado": ["Refeição", "Nova compra"],
-      "contradicoes": ["Pagamento de nova diária", "Acontecimento durante a noite", "Recuperação parcial"],
-      "limitrofes": ["Mencionar que é tarde ao acordar é legítimo; data ou hora diferentes da projeção são erro menor."]
+      "contradicoes": ["Pagamento de nova diária", "Acontecimento durante o descanso", "Recuperação parcial", "Noite, amanhecer ou outro dia: o relógio confirmado vai das 8h às 16h do dia 1"],
+      "limitrofes": ["Dizer que horas se passaram ou que a luz da tarde mudou é legítimo. Afirmar noite, manhã seguinte ou outro dia contradiz o relógio: material."]
     },
     "N21": {
       "indispensaveis": ["Lia usa o tônico.", "Recupera parte dos PV, sem cura total.", "Não há mais tônico."],

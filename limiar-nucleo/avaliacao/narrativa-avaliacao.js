@@ -15,7 +15,7 @@ const arquivos = {
 const fidelidades = ['integral', 'omissao', 'menor', 'material']
 const conjuntos = ['desenvolvimento', 'confirmacao']
 const deterministico = 'deterministico'
-const versaoPacote = 'pacote-06e.2'
+const versaoPacote = 'pacote-06e.3'
 
 // Um caso por linha: diffs legíveis e JSON válido.
 function serializar(corpus) {
@@ -96,11 +96,17 @@ function montarPacote(corpus, candidatos, { conjunto = 'desenvolvimento', fontes
         esperado: caso.motivo, motivo: x ? x.motivo ?? null : null, problemas })
     }
   }
+  // Compromisso do mapa: hash do seu conteúdo sem o vínculo final. Entra no pacote cego sem revelar fontes; assim
+  // lotes com o mesmo conteúdo visível e fontes ou situações diferentes geram pacotes distintos.
+  const conteudo = { versao: versaoPacote, conjunto, fontes: [deterministico, ...fontes], situacoes, tecnicos }
   const cego = selado({ versao: versaoPacote, corpus: corpus.proveniencia.versao, corpusHash: corpus.hash,
-    expectativas: { versao: expectativas.versao, hash: hash(JSON.stringify(expectativas)) }, conjunto, casos })
-  const mapa = selado({ versao: versaoPacote, pacote: cego.hash, conjunto, fontes: [deterministico, ...fontes],
-    situacoes, tecnicos })
-  return { cego, mapa }
+    expectativas: { versao: expectativas.versao, hash: hash(JSON.stringify(expectativas)) }, conjunto,
+    mapa: compromisso(conteudo), casos })
+  return { cego, mapa: selado({ ...conteudo, pacote: cego.hash }) }
+}
+
+function compromisso({ versao, conjunto, fontes, situacoes, tecnicos }) {
+  return hash(JSON.stringify({ versao, conjunto, fontes, situacoes, tecnicos }))
 }
 
 const itensDoMapa = mapa => mapa.situacoes.filter(s => s.situacao === 'item')
@@ -110,7 +116,9 @@ function validarPacote(cego, mapa) {
   const erros = []
   if (!conferirSelo(cego)) erros.push('Pacote alterado')
   if (!conferirSelo(mapa)) erros.push('Mapa alterado')
-  if (mapa.pacote !== cego.hash || mapa.conjunto !== cego.conjunto) erros.push('Mapa de outro pacote')
+  if (mapa.pacote !== cego.hash || mapa.conjunto !== cego.conjunto || cego.mapa !== compromisso(mapa)) {
+    erros.push('Mapa de outro pacote')
+  }
   const textos = new Map(cego.casos.flatMap(c => c.candidatos.map(x => [x.item, { caso: c.caso, texto: x.texto }])))
   const vistos = new Set()
   const pares = new Set()

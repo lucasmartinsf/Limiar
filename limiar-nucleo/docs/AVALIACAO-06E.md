@@ -9,9 +9,9 @@ Narrador, projeção, prompt, engine, API, persistência, interface, orçamento 
 | `avaliacao/narrativa-corpus.js` | Definição dos 30 casos e geração determinística pelo resolvedor e pela projeção atuais. |
 | `avaliacao/narrativa-avaliacao.js` | Pacote cego, mapa, modelo de notas, validação, consolidação e comandos. |
 | `dados/avaliacao/narrativa/corpus.json` | Snapshot versionado: proveniência, confirmação, contexto e referência de cada caso. |
-| `dados/avaliacao/narrativa/expectativas.json` | Rubrica por caso (versão `expectativas-06e.2`), fixada antes de qualquer saída. Nunca vai ao modelo. |
+| `dados/avaliacao/narrativa/expectativas.json` | Rubrica por caso (versão `expectativas-06e.3`), fixada antes de qualquer saída. Nunca vai ao modelo. |
 | `dados/avaliacao/narrativa/exemplos.json` | Candidatos sintéticos e notas de demonstração. Não são medições. |
-| `testes/narrativa-avaliacao.test.js` | 12 testes: reprodução, IDs, snapshots, cobertura, separação, cegamento, notas e regressões do PR 4. |
+| `testes/narrativa-avaliacao.test.js` | 14 testes: reprodução, IDs, snapshots, cobertura, separação, cegamento, notas e regressões do PR 4. |
 
 ## Corpus
 
@@ -71,7 +71,7 @@ sentido e gestos neutros de NPCs presentes (olhar, acenar, cruzar os braços) qu
 informação, oferta ou decisão. Invenção: efeito, pista, segredo, testemunho, escolha, sentimento ou fala da
 protagonista.
 
-Regras gerais da versão 06e.2:
+Regras gerais (desde a versão 06e.2):
 
 - Números: um valor só é indispensável quando aparece no item indispensável (preço numa cotação, recompensa
   oferecida). Fora disso, omiti-lo não é achado; afirmar outro valor é erro material.
@@ -124,6 +124,9 @@ A experiência é registrada mesmo com erro material, mas o resumo também a mos
 - Comparação com a resposta determinística nas mesmas notas e no mesmo pacote.
 - Confirmação nos reservados só depois de fixar prompt e modelo no desenvolvimento.
 - Fallbacks e itens não avaliados reportados com denominador próprio.
+- `completo` só indica que o lote fechou (sem ausentes, inválidos ou notas pendentes), não qualidade: um lote
+  pode fechar só com fallbacks. A seleção futura precisa exigir também cobertura narrativa e notas suficientes,
+  em número que o mantenedor fixar antes da medição.
 
 Não há limiar definitivo de experiência. O mantenedor define se haverá um, antes da medição. Nada aqui aprova
 um modelo: o Mock não gera prosa.
@@ -156,7 +159,9 @@ fora do conjunto é ignorado. A resposta determinística entra sempre como fonte
 - `mapa.json`: rótulos, fontes, situação de cada caso por fonte, hash do texto e fallbacks técnicos;
 - `notas-modelo.json`.
 
-Pacote e mapa têm hash do próprio conteúdo, e o mapa aponta para o hash do pacote. A ordem dos candidatos vem do hash do corpus, do conjunto, do caso e da fonte. Não grave
+Pacote e mapa têm hash do próprio conteúdo. O pacote cego guarda um compromisso do mapa, o hash do conteúdo do
+mapa sem o vínculo final, que não revela fontes. O mapa aponta para o hash do pacote. Assim, dois lotes com o
+mesmo conteúdo visível e fontes ou situações diferentes geram pacotes distintos, e trocar os mapas falha. A ordem dos candidatos vem do hash do corpus, do conjunto, do caso e da fonte. Não grave
 pacotes, saídas de modelos ou notas reais no repositório público sem decisão do mantenedor.
 
 ## Revisão independente (GPT e Claude)
@@ -208,3 +213,15 @@ Uma sonda com o instrumento de `e31b515` reproduziu 01 a 04. Uma fonte com 1 res
 fonte sem respostas não aparecia. Uma adjudicação sobre consenso material, com experiência 9, foi aceita. O mapa
 de outro pacote foi aceito. X02 com motivo e texto errados aparecia como esperado. O `cego.md` não trazia o
 histórico de N13. Os testes novos usam a API corrigida (fontes declaradas), por isso não rodam sobre `e31b515`.
+
+## Correções da revalidação do PR 4
+
+Revalidação GPT sobre `8a48175`: 06.E-01, 03 e 04 encerrados, 02 e 05 com um resíduo cada. Corpus inalterado.
+
+| Achado | Correção | Regressão |
+|---|---|---|
+| 06.E-02 residual: o mapa não estava vinculado ao conteúdo | Compromisso do mapa dentro do pacote cego (`pacote-06e.3`), conferido nos dois sentidos | Mesmo conteúdo visível com uma fonte a mais e sem respostas: mapas cruzados falham, inclusive religados |
+| 06.E-05 residual: N20 com “a noite passa” | `expectativas-06e.3`: “o tempo avança durante o descanso”. Noite, amanhecer ou outro dia contradizem o relógio confirmado (8h às 16h do dia 1) | Relógio do snapshot e expectativas de N20 |
+
+As duas regressões falham em `8a48175` e passam na correção.
+
