@@ -8,6 +8,8 @@ let ocupado = false
 let tentativa
 // Campanha cujo histórico está no diário; outra campanha recomeça a leitura pelo fim.
 let exibida = null
+// Conflito cuja recarga falhou: o estado na tela é sabidamente antigo até uma leitura bem-sucedida.
+let desatualizada = false
 
 const rotulos = {
   sucesso: 'Realizada', falha: 'Falha', interacao: 'Interação', informacao: 'Informação',
@@ -29,6 +31,8 @@ const mensagens = {
   provedor_indisponivel: 'O intérprete não respondeu. Tente novamente ou use os botões.',
   historico_vazio: 'Não há ações para desfazer.'
 }
+const antiga = 'A campanha mudou em outra janela e a versão atual não pôde ser carregada. ' +
+  'Recarregue a campanha antes de agir; seu rascunho foi mantido.'
 // Erros que uma repetição idêntica não resolve.
 const definitivos = new Set(['aventura_incompativel', 'revisao_divergente', 'campanha_inexistente', 'historico_vazio',
   'texto_invalido', 'comando_invalido', 'pedido_invalido', 'id_invalido', 'identificador_incompativel',
@@ -82,14 +86,14 @@ function ocupar(sim, progresso = '') {
   el('atividade').textContent = progresso
 }
 
-function avisar(texto, repetir) {
+function avisar(texto, repetir, rotulo = 'Tentar de novo') {
   for (const id of ['erro', 'aviso']) {
     const caixa = el(id)
     caixa.replaceChildren()
     caixa.hidden = !texto
     if (!texto) continue
     caixa.append(criar('span', texto))
-    if (repetir) botao(caixa, 'Tentar de novo', 'voltar', repetir)
+    if (repetir) botao(caixa, rotulo, 'voltar', repetir)
   }
 }
 
@@ -128,17 +132,35 @@ async function carregar(tarefa, { progresso = 'Consultando o servidor…', repet
       tentativa = null
       const dados = await requisitar(api + '/' + atual.id).catch(() => null)
       if (dados) mostrar(dados, false)
+      else desatualizar(true)
     }
   } finally {
     ocupado = false
     ocupar(false)
+    // Só uma leitura (GET) recupera o estado; nenhum comando é repetido.
+    if (falha && desatualizada) falha = [antiga, recarregar, 'Recarregar campanha']
     // Alertas só são anunciados fora da região inerte.
     if (falha) avisar(...falha)
     restaurarFoco(anterior)
   }
 }
 
+function desatualizar(sim) {
+  desatualizada = sim
+  el('jogo').classList.toggle('desatualizado', sim)
+  el('comandos').inert = sim
+  el('mensagem').querySelector('button').disabled = sim
+  el('desfazer').disabled = sim || !atual?.podeDesfazer
+}
+
+function recarregar() {
+  const id = atual.id
+  carregar(async () => mostrar(await requisitar(api + '/' + id), false),
+    { progresso: 'Recarregando a campanha…', foco: { chave: 'Recarregar campanha' } })
+}
+
 function enviar(rota, acao, texto) {
+  if (desatualizada) return
   const progresso = texto ? 'Interpretando o pedido…' : !atual ? 'Criando campanha…'
     : rota.endsWith('/desfazer') ? 'Desfazendo a última ação…' : 'Resolvendo a ação…'
   carregar(async () => {
@@ -407,12 +429,21 @@ function distanciaDoFim(chat) {
   return chat.scrollHeight - chat.scrollTop - chat.clientHeight
 }
 
-// Mostra a resposta mais recente desde o início, mesmo quando é maior que a área visível.
+function suavidade(suave) {
+  return suave && !movimentoReduzido.matches ? 'smooth' : 'auto'
+}
+
+// Salto explícito: vai ao fim do diário, inclusive dentro de uma resposta longa.
+function irAoFim(chat) {
+  chat.scrollTo({ top: chat.scrollHeight - chat.clientHeight, behavior: suavidade(true) })
+}
+
+// Nova resposta: mostra a mais recente desde o início, mesmo quando é maior que a área visível.
 function acompanhar(chat, suave) {
   const ultimo = chat.lastElementChild
   const fim = chat.scrollHeight - chat.clientHeight
   const topo = ultimo && ultimo.offsetHeight > chat.clientHeight ? Math.min(ultimo.offsetTop - 8, fim) : fim
-  chat.scrollTo({ top: topo, behavior: suave && !movimentoReduzido.matches ? 'smooth' : 'auto' })
+  chat.scrollTo({ top: topo, behavior: suavidade(suave) })
 }
 
 function diario(c, nova, interacao) {
@@ -437,6 +468,7 @@ function marcarFim() {
 }
 
 function tela(jogando) {
+  desatualizar(false)
   document.body.classList.toggle('em-jogo', jogando)
   for (const id of ['jogo', 'ficha', 'campanhas']) el(id).hidden = !jogando
   el('criar').hidden = jogando
@@ -502,7 +534,7 @@ el('desfazer').onclick = evento => {
 el('campanhas').onclick = menu
 el('chat').onscroll = marcarFim
 el('fim').onclick = () => {
-  acompanhar(el('chat'), true)
+  irAoFim(el('chat'))
   el('chat').focus({ preventScroll: true })
 }
 if (/^#[a-f0-9]{64}$/.test(location.hash)) retomar(location.hash.slice(1))

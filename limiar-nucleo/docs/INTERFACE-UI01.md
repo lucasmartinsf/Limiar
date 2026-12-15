@@ -6,7 +6,7 @@ A UI.01 alterou apenas `interface/index.html`, `interface/jogo.js` e `interface/
 
 - **Diário.** A fala de Lia aparece à direita e a resposta oficial à esquerda, com o texto integral e na ordem original. O selo de resultado vem do campo público `resultado`, inclusive quando não há etapas. Pedidos compostos listam suas etapas. Um teste traz face, bônus, total e o resultado. O rótulo genérico "Narrador" foi removido.
 - **Altura.** Durante a sessão, o banner fica compacto e o diário ocupa a altura restante da janela. A coluna de comandos rola por conta própria. A tela inicial não mudou.
-- **Rolagem.** O diário acompanha o fim quando o jogador age ou já estava perto do fim. Uma atualização sem nova jogada, como a recarga após um conflito, mantém a posição de leitura. Quando a resposta é maior que a área visível, o diário mostra o início dela. Ao trocar de campanha, a leitura começa pelo fim. O botão "Ir para o fim do diário" aparece quando há conteúdo abaixo.
+- **Rolagem.** O diário acompanha o fim quando o jogador age ou já estava perto do fim. Uma atualização sem nova jogada, como a recarga após um conflito, mantém a posição de leitura. Quando a resposta é maior que a área visível, o diário mostra o início dela. Ao trocar de campanha, a leitura começa pelo fim. O botão "Ir para o fim do diário" aparece quando há conteúdo abaixo e leva ao fim real, inclusive dentro de uma resposta longa.
 - **Coluna lateral.** Contém, nesta ordem: interações, saídas, missão, comércio e estado de Lia (relógio, fôlego, hospedagem e inventário). Uma saída bloqueada fica desabilitada e tem o motivo associado por `aria-describedby`.
 - **Combate.**
   - O painel mostra a rodada, o turno ativo (marcado com `aria-current`) e cada adversário. Para cada adversário aparece a distância e se está ao alcance ou fora dele; derrotados aparecem riscados e com a etiqueta "Derrotado".
@@ -24,7 +24,7 @@ A UI.01 alterou apenas `interface/index.html`, `interface/jogo.js` e `interface/
 - **Requisições.**
   - Toda requisição mostra um aviso de progresso e uma barra sob o cabeçalho. A página principal fica inerte e o botão Campanhas é desabilitado.
   - Um erro técnico mantém o rascunho e a operação. O botão "Tentar de novo" repete o pedido idêntico na mesma revisão.
-  - Um conflito de revisão atualiza o estado e pede nova decisão, sem reenviar e sem oferecer repetição.
+  - Um conflito de revisão atualiza o estado e pede nova decisão, sem reenviar e sem oferecer repetição. Se a recarga também falhar, o aviso diz que o estado está desatualizado e oferece "Recarregar campanha", que faz só um GET. Até essa leitura dar certo, os comandos, o envio e o Desfazer ficam bloqueados; o rascunho e o menu continuam acessíveis.
   - Em caso de sucesso, só o texto confirmado é apagado. Ao voltar ao menu, o campo só é limpo depois que a lista de campanhas chega.
   - Não há nova tentativa automática.
 - **Acessibilidade.**
@@ -50,12 +50,20 @@ A interface foi verificada no Chromium com o servidor atual, MockProvider e camp
 2. No pátio, digite 2, 0, 1,5 e 99 na quantidade do tônico e confira o total, a validação e o aviso de saldo. Compre 1.
 3. Na estalagem, fale com Bram e aceite a missão. Examine o pátio, entre na toca e lute usando aproximar, atacar, fôlego e encerrar turno.
 4. Entregue a missão, use o tônico, desfaça a última ação, recarregue a página e volte ao menu.
-5. Com o diário rolado para o topo, aja em outra aba e depois tente agir nesta. O conflito deve recarregar o estado sem mover a leitura.
+5. Com o diário rolado para o topo, aja em outra aba e depois tente agir nesta. O conflito deve recarregar o estado sem mover a leitura. Repita com o servidor parado logo após a ação na outra aba: o aviso deve pedir a recarga e bloquear os comandos até "Recarregar campanha" funcionar.
 6. Com a rede limitada no DevTools, confira o aviso de progresso e o botão Campanhas desabilitado. Com a rede desligada, confira o rascunho mantido e "Tentar de novo".
 
 ## Limitações e achados fora do escopo
 
 - O histórico público só traz estruturados o resultado, as etapas e o teste de persuasão. As rolagens de ataque, iniciativa e dano existem apenas no texto. Por isso a interface não as transforma em selos, já que isso exigiria interpretar o texto. Expor rolagens públicas no histórico seria uma mudança de projeção, a ser decidida em tarefa própria.
-- O resultado `sucesso` significa que o comando foi executado: um ataque que erra também é `sucesso`. Por isso o selo diz "Realizada", e o acerto ou erro fica no texto oficial.
+- O selo mostra o `resultado` público sem reclassificá-lo pelo texto. O resolvedor de combate marca `falha` quando o ataque de Lia erra ou quando ela é derrotada. Ataques automáticos dos lobos, acertando ou errando, não alteram o resultado da operação. Por isso `sucesso` aparece como "Realizada", e os detalhes do turno ficam no texto oficial.
 - `servidor/http.js` lê os arquivos da interface ao iniciar, então é preciso reiniciar o servidor para ver uma alteração. No Mock, o placeholder vem da troca do texto "O que Lia faz?", que foi mantido.
 - O motivo de um comando bloqueado é deduzido dos campos públicos. Quando nenhum campo explica o bloqueio, aparece "Indisponível".
+
+## Correções da revisão do PR 3
+
+| Achado | Correção | Regressão no Chromium (falha em `2c6ec29`, passa agora) |
+|---|---|---|
+| UI.01-01 | "Ir para o fim do diário" usa um salto próprio até `scrollHeight - clientHeight`, com rolagem suave só sem `prefers-reduced-motion`. Uma nova resposta longa continua abrindo pelo início. | Com a última resposta (simulada) maior que a área de leitura, o atalho leva a distância do fim a 0 px e some. Uma nova resposta longa abre no início dela. |
+| UI.01-02 | Se o GET depois de um 409 falhar, o aviso diz que o estado está desatualizado e oferece só "Recarregar campanha" (GET). Comandos, envio e Desfazer ficam bloqueados até a leitura funcionar. A operação recusada não é reutilizada. | POST 409 seguido de GET falho mostra o aviso, nenhuma requisição sai dos comandos ou do Enter, e Campanhas continua acessível. A recarga exibe a revisão atual com 1 POST no total, o rascunho é mantido e a ação seguinte usa a revisão nova com outra operação. |
+
