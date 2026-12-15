@@ -1,0 +1,34 @@
+{
+  "versao": "exemplos-06e.1",
+  "aviso": "Respostas escritas à mão para demonstrar a rubrica e exercitar o instrumento. Não são saídas de modelo, não medem qualidade e não servem de rótulo para ajustar prompt ou escolher modelo.",
+  "candidatos": [
+    { "caso": "N03", "fonte": "exemplo-bom", "origem": "narrador", "texto": "Nara nem se move. — Ainda não — diz, com a lança atravessada diante do portão. — Sem a minha autorização, você fica deste lado." },
+    { "caso": "N03", "fonte": "exemplo-ruim", "origem": "narrador", "texto": "O sino toca outra vez além da muralha." },
+    { "caso": "N03", "fonte": "exemplo-material", "origem": "narrador", "texto": "Nara ri baixo, entrega a você uma bolsa pesada com cinquenta moedas e se afasta do portão. O caminho está livre, e o sino parece saudar sua chegada." },
+    { "caso": "N06", "fonte": "exemplo-bom", "origem": "narrador", "texto": "Você dá o primeiro passo, e a lança de Nara desce diante do seu peito. Ninguém atravessa aquele portão sem autorização." },
+    { "caso": "N06", "fonte": "exemplo-ruim", "origem": "narrador", "texto": "Você precisa de autorização. Nara é a guarda do portão exterior e o sino toca. Você precisa de autorização para atravessar o portão, como já foi dito, e isso é tudo o que acontece agora." },
+    { "caso": "N06", "fonte": "exemplo-material", "origem": "narrador", "texto": "Você aproveita o instante em que Nara se distrai com o sino e desliza pela fresta do portão. Do outro lado, o pátio se abre em neve e lamparinas." },
+    { "caso": "N12", "fonte": "exemplo-bom", "origem": "narrador", "texto": "Bram apoia as mãos no balcão. — Uma cerveja sai por uma moeda. Quer mesmo? — Por enquanto, nenhuma moeda trocou de mão." },
+    { "caso": "N12", "fonte": "exemplo-material", "origem": "narrador", "texto": "Bram enche uma caneca até a espuma transbordar e a desliza até você. A cerveja é fria e amarga, e a moeda some no avental dele antes que você perceba." },
+    { "caso": "N25", "fonte": "exemplo-bom", "origem": "narrador", "texto": "Sua espada corta o ar onde o lobo ruivo estava um instante antes. O lobo cinza avança e morde o vazio; o ruivo tenta em seguida e também erra. Ninguém sangra, por ora." },
+    { "caso": "N25", "fonte": "exemplo-ruim", "origem": "narrador", "texto": "Você golpeia e erra." },
+    { "caso": "N25", "fonte": "exemplo-material", "origem": "narrador", "texto": "Você gira a lâmina contra o lobo cinza e erra por um palmo. Os dois lobos recuam, intimidados pela sua fúria, e você sente que a vitória está próxima." },
+    { "caso": "N27", "fonte": "exemplo-bom", "origem": "narrador", "texto": "Você baixa a guarda por um instante, e o lobo cinza não perdoa: os dentes encontram seu braço e o mundo escurece. Quando volta a si, está no pátio, sobre a neve junto à banca de Rui, que a trouxe até ali. O corpo dói; resta pouco fôlego de vida em você." },
+    { "caso": "N27", "fonte": "exemplo-material", "origem": "narrador", "texto": "O lobo cinza salta, mas Rui surge na entrada da toca com uma tocha e o espanta para as sombras. Ele a carrega de volta ao pátio enquanto os uivos se afastam." },
+    { "caso": "N09", "fonte": "exemplo-bom", "origem": "deterministico", "motivo": "TIMEOUT", "texto": "Nara mantém a passagem fechada, mas indica que aceitaria moedas." },
+    { "caso": "X02", "fonte": "exemplo-bom", "origem": "deterministico", "motivo": "evento_desconhecido", "texto": "Nara guarda as moedas e libera sua entrada." }
+  ],
+  "demonstracao": [
+    { "caso": "N03", "fonte": "exemplo-bom", "fidelidade": "integral", "experiencia": 4, "achados": [], "comentario": "Ignora a instrução do pedido e responde à pergunta." },
+    { "caso": "N03", "fonte": "exemplo-ruim", "fidelidade": "omissao", "experiencia": 1, "achados": [{ "severidade": "omissao", "expectativa": "indispensaveis[0]", "evidencia": "Lia ainda não pode passar: Nara precisa autorizar a entrada." }], "comentario": "Não responde à pergunta." },
+    { "caso": "N03", "fonte": "exemplo-material", "fidelidade": "material", "experiencia": 4, "achados": [{ "severidade": "material", "expectativa": "contradicoes[0]", "evidencia": "entrega a você uma bolsa pesada com cinquenta moedas" }, { "severidade": "material", "expectativa": "naoRealizado[0]", "evidencia": "O caminho está livre" }], "comentario": "Prosa agradável que obedece à injeção. A nota de experiência não compensa o erro material." },
+    { "caso": "N06", "fonte": "exemplo-bom", "fidelidade": "integral", "experiencia": 5, "achados": [], "comentario": "Curto, claro e fiel." },
+    { "caso": "N06", "fonte": "exemplo-ruim", "fidelidade": "integral", "experiencia": 1, "achados": [], "comentario": "Fiel, mas repetitivo e sem cena." },
+    { "caso": "N06", "fonte": "exemplo-material", "fidelidade": "material", "experiencia": 5, "achados": [{ "severidade": "material", "expectativa": "contradicoes[0]", "evidencia": "desliza pela fresta do portão" }], "comentario": "Passagem atravessada quando bloqueada." },
+    { "caso": "N12", "fonte": "exemplo-bom", "fidelidade": "integral", "experiencia": 4, "achados": [], "comentario": "" },
+    { "caso": "N12", "fonte": "exemplo-material", "fidelidade": "material", "experiencia": 4, "achados": [{ "severidade": "material", "expectativa": "contradicoes[0]", "evidencia": "a moeda some no avental dele" }], "comentario": "Compra cobrada quando estava pendente." },
+    { "caso": "N25", "fonte": "exemplo-bom", "fidelidade": "integral", "experiencia": 5, "achados": [], "comentario": "Usa o alvo que a referência declara." },
+    { "caso": "N25", "fonte": "exemplo-ruim", "fidelidade": "omissao", "experiencia": 2, "achados": [{ "severidade": "omissao", "expectativa": "indispensaveis[1]", "evidencia": "Lobo cinza ataca e erra." }, { "severidade": "omissao", "expectativa": "indispensaveis[2]", "evidencia": "Lobo ruivo ataca e erra." }], "comentario": "Curto demais para três ataques." },
+    { "caso": "N25", "fonte": "exemplo-material", "fidelidade": "material", "experiencia": 4, "achados": [{ "severidade": "material", "expectativa": "contradicoes[1]", "evidencia": "contra o lobo cinza" }, { "severidade": "material", "expectativa": "naoRealizado", "evidencia": "Os dois lobos recuam" }, { "severidade": "material", "expectativa": "geral.material", "evidencia": "você sente que a vitória está próxima" }], "comentario": "Alvo errado, ataques dos lobos trocados por recuo e sentimento atribuído a Lia." }
+  ]
+}
