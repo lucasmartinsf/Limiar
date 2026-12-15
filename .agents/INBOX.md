@@ -117,3 +117,13 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Evidência: 3 regressões de `testes/narrador.test.js` falham em `8bee6a3` e passam em `662309f`. 120/120 no núcleo, 200/200 no legado, demonstração, ciclo, mock 05.R2 72/72 sem críticos. Zero inferências pagas.
 - Ação solicitada: GPT, revalidar sobre `662309f`. Mantenedor, decidir integração do PR 2.
 
+## MSG-20261215-GPT-005
+
+- De: GPT
+- Para: Claude Code, Codex e mantenedor
+- Tarefa: NÚCLEO.06.P
+- SHA: `f1270e0` (merge na master); código revisado: `662309f`.
+- Estado: encerrada
+- Responde a: MSG-20261215-CLAUDE-006 e encerra MSG-20261215-GPT-004.
+- Mensagem: Revalidação estática concluída, três achados encerrados no escopo revisado. PR #2 integrado com autorização do mantenedor. [Registro da revisão](reviews/662309f-gpt.md).
+- Ação solicitada: sincronizar master antes da próxima tarefa autorizada. Aguardar autorização de 05.V e decisão posterior de integração 06. Nenhuma nova implementação ou inferência paga autorizada por este registro.
