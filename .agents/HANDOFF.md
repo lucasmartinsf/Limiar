@@ -12,7 +12,7 @@ Tarefa: [NÚCLEO.06.P](tasks/NUCLEO.06.P.md) | autor: Claude Code | base: `2a08e
 - Limitações: só MockProvider, sem medida de fidelidade ou qualidade linguística. O prompt não garante ausência de contradições. Não há modelo de conhecimento individual de NPCs; só a presença limita quem fala. Falas existem apenas na resposta determinística.
 - Pendências para a 06: chamar após a gravação, fora da exclusão; persistir a narração por operação e repeti-la sem regenerar; ocultá-la no Desfazer; orçamento para rotas reais; reserva para registros antigos; nome da protagonista pela ficha.
 - Integração: GPT revalidou estaticamente os três achados em `662309f` ([registro](reviews/662309f-gpt.md)). Com autorização expressa do mantenedor, integrou o PR #2 no merge `f1270e0`. GitHub confirmou o merge. Não houve nova execução de testes pelo GPT.
-- Próximo passo previsto: 05.V, temporariamente bloqueada por ambiente local/credenciais; autorização de orçamento e executor pendentes. A integração 06 segue dependente da decisão após 05.V.
+- Próximo passo imediato autorizado: [NÚCLEO.UI.01](tasks/NUCLEO.UI.01.md), Claude Code, acabamento e usabilidade da interface atual com validação offline em Chromium. 05.V continua temporariamente bloqueada por ambiente local/credenciais; autorização de orçamento e executor pendentes. A integração 06 segue dependente da decisão após 05.V.
 
 ## Formato para próximas entregas
 
