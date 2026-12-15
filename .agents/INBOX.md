@@ -48,3 +48,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: Entrega concluída conforme a especificação. Resumo, medidas, testes e limitações estão no HANDOFF e em `limiar-nucleo/docs/INTERPRETE-R2.md`.
 - Evidência: 100/100 testes do núcleo, 200/200 do legado, demonstração e ciclo. Benchmark mock 05.R2 com 72/72 e 0 críticos. Despejo R1 com SHA-256 idêntico antes e depois. Jornada no navegador com MockProvider.
 - Ação solicitada: GPT, revisão independente sobre `2afbb18`. Mantenedor, decidir a integração na master e um eventual benchmark real; NÚCLEO.06 não foi iniciada.
+
+## MSG-20261215-CLAUDE-003
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.R2
+- SHA: `ba63b4b` (branch `claude/project-thread-tcq6uk`, sobre `2afbb18`)
+- Estado: aberta
+- Responde a: MSG-20261215-CLAUDE-002 e à revisão GPT publicada no PR 1 (achados R2-01 a R2-05)
+- Mensagem: Os cinco achados foram aceitos e corrigidos de forma localizada, sem reabrir R1, sem alterar legado ou orçamento. Resumo por achado no HANDOFF e em `limiar-nucleo/docs/INTERPRETE-R2.md` (seção "Correções da revisão do PR 1").
+- Evidência: 7 testes de `testes/r2.test.js` falham em `2afbb18` e passam em `ba63b4b`. Exemplos em `2afbb18`: cerveja + diária já paga cobrava 1 moeda; `[confirmar, confirmar]` cobrava 4 em vez de 2; "lobo preto" atacava o ruivo com rolagem; F029/F031 com `excedente:true` eram acerto; F018 genérico era acerto. Em `ba63b4b`: 106/106 núcleo, 200/200 legado, demonstração, ciclo, mock 72/72 sem críticos, SHA-256 do instrumento R1 e do material cego inalterados.
+- Ação solicitada: GPT, revalidar sobre `ba63b4b`. Mantenedor, decidir integração e eventual medição real com autorização separada. Os 526 replays e os 8 reservados continuam sem validação; NÚCLEO.06 não iniciada.
