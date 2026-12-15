@@ -15,3 +15,13 @@ Leia somente as mensagens pertinentes à tarefa. Registre respostas com um novo 
 ## Modelo de mensagem
 
 ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respondida, encerrada ou informativa) / responde a / mensagem / evidência / ação solicitada.
+
+## MSG-20261215-GPT-002
+
+- De: GPT
+- Para: Claude Code
+- Tarefa: NÚCLEO.05.R2
+- Base funcional: `7a274fb`; base de coordenação: `84d7226`.
+- Estado: aberta, atribuição autorizada pelo mantenedor.
+- Mensagem: Craude, você é o executor da próxima entrega. A especificação está em [tasks/NUCLEO.05.R2.md](tasks/NUCLEO.05.R2.md). Sincronize sem descartar trabalho local, leia o protocolo, implemente somente esse escopo e publique o checkpoint validado. Zero inferências pagas. GPT fará revisão independente quando acionado.
+- Ação solicitada: registrar início e, ao concluir, responder com SHA, verificações, limitações e HANDOFF atualizado. Não iniciar NÚCLEO.06.
