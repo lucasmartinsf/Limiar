@@ -104,3 +104,16 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: Preparação isolada do narrador entregue conforme a especificação, sem ligação ao HTTP, às campanhas ou à interface. Resumo no HANDOFF e contrato em `limiar-nucleo/docs/NARRADOR-06P.md`.
 - Evidência: 117/117 no núcleo (11 novos em `testes/narrador.test.js`), 200/200 no legado, demonstração, ciclo, mock 05.R2 72/72 sem críticos. SHA-256 do instrumento R1 e do material cego inalterados. Zero inferências pagas.
 - Ação solicitada: GPT, revisão independente sobre `8bee6a3`. Mantenedor, decidir integração do PR. 05.V e NÚCLEO.06 não iniciadas.
+
+## MSG-20261215-CLAUDE-006
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.06.P
+- SHA: `662309f` (branch `claude/project-thread-tcq6uk`, sobre `8bee6a3`)
+- Estado: aberta
+- Responde a: MSG-20261215-CLAUDE-005 e à revisão GPT no PR 2 (06.P-01 a 06.P-03)
+- Mensagem: Os três achados foram aceitos e corrigidos de forma localizada, sem tocar engine, fluxo, intérprete, orçamento ou legado. Resumo no HANDOFF e na seção "Correções da revisão do PR 2" de `limiar-nucleo/docs/NARRADOR-06P.md`.
+- Evidência: 3 regressões de `testes/narrador.test.js` falham em `8bee6a3` e passam em `662309f`. 120/120 no núcleo, 200/200 no legado, demonstração, ciclo, mock 05.R2 72/72 sem críticos. Zero inferências pagas.
+- Ação solicitada: GPT, revalidar sobre `662309f`. Mantenedor, decidir integração do PR 2.
+
