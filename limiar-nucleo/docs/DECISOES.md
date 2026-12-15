@@ -92,3 +92,12 @@ compartilhados. O executor do AI Lab exige snapshots e validadores dos contratos
 de campanhas mantém a exclusão e o diário, e o benchmark aplica os critérios próprios aos 72 estados.
 A interpretação ocupa a exclusão da campanha até completar ou expirar. Campanhas distintas seguem independentes.
 Uma proposta estruturalmente válida ainda pode interpretar mal o pedido. O mock não estima esse risco.
+
+## Interpretação 05.R2
+
+O intérprete descreve o pedido. O servidor resolve referências, preço, saldo, antecedente e viabilidade.
+Referências não especificadas ficam nulas. Um candidato único é resolvido, e vários candidatos geram uma
+pergunta sem gasto. Uma referência textual só é resolvida contra entidades conhecidas no estado da etapa.
+Compra por texto exige total aceito. Sem ele, os termos ficam registrados na interação e `confirmar` os
+retoma enquanto forem a última interação visível e continuarem válidos. Duas compras no mesmo pedido não
+são parciais. Até dois passos por entrada. Detalhes, medidas e limites em [INTERPRETE-R2.md](INTERPRETE-R2.md).

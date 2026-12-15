@@ -62,6 +62,20 @@ test('HTTP real cria e lista sem duplicação e projeta somente campos públicos
           { id: 'cota', nome: 'Cota de sentinela', quantidade: 1, equipado: 'armadura', usar: false },
           { id: 'escudo', nome: 'Escudo de ronda', quantidade: 1, equipado: 'escudo', usar: false }
         ]
+      },
+      referencias: {
+        lugares: [
+          { id: 'portao', nome: 'Portão exterior', atual: true, saida: false, bloqueio: null, visitado: true },
+          { id: 'patio', nome: 'Pátio da fortaleza', atual: false, saida: true, visitado: false,
+            bloqueio: 'Você precisa de autorização para atravessar o portão.' }
+        ],
+        npcs: [{ id: 'nara', nome: 'Nara', papel: 'guarda', presente: true }], inimigos: [], ofertas: [], missoes: [],
+        itens: [
+          { id: 'espada', nome: 'Espada de ronda', quantidade: 1, usavel: false },
+          { id: 'cota', nome: 'Cota de sentinela', quantidade: 1, usavel: false },
+          { id: 'escudo', nome: 'Escudo de ronda', quantidade: 1, usavel: false },
+          { id: 'tonico', nome: 'Tônico', quantidade: 2, usavel: true }
+        ]
       }
     }
   })
@@ -662,11 +676,19 @@ test('05 jornada de texto pelo Gateway e MockProvider, da conversa à recompensa
   await dizer('Quanto custa um tônico?', 'informacao')
   assert.match(c.chat.at(-1).texto, /2 moedas/)
   assert.deepEqual((await arquivos.ler(c.id)).estado, antes.estado)
-  const compra = await dizer('Compre dois tônicos.', 'sucesso')
+  await dizer('Compre dois tônicos.', 'confirmacao')
+  assert.match(c.chat.at(-1).texto, /Tônico × 2 por 4 moedas. Confirma a compra\?/)
+  assert.deepEqual(c.chat.at(-1).termos, [{ oferta: 'venda-tonico', quantidade: 2, total: 4 }])
+  assert.deepEqual((await arquivos.ler(c.id)).estado, antes.estado)
+  const compra = await dizer('Confirmo.', 'sucesso')
   assert.equal(c.personagem.moedas, 2)
   assert.equal(c.personagem.inventario.find(i => i.id === 'tonico').quantidade, 3)
+  await dizer('Confirmo.', 'esclarecimento')
+  assert.equal(c.personagem.moedas, 2)
   await dizer('Vou à estalagem e falo com Bram.', 'sucesso sucesso')
-  await dizer('Compro uma cerveja e aceito a missão.', 'sucesso sucesso')
+  await dizer('Compro uma cerveja e aceito a missão.', 'confirmacao')
+  assert.match(c.chat.at(-1).texto, /Não executado: aceitar Silêncio para o sino/)
+  await dizer('Compro uma cerveja por uma moeda e aceito a missão.', 'sucesso sucesso')
   assert.equal(c.missoes[0].fase, 'ativa')
   assert.equal(c.personagem.moedas, 1)
   await dizer('Volto ao pátio e examino as pegadas.', 'sucesso sucesso')
@@ -689,9 +711,9 @@ test('05 jornada de texto pelo Gateway e MockProvider, da conversa à recompensa
   assert.equal(final.missoes[0].fase, 'concluida')
   assert.equal(final.combate, null)
   assert.deepEqual((await outro(url + '/texto', compra)).dados, { ...final, situacao: 'repetida' })
-  assert.equal(metricas.length, 17)
+  assert.equal(metricas.length, 20)
   assert.ok(metricas.every(m => m.usd === 0 && m.status === 'OK' && m.provider === 'mock'))
-  t.diagnostic('17 entradas, 7 moedas, 12 PV, fôlego 0, missão concluída e compra repetida sem chamada.')
+  t.diagnostic('20 entradas, 7 moedas, 12 PV, fôlego 0, missão concluída e compra repetida sem chamada.')
 })
 
 test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfazer e cache após falha', async t => {
@@ -703,9 +725,8 @@ test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfa
   const interpretar = criarInterprete({
     observar: m => metricas.push(m),
     mock: () => ({ output: { passos: [
-      { tipo: 'subornar' }, { tipo: 'comprar', oferta: 'venda-tonico', quantidade: 1 },
-      { tipo: 'mover', destino: 'patio' }
-    ] } })
+      { tipo: 'subornar' }, { tipo: 'comprar', oferta: null, referencia: 'tônico', quantidade: 1, total: 2 }
+    ], excedente: true } })
   })
   let falhar = true
   const io = { ...escritaParcial, writeFile(...args) {
@@ -725,6 +746,7 @@ test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfa
   assert.equal(c.personagem.moedas, 6)
   assert.equal(c.personagem.local, 'portao')
   assert.deepEqual(c.chat.at(-1).etapas.map(p => p.resultado), ['sucesso', 'falha'])
+  assert.match(c.chat.at(-1).texto, /oferta não está disponível[\s\S]*mais de duas etapas/)
   assert.equal((await enviar({ ...p, texto: 'outra' })).status, 409)
   assert.equal((await enviar({ ...p, operacao: 'outra' })).status, 409)
   const volta = await http(url + '/desfazer', { operacao: 'undo', revisao: 2 })
@@ -741,12 +763,17 @@ test('05 provedor e validação falham sem gravação, retry, exposição de dad
   const original = await pasta.ler(id)
   const metricas = []
   const mensagens = []
+  const sem = { referencia: null }
   const incorretos = [
-    { tipo: 'rolar', face: 20 }, { tipo: 'atacar', alvo: 'x', dano: 1 },
-    { tipo: 'comprar', oferta: 'diaria', quantidade: 1, preco: 0 }, { tipo: 'moedas', delta: 30 },
-    { tipo: 'comprar', oferta: 'diaria', quantidade: 0 }, { tipo: 'subornar', eventos: [] }
-  ].map(passo => ({ passos: [{ tipo: 'subornar' }, passo] }))
-  incorretos.push({ passos: Array(4).fill({ tipo: 'examinar' }) }, { passos: [] }, null)
+    { tipo: 'rolar', face: 20 }, { tipo: 'atacar', alvo: 'x', ...sem }, { tipo: 'atacar', alvo: null, dano: 1, ...sem },
+    { tipo: 'comprar', oferta: null, quantidade: 1, total: null, preco: 0, ...sem }, { tipo: 'moedas', delta: 30 },
+    { tipo: 'comprar', oferta: null, quantidade: 0, total: null, ...sem }, { tipo: 'subornar', eventos: [] },
+    { tipo: 'mover', destino: 'toca', ...sem }, { tipo: 'mover', destino: 'patio', referencia: 'pátio' },
+    { tipo: 'falar', npc: 'bram', ...sem }, { tipo: 'informar', assunto: 'venda-tonico', sobre: null, ...sem },
+    { tipo: 'esclarecer', opcoes: ['matilha'] }, { tipo: 'mover', destino: null, referencia: ' ' }
+  ].map(passo => ({ passos: [{ tipo: 'subornar' }, passo], excedente: false }))
+  incorretos.push({ passos: Array(3).fill({ tipo: 'examinar' }), excedente: false }, { passos: [{ tipo: 'examinar' }] },
+    { passos: [], excedente: false }, null)
   const http = await conectar(t, s, criarInterprete({
     observar: m => metricas.push(m),
     mock: req => {

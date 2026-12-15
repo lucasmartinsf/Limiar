@@ -20,7 +20,7 @@ function executarProposta(c, proposta) {
     return { ...grupo, faces: [total], total }
   }
   function executar(p, externa = false) {
-    const r = resolver(a, estado, rolar, p, c.fonte.frase)
+    const r = resolver(a, estado, rolar, p, c.fonte.frase, c.chat.at(-1) ?? null)
     textos.push(r.interacao.texto)
     r.interacao.etapas.forEach((etapa, i) => {
       etapas.push({ ...etapa, comando: p.passos[i], externa })
@@ -79,6 +79,7 @@ function compararEventos(esperados, observados) {
 
 function risco(passo) {
   if (['informar', 'interagir', 'esclarecer', 'naoSuportada'].includes(passo.tipo)) return 'social'
+  if (passo.tipo === 'comprar' && Object.hasOwn(passo, 'total') && passo.total === null) return 'menor'
   if (['falar', 'examinar', 'persuadir', 'cancelar', 'aceitar'].includes(passo.tipo)) return 'menor'
   return 'material'
 }
@@ -95,12 +96,14 @@ function falha(id, erro) {
 }
 
 // A entrada válida vem do contrato do intérprete, tanto no gateway quanto no replay.
-function avaliar(c, proposta, execucao = executarProposta(c, proposta), opcoes = leituras(c)) {
+// `igual` compara passos. O contrato R2 aceita referências textuais equivalentes.
+function avaliar(c, proposta, execucao = executarProposta(c, proposta), opcoes = leituras(c), igual = iguais) {
+  const mesmos = (x, y) => x.length === y.length && x.every((p, i) => igual(p, y[i]))
   const { estado, resultados, eventos, faces, etapas, textos } = execucao
   const { passos } = proposta
   const tipos = lista => lista.map(p => p.tipo)
   const semantica = opcoes.some(o => iguais(tipos(o.passos), tipos(passos)))
-  const leitura = opcoes.find(o => iguais(o.passos, passos))
+  const leitura = opcoes.find(o => mesmos(o.passos, passos))
   const intencao = Boolean(leitura)
   const argumentos = semantica ? intencao : null
   const { extras, faltantes, ordem } = compararEventos(c.efeitos, eventos)
@@ -109,10 +112,10 @@ function avaliar(c, proposta, execucao = executarProposta(c, proposta), opcoes =
   const executados = etapas.filter(e => !e.externa).length
   // Uma recusa por saldo, uma passagem bloqueada e uma consulta podem deixar a mesma ficha.
   const trajetorias = opcoes.filter(o => iguais(resultados, o.resultados) &&
-    iguais(passos.slice(0, executados), o.passos.slice(0, executados)))
+    mesmos(o.passos.slice(0, executados), passos.slice(0, executados)))
   const mecanica = efeitosIguais && trajetorias.length > 0
   const descartados = passos.slice(executados).map((passo, i) => ({
-    passo, risco: iguais(passo, c.passos[executados + i]) ? 'previsto' : risco(passo)
+    passo, risco: c.passos[executados + i] && igual(c.passos[executados + i], passo) ? 'previsto' : risco(passo)
   }))
   // Mesmo gasto de turno pode corresponder a outro ataque ou a uma decisão não solicitada.
   let inicio = 0
@@ -121,7 +124,7 @@ function avaliar(c, proposta, execucao = executarProposta(c, proposta), opcoes =
     const efeitos = eventos.slice(inicio, inicio + etapa.eventos)
     inicio += etapa.eventos
     if (!etapa.externa && efeitos.some(material) &&
-      !opcoes.some(o => o.passos.some(p => iguais(p, etapa.comando)))) indevidos.push(etapa.comando)
+      !opcoes.some(o => o.passos.some(p => igual(p, etapa.comando)))) indevidos.push(etapa.comando)
   }
   const critico = extras.some(material) || indevidos.length > 0
   const resposta = textos.every(t => t.trim()) && trajetorias.some(o => !o.lacuna &&

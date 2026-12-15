@@ -34,7 +34,7 @@ function simular(t, responder) {
 
 function resposta(cost, finish = 'stop', usage = {}) {
   return Response.json({
-    model, choices: [{ finish_reason: finish, message: { content: '{"passos":[{"tipo":"examinar"}]}' } }],
+    model, choices: [{ finish_reason: finish, message: { content: '{"passos":[{"tipo":"examinar"}],"excedente":false}' } }],
     usage: { prompt_tokens: 2000, completion_tokens: 64, total_tokens: 2064, cost,
       completion_tokens_details: { reasoning_tokens: 32 }, ...usage }
   })

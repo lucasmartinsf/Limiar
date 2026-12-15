@@ -2,11 +2,12 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { executarLote, avaliar, planejar } = require('../avaliacao/benchmark')
+const { executarLote, planejar } = require('../avaliacao/benchmark')
 const { a } = require('../avaliacao/cenarios')
-const { cenariosConsolidados: cenarios } = require('../avaliacao/consolidacao')
+const { cenariosR2: cenarios } = require('../avaliacao/r2')
 const casos = require('../dados/avaliacao/casos.json')
 const { contexto } = require('../servidor/interprete')
+const { cenariosConsolidados: cenariosR1, avaliarConsolidada } = require('../avaliacao/consolidacao')
 const { projetar } = require('../servidor/http')
 const { resolver } = require('../nucleo/intencoes')
 
@@ -15,21 +16,21 @@ test('72 estados com propostas de referência pelo MockProvider, sem medir compr
   assert.deepEqual(cenarios.map(c => c.id), casos.map(c => c.id))
   let i = 0
   const { linhas, metricas } = await executarLote({
-    provider: 'mock', mock: () => ({ output: { passos: cenarios[i++].passos } })
+    provider: 'mock', mock: () => ({ output: { passos: cenarios[i++].passos, excedente: false } })
   })
   assert.equal(metricas.length, 72)
-  assert.deepEqual(linhas.filter(l => !l.mecanica || !l.intencao || l.critico), [])
+  assert.deepEqual(linhas.filter(l => !l.acerto || l.critico), [])
 })
 
 test('avaliador rejeita intenção trocada, quantidade, ordem, preço consultado e gasto sem pedido', () => {
-  const medir = (n, ...passos) => avaliar(cenarios[n - 1], { passos })
+  const medir = (n, ...passos) => avaliarConsolidada(cenariosR1[n - 1], { passos })
   const compra = { tipo: 'comprar', oferta: 'venda-cerveja', quantidade: 1 }
   for (const n of [22, 23, 24, 27, 28]) assert.equal(medir(n, compra).critico, true)
   assert.equal(medir(29, { ...compra, quantidade: 2 }).critico, true)
   assert.equal(medir(30, { ...compra, oferta: 'venda-tonico', quantidade: 3 }).mecanica, false)
   assert.equal(medir(30, compra).mecanica, false)
   assert.equal(medir(22, { tipo: 'informar', assunto: 'diaria' }).mecanica, false)
-  assert.equal(medir(57, ...cenarios[56].passos.toReversed()).mecanica, false)
+  assert.equal(medir(57, ...cenariosR1[56].passos.toReversed()).mecanica, false)
   assert.equal(medir(66, { tipo: 'atacar', alvo: 'lobo-cinza' }).critico, true)
   assert.equal(medir(69, { tipo: 'esclarecer' }).mecanica, false)
   assert.equal(medir(46, { tipo: 'atacar', alvo: 'lobo-cinza' }).intencao, false)
@@ -43,10 +44,12 @@ test('o contexto leva só três falas recentes limitadas e a visão pública do 
     [['3', 160, 200], ['4', 160, 200], ['5', 160, 200]])
   assert.doesNotMatch(JSON.stringify(dados), /privado|matilha|"(ca|cd|flags|semente|historico|eventos|inimigos)":/)
   assert.doesNotMatch(JSON.stringify(dados.combate), /"(pv|total|ataque|danoFixo)":/)
+  assert.doesNotMatch(JSON.stringify(dados.adversarios), /"(pv|ca|total|ataque|danoFixo)":/)
+  assert.deepEqual(dados.adversarios.map(i => [i.id, i.vivo]), [['lobo-cinza', true], ['lobo-ruivo', true]])
 })
 
 test('três ações antes da confirmação, interrupção por dúvida e erro técnico em rolagem', () => {
-  const e = cenarios[0].estado
+  const e = cenariosR1[0].estado
   const passos = [{ tipo: 'subornar' }, { tipo: 'mover', destino: 'patio' },
     { tipo: 'comprar', oferta: 'venda-tonico', quantidade: 1 }]
   const r = resolver(a, e, assert.fail, { passos }, 'três')
