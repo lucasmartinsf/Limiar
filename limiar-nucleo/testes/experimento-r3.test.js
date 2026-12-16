@@ -199,7 +199,18 @@ test('o envio é recusado com árvore suja, módulo divergente, destino público
 test('64 chamadas usam um orçamento só, o mesmo endpoint e nenhuma alternativa, e ficam registradas', async t => {
   const { envios, opcoes, linhas, ler, pasta } = preparar(t, pedido => responder(pedido))
   const plano = x.planejar()
-  const fim = await x.executar(plano, opcoes)
+  // Um módulo carregado só na primeira cena precisa entrar na conferência do início, e não parecer mudança no fim.
+  const ficha = require.resolve('../dados/personagens/lia.json')
+  delete require.cache[ficha]
+  const conferidos = []
+  const codigo = () => {
+    const modulos = Object.fromEntries(Object.keys(require.cache).sort().map(k => [k, '1']))
+    conferidos.push(modulos)
+    return { ...limpo(), modulos }
+  }
+  const fim = await x.executar(plano, { ...opcoes, codigo })
+  assert.ok(conferidos[0][ficha])
+  assert.equal(fim.codigoMudou, false)
   assert.equal(envios.length, 64)
   assert.deepEqual(fim.resumos.map(r => [r.executadas, r.acertos]), Array(4).fill([16, 16]))
   const { bloqueado, retido } = fim.financeiro
@@ -223,7 +234,7 @@ test('64 chamadas usam um orçamento só, o mesmo endpoint e nenhuma alternativa
   const eventos = linhas('eventos.jsonl')
   const [inicio] = eventos
   assert.deepEqual([inicio.tipo, inicio.commit, inicio.modulos, inicio.cotacao.chamadas],
-    ['inicio', 'f'.repeat(40), { m: '1' }, 64])
+    ['inicio', 'f'.repeat(40), conferidos[0], 64])
   const registrados = eventos.filter(e => e.tipo === 'envio')
   assert.deepEqual(registrados.map(e => e.hash), envios.map(e => createHash('sha256').update(e.body).digest('hex')))
   assert.equal(linhas('resultados.jsonl').length, 64)

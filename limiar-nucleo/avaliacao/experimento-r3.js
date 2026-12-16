@@ -199,10 +199,11 @@ async function executar(plano, { usd, destino, modelo, endpoint, catalogo, codig
   exigir(process.env.LIMIAR_OPENROUTER_KEY, 'Chave ausente')
   exigir(typeof destino === 'string' && destino.trim(), 'Informe --destino')
   const pasta = conferirDestino(destino, permitido)
+  // O manifesto encena os 16 casos e carrega tudo o que a execução usa. A conferência do código vem depois dele.
+  const manifesto = await conferirManifesto()
   const versao = codigo()
   exigir(!versao.sujos.length, 'Há alterações rastreadas sem commit')
   exigir(!versao.divergentes.length, 'Módulos diferentes do commit: ' + versao.divergentes.join(', '))
-  const manifesto = await conferirManifesto()
   const { tarifas, cotacao, ...rota } = await cotarPlano(plano, { modelo, endpoint, catalogo })
   const orcamento = new Orcamento(usd)
   exigir(orcamento.resumo().teto >= cotacao.maiorReservaUSD, 'Orçamento insuficiente para uma requisição')
