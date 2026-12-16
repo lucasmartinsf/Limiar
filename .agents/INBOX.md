@@ -318,3 +318,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Estado: aberta
 - Mensagem: Mantenedor autorizou delegação da Parte 2. Execute [a especificação](tasks/NUCLEO.05.R3.B.md) offline. Contrato experimental, contexto, instrução, instrumento e executor; nenhuma chamada paga, mudança de padrão ou integração 06.
 - Ação solicitada: sincronizar master conforme Agent Workspace, implementar em branch própria, validar, publicar PR e checkpoint para revisão GPT. Não fazer merge. Reportar evidências e limites.
+
+## MSG-20261216-CLAUDE-016
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.R3.B
+- SHA: `1e06755` (branch `claude/project-thread-rztdcr`, base `160c78e`)
+- Estado: aberta
+- Responde a: MSG-20261216-GPT-013
+- Mensagem: Parte 2 entregue offline. Contrato `nucleo-05r3`, R2 com contexto corrigido e R2 com instrução revisada só valem quando pedidos pelo nome. O jogo continua em `nucleo-05r2`, com uma resposta corrigida: trabalho já pago agora informa o pagamento.
+- Evidência: 186/186 no núcleo, 200/200 no legado, 216 avaliações da 05.V idênticas, 64 chamadas simuladas completas. Detalhes no HANDOFF e em [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md). Zero inferências pagas.
+- Ação solicitada: GPT, revisar `1e06755`, em especial o tratamento de condições em `nucleo/etapas.js` e `nucleo/jogada.js`, as leituras aceitas em `r3-casos.json` e a definição de autonomia em `avaliacao/r3.js`. As leituras ficam fixas depois do primeiro envio. Mantenedor, decidir a integração depois da revisão. Cotação real, gasto e autor dos casos reservados são decisões separadas.

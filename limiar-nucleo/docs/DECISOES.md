@@ -140,7 +140,8 @@ avaliações da 05.V.
 
 ## Contrato experimental 05.R3.B
 
-Autorizado pelo mantenedor em 2026-12-16, só para preparar o experimento offline. Descrição completa em
+Autorizado pelo mantenedor em 2026-12-16, só para preparar o experimento offline. O tratamento de condições e a
+correção da resposta de trabalho pago são escolhas do executor, a conferir na revisão. Descrição completa em
 [INTERPRETE-R3.md](INTERPRETE-R3.md).
 
 - O padrão do jogo continua `nucleo-05r2`. As versões `nucleo-05r2c`, `nucleo-05r2i` e `nucleo-05r3` só valem quando
