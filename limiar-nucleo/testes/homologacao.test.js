@@ -17,6 +17,8 @@ const { sha256 } = v
 const E = (acao, alvo = null, extra = {}) => ({ acao, alvo, detalhe: null, ...extra })
 const P = (primeiro, segundo = null) => ({ primeiro, segundo, excedente: false })
 const aprovada = v.aprovar(v.rubrica, { por: 'mantenedor', em: '2026-01-01' })
+// A rubrica versionada já traz a aprovação do mantenedor. Estes testes também precisam dela sem aprovação.
+const pendente = { ...v.rubrica, gate: { ...v.rubrica.gate, aprovacao: null } }
 const ponto = { tag: 'isolado', context_length: 400000, max_prompt_tokens: 272000,
   supported_parameters: ['structured_outputs', 'max_tokens', 'reasoning'],
   pricing: { prompt: '0.000000625', completion: '0.000005' } }
@@ -161,10 +163,14 @@ test('o pacote cego não identifica configuração, caso, nota, custo ou ordem, 
 
 test('sem gate aprovado só sai rascunho, e rascunho não recebe votos', async () => {
   const replay = await repetir('publico')
-  assert.equal(v.rubrica.gate.aprovacao, null)
-  assert.throws(() => h.montarPacote(replay, { conjunto: 'publico' }), /Gate sem aprovação/)
-  const { cego } = h.montarPacote(replay, { conjunto: 'publico', rascunho: true })
+  assert.throws(() => h.montarPacote(replay, { conjunto: 'publico', rubrica: pendente }), /Gate sem aprovação/)
+  const { cego } = h.montarPacote(replay, { conjunto: 'publico', rubrica: pendente, rascunho: true })
   assert.throws(() => v.fechar(cego, []), /Rascunho/)
+})
+
+test('a aprovação versionada vale para a régua que o mantenedor aprovou', () => {
+  assert.equal(v.reguaDe(v.rubrica), '1dc9971e3c084c15e38056935b9182ef5fd14e4c8febfa0450a89df38daea954')
+  assert.equal(v.aprovada(v.rubrica), true)
 })
 
 test('com o conjunto reservado, nenhum comando ou erro mostra conteúdo', async t => {
@@ -435,7 +441,7 @@ test('QA-01: o fechamento só acontece com gate aprovado, dois independentes e u
   const notas = espelhar(publico, mapa)
   const diagnostico = listaDe(publico, notas, { avaliador: 'J2', tipo: 'diagnostico', autoria: ['instrucao'] })
   assert.throws(() => v.fechar(publico, [listaDe(publico, notas), diagnostico]), /1 de 2/)
-  const { hash, ...aberto } = h.montarPacote(replay, { conjunto: 'reservado', rascunho: true }).cego
+  const { hash, ...aberto } = h.montarPacote(replay, { conjunto: 'reservado', rubrica: pendente, rascunho: true }).cego
   const semGate = v.selar({ ...aberto, rascunho: false })
   assert.throws(() => v.fechar(semGate, []), /sem aprovação válida/)
 })
@@ -444,7 +450,7 @@ test('QA-02: gate sem aprovação, limiar trocado ou rubrica alterada não são 
   const gate = extra => ({ ...aprovada, gate: { ...aprovada.gate, ...extra } })
   assert.equal(v.aprovada(aprovada), true)
   // A mesma versão com outro conteúdo invalida a aprovação, e a ordem das chaves não importa.
-  for (const r of [v.rubrica, gate({ concordancia: 0.5 }), gate({ independentes: 1 }), { ...aprovada, votos: {} }]) {
+  for (const r of [pendente, gate({ concordancia: 0.5 }), gate({ independentes: 1 }), { ...aprovada, votos: {} }]) {
     assert.equal(v.aprovada(r), false)
   }
   assert.equal(v.reguaDe(Object.fromEntries(Object.entries(aprovada).reverse())), v.reguaDe(v.rubrica))
@@ -455,7 +461,7 @@ test('QA-02: gate sem aprovação, limiar trocado ou rubrica alterada não são 
     pecas.push(v.consolidar({ cego, mapa, listas, fechamento: v.fechar(cego, listas) }).sanitizado)
   }
   assert.equal(v.aplicarGate(pecas, aprovada).passou, true)
-  assert.throws(() => v.aplicarGate(pecas), /sem aprovação válida/)
+  assert.throws(() => v.aplicarGate(pecas, pendente), /sem aprovação válida/)
   assert.throws(() => v.aplicarGate(pecas, gate({ concordancia: 0.1 })), /sem aprovação válida/)
   // Aprovar de novo, com outro limiar ou em outra data, não serve para votos já fechados.
   const nova = v.aprovar(gate({ concordancia: 0.1, aprovacao: null }), { por: 'mantenedor', em: '2026-01-01' })

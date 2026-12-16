@@ -10,7 +10,7 @@ Complementa o [guia](../../limiar-nucleo/docs/HOMOLOGACAO-QA.md). Preparado pelo
 | 1 | Aprovar a régua | mantenedor | **aprovada** |
 | 2 | Designar dois julgadores por conjunto e o árbitro | mantenedor | **designados** |
 | 3 | Registrar a aprovação na rubrica e publicar o checkpoint | GPT | **registrada em b2be695** |
-| 4 | Gerar o pacote público | Claude | **liberado** |
+| 4 | Gerar o pacote público | Claude | **gerado**, 64 de 64, 48 itens |
 | 5 | Gerar o pacote reservado | mantenedor | **liberado** |
 | 6 | Votar, sem ver o voto do outro | julgadores | espera 4 e 5 |
 | 7 | Validar e fechar cada conjunto | mantenedor | espera 6 |
@@ -63,6 +63,10 @@ node limiar-nucleo/avaliacao/homologacao.js pacote --conjunto publico --destino 
 ```
 
 Esperado: 64 respostas reproduzidas e `rascunho: false`. Guardar checkpoint e hash; entregar apenas a pasta `entregar` ao mantenedor para distribuição privada, nunca publicar os arquivos no Git.
+
+Gerado em 2026-12-16 no checkpoint `2929845`: 64 respostas, 64 reproduzidas, 48 itens, `rascunho: false`, pacote
+`b6726fa79a9c18c3ccf89320c79ef0df156507753a0ba4b9102205fd3eeebb06`. O mapa não foi aberto. O pacote reservado deve sair
+do mesmo código.
 
 ## 5. Pacote reservado
 
