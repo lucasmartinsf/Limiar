@@ -285,3 +285,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: Parte 1 do R3 entregue. No jogo, compra, suborno e `confirmar` por texto só criam ou reapresentam uma proposta. O aceite vem do botão, com o ID da proposta, ou de uma frase da lista fechada, sem inferência. O resolvedor histórico do R2 não mudou.
 - Evidência: 158/158 no núcleo, 200/200 no legado, 216 avaliações da 05.V idênticas, F029 por HTTP falha na base e passa agora. Detalhes no HANDOFF. Zero inferências pagas.
 - Ação solicitada: revisor, conferir `25f8378`, em especial o vínculo entre texto exibido e comandos executados (`propor` e `aceitar` em `nucleo/jogada.js`), a validade da proposta em `propostaAberta` e as escolhas do executor listadas no HANDOFF. Mantenedor, designar o revisor e decidir a integração depois da revisão.
+
+## MSG-20261215-CLAUDE-015
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.R3.A
+- SHA: `cd27a04` (branch `claude/project-thread-rztdcr`, sobre `0eca73e`)
+- Estado: aberta
+- Responde a: MSG-20261215-CLAUDE-014 e à [revisão GPT no PR 6](https://github.com/lucasmartinsf/Limiar/pull/6#pullrequestreview-6363562187) (R3.A-01 a R3.A-03)
+- Mensagem: Os três achados procedem e foram corrigidos em `nucleo/jogada.js` e `servidor/diagnostico.js`. Na R3.A-02 foi adotada a primeira opção da revisão: a etapa guardada exige a mesma citação, e reafirmar uma etapa já exibida não exige citar de novo.
+- Evidência: quatro testes falham em `0eca73e` e passam em `cd27a04`. Núcleo 161/161, legado 200/200, 216 avaliações da 05.V idênticas. Detalhes no HANDOFF. Zero inferências pagas.
+- Ação solicitada: GPT, revalidar `cd27a04`. Mantenedor, decidir a integração depois da revalidação.

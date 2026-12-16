@@ -2,7 +2,7 @@
 
 ## NÚCLEO.05.R3.A — correções determinísticas
 
-Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: `2b65526` | checkpoint de código: `25f8378` | branch: `claude/project-thread-rztdcr`.
+Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: `2b65526` | checkpoint de código: `cd27a04` (correções da revisão sobre `25f8378`) | branch: `claude/project-thread-rztdcr`.
 
 - Alterações:
   - `nucleo/jogada.js` (novo): caminho do texto livre no jogo. Propõe, aceita, confere a conta e verifica se o alvo foi citado.
@@ -18,7 +18,13 @@ Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: 
   - Uma compra repetida junto de `confirmar` substitui a oferta que já estava na proposta, em vez de somar.
   - A etapa posterior que depende de dados entra na proposta como possível, e o resultado só existe depois do aceite.
 - Testes existentes que mudaram, porque esperavam cobrança direta por texto: dois em `r2.test.js` (só os que passam pelo HTTP), dois em `http.test.js` e a sessão sintética de `diagnostico.test.js`. Os que chamam `intencoes.resolver` ficaram iguais.
-- Verificação em `25f8378`:
+- Correções da [revisão GPT no PR 6](https://github.com/lucasmartinsf/Limiar/pull/6#pullrequestreview-6363562187), feita sobre `0eca73e`. Os três achados foram reproduzidos e aceitos:
+  - R3.A-01, erro 500: usar um item que a primeira etapa gastou ou deixou na loja derrubava o pedido inteiro. Agora a segunda etapa é recusada e a primeira permanece, em uma operação. Uma sonda com 193.256 duplas de etapas em 35 cenas achou só esses dois casos em `0eca73e` e nenhum em `cd27a04`.
+  - R3.A-02, citação na proposta: usar um item depois da compra só entra na proposta se a frase citar o item. Reafirmar a proposta não exige citar de novo a etapa já exibida. Não há exceção a decidir nem regra lexical nova. O motivo exibido não lista a posse, que já contaria a compra ainda não paga.
+  - R3.A-03, diagnóstico: aceite da lista fechada não recebe métrica nem custo, mesmo com linha de mesmo ID, e sai da cobertura de textos (`textoTotal`). Continua contado como operação de texto.
+  - Alterados só `nucleo/jogada.js`, `servidor/diagnostico.js`, testes e documentação. Quatro testes falham em `0eca73e` e passam agora.
+- Verificação em `cd27a04`: núcleo 161/161, legado 200/200, `demonstracao.js` e `ciclo.js` concluídos, corpus 06.E reproduzido, benchmark Mock 72/72 idêntico ao da base exceto tempos, 216 pedidos e 216 avaliações da 05.V idênticos, campanha da base abre, joga e desfaz. Varredura: 28.994 propostas sem débito e 279 aceites conferidos. Navegador, com roteiro fixo e pasta temporária: os dois casos novos, o aceite e Desfazer. Zero inferências pagas e campanhas locais com hashes iguais.
+- Verificação anterior, em `25f8378`:
   - Núcleo 158/158 (139 anteriores e 19 novos), legado 200/200, `demonstracao.js` e `ciclo.js` concluídos, corpus 06.E reproduzido (`20bcf319…`), benchmark Mock 72/72 e idêntico ao da base, exceto tempos.
   - `consentimento.test.js`, pelo HTTP real: os 8 testes falham no código da base e passam agora. O de F029 parte de 6 moedas e, na base, termina com 4 moedas e 2 cervejas.
   - `jogada.test.js`: em 19 cenas, 28.994 propostas válidas do intérprete sem nenhum débito e 288 aceites conferidos contra o texto exibido.
@@ -32,8 +38,8 @@ Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: 
   - A checagem de alvo compara palavras inteiras. “Golpeio os lobos” e “Bebo um gole.” perguntam, e uma negação que cite o alvo passa.
   - Toda compra por texto ganhou uma entrada a mais, mesmo com o preço certo na frase.
   - A projeção narrativa lê só `termos`, então uma proposta de suborno chega sem preço. Fica para a 06.
-- Pendências: revisão independente deste checkpoint e decisão do mantenedor. Registros para a Parte 2 estão no fim da [tarefa](tasks/NUCLEO.05.R3.A.md#registros-para-a-parte-2).
-- Próximo passo: o revisor designado avalia `25f8378` e registra em [reviews/](reviews/README.md). Não iniciar a Parte 2, inferências pagas ou a 06 sem nova autorização.
+- Pendências: revalidação dos três achados e decisão do mantenedor. Registros para a Parte 2 estão no fim da [tarefa](tasks/NUCLEO.05.R3.A.md#registros-para-a-parte-2).
+- Próximo passo: o revisor revalida `cd27a04` e registra em [reviews/](reviews/README.md). Não iniciar a Parte 2, inferências pagas ou a 06 sem nova autorização.
 
 ## Formato para próximas entregas
 
