@@ -1,5 +1,25 @@
 # Passagem de contexto
 
+## NÚCLEO.05.R3.D — preflight da confirmação
+
+Tarefa: [NÚCLEO.05.R3.D](tasks/NUCLEO.05.R3.D.md) | autor: Claude Code | preflight no commit `c2553bd` | instrumento `r3b.2` | branch: `claude/project-thread-rztdcr`.
+
+- Estado: pronto para enviar, à espera do teto autorizado pelo mantenedor. Zero inferências pagas nesta etapa.
+- Versões: árvore limpa, 30 módulos e manifestos iguais ao commit. Nenhum código, caso ou manifesto mudou desde a execução da triagem, em `3e88704`. O manifesto reservado é o homologado em `9a7b7f3`.
+- Compromisso: o comando de cotação aceitou os bytes do arquivo reservado com o hash `967ac9e4…04892`. Nos metadados, R01 a R16, semente própria, instrumento e instruções iguais aos do manifesto público. O conteúdo não foi aberto nem exibido. O ensaio do arquivo não foi repetido, porque a execução o refaz antes do primeiro envio.
+- Testes: núcleo 191/191, legado 200/200.
+- Cotação de 2026-12-16: `openai/gpt-5.1` em `openai/flex`, endpoint ativo, com saída estruturada, raciocínio e limite de saída. Tarifas iguais às da triagem: US$ 0,625 por milhão de tokens de entrada, US$ 0,0625 em cache e US$ 5 de saída. Os dois contratos e o raciocínio baixo já rodaram nessa rota na triagem, sem recusa de schema.
+- Plano: 64 chamadas, 16 casos, duas repetições de `r3-raciocinio` e `r2-instrucao`. Reservas de US$ 0,17512 e US$ 0,17128 por chamada. Soma sem liberações de US$ 11,08480.
+
+| Cenário, pelo consumo da triagem | Gasto | Pico com a maior reserva |
+|---|---|---|
+| Esperado | US$ 0,0765 | US$ 0,2517 |
+| Nenhuma entrada em cache | US$ 0,0952 | US$ 0,2703 |
+| Sem cache e toda resposta no limite de saída | US$ 0,2760 | US$ 0,4511 |
+
+- Teto: US$ 0,35 é suficiente para o esperado e deixa até US$ 0,1749 de gasto antes de bloquear, mais que o dobro da projeção.
+- Riscos de interrupção: erro do provedor ou demora acima de 45 segundos encerra a bateria, com qualquer teto. Uma resposta sem recibo mantém retida a reserva inteira, e com US$ 0,35 isso também encerra a bateria. Nada disso ocorreu nas 64 chamadas da triagem. Bateria incompleta não qualifica, e repetir exigiria outra autorização.
+
 ## NÚCLEO.05.R3.C — triagem com modelo real
 
 Tarefa: [NÚCLEO.05.R3.C](tasks/NUCLEO.05.R3.C.md) | autor: Claude Code | execução no commit `3e88704` | instrumento `r3b.2` | branch: `claude/project-thread-rztdcr`.
