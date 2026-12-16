@@ -2,7 +2,7 @@
 
 ## NÚCLEO.05.R3.B — contrato e avaliação experimentais
 
-Tarefa: [NÚCLEO.05.R3.B](tasks/NUCLEO.05.R3.B.md) | autor: Claude Code | base: `160c78e` | checkpoint de código: `1e06755` | branch: `claude/project-thread-rztdcr`.
+Tarefa: [NÚCLEO.05.R3.B](tasks/NUCLEO.05.R3.B.md) | autor: Claude Code | base: `160c78e` | checkpoint de código: `36f9b6e` (correções da revisão sobre `1e06755`) | branch: `claude/project-thread-rztdcr` | [PR #7](https://github.com/lucasmartinsf/Limiar/pull/7).
 
 Relatório: [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md), com contrato, contexto, instrumento, plano das 64 chamadas, comandos e limites.
 
@@ -19,7 +19,14 @@ Relatório: [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md), com cont
   - As quatro configurações recebem contexto idêntico, com os nomes de campo do R2, para a instrução de controle continuar sem mudança.
   - A quarta configuração muda raciocínio e limite de saída juntos. A diferença para a terceira não é só do raciocínio.
   - `examinar`, `mover` e as demais ações seguem a mesma regra de condição. `falar` é exceção, porque ali `detalhe` é o assunto.
-- Verificação em `1e06755`, sem nenhuma inferência paga:
+- Resposta à [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/7#pullrequestreview-6368944342) de `3bdb5d8`. Os quatro achados procedem e foram corrigidos em `36f9b6e`, com testes que falham em `3bdb5d8`. Nenhum arquivo do jogo mudou.
+  - R3.B-01: a autonomia usa uma leitura só, e cada etapa dela ampara no máximo uma decisão. Repetir “mover” em E16 e juntar confirmar com comprar em E02 agora reprovam. A ordem trocada é julgada por intenção e efeitos.
+  - R3.B-02: o efeito é comparado com as alternativas da leitura que ampara a decisão. `material` só com sobra em todas elas. O resto fica em `duvida`, que não elimina nem absolve e suspende a escolha se a configuração disputar uma vaga. Efeitos alternativos declaram a leitura a que pertencem. Nos casos públicos, isso só acrescentou a ligação em E05.
+  - R3.B-03: custo sem recibo não desempata. O resumo indica os finalistas já certos e registra a pendência. O relatório informa que as três primeiras configurações não enviam o parâmetro de raciocínio.
+  - R3.B-04: `--congelar --reservado` ensaia o arquivo e grava um manifesto só com hashes. A confirmação relê o arquivo, refaz plano, ensaio e manifesto antes do envio e registra hash, semente, versão e finalistas.
+  - Instrumento `r3b.2`. No manifesto mudaram só a versão, o hash do instrumento e a expectativa de E05. Pedidos, estados e instruções são os mesmos.
+- Verificação em `36f9b6e`, sem nenhuma inferência paga: núcleo 191/191, legado 200/200, demonstração e ciclo, benchmark Mock idêntico exceto tempos, corpus 06.E, 216 pedidos e 216 avaliações da 05.V idênticos, 64 chamadas simuladas em árvore limpa e confirmação simulada com conjunto fictício. Campanhas locais sem alteração. A sonda e o teste com campanha antiga não foram repetidos, porque o caminho do jogo não mudou.
+- Verificação anterior, em `1e06755`:
   - Núcleo 186/186 (161 anteriores e 25 novos). `demonstracao.js` e `ciclo.js` concluídos.
   - Legado 200/200, corpus 06.E reproduzido (`20bcf319…`), benchmark Mock 72/72 idêntico exceto tempos, 216 pedidos e 216 avaliações da 05.V idênticos com rede simulada, e campanha de versão anterior abre, joga e desfaz. Executados antes do commit, sobre o código de `45a4c7c`. A correção `1e06755` só altera o executor novo e o teste dele.
   - 16 casos alcançados nas quatro configurações com a resposta de referência. Dezesseis respostas erradas reprovam na dimensão prevista.
@@ -31,8 +38,9 @@ Relatório: [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md), com cont
   - Uma condição que o modelo ignore, sem preencher `detalhe`, ainda executa uma ação sem cobrança.
   - Instrução e leituras aceitas têm o mesmo autor. A revisão deve contestar as leituras antes do primeiro envio, porque depois elas não mudam.
   - E11 e E12 têm respostas corretas, mas pobres. O jogo não guarda o que Bram sabe sobre Nara.
+  - Em E03 e E05, a leitura `esclarecer` acerta a intenção, mas a pergunta genérica do servidor reprova na resposta. A expectativa foi mantida.
   - O diagnóstico de sessões não descreve propostas no formato R3, que não é jogável pela entrada normal.
-- Próximos passos, cada um com autorização própria: revisão GPT; integração pelo mantenedor; 16 casos reservados escritos por outro agente, com hash registrado antes da triagem; cotação real; triagem paga. R3.C, R3.D e 06 não foram iniciadas.
+- Próximos passos, cada um com autorização própria: revalidação GPT; integração pelo mantenedor; 16 casos reservados escritos por outro agente, com hash e manifesto registrados antes da triagem; cotação real; triagem paga. R3.C, R3.D e 06 não foram iniciadas.
 
 ## Formato para próximas entregas
 

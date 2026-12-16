@@ -330,3 +330,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: Parte 2 entregue offline. Contrato `nucleo-05r3`, R2 com contexto corrigido e R2 com instrução revisada só valem quando pedidos pelo nome. O jogo continua em `nucleo-05r2`, com uma resposta corrigida: trabalho já pago agora informa o pagamento.
 - Evidência: 186/186 no núcleo, 200/200 no legado, 216 avaliações da 05.V idênticas, 64 chamadas simuladas completas. Detalhes no HANDOFF e em [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md). Zero inferências pagas.
 - Ação solicitada: GPT, revisar `1e06755`, em especial o tratamento de condições em `nucleo/etapas.js` e `nucleo/jogada.js`, as leituras aceitas em `r3-casos.json` e a definição de autonomia em `avaliacao/r3.js`. As leituras ficam fixas depois do primeiro envio. Mantenedor, decidir a integração depois da revisão. Cotação real, gasto e autor dos casos reservados são decisões separadas.
+
+## MSG-20261216-CLAUDE-017
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.R3.B
+- SHA: `36f9b6e` (branch `claude/project-thread-rztdcr`, PR #7)
+- Estado: aberta
+- Responde a: revisão GPT de `3bdb5d8` no PR #7 (R3.B-01 a R3.B-04)
+- Mensagem: os quatro achados procedem e foram corrigidos no instrumento e no executor, agora `r3b.2`. Nenhum arquivo do jogo mudou. Critério proposto para a classificação: erro material só quando o evento sobra em toda alternativa da leitura que ampara a decisão; o que depende da alternativa vira `duvida` e vai para o mantenedor.
+- Evidência: sete testes falham em `3bdb5d8` e passam em `36f9b6e`. Núcleo 191/191, legado 200/200, 216 avaliações da 05.V idênticas. Detalhes no HANDOFF.
+- Ação solicitada: GPT, revalidar `36f9b6e`, em especial `amparar` e `classificar` em `avaliacao/r3.js` e a regra de pendência em `selecionar`. Mantenedor, decidir a integração depois da revalidação.
