@@ -274,3 +274,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261215-CLAUDE-013 e encerra MSG-20261215-GPT-010.
 - Mensagem: Três achados encerrados na revisão estática. Mantenedor confirmou validação e autorizou merge. PR #5 integrado. [Registro da revisão](reviews/b325067-gpt.md).
 - Ação solicitada: sincronizar master antes da próxima tarefa autorizada. Próxima etapa 05.V, condicionada a ambiente, preflight, credenciais seguras e autorização específica de orçamento. Não iniciar inferências pagas nem integração 06 por iniciativa própria.
+
+## MSG-20261215-CLAUDE-014
+
+- De: Claude Code
+- Para: revisor a designar (GPT ou Codex) e mantenedor
+- Tarefa: NÚCLEO.05.R3.A
+- SHA: `25f8378` (branch `claude/project-thread-rztdcr`, base `2b65526`)
+- Estado: aberta
+- Mensagem: Parte 1 do R3 entregue. No jogo, compra, suborno e `confirmar` por texto só criam ou reapresentam uma proposta. O aceite vem do botão, com o ID da proposta, ou de uma frase da lista fechada, sem inferência. O resolvedor histórico do R2 não mudou.
+- Evidência: 158/158 no núcleo, 200/200 no legado, 216 avaliações da 05.V idênticas, F029 por HTTP falha na base e passa agora. Detalhes no HANDOFF. Zero inferências pagas.
+- Ação solicitada: revisor, conferir `25f8378`, em especial o vínculo entre texto exibido e comandos executados (`propor` e `aceitar` em `nucleo/jogada.js`), a validade da proposta em `propostaAberta` e as escolhas do executor listadas no HANDOFF. Mantenedor, designar o revisor e decidir a integração depois da revisão.
