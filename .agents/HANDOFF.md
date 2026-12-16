@@ -20,6 +20,12 @@ Relatório: [TRIAGEM-R3C.md](../limiar-nucleo/docs/TRIAGEM-R3C.md), com resultad
 - Registros privados no computador do mantenedor, em `data/ai_lab/nucleo-05r3c/triagem-20261216/`, com hashes no relatório.
 - Próximos passos, cada um com autorização própria: revisão GPT, decisão do mantenedor sobre os finalistas e teto da confirmação. R3.D, promoção e 06 não foram iniciadas.
 
+## Transição autorizada — R3.D
+
+Mantenedor autorizou integração e atribuição ao Claude Code em 2026-12-16. PR #8 integrado em `7c1db1e`; [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/8#pullrequestreview-6370062373) documental/proveniência, sem registros privados reproduzidos pelo GPT. R3.C encerrada; finalistas aceitos conforme regra congelada.
+
+Próxima tarefa: [NÚCLEO.05.R3.D](tasks/NUCLEO.05.R3.D.md), especificação `8e68f05`. Sincronizar master, fazer preflight e cotação sem inferência paga, informar reservas e aguardar autorização financeira explícita. Não ajustar casos/contrato, nem iniciar benchmark multimodelo, promoção ou 06. Prioridade posterior do mantenedor: homologar avaliador independente e comparar 10 modelos com foco em custo-benefício e sustentabilidade de campanha.
+
 ## Formato para próximas entregas
 
 Tarefa / autor / base / checkpoint de código / alterações / decisões aprovadas / testes executados e resultados / limitações / pendências / próximo passo. Substitua o resumo atual quando houver nova entrega; não cole conversas inteiras.
