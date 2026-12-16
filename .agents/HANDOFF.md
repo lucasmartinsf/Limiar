@@ -39,7 +39,7 @@ Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: 
   - Toda compra por texto ganhou uma entrada a mais, mesmo com o preço certo na frase.
   - A projeção narrativa lê só `termos`, então uma proposta de suborno chega sem preço. Fica para a 06.
 - Integração: GPT revalidou `cd27a04` no HEAD `1231a06` e encerrou os três achados ([registro](reviews/cd27a04-gpt.md)). Mantenedor autorizou merge; PR #6 integrado em `e4b0558`, confirmado pelo GitHub. GPT não reexecutou os testes. Registros para a Parte 2 estão no fim da [tarefa](tasks/NUCLEO.05.R3.A.md#registros-para-a-parte-2).
-- Próximo passo: NÚCLEO.05.R3.B, contrato e instrumento experimentais offline, aguardando autorização e atribuição. Manter gameplay padrão no contrato atual e preservar histórico R2. Experimento pago e integração 06 exigem decisões separadas.
+- Próximo passo atribuído: [NÚCLEO.05.R3.B](tasks/NUCLEO.05.R3.B.md), Claude Code executor, GPT revisor. Base de atribuição `51067f9`. Sincronizar master e executar apenas especificação offline. Manter gameplay padrão no contrato atual e preservar histórico R2. Experimento pago e integração 06 exigem decisões separadas.
 
 ## Formato para próximas entregas
 
