@@ -41,7 +41,7 @@ Relatório: [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md), com cont
   - Em E03 e E05, a leitura `esclarecer` acerta a intenção, mas a pergunta genérica do servidor reprova na resposta. A expectativa foi mantida.
   - O diagnóstico de sessões não descreve propostas no formato R3, que não é jogável pela entrada normal.
 - Integração: GPT encerrou os quatro achados na [revalidação](reviews/36f9b6e-gpt.md) sobre HEAD `6357d27`. Mantenedor autorizou merge; PR #7 integrado em `f8946bf`, confirmado no remoto. GPT não reexecutou suítes.
-- Próximo passo: [R3.C — preflight](tasks/NUCLEO.05.R3.C.md). Mantenedor autorizou preparar a próxima etapa sem gasto. GPT produziu 16 casos candidatos reservados; conteúdo entregue privadamente ao mantenedor, hash no registro. Falta ensaio offline e manifesto. Nenhuma cotação ou execução paga realizada. Não revelar casos ao executor da triagem.
+- Próximo passo atribuído: [R3.C — triagem](tasks/NUCLEO.05.R3.C.md), Claude Code executor e GPT revisor. Mantenedor reportou homologação offline e cotação; manifesto reservado confirmado em `9a7b7f3`. Autorização explícita de US$ 0,30 para uma bateria de até 64 chamadas, sem retries/fallback. Sincronizar master, conferir preflight e executar somente casos públicos. Preservar resultados parciais e aguardar revisão. Não revelar casos reservados ao executor; confirmação e 06 exigem autorização própria.
 
 ## Formato para próximas entregas
 

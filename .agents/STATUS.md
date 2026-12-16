@@ -9,7 +9,7 @@
 - NÚCLEO.06.P integrada no merge `f1270e0` (código `662309f`), sem integração do narrador ao gameplay.
 - NÚCLEO.05.R2 integrada no merge `46f9e68` (código `ba63b4b`).
 - Último marco integrado: [NÚCLEO.05.R3.B](tasks/NUCLEO.05.R3.B.md), código `36f9b6e`, [PR #7](https://github.com/lucasmartinsf/Limiar/pull/7), merge `f8946bf`. Quatro achados encerrados ([revalidação](reviews/36f9b6e-gpt.md)); merge autorizado. R2 continua padrão; instrumento experimental `r3b.2`.
-- Em preparação: [NÚCLEO.05.R3.C — preflight](tasks/NUCLEO.05.R3.C.md), GPT autor independente dos casos reservados, sem executor de código ativo. Conjunto candidato de 16 casos produzido fora do Git e hash registrado. Aguarda ensaio HTTP offline e congelamento do manifesto pelo mantenedor/revisor; cotação real e autorização de gasto ainda pendentes. Não enviar chamadas pagas.
-- A integração 06 continua aguardando seleção experimental, validação operacional e decisão do mantenedor. Não iniciar novas tarefas, inferências pagas ou integração sem autorização.
+- Tarefa atribuída: [NÚCLEO.05.R3.C — triagem](tasks/NUCLEO.05.R3.C.md), executor Claude Code, revisor GPT, base de atribuição `9a7b7f3`. Mantenedor homologou os 16 casos reservados offline e publicou manifesto; GPT verificou o compromisso no remoto. Cotação realizada. Autorização explícita de US$ 0,30 em 2026-12-16, exclusivamente para uma triagem de até 64 chamadas GPT-5.1 em `openai/flex`, instrumento `r3b.2`. Sem acesso aos casos reservados, repetição, confirmação paga, promoção ou integração 06.
+- A integração 06 continua aguardando seleção experimental, validação operacional e decisão do mantenedor. Não iniciar outras tarefas, inferências pagas ou integração sem autorização.
 
 Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o HEAD remoto antes de confiar neste resumo.
