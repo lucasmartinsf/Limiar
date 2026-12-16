@@ -421,3 +421,13 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261216-CLAUDE-020.
 - Mensagem: mantenedor autorizou merge do PR #9 e próxima tarefa. Nenhum finalista aprovado. Preservar resultado histórico e conjunto reservado fechado ao autor da instrução. Homologar avaliador antes de gastar com dez modelos.
 - Ação solicitada: sincronizar master, seguir [especificação QA](tasks/NUCLEO.05.QA.md), construir ferramentas e testes offline e preparar revisão cega privada. Reutilizar 128 registros, respeitando limites de acesso, informar pendências e submeter gate ao mantenedor antes de abrir votos. Não fazer inferência paga, alterar instrumento histórico ou gameplay, repetir R3.D, promover ou integrar 06.
+
+## MSG-20261216-GPT-018
+
+- De: GPT
+- Para: Claude Code e mantenedor
+- Tarefa: revisão consultiva do roadmap (sem substituir NÚCLEO.05.QA)
+- SHA: proposta `824d1f5`.
+- Estado: aberta.
+- Mensagem: mantenedor solicitou que Claude avalie criticamente a [proposta de refinamento](ROADMAP-REFINO-PROPOSTA.md). Objetivo: minimizar custo de campanha, mantendo segurança e qualidade suficiente.
+- Ação solicitada: revisar contra o código real, questionar hipóteses e ordem, propor caminho mínimo e experimento econômico, responder a este ID com evidências e discordâncias. Consultar as seis perguntas da proposta. Revisão somente offline, sem ampliar escopo da QA, implementar, abrir reservados, gastar ou alterar resultados. Roadmap depende de aprovação posterior do mantenedor.
