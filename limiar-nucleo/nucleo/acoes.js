@@ -7,12 +7,12 @@ const combate = require('./combate')
 function validar(acao, pendencia) {
   const tipos = pendencia ? ['rolar', 'cancelar'] : [
     'mover', 'examinar', 'falar', 'persuadir', 'subornar', 'comprar', 'usar', 'descansar', 'aceitar', 'entregar',
-    ...combate.comandos
+    'confirmar', ...combate.comandos
   ]
   exigir(tipos.includes(acao?.tipo), 'Comando desconhecido')
   const alvo = {
     mover: 'destino', falar: 'npc', comprar: 'oferta', usar: 'item', aceitar: 'missao', entregar: 'missao',
-    aproximar: 'alvo', atacar: 'alvo'
+    aproximar: 'alvo', atacar: 'alvo', confirmar: 'proposta'
   }[acao.tipo]
   const chaves = alvo ? ['tipo', alvo] : ['tipo']
   if (acao.tipo === 'comprar') {

@@ -9,7 +9,7 @@ const { criarServico, ErroOperacao } = require('./campanhas')
 const referencias = require('../nucleo/referencias')
 const { assuntos, temas } = require('../nucleo/intencoes')
 
-const VERSAO = 'diagnostico-qa01.1'
+const VERSAO = 'diagnostico-qa01.2'
 const LIMITE_REGISTROS = 16 * 1024 * 1024
 const omitido = '[omitido]'
 
@@ -36,6 +36,7 @@ const limitacoes = [
   'Efeitos privados (flags, atitudes, posição de NPCs, estado de encontros, PV e dano de inimigos) são omitidos.',
   'Rolagens aparecem só como indicação; faces apenas quando o teste foi exibido ao jogador.',
   'Custos somam somente registros correlacionados e não equivalem ao consumo total da sessão.',
+  'Um aceite, por botão ou pela lista fechada, não chama o intérprete; a métrica dele consta como não aplicável.',
   'O narrador não está integrado ao gameplay; não há prosa gerada a diagnosticar.'
 ]
 
@@ -101,6 +102,13 @@ function proposta(p, id, comTexto) {
     passos: p.passos.slice(0, 4).map(x => passo(x, id, comTexto)) }
   if (typeof p.excedente === 'boolean') saida.excedente = p.excedente
   return saida
+}
+
+// Proposta comercial exibida ao jogador: os comandos que um aceite executaria, sem o texto mostrado.
+function comercial(p, id, comTexto) {
+  const { cobrancas, depois, total } = p
+  return { cobrancas: (Array.isArray(cobrancas) ? cobrancas : []).slice(0, 4).map(x => passo(x, id, comTexto)),
+    depois: depois ? passo(depois, id, comTexto) : null, total: inteiro(total) ? total : null }
 }
 
 // Somente efeitos que o jogador vê na ficha, no mapa, nas missões ou no combate público.
@@ -189,13 +197,15 @@ function agregar(metricas) {
   }
 }
 
+// Texto que foi ao intérprete. Um aceite da lista fechada também é texto, mas nunca gerou inferência nem custo.
+const porInterprete = r => r.tipo === 'acao' && r.acao?.tipo === 'texto' && !r.proposta?.aceite
+
 // Correlação estrita pelo ID da operação. Nunca por ordem ou proximidade temporal.
 function correlacionar(texto, diario) {
   const linhas = { total: 0, vazias: 0, naoReconhecidas: 0, malformadas: 0, validas: 0 }
   const porOperacao = new Map()
   const fora = { foraDoDiario: 0, operacaoSemInterprete: 0 }
-  const tipoDe = new Map(diario.map(r => [r.operacao,
-    r.tipo === 'acao' && r.acao?.tipo === 'texto' ? 'texto' : 'outra']))
+  const elegivel = new Map(diario.map(r => [r.operacao, porInterprete(r)]))
   for (const bruta of texto.split(/\r?\n/)) {
     linhas.total++
     if (!bruta.trim()) {
@@ -208,9 +218,8 @@ function correlacionar(texto, diario) {
       continue
     }
     linhas.validas++
-    const tipo = tipoDe.get(r.operacao)
-    if (!tipo) fora.foraDoDiario++
-    else if (tipo !== 'texto') fora.operacaoSemInterprete++
+    if (!elegivel.has(r.operacao)) fora.foraDoDiario++
+    else if (!elegivel.get(r.operacao)) fora.operacaoSemInterprete++
     else {
       if (!porOperacao.has(r.operacao)) porOperacao.set(r.operacao, [])
       porOperacao.get(r.operacao).push(r)
@@ -272,6 +281,8 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
     item.origem = porTexto ? 'texto' : 'botao'
     item.solicitado = porTexto ? { tipo: 'texto' } : passo(r.acao, id, comTexto)
     if (porTexto) item.proposta = proposta(r.proposta, id, comTexto)
+    const aceite = porTexto ? r.proposta?.aceite : r.acao?.tipo === 'confirmar' ? r.acao.proposta : null
+    if (aceite) item.aceita = ref(aceite)
     const it = r.interacao
     if (it) {
       item.resultado = resultados.has(it.resultado) ? it.resultado : omitido
@@ -286,6 +297,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
         item.termos = it.termos.map(x => ({ oferta: id('ofertas', x?.oferta),
           quantidade: inteiro(x?.quantidade) ? x.quantidade : null, total: inteiro(x?.total) ? x.total : null }))
       }
+      if (it.proposta && typeof it.proposta === 'object') item.comercial = comercial(it.proposta, id, comTexto)
     }
     const eventos = Array.isArray(r.eventos) ? r.eventos : []
     const rolagens = Array.isArray(r.rolagens) ? r.rolagens : []
@@ -297,9 +309,9 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
         exibido: textoCurto(it?.texto, 4000) }
     }
     if (log && escopoDeclarado) {
-      if (!porTexto) item.metricas = 'nao_aplicavel'
-      else if (!log.porOperacao.has(r.operacao)) item.metricas = 'sem_registro'
-      else {
+      if (!log.porOperacao.has(r.operacao)) {
+        item.metricas = porInterprete(r) ? 'sem_registro' : 'nao_aplicavel'
+      } else {
         const { _distintas, ...m } = metricasOperacao(log.porOperacao.get(r.operacao))
         item.metricas = m
       }
@@ -334,10 +346,11 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
       propostas: textos.reduce((s, x) => s + (x.proposta?.passos.length ?? 0), 0),
       executadas: acoesItens.reduce((s, x) => s + (x.etapas?.length ?? 0), 0),
       naoExecutadas: textos.reduce((s, x) => s + (x.naoExecutadas ?? 0), 0),
-      textoSemProposta: textos.filter(x => !x.proposta).length
+      textoSemProposta: textos.filter(x => !x.proposta && !x.aceita).length
     }
   }
 
+  const textoTotal = c.diario.filter(porInterprete).length
   let metricas = { disponivel: false, motivo: 'Nenhum arquivo de registros do intérprete foi fornecido.' }
   if (log && !escopoDeclarado) {
     // Sem proveniência de campanha, igualdade de ID não comprova origem: só contagens anônimas.
@@ -347,7 +360,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
       motivo: 'O arquivo não comprova a campanha de origem; um ID de operação só é único dentro da campanha.',
       linhas: log.linhas,
       possiveisCorrespondencias: { registros: possiveis.reduce((s, l) => s + l.length, 0),
-        operacoesDeTexto: possiveis.length, textoTotal: textos.length }
+        operacoesDeTexto: possiveis.length, textoTotal }
     }
   }
   if (log && escopoDeclarado) {
@@ -358,7 +371,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
     metricas = {
       disponivel: true, atribuicao: 'escopo_declarado',
       motivo: 'O mantenedor declarou que o arquivo contém só registros desta campanha. Vínculo por hipótese, ' +
-        'não verificado: mesmo ID de operação de uma entrada de texto do diário.',
+        'não verificado: mesmo ID de operação de um texto que foi ao intérprete.',
       linhas: log.linhas,
       correlacao: {
         registrosCorrelacionados: operacoes.reduce((s, m) => s + m.registros, 0),
@@ -367,7 +380,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
         duplicatasIdenticas: operacoes.reduce((s, m) => s + m.duplicatasIdenticas, 0),
         textoSemRegistro: textos.filter(x => x.metricas === 'sem_registro').length,
         textoComSucessoRegistrado: operacoes.filter(m => m.sucessos === 1).length,
-        textoTotal: textos.length,
+        textoTotal,
         naoCorrelacionaveis: log.fora
       },
       agregado: {
@@ -442,6 +455,8 @@ function markdown(r) {
     if (x.rolagem) notas.push('rolagem')
     if (x.teste) notas.push('teste ' + JSON.stringify(x.teste))
     if (x.termos) notas.push('termos ' + JSON.stringify(x.termos))
+    if (x.comercial) notas.push('proposta comercial ' + JSON.stringify(x.comercial))
+    if (x.aceita) notas.push('aceita a proposta de ' + x.aceita)
     if (x.metricas) notas.push('métricas ' + (typeof x.metricas === 'string' ? x.metricas
       : JSON.stringify({ registros: x.metricas.registros, status: x.metricas.status, ambigua: x.metricas.ambigua })))
     const pedido = x.proposta ? x.proposta : x.solicitado

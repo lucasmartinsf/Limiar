@@ -148,6 +148,13 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
   counter-increment: etapa;
 }
 .etapas li:before { content: counter(etapa) ". " }
+.proposta {
+  display: grid; justify-items: start; gap: 10px; margin-top: 12px; padding: 12px 14px;
+  border: 1px solid #8a6a3b; border-radius: 10px; background: #221d15;
+}
+.proposta ol { margin: 0; padding-left: 1.4em }
+.proposta p { color: var(--muted); font-size: 13px }
+.proposta button span { font-size: 13px }
 #fim {
   position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); min-height: 36px;
   padding: 6px 14px; font-size: 13px; border-radius: 18px; background: #26313c; border-color: var(--ouro);
@@ -265,7 +272,7 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
   #aviso { margin: 0 12px 10px }
   #desfazer { padding: 7px }
   #comandos { overflow: visible; padding: 14px }
-  #comandos button, .oferta input, #texto { min-height: 44px }
+  #comandos button, .proposta button, .oferta input, #texto { min-height: 44px }
 }
 @media (prefers-reduced-motion: reduce) {
   .ocupado header:after { animation: none; background: var(--ouro); opacity: .7 }

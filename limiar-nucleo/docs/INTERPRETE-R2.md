@@ -3,6 +3,18 @@
 Base `2d03e80` (funcional `7a274fb`). O acervo de 72 frases, os estados, as faces, os efeitos esperados
 e a camada R1 permanecem intactos. O contrato 05 continua executável para replays.
 
+Este documento descreve o contrato e o resolvedor da avaliação R2, `nucleo/intencoes.js`, preservados para
+reprocessar o histórico. O jogo usa o mesmo contrato do intérprete, mas desde a 05.R3.A resolve o texto por
+`nucleo/jogada.js`. As diferenças, com a justificativa em [DECISOES.md](DECISOES.md), são estas.
+
+| Pedido por texto | Resolvedor histórico | Jogo |
+|---|---|---|
+| Compra com o total certo, ou suborno | Cobra | Apresenta a proposta |
+| `confirmar` devolvido pelo modelo | Cobra os `termos` anteriores | Reapresenta a proposta aberta |
+| Etapa depois de uma compra sem preço | Não executada | Guardada na proposta, se possível |
+| Alvo ou item escolhido pelo modelo sem ser citado na frase | Executa | Pergunta, ou deixa fora da proposta |
+| Nome sem correspondência | Resposta genérica | Diz o que não reconheceu e lista o que está visível |
+
 ## Contrato anterior e revisado
 
 | Aspecto | `nucleo-05` (R1) | `nucleo-05r2` |

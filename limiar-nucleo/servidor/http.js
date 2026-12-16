@@ -7,7 +7,7 @@ const { criarServico, ErroOperacao } = require('./campanhas')
 const { presentes } = require('../nucleo/estado')
 const acoes = require('../nucleo/acoes')
 const combate = require('../nucleo/combate')
-const intencoes = require('../nucleo/intencoes')
+const jogada = require('../nucleo/jogada')
 const referencias = require('../nucleo/referencias')
 const { campos } = require('../nucleo/integridade')
 const { criarInterprete } = require('./interprete')
@@ -41,13 +41,14 @@ function publicas(r) {
   return Object.fromEntries(Object.entries(r).map(([k, lista]) => [k, lista.map(({ palavras, ...x }) => x)]))
 }
 
-function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer }) {
+function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer, proposta }) {
   const p = estado.personagem
   const local = a.locais.find(l => l.id === p.local)
   const regra = a.entrada.persuasao
   const livre = !estado.pendencia && !estado.combate
   return {
     id, revisao, situacao, podeDesfazer,
+    ...(proposta && { proposta: { id: proposta.id, etapas: proposta.etapas, total: proposta.total } }),
     relogio: { dia: estado.relogio.dia, minuto: estado.relogio.minuto },
     hospedagem: estado.direitos[a.descanso.consumirDireito],
     descansoMinutos: livre && acoes.podeDescansar(a, estado) ? acoes.minutosDescanso : null,
@@ -101,8 +102,12 @@ async function lerPedido(req) {
 
 function criarServidor(servico = criarServico(), interpretar = criarInterprete()) {
   const a = servico.aventura
-  const resolver = (e, rolar, acao) => acoes.resolver(a, e, rolar, acao)
-  const executar = (e, rolar, proposta, texto, anterior) => intencoes.resolver(a, e, rolar, proposta, texto, anterior)
+  // O botão Confirmar traz o ID da proposta que estava na tela. Qualquer outra não é a da revisão atual.
+  const resolver = (e, rolar, acao, aberta) => {
+    if (acao.tipo !== 'confirmar') return acoes.resolver(a, e, rolar, acao)
+    if (aberta?.id !== acao.proposta) throw new ErroOperacao(409, 'proposta_vencida')
+    return jogada.aceitar(a, e, rolar, aberta)
+  }
   // Retentar a gravação no mesmo processo pode reutilizar a proposta validada.
   const pendentes = new Map()
   async function porTexto(id, pedido) {
@@ -115,7 +120,13 @@ function criarServidor(servico = criarServico(), interpretar = criarInterprete()
     }
     const { operacao, revisao, texto } = pedido
     const chave = JSON.stringify([id, operacao, revisao, texto])
+    // O aceite literal é decidido aqui, sob a trava da campanha e sem inferência. A saída do modelo não o alcança.
+    let aceite = false
+    const executar = (e, rolar, proposta, _, aberta) => aceite ? jogada.aceitar(a, e, rolar, aberta, texto)
+      : jogada.resolver(a, e, rolar, proposta, texto, aberta)
     const preparar = async c => {
+      aceite = Boolean(c.proposta) && jogada.aceiteTextual(texto)
+      if (aceite) return { aceite: c.proposta.id }
       if (pendentes.has(chave)) return pendentes.get(chave)
       try {
         const proposta = await interpretar(projetar(a, { ...c, chat: c.chat.slice(-3) }), texto, operacao)

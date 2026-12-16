@@ -1,28 +1,45 @@
 # Passagem de contexto
 
-## NÚCLEO.QA.01 — exportação de diagnóstico de sessões
+## NÚCLEO.05.R3.A — correções determinísticas
 
-Tarefa: [NÚCLEO.QA.01](tasks/NUCLEO.QA.01.md) | autor: Claude Code | base: `d8baea1` (06.E integrada em `a5d18a9`) | checkpoints de código: `d3ce173`, `b325067` | branch: `claude/project-thread-btmsx6`.
+Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: `2b65526` | checkpoint de código: `cd27a04` (correções da revisão sobre `25f8378`) | branch: `claude/project-thread-rztdcr`.
 
-- Alterações: só arquivos novos e documentação. `servidor/diagnostico.js` (CLI `listar` e `exportar`), `testes/diagnostico.test.js`, [DIAGNOSTICO-QA01.md](../limiar-nucleo/docs/DIAGNOSTICO-QA01.md) e uma referência em README e MODELO. Engine, HTTP, persistência, interface, intérprete, narrador, gateway, orçamento, corpus e legado intocados; `.gitignore` não precisou mudar (`armazenamento/` já ignorado).
-- Decisões:
-  - Leitura por `arquivos.ler` e validação por `criarServico().carregar` (mesmo `verificar` do servidor), com conferência da revisão entre as duas leituras. Nada é gravado no save. Erros viram mensagens curtas, sem conteúdo, caminho ou stack.
-  - Relatório `diagnostico-qa01.1` por allowlist: cabeçalho, resumo reconciliável, linha do tempo com IDs locais `O001…`, estado final público, narrador indisponível e métricas. Markdown derivado do mesmo objeto.
-  - Efeitos públicos: local, descoberta, moedas, inventário, equipamento, PV de Lia, fôlego, missão, relógio, hospedagem, pendência, início/fim/turno de combate, economia, aproximação e alvo de dano (sem valor). Flags, atitudes, NPCs, encontros, PV/dano de inimigos, faces não exibidas, semente e contador ficam fora. Rolagem aparece só como booleano.
-  - IDs de conteúdo só quando pertencem à aventura e já foram revelados na campanha; senão `[omitido]`.
-  - Textos livres (pedido, texto exibido, referências da proposta) só com `--texto`, com aviso no arquivo e no terminal.
-  - Correlação de registros só pelo ID de operação de uma entrada de texto do diário. Linhas fora do diário ou de botão/criação/Desfazer são contadas sem conteúdo. Mais de um `OK` na mesma operação é ambíguo e sai do agregado. Duplicatas idênticas geram faixa de tentativas. Custos efetivo, estimado e reservado separados; soma `null` sem valor conhecido; agregado declarado como parcial.
-  - Saída só em `<armazenamento>/diagnosticos/`, com `wx`, nome validado e remoção do par parcial em falha. UTF-16 com BOM (Windows PowerShell 5.1) aceito no arquivo de registros.
-- Verificação em `d3ce173`: 137/137 no núcleo (134 + 3 novos), 200/200 no legado, demonstração e ciclo concluídos, `narrativa-avaliacao.js validar` reproduziu o corpus (`20bcf319…`). Os testes novos jogam uma sessão sintética pelo HTTP real com MockProvider (botão, texto sem efeito, composta interrompida, persuasão e rolagem, suborno, compra com termos, Desfazer com alvo e oculta, combate, repetição idempotente), conferem contagens, ordem, etapas, efeitos e vínculos com o diário e a visão pública, bytes do save antes e depois, ausência de chamadas ao modelo, reexportação idêntica, sentinelas de privacidade nos dois modos, registros parciais, malformados, de outra campanha, falha sem commit, duplicatas, ambiguidade, custo desconhecido e estimado, e a CLI (ID/caminho inválido, inexistente, corrompido, integridade alterada, aventura incompatível, sobrescrita, argumento desconhecido, ausência de rota HTTP). Zero inferências pagas.
-- Limitações: os registros do intérprete não têm ID de campanha, então uma falha sem commit desta campanha não é atribuível e um ID repetido em outra campanha só é detectado quando gera mais de um `OK` ou cai numa operação que não é texto. Erros HTTP, cache de propostas, tempo de sessão e latência de botões não existem nos dados atuais (documentado como lacuna). Ofertas são tratadas como reveladas quando o NPC vendedor é conhecido. Não foi validado com playtest real nem com modelo local.
-- Correções da revisão GPT (PR #5, sobre `d3ce173`), no código `b325067`:
-  - QA.01-01: sem proveniência de campanha, o arquivo de registros não é atribuído por padrão (`atribuicao: nao_atribuida`): só contagens de linhas e possíveis correspondências, sem provedor, modelo, status, latência, tokens ou custo. `--registros-exclusivos` declara o escopo (`escopo_declarado`): atribuição por ID como hipótese do mantenedor, registrada no relatório, nas limitações e no terminal; ambiguidades, duplicatas e totais parciais continuam explícitos. Procedimento de captura documentado. Observador e telemetria intocados.
-  - QA.01-02: revelação de IDs só por campos de eventos públicos (mover/descobrir, inventário, equipamento, missão, aproximação, alvo de dano, inimigos do combate iniciado) e termos; `moverNpc` e demais privados não revelam. Removida a regra de ofertas de NPCs conhecidos.
-  - QA.01-03: `naoSuportada` na allowlist de resultados; conjunto conferido com `acoes`, `combate` e `intencoes` (R1/R2). Removidos `acerto`/`erro`, que são do narrador, não de interações.
-  - Observação: `desfazivel` renomeado para `snapshotNaConfirmacao` e documentado como fato da confirmação, não reversibilidade atual.
-  - Verificação: 139/139 no núcleo (2 regressões novas: duas campanhas reais com o mesmo ID de texto, log só com a resposta da outra e OK+falha de origens diferentes; NPC movido à toca desconhecida com botão recusado, `naoSuportada` por HTTP+Mock e mover público reconhecido). As duas falham em `d3ce173`; a parte 03 falha isoladamente sem a correção. 200/200 no legado, demonstração, ciclo e corpus 06.E reproduzido. Zero inferências pagas.
-- Integração: GPT revalidou os três achados em `b325067` ([registro](reviews/b325067-gpt.md)). Mantenedor confirmou validação e autorizou merge; PR #5 integrado em `19b3d29`, confirmado pelo GitHub. GPT não reexecutou suítes.
-- Próximo passo: 05.V. Confirmar executor/ambiente/credenciais seguras e realizar preflight de compatibilidade e orçamento antes de solicitar autorização de inferência paga. Claude Code é o executor preferido discutido, não acionado. Integração 06 aguarda decisão após benchmark; sem novas tarefas preparatórias autorizadas.
+- Alterações:
+  - `nucleo/jogada.js` (novo): caminho do texto livre no jogo. Propõe, aceita, confere a conta e verifica se o alvo foi citado.
+  - `servidor/campanhas.js`: `propostaAberta`, derivada do último registro do diário e passada ao resolvedor. Nenhum campo novo no envelope.
+  - `servidor/http.js`: usa `jogada`, aceita `confirmar` em `/acao`, decide a frase da lista fechada antes do intérprete e projeta `proposta`.
+  - `nucleo/acoes.js`: `confirmar` com `proposta` na validação de comandos. `servidor/diagnostico.js`: versão `qa01.2`, com `comercial` e `aceita`. `servidor/exemplos.js`: quatro frases do Mock.
+  - Interface: cartão da proposta com etapas numeradas e botão Confirmar.
+  - Intocados: `intencoes.js`, `referencias.js`, `interprete.js`, `avaliacao/`, `dados/`, gateway, narrador e legado.
+- Decisões aprovadas: em [DECISOES.md](../limiar-nucleo/docs/DECISOES.md#consentimento-comercial-05r3a) e no índice de [DECISIONS](DECISIONS.md).
+- Escolhas do executor, para conferência na revisão:
+  - Módulo separado em vez de alterar `intencoes.js`, como a especificação previa. Motivo: o ajuste que separa o resolvedor histórico do jogo.
+  - O aceite em frase fora da lista, como “Confirmo a cerveja e pago uma moeda.”, reapresenta a proposta com novo ID. O ID anterior deixa de valer.
+  - Uma compra repetida junto de `confirmar` substitui a oferta que já estava na proposta, em vez de somar.
+  - A etapa posterior que depende de dados entra na proposta como possível, e o resultado só existe depois do aceite.
+- Testes existentes que mudaram, porque esperavam cobrança direta por texto: dois em `r2.test.js` (só os que passam pelo HTTP), dois em `http.test.js` e a sessão sintética de `diagnostico.test.js`. Os que chamam `intencoes.resolver` ficaram iguais.
+- Correções da [revisão GPT no PR 6](https://github.com/lucasmartinsf/Limiar/pull/6#pullrequestreview-6363562187), feita sobre `0eca73e`. Os três achados foram reproduzidos e aceitos:
+  - R3.A-01, erro 500: usar um item que a primeira etapa gastou ou deixou na loja derrubava o pedido inteiro. Agora a segunda etapa é recusada e a primeira permanece, em uma operação. Uma sonda com 193.256 duplas de etapas em 35 cenas achou só esses dois casos em `0eca73e` e nenhum em `cd27a04`.
+  - R3.A-02, citação na proposta: usar um item depois da compra só entra na proposta se a frase citar o item. Reafirmar a proposta não exige citar de novo a etapa já exibida. Não há exceção a decidir nem regra lexical nova. O motivo exibido não lista a posse, que já contaria a compra ainda não paga.
+  - R3.A-03, diagnóstico: aceite da lista fechada não recebe métrica nem custo, mesmo com linha de mesmo ID, e sai da cobertura de textos (`textoTotal`). Continua contado como operação de texto.
+  - Alterados só `nucleo/jogada.js`, `servidor/diagnostico.js`, testes e documentação. Quatro testes falham em `0eca73e` e passam agora.
+- Verificação em `cd27a04`: núcleo 161/161, legado 200/200, `demonstracao.js` e `ciclo.js` concluídos, corpus 06.E reproduzido, benchmark Mock 72/72 idêntico ao da base exceto tempos, 216 pedidos e 216 avaliações da 05.V idênticos, campanha da base abre, joga e desfaz. Varredura: 28.994 propostas sem débito e 279 aceites conferidos. Navegador, com roteiro fixo e pasta temporária: os dois casos novos, o aceite e Desfazer. Zero inferências pagas e campanhas locais com hashes iguais.
+- Verificação anterior, em `25f8378`:
+  - Núcleo 158/158 (139 anteriores e 19 novos), legado 200/200, `demonstracao.js` e `ciclo.js` concluídos, corpus 06.E reproduzido (`20bcf319…`), benchmark Mock 72/72 e idêntico ao da base, exceto tempos.
+  - `consentimento.test.js`, pelo HTTP real: os 8 testes falham no código da base e passam agora. O de F029 parte de 6 moedas e, na base, termina com 4 moedas e 2 cervejas.
+  - `jogada.test.js`: em 19 cenas, 28.994 propostas válidas do intérprete sem nenhum débito e 288 aceites conferidos contra o texto exibido.
+  - 05.V: 216 pedidos e 216 avaliações idênticos aos registros oficiais, com a rede simulada. Arquivos do R2 sem diferença.
+  - Campanha criada pelo código da base, com compra pendente no formato antigo: abre sem alterar o arquivo, não cobra no “Confirmo.”, joga e desfaz até o início.
+  - Navegador, com MockProvider e pasta temporária: proposta composta, clique duplo, Desfazer, “Confirmo.” depois de Desfazer, F029, duas abas, perda de conexão na recarga e largura de celular.
+  - Zero inferências pagas. As campanhas locais do mantenedor não foram usadas nem alteradas.
+- Limitações:
+  - MockProvider e varredura mostram que o contrato não cobra sem aceite. Não mostram que um modelo entende a pessoa.
+  - Erros de intenção sem cobrança continuam possíveis: andar, atacar o alvo citado, abrir uma conversa.
+  - A checagem de alvo compara palavras inteiras. “Golpeio os lobos” e “Bebo um gole.” perguntam, e uma negação que cite o alvo passa.
+  - Toda compra por texto ganhou uma entrada a mais, mesmo com o preço certo na frase.
+  - A projeção narrativa lê só `termos`, então uma proposta de suborno chega sem preço. Fica para a 06.
+- Pendências: revalidação dos três achados e decisão do mantenedor. Registros para a Parte 2 estão no fim da [tarefa](tasks/NUCLEO.05.R3.A.md#registros-para-a-parte-2).
+- Próximo passo: o revisor revalida `cd27a04` e registra em [reviews/](reviews/README.md). Não iniciar a Parte 2, inferências pagas ou a 06 sem nova autorização.
 
 ## Formato para próximas entregas
 

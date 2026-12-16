@@ -18,11 +18,16 @@ Se o PowerShell não encontrar `node` e o runtime local do Codex estiver dispon�
 
 O padrão é **MockProvider**. Ele reconhece as [frases de demonstração](servidor/exemplos.js) por igualdade
 sem distinguir maiúsculas. Outras frases pedem esclarecimento. Experimente, uma por vez, “Oi, Nara!”,
-“Convenço Nara e entro.” e “Rolo o dado.”. Em falha, envie “Pago o suborno.”. Depois use “Quero entrar na
-fortaleza.”, “Quanto custa um tônico?” e “Compre dois tônicos.”. O servidor apresenta os termos sem cobrar.
-Responda “Confirmo.” para comprar. Na toca, “Ataco ele.” pergunta o alvo e “Corto o último lobo.” resolve o
-único vivo. “Bebo.” pergunta qual item quando há mais de um. Os botões continuam disponíveis. O contrato do
-intérprete está em [INTERPRETE-R2.md](docs/INTERPRETE-R2.md).
+“Convenço Nara e entro.” e “Rolo o dado.”. Em sucesso, envie “Quero entrar na fortaleza.”. Em falha, “Pago a
+Nara e atravesso.”. No pátio, use “Quanto custa um tônico?” e “Compre dois tônicos.”. Na toca, “Ataco ele.”
+pergunta o alvo e “Corto o último lobo.” resolve o único vivo. “Bebo.” pergunta qual item e “Bebo o tônico.” o
+usa. Os botões continuam disponíveis. O contrato do intérprete está em
+[INTERPRETE-R2.md](docs/INTERPRETE-R2.md).
+
+Pelo texto, compra e suborno nunca cobram na hora. O servidor mostra a proposta com as etapas e o total.
+Clique em Confirmar ou responda “Confirmo.” para executar tudo em uma só operação. Qualquer outra ação descarta
+a proposta. Só doze respostas curtas valem como aceite por texto, e elas dispensam o intérprete. Veja
+[decisões](docs/DECISOES.md#consentimento-comercial-05r3a).
 
 Para interpretar frases livres com um modelo já instalado no Ollama local, defina no PowerShell
 `$env:LIMIAR_INTERPRETE = 'local'` e `$env:LIMIAR_INTERPRETE_MODELO = 'nome-do-modelo'` antes de iniciar.

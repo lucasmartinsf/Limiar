@@ -237,6 +237,8 @@ test('confirmação persistida: recarregar, repetir, Desfazer e invalidação po
     return r
   }
   await dizer('pagar')
+  assert.equal(c.personagem.moedas, 8)
+  await dizer('sim')
   await dizer('pedir')
   assert.equal(c.chat.at(-1).resultado, 'confirmacao')
   assert.equal(c.personagem.moedas, 6)
@@ -285,7 +287,7 @@ test('R2-02 um antecedente comercial é consumido no máximo uma vez por operaç
   assert.deepEqual(mista.interacao.etapas.map(e => e.resultado), ['sucesso', 'esclarecimento'])
 })
 
-test('R2-02 confirmação persistida em pedido duplicado cobra uma vez: reabrir, repetir e Desfazer', async t => {
+test('R2-02 pedido duplicado só reapresenta; o aceite cobra uma vez: reabrir, repetir e Desfazer', async t => {
   const pasta = await temporario(t)
   const sim = { tipo: 'confirmar' }
   const roteiro = {
@@ -299,23 +301,26 @@ test('R2-02 confirmação persistida em pedido duplicado cobra uma vez: reabrir,
     c = (await http(url + '/texto', { operacao, revisao: c.revisao, texto })).dados
   }
   await dizer('pagar')
+  await dizer('sim')
   await dizer('pedir')
-  assert.equal(c.personagem.moedas, 6)
-  await dizer('duplo', 'duplo')
   const tonicos = () => c.personagem.inventario.find(i => i.id === 'tonico').quantidade
-  const depois = tonicos()
-  assert.equal(c.personagem.moedas, 4)
-  assert.deepEqual(c.chat.at(-1).etapas.map(e => e.resultado), ['sucesso', 'esclarecimento'])
+  const antes = tonicos()
+  for (const texto of ['duplo', 'misto']) {
+    await dizer(texto)
+    assert.deepEqual([c.personagem.moedas, tonicos(), c.proposta.total], [6, antes, 2])
+    assert.deepEqual(c.chat.at(-1).etapas.map(e => e.resultado), ['confirmacao', 'confirmacao'])
+  }
+  await dizer('sim', 'aceite')
+  assert.deepEqual([c.personagem.moedas, tonicos()], [4, antes + 1])
   http = await servidor(t, roteiro, pasta)
   c = (await http(url)).dados
-  assert.deepEqual([c.personagem.moedas, tonicos()], [4, depois])
-  const repetida = await http(url + '/texto', { operacao: 'duplo', revisao: c.revisao - 1, texto: 'duplo' })
+  assert.deepEqual([c.personagem.moedas, tonicos()], [4, antes + 1])
+  const repetida = await http(url + '/texto', { operacao: 'aceite', revisao: c.revisao - 1, texto: 'sim' })
   assert.deepEqual([repetida.dados.situacao, repetida.dados.personagem.moedas], ['repetida', 4])
   c = (await http(url + '/desfazer', { operacao: 'volta', revisao: c.revisao })).dados
-  assert.deepEqual([c.personagem.moedas, tonicos(), c.chat.at(-1).resultado], [6, depois - 1, 'confirmacao'])
-  await dizer('misto')
-  assert.deepEqual([c.personagem.moedas, tonicos()], [4, depois])
-  assert.match(c.chat.at(-1).texto, /primeira etapa do pedido/)
+  assert.deepEqual([c.personagem.moedas, tonicos(), c.chat.at(-1).resultado], [6, antes, 'confirmacao'])
+  await dizer('duplo')
+  assert.deepEqual([c.personagem.moedas, tonicos(), c.chat.at(-1).resultado], [6, antes, 'esclarecimento'])
 })
 
 test('R2-03 qualificador desconhecido não escolhe alvo, item ou oferta por elegibilidade', () => {

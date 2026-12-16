@@ -14,7 +14,8 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | combate.js | Opções do turno, iniciativa, aproximação, ataques, respostas automáticas e desfecho. |
 | acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
 | referencias.js | Entidades conhecidas (lugares, pessoas, adversários, itens, ofertas, missões) e resolução de referências. |
-| intencoes.js | Executa até dois passos (três no contrato 05) pelo motor e responde a consultas sem efeito. |
+| intencoes.js | Resolvedor histórico da avaliação R2 e do contrato 05. No jogo, só responde a consultas e gestos sem efeito. |
+| jogada.js | Caminho protegido do texto livre no jogo: etapas, proposta comercial, aceite e citação do alvo. |
 | narrativa.js | Projeção pura de uma confirmação já aplicada em fatos públicos para o narrador (06.P, sem uso no fluxo). |
 
 Os módulos podem importar os anteriores. Nenhum depende do servidor, dos testes ou do legado.
@@ -34,7 +35,7 @@ Outras autoridades recebem 400 antes da leitura do pedido ou da campanha.
 | GET /campanhas | IDs dos arquivos definitivos, sem abrir os estados. Compatibilidade é verificada na carga. |
 | GET /campanhas/:id | Revisão e visão corrente do personagem e dos NPCs presentes. |
 | POST /campanhas/:id/desfazer | Mesmo formato da criação, com novo ID de operação e revisão atual. |
-| POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir, subornar, comprar (oferta, quantidade), usar (item), descansar, aceitar (missao) ou entregar (missao). |
+| POST /campanhas/:id/acao | `acao` com tipo mover (destino), examinar, falar (npc), persuadir, subornar, comprar (oferta, quantidade), usar (item), descansar, aceitar (missao), entregar (missao) ou confirmar (proposta). |
 | POST /campanhas/:id/pendencia | `acao` com tipo rolar ou cancelar. |
 | POST /campanhas/:id/texto | `operacao`, `revisao` e `texto` de até 500 caracteres. |
 
@@ -49,6 +50,7 @@ Os comandos também incluem `operacao` e `revisao`, como neste pedido para ir ao
 GET / serve a interface de botões. A projeção inclui localização, presentes, saídas, opções de entrada,
 histórico público, dado e bônus pendentes, relógio, fôlego, itens, equipamentos, ofertas, diária e missões
 apresentadas. Em combate inclui ordem, ativo, rodada, economia, distâncias, derrotados e ações por alvo.
+Com uma proposta comercial aberta, traz `proposta` com `id`, `etapas` e `total`, usada pelo botão Confirmar.
 O relato mostra faces e dano efetivo. PV exatos, CA e modificadores dos lobos, CD e diário bruto ficam no servidor.
 A interface usa só essa projeção; diário, combate, comércio e estados de requisição estão em
 [INTERFACE-UI01.md](INTERFACE-UI01.md).
@@ -58,7 +60,8 @@ alfanuméricos ASCII, hífen ou sublinhado. Prefira UUIDs novos e preserve o mes
 O ID da campanha deriva por SHA-256 do ID de criação, com prefixo fixo. Não é credencial.
 
 Pedidos malformados recebem 400, ausências 404, conflitos e incompatibilidade autoral 409 e falhas internas
-500 sem detalhes privados. Comandos reconhecidos mas impedidos retornam 200 com explicação no diário.
+500 sem detalhes privados. Confirmar uma proposta que não é a aberta recebe 409 `proposta_vencida`.
+Comandos reconhecidos mas impedidos retornam 200 com explicação no diário.
 Não existe rota de eventos ou autenticação. Restrinja o uso ao ambiente local.
 
 ## Interpretação
@@ -87,11 +90,12 @@ Cada referência traz um ID conhecido, uma `referencia` textual curta para algo 
 nulos quando o pedido não especifica. Em `informar`, `referencia` pode acompanhar `sobre` como o detalhe
 perguntado. O servidor resolve a referência no estado de cada etapa, sem revelar
 entidades ocultas. Além das ações dos botões há `informar` (tema e entidade), `interagir`, `esclarecer`
-(opções conhecidas), `confirmar` (proposta comercial anterior) e `naoSuportada`. O esquema rejeita campos
+(opções conhecidas), `confirmar` (reapresenta a proposta aberta) e `naoSuportada`. O esquema rejeita campos
 extras. Só o servidor emite eventos e respostas. Cada etapa tem resultado explícito entre `sucesso`, `falha`,
 `pendencia`, `informacao`, `interacao`, `esclarecimento`, `confirmacao` e `naoSuportada`.
 O diário relaciona etapas a eventos e rolagens por contagens em ordem. O chat mostra somente os resultados.
-Uma resposta comercial grava `termos` na interação. A projeção os expõe como dados públicos.
+Compra e suborno por texto nunca cobram: gravam uma [proposta comercial](ESTADO.md#proposta-comercial), que só o
+botão Confirmar ou uma frase da lista fechada executa. As compras exibidas também ficam em `termos`, público.
 
 ## Fontes de verdade
 

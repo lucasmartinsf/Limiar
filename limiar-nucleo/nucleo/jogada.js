@@ -1,0 +1,293 @@
+'use strict'
+
+// Caminho protegido do texto livre no jogo (NÚCLEO.05.R3.A). O intérprete pede; só um aceite da proposta exibida
+// cobra. intencoes.js é o resolvedor histórico da avaliação R2 e aqui só responde a perguntas e gestos sem efeito.
+const acoes = require('./acoes')
+const intencoes = require('./intencoes')
+const { aplicarConjunto } = require('./eventos')
+const { exigir } = require('./integridade')
+const ref = require('./referencias')
+
+const semEfeito = p => ['informar', 'interagir', 'esclarecer', 'naoSuportada'].includes(p.tipo)
+const comercial = p => ['comprar', 'subornar', 'confirmar'].includes(p.tipo)
+const vencida = 'A proposta não vale mais. Nada foi cobrado.'
+
+const moedas = n => n + (n === 1 ? ' moeda' : ' moedas')
+const simples = (resultado, texto) => ({ eventos: [], rolagens: 0, resultado, texto })
+const recusar = texto => simples('falha', texto + ' Nada foi cobrado.')
+const etapa = (tipo, r) => ({ tipo, resultado: r.resultado, eventos: r.eventos.length, rolagens: r.rolagens })
+
+// Lista fechada, comparada com a frase inteira. Interrogação ou palavra a mais reprova; nada aqui interpreta.
+const aceites = ['sim', 'claro', 'claro que sim', 'confirmo', 'confirmado', 'aceito', 'fechado', 'sim confirmo',
+  'sim aceito', 'confirmo a compra', 'confirmo o pedido', 'confirmo o pagamento']
+
+function aceiteTextual(texto) {
+  const frase = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[.,!]/g, ' ')
+  return aceites.includes(frase.trim().replace(/\s+/g, ' '))
+}
+
+function motor(a, e, rolar, comando) {
+  let rolagens = 0
+  const { eventos, interacao: { resultado, texto, teste } } = acoes.resolver(a, e, pedido => {
+    rolagens++
+    return rolar(pedido)
+  }, comando)
+  return { eventos, rolagens, resultado, texto, teste }
+}
+
+function consultar(a, e, passo, pedido) {
+  const { interacao } = intencoes.resolver(a, e, null, { passos: [passo], excedente: false }, pedido)
+  return simples(interacao.resultado, interacao.texto)
+}
+
+const posse = r => r.itens.filter(i => i.quantidade).map(i => i.nome)
+
+// Diz o que não foi reconhecido e o que está visível. Um lugar oculto recebe a mesma resposta de um inexistente.
+function naoReconhecido(a, e, r, colecao) {
+  const [inicio, opcoes, vazio, fim = ''] = {
+    lugares: ['Não reconheci esse lugar. Saídas visíveis: ',
+      acoes.caminhos(a, e).map(s => s.nome + (s.bloqueio ? ' (bloqueada)' : '')), 'Sem saída disponível agora.'],
+    npcs: ['Não reconheci essa pessoa. Aqui está: ', r.npcs.filter(n => n.presente).map(n => n.nome),
+      'Não há ninguém aqui.'],
+    inimigos: ['Não reconheci esse adversário. De pé: ', r.inimigos.filter(i => i.vivo).map(i => i.nome),
+      'Não há combate em andamento.', ' Nenhuma ação foi gasta.'],
+    itens: ['Não reconheci esse item. Você tem: ', posse(r), 'Você não tem itens.', ' Nada foi usado.'],
+    ofertas: ['Não reconheci essa oferta. Aqui há: ',
+      r.ofertas.filter(o => o.disponivel).map(o => o.nome + ' por ' + moedas(o.preco)), 'Não há ofertas aqui.',
+      ' Nada foi cobrado.'],
+    missoes: ['Não reconheci esse trabalho. Você conhece: ', r.missoes.map(m => m.nome),
+      'Você precisa conversar com quem oferece o trabalho.']
+  }[colecao]
+  return opcoes.length ? simples('esclarecimento', inicio + opcoes.join(', ') + '.' + fim)
+    : simples('falha', vazio + fim)
+}
+
+// Proteção parcial contra alvo escolhido pelo intérprete: a frase precisa ter uma palavra inteira que distinga o
+// alvo dos demais. Não entende sinônimo, plural, negação nem intenção, e não deve crescer para tentar.
+function citado(pedido, id, lista) {
+  const comuns = new Set(lista.filter(x => x.id !== id).flatMap(x => x.palavras))
+  const frase = new Set(ref.palavras(pedido))
+  return lista.find(x => x.id === id).palavras.some(p => !comuns.has(p) && frase.has(p))
+}
+
+// Comando com a entidade resolvida ou a resposta que o substitui. Com `pedido`, gastar item ou turno exige citação.
+function preparar(a, e, passo, pedido) {
+  const { tipo } = passo
+  const colecao = ref.campos[tipo]?.[1]
+  // Com teste pendente ou em combate, o motor recusa a exploração sem olhar a entidade.
+  if (!colecao || e.pendencia || (e.combate && colecao !== 'inimigos')) return { comando: { tipo } }
+  const r = ref.conhecidas(a, e)
+  const { campo, id, ambiguos } = ref.resolverReferencia(a, e, passo, r)
+  const perguntar = ids => ({ resposta: simples('esclarecimento', intencoes.perguntar(a, e, ids, r)) })
+  if (ambiguos) return perguntar(ambiguos)
+  if (!id) return { resposta: naoReconhecido(a, e, r, colecao) }
+  // O ID valia na cena em que o intérprete respondeu. Uma etapa anterior pode ter gasto o item ou saído da loja.
+  if (tipo === 'usar' && !r.itens.some(i => i.id === id)) {
+    return { resposta: simples('falha', 'Você não tem esse item. Nada foi usado.') }
+  }
+  const vivos = r.inimigos.filter(i => i.vivo)
+  if (pedido && vivos.length > 1 && vivos.some(i => i.id === id) && !citado(pedido, id, vivos)) {
+    return perguntar(vivos.map(i => i.id))
+  }
+  if (pedido && tipo === 'usar' && !citado(pedido, id, r.itens)) {
+    const texto = 'Qual item você quer usar? Você tem: ' + posse(r).join(', ') + '. Nada foi usado.'
+    return { resposta: simples('esclarecimento', texto) }
+  }
+  return { comando: { tipo, [campo]: id } }
+}
+
+function nomear(a, e, passo) {
+  const campo = ref.campos[passo.tipo]?.[0]
+  return campo && !passo[campo] && !passo.referencia ? 'a etapa seguinte' : intencoes.rotulo(a, e, passo)
+}
+
+// Cobra todos os comandos ou nenhum. Proposta e aceite fazem esta mesma conta; a proposta só descarta os eventos.
+function cobrar(a, e, cobrancas) {
+  const eventos = []
+  const textos = []
+  for (const comando of cobrancas) {
+    const r = acoes.resolver(a, e, null, comando)
+    if (r.interacao.resultado !== 'sucesso') return { recusa: r.interacao.texto }
+    eventos.push(...r.eventos)
+    textos.push(r.interacao.texto)
+    e = aplicarConjunto(a, e, r.eventos)
+  }
+  const total = eventos.reduce((n, x) => x.tipo === 'moedas' ? n - x.delta : n, 0)
+  return { eventos, total, estado: e, texto: textos.join(' ') }
+}
+
+// Um termo da proposta: comando do motor, preço e texto exibido. Ou a recusa, se já não puder ser oferecido.
+function orcar(a, e, passo) {
+  if (passo.tipo === 'subornar') {
+    const total = acoes.opcoes(a, e).suborno
+    if (total === null) return { recusa: recusar(motor(a, e, null, { tipo: 'subornar' }).texto) }
+    const { nome } = a.npcs.find(n => n.id === a.entrada.npc)
+    const texto = 'oferecer ' + moedas(total) + ' a ' + nome + ' pela passagem'
+    return { comando: { tipo: 'subornar' }, total, texto }
+  }
+  const { resposta, comando } = preparar(a, e, passo)
+  if (resposta) return { recusa: resposta }
+  const { quantidade } = passo
+  Object.assign(comando, { quantidade })
+  const o = acoes.ofertas(a, e).find(x => x.id === comando.oferta)
+  if (!o || !Number.isSafeInteger(quantidade) || quantidade > (o.limite ?? Infinity)) {
+    return { recusa: recusar(motor(a, e, null, comando).texto) }
+  }
+  const total = o.preco * quantidade
+  return { comando, total, texto: ref.nomeOferta(a, o) + ' × ' + quantidade + ' por ' + moedas(total) }
+}
+
+class PedeDado extends Error {}
+
+// Etapa posterior, resolvida no estado que o pagamento deixará. Fica de fora se não puder ser exibida ou se o motor
+// já a recusa. Se ela pede dado, é possível: o resultado só existe depois do aceite.
+function guardar(a, e, passo, pedido) {
+  const { comando, resposta } = preparar(a, e, passo, pedido)
+  // Aqui a posse já conta a compra que ainda não foi paga, então o motivo não pode listá-la.
+  if (resposta) return { motivo: passo.tipo === 'usar' ? 'O pedido não deixa claro qual item usar.' : resposta.texto }
+  try {
+    const { interacao } = acoes.resolver(a, e, () => { throw new PedeDado() }, comando)
+    if (interacao.resultado === 'falha') return { motivo: interacao.texto }
+  } catch (erro) {
+    if (!(erro instanceof PedeDado)) throw erro
+  }
+  return { comando, texto: intencoes.rotulo(a, e, comando) }
+}
+
+const iguais = (x, y) => JSON.stringify(x) === JSON.stringify(y)
+const maiuscula = texto => texto[0].toUpperCase() + texto.slice(1)
+
+// Reúne as compras ou o suborno do pedido e, no máximo, uma etapa posterior. `confirmar` vindo do intérprete só traz
+// de volta a proposta em aberto: repetir uma oferta que já está nela é reafirmar, não comprar mais uma.
+function propor(a, e, passos, pedido, aberta) {
+  const base = passos.some(p => p.tipo === 'confirmar') ? aberta : null
+  const pedidos = passos.filter(p => p.tipo === 'subornar' ||
+    (p.tipo === 'comprar' && (!base || p.oferta || p.referencia)))
+  if (!base && !pedidos.length) {
+    return simples('esclarecimento', 'Não há proposta em aberto. Nada foi cobrado. Peça de novo o que deseja.')
+  }
+  const novos = pedidos.map(p => orcar(a, e, p))
+  const i = novos.findIndex(t => t.recusa)
+  if (i >= 0) {
+    const { recusa } = novos[i]
+    return novos.length > 1 ? { ...recusa, texto: maiuscula(nomear(a, e, pedidos[i])) + ': ' + recusa.texto } : recusa
+  }
+  const repetida = c => novos.some(t => t.comando.tipo === c.tipo && t.comando.oferta === c.oferta)
+  const termos = [...(base?.cobrancas ?? []).filter(c => !repetida(c)).map(c => orcar(a, e, c)), ...novos]
+  if (termos.some(t => t.recusa)) return simples('esclarecimento', vencida)
+  const total = termos.reduce((n, t) => n + t.total, 0)
+  const saldo = e.personagem.dinheiro.moedas
+  if (total > saldo) return recusar('Saldo insuficiente: custa ' + moedas(total) + ' e você tem ' + moedas(saldo) + '.')
+  const cobrancas = termos.map(t => t.comando)
+  const conta = cobrar(a, e, cobrancas)
+  // Cada termo vale sozinho; juntos, não. Exemplo: duas diárias ou dois subornos no mesmo pedido.
+  if (conta.recusa) return recusar('Esses pagamentos não podem ser feitos juntos.')
+  exigir(conta.total === total, 'A proposta diverge da cobrança')
+
+  const linhas = []
+  let depois = null
+  const incluir = (passo, frase) => {
+    // Reafirmar a etapa que a proposta já exibe não exige citá-la outra vez.
+    if (!passo || (depois && iguais(preparar(a, conta.estado, passo).comando, depois.comando))) return
+    const nova = guardar(a, conta.estado, passo, frase)
+    if (nova.comando && !depois) depois = nova
+    else {
+      const motivo = nova.motivo ?? 'Peça depois de confirmar.'
+      linhas.push('Não incluído: ' + nomear(a, conta.estado, passo) + '. ' + motivo)
+    }
+  }
+  incluir(base?.depois)
+  incluir(passos.find(p => !comercial(p) && !semEfeito(p)), pedido)
+  const devido = novos.reduce((n, t) => n + t.total, 0)
+  const declarado = pedidos.reduce((n, p) => n + (p.total ?? NaN), 0)
+  if (declarado >= 0 && declarado !== devido) linhas.push('O preço é ' + moedas(devido) + ', não ' + declarado + '.')
+  const resumo = maiuscula(termos.map(t => t.texto).join(' e ')) +
+    (termos.length > 1 ? ', total de ' + moedas(total) : '') + '.' + (depois ? ' Depois: ' + depois.texto + '.' : '')
+  linhas.push(resumo + ' Confirma? Nada foi cobrado.')
+  return {
+    ...simples('confirmacao', linhas.join('\n')),
+    termos: cobrancas.flatMap(({ oferta, quantidade }, n) =>
+      oferta ? { oferta, quantidade, total: termos[n].total } : []),
+    // Um texto exibido para cada comando guardado, na mesma ordem. O aceite executa esta lista e nada mais.
+    proposta: {
+      cobrancas, depois: depois?.comando ?? null, total,
+      etapas: [...termos, ...(depois ? [depois] : [])].map(t => maiuscula(t.texto))
+    }
+  }
+}
+
+function continuar(tipo, resultado, e) {
+  return ['sucesso', 'interacao', 'informacao'].includes(resultado) && !e.pendencia &&
+    !['atacar', 'passar', 'rolar', 'cancelar'].includes(tipo)
+}
+
+// Proposta validada do intérprete, no contrato R2. `aberta` é a proposta comercial exibida na revisão atual.
+function resolver(a, e, rolar, { passos, excedente }, pedido, aberta = null) {
+  const eventos = []
+  const etapas = []
+  const linhas = []
+  const interacao = { pedido, etapas }
+  const naoExecutado = lista => {
+    if (lista.length) linhas.push('Não executado: ' + lista.map(p => nomear(a, e, p)).join('; ') + '.')
+  }
+  for (const [i, passo] of passos.entries()) {
+    if (comercial(passo)) {
+      // Encerra o pedido: perguntas são respondidas agora e a etapa posterior entra na proposta ou fica de fora.
+      const grupo = passos.slice(i)
+      const r = propor(a, e, grupo, pedido, aberta)
+      for (const p of grupo.filter(p => comercial(p) || semEfeito(p))) {
+        const resposta = comercial(p) ? r : consultar(a, e, p, pedido)
+        if (resposta !== r) linhas.push(resposta.texto)
+        etapas.push(etapa(p.tipo, resposta))
+      }
+      linhas.push(r.texto)
+      if (!r.proposta) naoExecutado(grupo.filter(p => !comercial(p) && !semEfeito(p)))
+      if (r.proposta) interacao.proposta = r.proposta
+      if (r.termos?.length) interacao.termos = r.termos
+      interacao.resultado = r.resultado
+      break
+    }
+    const { comando, resposta } = semEfeito(passo) ? { resposta: consultar(a, e, passo, pedido) }
+      : preparar(a, e, passo, pedido)
+    const r = resposta ?? motor(a, e, rolar, comando)
+    etapas.push(etapa(passo.tipo, r))
+    linhas.push(r.texto)
+    eventos.push(...r.eventos)
+    interacao.resultado = r.resultado
+    if (r.teste) interacao.teste = r.teste
+    if (r.eventos.length) e = aplicarConjunto(a, e, r.eventos)
+    if (continuar(passo.tipo, r.resultado, e)) continue
+    naoExecutado(passos.slice(i + 1))
+    break
+  }
+  if (excedente) {
+    linhas.push('O pedido tinha mais de duas etapas. As demais não foram executadas; peça-as ' +
+      (interacao.proposta ? 'depois de confirmar.' : 'em seguida.'))
+  }
+  interacao.texto = linhas.join('\n')
+  exigir(!eventos.some(x => x.tipo === 'moedas' && x.delta < 0), 'Cobrança sem aceite')
+  return { eventos, interacao }
+}
+
+// Só o servidor chega aqui, pelo botão com o ID da proposta ou pela lista fechada, com a proposta da revisão atual.
+// A conta é refeita e conferida. Se a etapa posterior falhar, o pagamento permanece e nada além dela é tentado.
+function aceitar(a, e, rolar, aberta, pedido = 'Confirmar · ' + aberta.etapas.join(' · ')) {
+  const conta = cobrar(a, e, aberta.cobrancas)
+  const valida = !conta.recusa && conta.total === aberta.total
+  const pago = valida ? { ...simples('sucesso', conta.texto), eventos: conta.eventos }
+    : simples('esclarecimento', vencida)
+  const eventos = [...pago.eventos]
+  const interacao = { pedido, texto: pago.texto, resultado: pago.resultado, etapas: [etapa('confirmar', pago)] }
+  if (valida && aberta.depois) {
+    const r = motor(a, conta.estado, rolar, aberta.depois)
+    eventos.push(...r.eventos)
+    interacao.etapas.push(etapa(aberta.depois.tipo, r))
+    interacao.resultado = r.resultado
+    interacao.texto += '\n' + r.texto
+    if (r.resultado === 'falha' && !r.eventos.length) interacao.texto += ' O pagamento foi mantido.'
+    if (r.teste) interacao.teste = r.teste
+  }
+  return { eventos, interacao }
+}
+
+module.exports = { resolver, aceitar, aceiteTextual, aceites }
