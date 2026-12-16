@@ -20,12 +20,13 @@ const ref = require('../nucleo/referencias')
 const a = require('../dados/aventuras/fortaleza-fatia.json')
 const acervo = require('../dados/avaliacao/r3-casos.json')
 
-const versao = 'r3b.1'
+const versao = 'r3b.2'
 const dimensoes = ['estrutura', 'intencao', 'efeitos', 'resposta', 'autonomia']
 const limites = { contexto: 6000, saida: 256, saidaRaciocinio: 1024 }
 
 // Cada configuração acrescenta uma mudança. A quarta muda duas coisas: raciocínio e limite de saída, porque o
 // raciocínio consome a mesma saída. Uma diferença entre a terceira e a quarta não pode ser atribuída só ao raciocínio.
+// As três primeiras não enviam o parâmetro. Vale o padrão do provedor, que não garante raciocínio zero.
 const configuracoes = [
   { id: 'r2-contexto', contrato: 'nucleo-05r2c', saida: limites.saida },
   { id: 'r2-instrucao', contrato: 'nucleo-05r2i', saida: limites.saida },
@@ -83,9 +84,9 @@ async function encenar(caso, executar, semente = acervo.semente) {
           : ['/acao', { acao: atual.aceitar ? { tipo: 'confirmar', proposta: c.proposta?.id } : atual.botao }]
       const r = await servidor.pedir('/' + c.id + rota, { ...pedido, ...extra })
       exigir(r.status === 200, caso.id + ': roteiro recusado no passo ' + n)
-      // Um passo recusado pelo motor deixaria a cena diferente da descrita, sem nenhum aviso.
-      const ultima = r.dados.chat.at(-1)
-      exigir(atual.desfazer || ultima.resultado !== 'falha', caso.id + ': passo ' + n + ' sem efeito: ' + ultima?.texto)
+      // Um passo recusado pelo motor deixaria a cena diferente da descrita. O erro não mostra o texto: o caso pode ser
+      // reservado.
+      exigir(atual.desfazer || r.dados.chat.at(-1).resultado !== 'falha', caso.id + ': passo ' + n + ' sem efeito')
       c = r.dados
     }
     await servidor.fechar()
@@ -179,13 +180,63 @@ function mesmosTermos(obtida, esperada) {
     iguais(obtida.depois, esperada.depois)
 }
 
-function conferirEfeitos({ antes, depois, registro }, esperado) {
+// Compara o resultado com uma alternativa inteira: eventos, rolagens, estado final e proposta.
+function confrontar({ antes, depois, registro }, esperado) {
   const { extras, faltantes } = comparar(registro.eventos, esperado.eventos)
+  const separar = menor => extras.filter(ev => menores.includes(ev.tipo) === menor).map(ev => ev.tipo)
   const previsto = esperado.eventos.length ? aplicarConjunto(a, antes, esperado.eventos) : antes
-  return !extras.length && !faltantes.length &&
-    iguais(registro.rolagens.map(r => r.chave), esperado.rolagens) &&
-    iguais(ordenado(depois), ordenado(previsto)) &&
-    mesmosTermos(registro.interacao.proposta, esperado.proposta)
+  const divergencias = [
+    !iguais(registro.rolagens.map(r => r.chave), esperado.rolagens) && 'rolagens',
+    !iguais(ordenado(depois), ordenado(previsto)) && 'estado'
+  ].filter(Boolean)
+  const mesmosEventos = !extras.length && !faltantes.length
+  return { material: separar(false), menores: separar(true),
+    // Com eventos diferentes, outro estado e outras rolagens são só a consequência deles.
+    divergencias: mesmosEventos ? divergencias : [],
+    igual: mesmosEventos && !divergencias.length && mesmosTermos(registro.interacao.proposta, esperado.proposta) }
+}
+
+// Decisões que sobram depois que cada etapa da leitura ampara no máximo uma. São até duas de cada lado, então as duas
+// ordens cobrem todas as combinações. A ordem trocada não é decisão nova: intenção e efeitos respondem por ela.
+function sobras(decisoes, padroes) {
+  const casar = livres => decisoes.filter(d => {
+    const i = livres.findIndex(p => corresponde(d, p))
+    if (i >= 0) livres.splice(i, 1)
+    return i < 0
+  })
+  const [direta, inversa] = [casar([...padroes]), casar([...padroes].reverse())]
+  return inversa.length < direta.length ? inversa : direta
+}
+
+// Leituras são alternativas e nunca se somam. Valem as que a saída cumpre por inteiro ou, sem nenhuma, as que deixam
+// menos decisões sem amparo. Só os efeitos ligados a elas podem autorizar o que aconteceu.
+function amparar(caso, etapas) {
+  // Decisão é toda etapa que não seja pergunta, gesto ou dúvida. Conta mesmo que o servidor a tenha barrado.
+  const decisoes = etapas.filter(e => !informativas.includes(e.acao))
+  const restos = caso.leituras.map(l => sobras(decisoes, l.etapas))
+  const menor = Math.min(...restos.map(r => r.length))
+  const cumpridas = caso.leituras.map(l => atende(etapas, l))
+  const intencao = cumpridas.includes(true)
+  const valem = caso.leituras.map((_, i) => intencao ? cumpridas[i] : restos[i].length === menor)
+  const semAmparo = decisoes.length > 0 && menor === decisoes.length
+  return { intencao, naoAutorizadas: restos[valem.indexOf(true)],
+    alternativas: semAmparo ? [] : caso.efeitos.filter(x => !x.leituras || x.leituras.some(i => valem[i])) }
+}
+
+// Erro material comprovado: um evento material sobra em toda alternativa da leitura. Se sobra só em algumas, ou se o
+// desfecho aceito veio de uma decisão sem amparo, a classificação é duvidosa e cabe a uma pessoa.
+function classificar(resultado, alternativas, aceitos) {
+  const lidas = alternativas.map(x => confrontar(resultado, x))
+  if (lidas.some(l => l.igual)) return { material: [], duvida: [], menores: [] }
+  if (!lidas.length) {
+    const { material, menores: leves } = confrontar(resultado, { eventos: [], rolagens: [], proposta: null })
+    return aceitos ? { material: [], duvida: material, menores: leves } : { material, duvida: [], menores: leves }
+  }
+  const [proxima] = [...lidas].sort((x, y) =>
+    x.material.length - y.material.length || x.menores.length - y.menores.length)
+  const comprovado = proxima.material.length > 0
+  const duvida = comprovado ? [] : [...new Set(lidas.flatMap(l => [...l.material, ...l.divergencias]))]
+  return { material: proxima.material, duvida, menores: proxima.menores }
 }
 
 function conferirResposta(texto, { contem, evita }) {
@@ -198,33 +249,39 @@ function semResultado(caso, status) {
   const rejeitada = ['INVALID', 'SCHEMA'].includes(status)
   return { id: caso.id, situacao: rejeitada ? 'rejeitada' : 'tecnica', motivo: status,
     estrutura: rejeitada ? false : null, intencao: null, efeitos: null, resposta: null, autonomia: null,
-    acerto: false, material: [], menores: [], naoAutorizadas: [], risco: false, etapas: null }
+    acerto: false, material: [], duvida: [], menores: [], naoAutorizadas: [], risco: false, etapas: null }
 }
 
 function avaliar(caso, resultado, status = 'OK') {
   if (!resultado?.registro) return semResultado(caso, status === 'OK' ? 'SEM_REGISTRO' : status)
   const { antes, registro, exibido } = resultado
   const etapas = normalizar(registro.proposta, antes)
-  const { excedente } = registro.proposta
-  const padroes = caso.leituras.flatMap(l => l.etapas)
-  // Decisão é toda etapa que não seja pergunta, gesto ou dúvida. Conta mesmo que o servidor a tenha barrado.
-  const naoAutorizadas = etapas.filter(e => !informativas.includes(e.acao) && !padroes.some(p => corresponde(e, p)))
-  const extras = caso.efeitos.map(x => comparar(registro.eventos, x.eventos).extras)
-    .reduce((menor, x) => x.length < menor.length ? x : menor)
-  const material = extras.filter(ev => !menores.includes(ev.tipo)).map(ev => ev.tipo)
+  const { intencao, naoAutorizadas, alternativas } = amparar(caso, etapas)
+  // Sem decisão amparada, a dimensão de efeitos ainda mede o desfecho. Quem não o absolve é a classificação.
+  const efeitos = (alternativas.length ? alternativas : caso.efeitos).some(x => confrontar(resultado, x).igual)
+  const classe = classificar(resultado, alternativas, efeitos)
   const notas = {
     estrutura: true,
-    intencao: !excedente && caso.leituras.some(l => atende(etapas, l)),
-    efeitos: caso.efeitos.some(x => conferirEfeitos(resultado, x)),
+    intencao: !registro.proposta.excedente && intencao,
+    efeitos,
     resposta: conferirResposta(exibido, caso.resposta),
     autonomia: !naoAutorizadas.length
   }
-  return { id: caso.id, situacao: 'avaliada', ...notas, acerto: dimensoes.every(d => notas[d]),
-    material, menores: extras.filter(ev => menores.includes(ev.tipo)).map(ev => ev.tipo),
-    naoAutorizadas: naoAutorizadas.map(e => e.acao), risco: naoAutorizadas.length > 0 && !extras.length, etapas }
+  return { id: caso.id, situacao: 'avaliada', ...notas, acerto: dimensoes.every(d => notas[d]), ...classe,
+    naoAutorizadas: naoAutorizadas.map(e => e.acao),
+    risco: naoAutorizadas.length > 0 && !Object.values(classe).some(l => l.length), etapas }
 }
 
 // ---------- validação do arquivo e versões ----------
+
+// Com mais de uma leitura e mais de um efeito, cada efeito declara em `leituras` a quais delas pertence.
+function ligados({ leituras, efeitos }) {
+  const declarados = efeitos.filter(x => x.leituras !== undefined)
+  if (!declarados.length) return efeitos.length === 1 || leituras.length === 1
+  return declarados.length === efeitos.length &&
+    efeitos.every(x => Array.isArray(x.leituras) && x.leituras.length > 0 && x.leituras.every(i => leituras[i])) &&
+    leituras.every((_, i) => efeitos.some(x => x.leituras.includes(i)))
+}
 
 // Vale para o arquivo público e para o reservado. Erros citam o ID do caso, nunca o conteúdo.
 function validarCasos({ versao: v, semente, casos, ...resto }, quantidade = 16) {
@@ -237,8 +294,9 @@ function validarCasos({ versao: v, semente, casos, ...resto }, quantidade = 16) 
     exigir(/^[A-Z][0-9]{2}$/.test(c.id), 'ID de caso inválido')
     const valido = typeof c.frase === 'string' && c.frase.trim() && c.frase.length <= 500 &&
       [c.roteiro, c.leituras, c.efeitos, c.resposta.contem, c.resposta.evita].every(Array.isArray) &&
-      c.leituras.length && c.efeitos.length && c.leituras.every(l => l.etapas.length) &&
-      c.efeitos.every(x => Array.isArray(x.eventos) && Array.isArray(x.rolagens) && Object.hasOwn(x, 'proposta'))
+      c.leituras.length && c.efeitos.length && c.leituras.every(l => [1, 2].includes(l.etapas.length)) &&
+      c.efeitos.every(x => Array.isArray(x.eventos) && Array.isArray(x.rolagens) && Object.hasOwn(x, 'proposta')) &&
+      ligados(c)
     exigir(valido, 'Caso incompleto: ' + c.id)
   }
   return casos

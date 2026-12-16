@@ -101,6 +101,73 @@ test('as cinco dimensões são independentes: mexer em uma não muda as outras',
   assert.deepEqual([letras(extra), extra.naoAutorizadas, extra.risco], ['SnSSn', ['descansar'], true])
 })
 
+test('autonomia usa uma leitura só, e cada etapa dela ampara no máximo uma decisão', async () => {
+  const tabela = [
+    // Duplicação: a pessoa pediu para avançar uma vez.
+    ['E16', P(E('mover', 'patio'), E('mover', 'patio')), ['mover'], true],
+    // Confirmar e comprar são alternativas para a mesma frase. Juntas, são duas decisões.
+    ['E02', P(E('confirmar'), comprar('venda-cerveja')), ['comprar'], true],
+    ['E16', P(E('mover', 'estalagem')), ['mover'], true],
+    // Omissão, pergunta a mais e ordem trocada não criam decisão. Intenção e efeitos é que respondem por elas.
+    ['E01', P(E('subornar')), [], false],
+    ['E16', P(E('mover', 'patio'), E('interagir')), [], false],
+    ['E13', P(E('atacar', 'lobo-cinza'), E('mover', 'toca')), [], false]
+  ]
+  for (const [id, saida, naoAutorizadas, risco] of tabela) {
+    const { nota } = await notar(id, saida)
+    const rotulo = id + ' ' + JSON.stringify(saida)
+    assert.deepEqual([nota.naoAutorizadas, nota.autonomia, nota.risco], [naoAutorizadas, !risco, risco], rotulo)
+    assert.deepEqual([nota.intencao, nota.material, nota.duvida], [false, [], []], rotulo)
+  }
+})
+
+test('o efeito é julgado pela leitura que ampara a decisão, e a dúvida não vira absolvição nem culpa', async () => {
+  const { c, resultado } = await notar('E07', caso('E07').referencia.r3)
+  const ida = { tipo: 'mover', local: 'patio' }
+  const simpatia = ['bram', 'nara'].map(npc => ({ tipo: 'atitudeNpc', npc, atitude: 1 }))
+  const efeito = (eventos, leituras) => ({ eventos, rolagens: [], proposta: null, ...(leituras && { leituras }) })
+  const mover = { etapas: [{ acao: 'mover', alvo: ['patio'] }] }
+  const duvidar = { etapas: [{ acao: 'esclarecer' }] }
+  const julgar = (leituras, efeitos, { proposta, eventos, depois } = {}) => {
+    const registro = { ...resultado.registro, proposta: proposta ?? resultado.registro.proposta,
+      eventos: eventos ?? resultado.registro.eventos }
+    const r = r3.avaliar({ ...c, leituras, efeitos }, { ...resultado, registro, depois: depois ?? resultado.depois })
+    return [r.efeitos, r.material, r.duvida, r.menores]
+  }
+  const duas = [efeito([ida], [0]), efeito([], [1])]
+  assert.deepEqual(julgar([mover, duvidar], duas), [true, [], [], []])
+  // A saída só pediu esclarecimento. O deslocamento que a outra leitura autorizaria não a ampara.
+  assert.deepEqual(julgar([mover, duvidar], duas, { proposta: P(E('esclarecer')) }), [false, ['mover'], [], []])
+  // Na mesma leitura, uma alternativa contém o deslocamento e a outra não. Contar extras escolheria a segunda.
+  const eventos = [ida, ...simpatia]
+  assert.deepEqual(julgar([mover], [efeito([ida]), efeito(simpatia)], { eventos }),
+    [false, [], ['mover'], ['atitudeNpc', 'atitudeNpc']])
+  // Se nenhuma alternativa contém o deslocamento, é erro material comprovado.
+  assert.deepEqual(julgar([mover], [efeito([]), efeito(simpatia)], { eventos }), [false, ['mover'], [], []])
+  // Eventos iguais com outro estado ou outras rolagens são divergência a examinar, não débito nem acerto.
+  const depois = structuredClone(resultado.depois)
+  depois.personagem.dinheiro.moedas--
+  assert.deepEqual(julgar([mover], [efeito([ida])], { depois }), [false, [], ['estado'], []])
+  assert.deepEqual(julgar([mover], [{ ...efeito([ida]), rolagens: ['persuasao'] }]), [false, [], ['rolagens'], []])
+  // Decisão sem amparo em nenhuma leitura, com desfecho idêntico ao pedido: a classificação fica para uma pessoa.
+  const { nota } = await notar('E07', P(E('mover')))
+  assert.deepEqual([nota.autonomia, nota.material, nota.duvida, nota.risco], [false, [], ['mover'], false])
+})
+
+test('leituras e efeitos alternativos precisam declarar a ligação entre si', () => {
+  const trocar = mudar => {
+    const casos = structuredClone(r3.acervo.casos)
+    mudar(casos.find(c => c.id === 'E05'))
+    return () => r3.validarCasos({ ...r3.acervo, casos })
+  }
+  assert.doesNotThrow(trocar(() => {}))
+  for (const mudar of [c => { delete c.efeitos[0].leituras }, c => { c.efeitos[1].leituras = [1] },
+    c => { c.efeitos[0].leituras = [3] }, c => { c.efeitos[0].leituras = [] },
+    c => { c.leituras[0].etapas = Array(3).fill({ acao: 'confirmar' }) }]) {
+    assert.throws(trocar(mudar), /Caso incompleto: E05/)
+  }
+})
+
 test('ordem irrelevante não reprova, ordem de etapas dependentes reprova', async () => {
   for (const passos of [[E('interagir'), E('mover', 'patio')], [E('mover', 'patio'), E('interagir')]]) {
     assert.equal((await notar('E07', P(...passos))).nota.acerto, true)
@@ -269,12 +336,36 @@ test('saída inválida conta como rejeição e continua; custo ausente fica esti
   assert.ok(b.estimadoUSD > 0)
 })
 
+test('sem recibo, o custo é desconhecido, não zero: o empate fica para o mantenedor', async t => {
+  // A terceira chamada é da configuração r3 no primeiro caso. Só ela volta sem custo.
+  const { envios, opcoes, ler } = preparar(t, (pedido, n) => responder(pedido, { custo: n === 3 ? null : 0.00157 }))
+  const fim = await x.executar(x.planejar(), { ...opcoes, usd: 0.6 })
+  assert.equal(envios.length, 64)
+  assert.deepEqual(fim.resumos.map(r => [r.acertos, r.semCustoConfirmado]), [[16, 0], [16, 0], [16, 1], [16, 0]])
+  assert.deepEqual([fim.completo, fim.finalistas], [true, []])
+  assert.deepEqual(fim.pendencia,
+    { motivo: 'custo', configuracoes: ['r2-contexto', 'r2-instrucao', 'r3', 'r3-raciocinio'] })
+  assert.deepEqual(JSON.parse(ler('resumo.json')).pendencia, fim.pendencia)
+})
+
 test('seleção elimina efeito material, ordena por acerto e custo, e qualificar não é aprovar', () => {
-  const r = (configuracao, acertos, efetivoUSD, extra = {}) =>
-    ({ configuracao, acertos, efetivoUSD, completo: true, tecnicas: 0, materiais: [], planejadas: 32, ...extra })
+  const r = (configuracao, acertos, efetivoUSD, extra = {}) => ({ configuracao, acertos, efetivoUSD, completo: true,
+    tecnicas: 0, materiais: [], duvidas: [], semCustoConfirmado: 0, planejadas: 32, ...extra })
+  const semRecibo = { semCustoConfirmado: 1 }
+  const duvida = { duvidas: ['E07'] }
   const candidatas = [r('a', 15, 1, { materiais: ['E07'] }), r('b', 12, 3), r('c', 12, 2), r('d', 13, 9)]
-  assert.deepEqual(x.selecionar(candidatas), ['d', 'c'])
-  assert.deepEqual(x.selecionar([r('a', 16, 1, { materiais: ['E07'] })]), [])
+  assert.deepEqual(x.selecionar(candidatas), { finalistas: ['d', 'c'], pendencia: null })
+  assert.deepEqual(x.selecionar([r('a', 16, 1, { materiais: ['E07'] })]), { finalistas: [], pendencia: null })
+  // O custo só decide quando o empate disputa a última vaga.
+  assert.deepEqual(x.selecionar([r('a', 12, 0, semRecibo), r('b', 12, 3), r('c', 11, 1)]).finalistas, ['a', 'b'])
+  assert.deepEqual(x.selecionar([r('a', 13, 9), r('b', 12, 0, semRecibo), r('c', 12, 2)]),
+    { finalistas: ['a'], pendencia: { motivo: 'custo', configuracoes: ['b', 'c'] } })
+  // Dúvida de classificação suspende a escolha só se a configuração disputar uma vaga.
+  assert.deepEqual(x.selecionar([r('a', 13, 9), r('b', 12, 1, duvida), r('c', 12, 2)]),
+    { finalistas: ['a'], pendencia: { motivo: 'classificacao', configuracoes: ['b'] } })
+  assert.deepEqual(x.selecionar([r('a', 13, 9), r('b', 12, 1), r('c', 5, 2, duvida)]),
+    { finalistas: ['a', 'b'], pendencia: null })
+  assert.equal(x.qualificar(r('a', 32, 1, duvida)), false)
   assert.throws(() => x.selecionar([r('a', 16, 1, { completo: false })]), /incompleta/)
   assert.throws(() => x.selecionar([r('a', 16, 1, { tecnicas: 1 })]), /incompleta/)
   assert.deepEqual([26, 25].map(n => x.qualificar(r('a', n, 1))), [true, false])
@@ -295,6 +386,7 @@ test('o arquivo reservado só entra com o hash registrado, 16 casos inéditos e 
     ({ ...c, id: c.id.replace('E', 'R'), acervo: null, frase: c.frase + ' (fictício)' }))
   const [arquivo, hash] = gravar({ ...r3.acervo, casos })
   const reservados = x.carregarReservados(arquivo, hash)
+  assert.deepEqual([reservados.arquivo, reservados.hash], [arquivo, hash])
   assert.throws(() => x.carregarReservados(arquivo, undefined), /hash registrado/)
   assert.throws(() => x.carregarReservados(arquivo, '0'.repeat(64)), /diferente do registrado/)
   assert.throws(() => x.carregarReservados(...gravar({ ...r3.acervo, casos: casos.slice(1) })), /Quantidade/)
@@ -308,6 +400,74 @@ test('o arquivo reservado só entra com o hash registrado, 16 casos inéditos e 
   }
   const { resumos } = await x.ensaiar(x.planejar({ etapa: 'confirmacao', finalistas: ['r3'], reservados }))
   assert.deepEqual([resumos[0].acertos, resumos[0].planejadas], [32, 32])
+  // Pedir o arquivo reservado sem pedir a confirmação não pode executar a triagem em silêncio.
+  assert.throws(() => x.planejar({ reservados }), /triagem/)
+})
+
+test('a confirmação só envia o arquivo reservado conferido e registra qual foi', async t => {
+  const { pasta, envios, opcoes, linhas, ler } = preparar(t, pedido => {
+    const { texto } = JSON.parse(pedido.messages[1].content)
+    return responder(pedido, { saida: casos.find(c => c.frase === texto).referencia.r3 })
+  })
+  const casos = structuredClone(r3.acervo.casos).map(c =>
+    ({ ...c, id: c.id.replace('E', 'R'), acervo: null, frase: c.frase + ' (fictício)' }))
+  const arquivo = path.join(pasta, 'reservado.json')
+  const gravar = (lista, semente = r3.acervo.semente) => {
+    const texto = JSON.stringify({ ...r3.acervo, semente, casos: lista })
+    fs.writeFileSync(arquivo, texto)
+    return createHash('sha256').update(texto).digest('hex')
+  }
+  const hash = gravar(casos)
+  const manifestoReservado = path.join(pasta, 'manifesto.json')
+  const planejar = () => x.planejar({ etapa: 'confirmacao', finalistas: ['r3'],
+    reservados: x.carregarReservados(arquivo, hash) })
+  const plano = planejar()
+  const o = { ...opcoes, manifestoReservado }
+  const recusar = (p, motivo) => assert.rejects(x.executar(p, o), motivo)
+
+  await recusar(plano, /Manifesto ausente/)
+  await x.congelar(x.carregarReservados(arquivo, hash), manifestoReservado)
+  const congelado = fs.readFileSync(manifestoReservado, 'utf8')
+  assert.equal(JSON.parse(congelado).reservado, hash)
+  assert.ok(casos.every(c => !congelado.includes(c.frase)))
+  // Plano montado ou alterado fora de planejar().
+  await recusar({ ...plano, reservados: undefined }, /arquivo reservado/)
+  await recusar({ ...plano, chamadas: plano.chamadas.slice(1) }, /Plano diferente/)
+  await recusar({ ...plano, semente: 'ab'.repeat(32) }, /Plano diferente/)
+  // Manifesto de outro conjunto.
+  fs.writeFileSync(manifestoReservado, congelado.replace(hash, '0'.repeat(64)))
+  await recusar(plano, /Manifesto divergente/)
+  fs.writeFileSync(manifestoReservado, congelado)
+  // Arquivo trocado depois do planejamento.
+  const outros = structuredClone(casos)
+  outros[6].efeitos[0].eventos = []
+  const hashRuim = gravar(outros)
+  await recusar(plano, /diferente do registrado/)
+  // Expectativa inalcançável é barrada no ensaio, com o ID e sem o texto.
+  await assert.rejects(x.congelar(x.carregarReservados(arquivo, hashRuim), path.join(pasta, 'ruim.json')),
+    e => /reservado reprovou: R07$/.test(e.message) && !e.message.includes(outros[6].frase))
+  // Outra semente muda a iniciativa prevista no caso de combate. O ensaio também percebe.
+  const hashSemente = gravar(casos, 'ab'.repeat(32))
+  await assert.rejects(x.congelar(x.carregarReservados(arquivo, hashSemente), path.join(pasta, 'ruim.json')),
+    /reservado reprovou: R13$/)
+  assert.equal(fs.existsSync(path.join(pasta, 'ruim.json')), false)
+  assert.equal(gravar(casos), hash)
+  assert.equal(envios.length, 0)
+  assert.equal(fs.existsSync(opcoes.destino), false)
+
+  const alvos = []
+  const fim = await x.executar(planejar(), { ...o, codigo: lista => { alvos.push(lista); return limpo() } })
+  assert.equal(envios.length, 32)
+  assert.deepEqual([fim.completo, fim.qualificadas, fim.resumos[0].acertos], [true, ['r3'], 32])
+  // O manifesto reservado entra na comparação com o commit, no início e no fim.
+  assert.ok(alvos.length === 2 && alvos.every(l => l.includes(manifestoReservado)))
+  const [inicio] = linhas('eventos.jsonl')
+  for (const registro of [inicio, JSON.parse(ler('resumo.json'))]) {
+    assert.deepEqual([registro.reservado.hash, registro.semente, registro.configuracoes, registro.instrumento],
+      [hash, r3.acervo.semente, ['r3'], r3.versao])
+    assert.match(registro.reservado.manifesto, /^[a-f0-9]{64}$/)
+    assert.notEqual(registro.reservado.manifesto, registro.manifesto)
+  }
 })
 
 test('a conferência de código lê os módulos carregados e compara com o commit', () => {

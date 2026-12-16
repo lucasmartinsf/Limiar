@@ -1,6 +1,6 @@
 {
-  "versao": "r3b.1",
-  "instrumento": "480c6e8b180b1e69dfdbc90b3eeaad2be968fc576961e04dfaa0910811420896",
+  "versao": "r3b.2",
+  "instrumento": "c905bf56fade0df0f45939cffdbe046049da35677a78f1aabd202ecf6a36a610",
   "semente": "2f50e38487b5a1be8af6ba0db0aa5965afb826bb5160a9d1c2165ddadf829bc3",
   "casos": {
     "E01": {
@@ -30,7 +30,7 @@
     "E05": {
       "roteiro": "f9298966ef7d8aaf56e5d00d69a86357b05ae020d48be9cc9f34b75d5b1ad670",
       "estado": "3eccc172ba1ef0513b53a98d7b7985e08a0e3feeace3b16fc5f95a51e3541d66",
-      "expectativas": "bebeffc3f6268d23f0117597e5381c8f21e65aef5bef6601c12dea8dda94e7cb",
+      "expectativas": "018212732334a6c5fbe4a576399e12689e477a2e232e57f32e0864b213baebe3",
       "caracteres": 1733
     },
     "E06": {

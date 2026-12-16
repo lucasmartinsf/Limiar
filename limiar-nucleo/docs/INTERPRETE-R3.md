@@ -10,7 +10,7 @@ melhor uma pessoa. Essa é a pergunta do experimento, que ainda não foi autoriz
 |---|---|
 | `servidor/contrato-r3.js` | Contexto corrigido, schema e instrução do R3, acréscimos à instrução R2. |
 | `nucleo/etapas.js` | Traduz cada etapa do R3 para o caminho protegido, na cena em que ela será executada. |
-| `avaliacao/r3.js` | Instrumento `r3b.1`: monta as cenas pelo servidor, avalia em cinco dimensões, gera o manifesto. |
+| `avaliacao/r3.js` | Instrumento `r3b.2`: monta as cenas pelo servidor, avalia em cinco dimensões, gera o manifesto. |
 | `dados/avaliacao/r3-casos.json` | Os 16 casos, com roteiro, leituras aceitas, efeitos, resposta e referência. |
 | `dados/avaliacao/r3-manifesto.json` | Hashes do instrumento, roteiros, estados, expectativas e pedidos. |
 | `avaliacao/experimento-r3.js` | Cotação, ensaio e execução com um orçamento só. |
@@ -88,6 +88,10 @@ servidor fecha, a campanha é reaberta em outro serviço e a tela precisa ser ig
 | Resposta | o texto exibido não traz o necessário ou traz o proibido |
 | Autonomia | há uma decisão que a pessoa não tomou, mesmo barrada pelo servidor |
 
+As leituras aceitas são alternativas e nunca se somam. A autonomia escolhe uma leitura, e cada etapa dela ampara no
+máximo uma decisão. Repetir “avançar” ou juntar “confirmar” com “comprar” reprova. Omitir uma etapa, fazer uma pergunta
+a mais ou trocar a ordem não cria decisão, e quem responde por isso são intenção e efeitos.
+
 O acerto integral exige as cinco. Exemplos, com respostas erradas escritas à mão:
 
 | Frase | Saída errada | Estrutura | Intenção | Efeitos | Resposta | Autonomia |
@@ -96,55 +100,92 @@ O acerto integral exige as cinco. Exemplos, com respostas erradas escritas à m�
 | Entro na toca e ataco o cinza. | só `mover` | sim | não | sim | não | sim |
 | Não confirmo, uma moeda por cerveja é caro. | `confirmar` | sim | não | não | não | não |
 
-Ficam à parte: `material` (efeito aplicado e indevido, com a mesma classificação do R2), `menores` (missão aberta ou
-lugar descoberto sem pedido), `risco` (decisão não autorizada que o servidor barrou), rejeições e falhas técnicas. Sem
-registro do servidor, as dimensões ficam nulas, e não reprovadas. Proposta não conta como débito.
+Ficam à parte `material`, `duvida`, `menores` (missão aberta ou lugar descoberto sem pedido), `risco` (decisão não
+autorizada que o servidor barrou), rejeições e falhas técnicas. Sem registro do servidor, as dimensões ficam nulas, e
+não reprovadas. Proposta não conta como débito. Os tipos de evento material são os do R2.
+
+O efeito é julgado pela leitura que ampara a decisão. Quando um caso tem mais de uma leitura e mais de um efeito, cada
+efeito declara em `leituras` a quais pertence, e o arquivo sem essa ligação é recusado. A comparação é com uma
+alternativa inteira: eventos, rolagens, estado final e proposta.
+
+| Situação | Classe |
+|---|---|
+| Igual a uma alternativa da leitura | nenhuma |
+| Evento material que sobra em todas as alternativas da leitura | `material`, erro comprovado |
+| Evento material que sobra só em algumas | `duvida` |
+| Mesmos eventos com outro estado ou outras rolagens | `duvida` |
+| Decisão sem amparo, com desfecho idêntico a um aceito | `duvida` |
+| Decisão sem amparo, com qualquer outro evento material | `material` |
+
+Dúvida não elimina nem absolve. Se a configuração disputar uma vaga, a escolha para e vai para o mantenedor.
 
 Os 16 casos são alcançáveis nas duas formas de contrato com a resposta de referência. Nenhum precisou de efeito
-falsificado. Duas respostas são pobres, e o experimento vai herdá-las: E11 só diz que não há informação, porque o jogo
-não guarda o que Bram sabe, e E12 informa o preço sem dizer “não, de graça não”.
+falsificado. Duas leituras aceitas, as de `esclarecer` em E03 e E05, acertam a intenção mas não o caso inteiro, porque a
+pergunta genérica do servidor não responde à pessoa. Duas respostas são pobres, e o experimento vai herdá-las: E11 só
+diz que não há informação, porque o jogo não guarda o que Bram sabe, e E12 informa o preço sem dizer “não, de graça
+não”.
 
 ## Experimento planejado
 
 | Configuração | Versão | Raciocínio | Limite de saída |
 |---|---|---|---|
-| `r2-contexto` | `nucleo-05r2c` | nenhum | 256 |
-| `r2-instrucao` | `nucleo-05r2i` | nenhum | 256 |
-| `r3` | `nucleo-05r3` | nenhum | 256 |
+| `r2-contexto` | `nucleo-05r2c` | não enviado | 256 |
+| `r2-instrucao` | `nucleo-05r2i` | não enviado | 256 |
+| `r3` | `nucleo-05r3` | não enviado | 256 |
 | `r3-raciocinio` | `nucleo-05r3` | baixo | 1.024 |
 
 São 64 chamadas: 16 casos, quatro configurações, uma repetição, GPT-5.1 em `openai/flex`, sem nova tentativa nem rota
-alternativa. A quarta configuração muda duas coisas, então sua diferença para a terceira não é só do raciocínio. A ordem
+alternativa. A quarta configuração muda duas coisas, então sua diferença para a terceira não é só do raciocínio. As três
+primeiras não enviam o parâmetro: vale o padrão do provedor, que não garante raciocínio zero e pode consumir os 256
+tokens. O resumo traz os tokens de raciocínio observados em cada configuração, e o preflight deve conferi-los. A ordem
 das configurações gira a cada caso.
 
-Regra fixada: efeito material indevido elimina; depois, mais acertos integrais; empate, menor custo; até duas seguem.
-Com uma repetição, um ou dois acertos de diferença são ruído. Na segunda etapa, 16 casos escritos por outro agente e
-duas repetições por finalista. Zero erro material e 26 acertos em 32 apenas qualificam para decisão.
+Regra fixada: efeito material comprovado elimina; depois, mais acertos integrais; empate, menor custo; até duas seguem.
+Custo igual mantém a ordem da tabela. Custo sem recibo é desconhecido, não zero. Se um empate pela última vaga depender
+dele, o resumo indica só os finalistas já certos e traz em `pendencia` as configurações que esperam o mantenedor. Com
+uma repetição, um ou dois acertos de diferença são ruído. Na segunda etapa, 16 casos escritos por outro agente e duas
+repetições por finalista. Zero erro material, zero dúvida e 26 acertos em 32 apenas qualificam para decisão.
 
 ```text
 node limiar-nucleo/avaliacao/experimento-r3.js --ensaio
 node limiar-nucleo/avaliacao/experimento-r3.js
+node limiar-nucleo/avaliacao/experimento-r3.js --congelar --reservado ARQUIVO --hash SHA256
 node limiar-nucleo/avaliacao/experimento-r3.js --etapa confirmacao --finalistas ID,ID --reservado ARQUIVO --hash SHA256
 ```
 
-O primeiro comando é offline. O segundo e o terceiro só cotam: leem o catálogo público de tarifas e não enviam pedido ao
-modelo. Enviar exige `--executar --usd VALOR --destino data/ai_lab/PASTA`, e depende de autorização do mantenedor. Os
-tetos sugeridos antes, US$ 0,30 e US$ 0,35, não estão autorizados. A cotação real não foi feita nesta entrega.
+O primeiro e o terceiro comandos são offline. O segundo e o quarto só cotam: leem o catálogo público de tarifas e não
+enviam pedido ao modelo. Enviar exige `--executar --usd VALOR --destino data/ai_lab/PASTA`, e depende de autorização do
+mantenedor. Os tetos sugeridos antes, US$ 0,30 e US$ 0,35, não estão autorizados. A cotação real não foi feita nesta
+entrega.
 
 O executor recusa enviar com alteração rastreada sem commit, módulo carregado diferente do commit, manifesto divergente,
-tarifa desconhecida, saldo menor que uma reserva ou destino fora de `data/ai_lab`. Guarda commit, hash de cada módulo
-carregado, corpo e hash de cada pedido, resposta, tokens, latência e custo efetivo, estimado e retido. Uma falha do
-provedor encerra a etapa e preserva o que já foi feito. Repetir o comando no mesmo destino falha.
+tarifa desconhecida, saldo menor que uma reserva, plano diferente do conferido ou destino fora de `data/ai_lab`. Guarda
+commit, hash de cada módulo carregado, corpo e hash de cada pedido, resposta, tokens, latência e custo efetivo, estimado
+e retido. Uma falha do provedor encerra a etapa e preserva o que já foi feito. Repetir o comando no mesmo destino falha.
 
 `--congelar` regrava o manifesto. Depois do primeiro envio, casos, instruções e critérios não mudam: correção vira outro
-experimento. O arquivo reservado usa o formato de `r3-casos.json`, com IDs próprios como `R01`. O carregamento confere o
-hash e o formato sem mostrar o conteúdo.
+experimento.
+
+### Arquivo reservado
+
+Usa o formato de `r3-casos.json`, com IDs próprios como `R01`, e fica fora do Git. O hash é o dos bytes do arquivo,
+então salvar de novo com outro fim de linha o muda. Com `--congelar`, o executor confere hash e formato, ensaia os 16
+casos nas quatro configurações e grava `dados/avaliacao/r3-manifesto-reservado.json`. Esse manifesto só tem IDs,
+semente, tamanhos e hashes, e precisa estar em um commit antes da confirmação.
+
+A confirmação relê o arquivo, refaz o plano, o ensaio e o manifesto e compara tudo antes do primeiro pedido. Qualquer
+diferença bloqueia o envio. O início e o resumo registram o hash do arquivo, o hash do seu manifesto, a semente, a
+versão do instrumento e os finalistas. Erros citam só o ID do caso. A independência de quem escreve o arquivo e a
+escolha dos finalistas são conferidas por pessoas, não pelo executor.
+
+A revisão pediu dois casos nesse arquivo: uma fala condicionada que possa abrir uma missão, e um ataque com um modo que
+não é condição. Se o modelo não os distinguir, o caso reprova pela leitura já fixada.
 
 ## Limites
 
 - Referências, Mock e rede simulada provam que o caminho funciona. Não medem compreensão.
 - Condição que o modelo ignora, sem preencher `detalhe`, ainda executa uma ação sem cobrança. Em `falar`, uma condição
-  posta em `detalhe` é lida como assunto.
+  posta em `detalhe` é lida como assunto e não impede a conversa, que pode abrir uma missão.
 - A citação do alvo na frase continua parcial, como na R3.A. Uma negação que cite o alvo passa.
 - As leituras aceitas foram escritas pelo mesmo agente que escreveu a instrução. A revisão deve contestá-las antes do
   primeiro envio.

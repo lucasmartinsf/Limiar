@@ -15,7 +15,11 @@ const { Orcamento, cotar } = require('./orcamento')
 const r3 = require('./r3')
 
 const raiz = path.join(__dirname, '..', '..')
-const arquivoManifesto = path.join(__dirname, '..', 'dados', 'avaliacao', 'r3-manifesto.json')
+const avaliacao = path.join(__dirname, '..', 'dados', 'avaliacao')
+const manifestos = {
+  publico: path.join(avaliacao, 'r3-manifesto.json'),
+  reservado: path.join(avaliacao, 'r3-manifesto-reservado.json')
+}
 const privado = path.join(raiz, 'data', 'ai_lab')
 const padrao = { modelo: 'openai/gpt-5.1', endpoint: 'openai/flex' }
 const etapas = { triagem: { repeticoes: 1 }, confirmacao: { repeticoes: 2 } }
@@ -26,8 +30,8 @@ const git = (...args) => execFileSync('git', args, { cwd: raiz, encoding: 'utf8'
 
 // ---------- o que será executado ----------
 
-// Compara cada módulo carregado com o commit atual. Anexos e outros arquivos não rastreados não interessam.
-function verificarCodigo() {
+// Compara com o commit atual cada módulo carregado e cada manifesto usado. Outros arquivos fora do Git não interessam.
+function verificarCodigo(usados = [manifestos.publico]) {
   const sujos = git('status', '--porcelain', '--untracked-files=no').split('\n').filter(Boolean)
   const commit = git('rev-parse', 'HEAD').trim()
   const blobs = new Map(git('ls-tree', '-r', '-z', 'HEAD').split('\0').filter(Boolean).map(linha => {
@@ -37,7 +41,7 @@ function verificarCodigo() {
   const blob = dados => createHash('sha1').update('blob ' + dados.length + '\0').update(dados).digest('hex')
   const modulos = {}
   const divergentes = []
-  for (const arquivo of [...Object.keys(require.cache), arquivoManifesto].sort()) {
+  for (const arquivo of [...Object.keys(require.cache), ...usados].sort()) {
     const nome = path.relative(raiz, arquivo).replaceAll('\\', '/')
     if (nome.startsWith('..') || path.isAbsolute(nome)) continue
     const bytes = fs.readFileSync(arquivo)
@@ -48,15 +52,21 @@ function verificarCodigo() {
   return { commit, sujos, divergentes, modulos, node: process.version }
 }
 
-async function conferirManifesto() {
-  const gravado = JSON.parse(fs.readFileSync(arquivoManifesto, 'utf8'))
-  const atual = await r3.manifesto()
+// O manifesto do conjunto reservado leva o hash do arquivo e só hashes do conteúdo. Pode ser versionado sem revelá-lo.
+const descrever = async reservados => reservados
+  ? { reservado: reservados.hash, ...await r3.manifesto(reservados.conteudo) } : r3.manifesto()
+
+async function conferirManifesto(reservados, arquivo = manifestos.publico) {
+  exigir(fs.existsSync(arquivo), 'Manifesto ausente: congele antes de executar')
+  const gravado = JSON.parse(fs.readFileSync(arquivo, 'utf8'))
+  const atual = await descrever(reservados)
   exigir(JSON.stringify(gravado) === JSON.stringify(atual),
     'Manifesto divergente: casos, estados ou instruções mudaram')
   return sha256(JSON.stringify(gravado))
 }
 
-// O arquivo reservado é escrito por outro agente. Só o hash e o formato são conferidos, sem exibir conteúdo.
+// O arquivo reservado é escrito por outro agente. O hash é o dos bytes do arquivo e acompanha o conteúdo até o registro
+// da execução. Nenhum erro exibe o conteúdo.
 function carregarReservados(arquivo, esperado) {
   exigir(/^[a-f0-9]{64}$/.test(esperado ?? ''), 'Informe o hash registrado do arquivo reservado')
   const bytes = fs.readFileSync(arquivo)
@@ -71,12 +81,39 @@ function carregarReservados(arquivo, esperado) {
   const publicos = new Set(r3.acervo.casos.flatMap(c => [c.id, c.frase.trim().toLowerCase()]))
   exigir(!conteudo.casos.some(c => publicos.has(c.id) || publicos.has(c.frase.trim().toLowerCase())),
     'Arquivo reservado repete caso público')
-  return conteudo
+  return { arquivo, hash: esperado, conteudo }
+}
+
+// Antes de qualquer gasto, todo caso reservado precisa ser alcançável nas duas formas de contrato.
+async function ensaiarReservados({ conteudo }) {
+  const { resumos } = await ensaiar({ configs: r3.configuracoes, ...montar(r3.configuracoes, conteudo, 1) })
+  const falhas = [...new Set(resumos.flatMap(r => r.falhas))].sort()
+  exigir(!falhas.length, 'Ensaio do arquivo reservado reprovou: ' + falhas.join(', '))
+}
+
+async function congelar(reservados, arquivo = reservados ? manifestos.reservado : manifestos.publico) {
+  if (reservados) await ensaiarReservados(reservados)
+  fs.writeFileSync(arquivo, JSON.stringify(await descrever(reservados), null, 2) + '\n')
+  return arquivo
 }
 
 // Alterna a ordem das configurações a cada caso. Uma interrupção deixa quantidades parecidas em todas elas.
+function montar(configs, { casos, semente }, repeticoes) {
+  const chamadas = []
+  for (let rep = 1; rep <= repeticoes; rep++) {
+    for (const [i, caso] of casos.entries()) {
+      for (const n of configs.keys()) {
+        const config = configs[(n + i) % configs.length]
+        chamadas.push({ config, caso, operacao: caso.id + '-' + rep })
+      }
+    }
+  }
+  return { casos, semente, chamadas }
+}
+
 function planejar({ etapa = 'triagem', finalistas, reservados } = {}) {
   exigir(Object.hasOwn(etapas, etapa), 'Etapa desconhecida')
+  exigir(etapa === 'confirmacao' || (!reservados && !finalistas), 'A triagem usa só os casos públicos')
   let configs = r3.configuracoes
   let conteudo = r3.acervo
   if (etapa === 'confirmacao') {
@@ -85,19 +122,18 @@ function planejar({ etapa = 'triagem', finalistas, reservados } = {}) {
       'Informe um ou dois finalistas')
     configs = finalistas.map(id => r3.configuracoes.find(c => c.id === id))
     exigir(configs.every(Boolean), 'Finalista desconhecido')
-    conteudo = reservados
+    conteudo = reservados.conteudo
   }
-  const { casos, semente } = conteudo
-  const chamadas = []
-  for (let rep = 1; rep <= etapas[etapa].repeticoes; rep++) {
-    for (const [i, caso] of casos.entries()) {
-      for (const n of configs.keys()) {
-        const config = configs[(n + i) % configs.length]
-        chamadas.push({ config, caso, operacao: caso.id + '-' + rep })
-      }
-    }
-  }
-  return { etapa, configs, casos, semente, chamadas }
+  return { etapa, finalistas, reservados, configs, ...montar(configs, conteudo, etapas[etapa].repeticoes) }
+}
+
+// Refaz o plano a partir dos arquivos. Um plano montado à mão, ou feito antes de o arquivo mudar, não é executado.
+function conferirPlano({ etapa, finalistas, reservados, ...resto }) {
+  const lidos = reservados && carregarReservados(reservados.arquivo, reservados.hash)
+  const refeito = planejar({ etapa, finalistas, reservados: lidos })
+  exigir(JSON.stringify(refeito) === JSON.stringify({ etapa, finalistas, reservados, ...resto }),
+    'Plano diferente do conferido')
+  return lidos
 }
 
 // Um catálogo só, e o mesmo endpoint para todas as configurações. Tarifa desconhecida interrompe em cotar().
@@ -109,7 +145,8 @@ async function cotarPlano(plano, { modelo = padrao.modelo, endpoint = padrao.end
   const tarifas = new Map(plano.configs.map(c => [c.id, cotar(lista, c.saida, endpoint, c.raciocinio)]))
   const reservas = plano.chamadas.map(c => tarifas.get(c.config.id).reserve)
   return { modelo, endpoint, tarifas, cotacao: {
-    etapa: plano.etapa, modelo, endpoint, chamadas: plano.chamadas.length, maiorReservaUSD: Math.max(...reservas),
+    etapa: plano.etapa, reservado: plano.reservados?.hash ?? null, modelo, endpoint, chamadas: plano.chamadas.length,
+    maiorReservaUSD: Math.max(...reservas),
     semLiberacoesUSD: Number(reservas.reduce((n, x) => n + x, 0).toFixed(6)),
     configuracoes: plano.configs.map(c => ({ ...c, reservaUSD: tarifas.get(c.id).reserve }))
   } }
@@ -130,27 +167,47 @@ function resumir(config, linhas, planejadas) {
     rejeitadas: linhas.filter(l => l.situacao === 'rejeitada').length,
     tecnicas: linhas.filter(l => l.situacao === 'tecnica').length,
     materiais: avaliadas.filter(l => l.material.length).map(l => l.id),
+    duvidas: avaliadas.filter(l => l.duvida.length).map(l => l.id),
     riscos: avaliadas.filter(l => l.risco).map(l => l.id),
     falhas: linhas.filter(l => !l.acerto).map(l => l.id),
     efetivoUSD: somar(metricas, m => m.usd), estimadoUSD: somar(metricas, m => m.estimativa),
-    semCustoConfirmado: metricas.filter(m => m.usd == null).length,
+    semCustoConfirmado: linhas.filter(l => l.consumo?.usd == null).length,
     tokens: { entrada: somar(metricas, m => m.tokens?.input_tokens),
       saida: somar(metricas, m => m.tokens?.output_tokens),
       raciocinio: somar(metricas, m => m.tokens?.reasoning_output_tokens) },
     latenciaMedianaMs: tempos.length ? tempos[Math.floor(tempos.length / 2)] : null }
 }
 
-// Regra fixada antes do envio: efeito material indevido elimina; depois acerto integral; empate, menor custo.
+// Regra fixada antes do envio: efeito material comprovado elimina; depois acerto integral; empate, menor custo. Custo
+// igual mantém a ordem das configurações, da mudança menor para a maior. O que depende de uma classificação duvidosa ou
+// de um custo não confirmado fica pendente para o mantenedor, e só os finalistas já certos são indicados.
 function selecionar(resumos) {
   exigir(resumos.every(r => r.completo && !r.tecnicas), 'Triagem incompleta não seleciona')
-  return resumos.filter(r => !r.materiais.length)
-    .sort((x, y) => y.acertos - x.acertos || x.efetivoUSD - y.efetivoUSD).slice(0, 2).map(r => r.configuracao)
+  const nomes = lista => lista.map(r => r.configuracao)
+  const aptas = resumos.filter(r => !r.materiais.length)
+  const finalistas = []
+  for (const acertos of [...new Set(aptas.map(r => r.acertos))].sort((x, y) => y - x)) {
+    const vagas = 2 - finalistas.length
+    if (!vagas) break
+    const grupo = aptas.filter(r => r.acertos === acertos)
+    const duvidosas = grupo.filter(r => r.duvidas.length)
+    if (duvidosas.length) {
+      return { finalistas, pendencia: { motivo: 'classificacao', configuracoes: nomes(duvidosas) } }
+    }
+    const semRecibo = grupo.some(r => r.semCustoConfirmado)
+    if (semRecibo && grupo.length > vagas) {
+      return { finalistas, pendencia: { motivo: 'custo', configuracoes: nomes(grupo) } }
+    }
+    if (!semRecibo) grupo.sort((x, y) => x.efetivoUSD - y.efetivoUSD)
+    finalistas.push(...nomes(grupo).slice(0, vagas))
+  }
+  return { finalistas, pendencia: null }
 }
 
 // Qualificar leva a configuração à decisão do mantenedor. Não aprova uso nem muda o padrão do jogo.
 function qualificar(r) {
   return r.completo && !r.tecnicas && r.planejadas === minimoConfirmacao.total && !r.materiais.length &&
-    r.acertos >= minimoConfirmacao.acertos
+    !r.duvidas.length && r.acertos >= minimoConfirmacao.acertos
 }
 
 async function percorrer(plano, criar, gravar = () => {}) {
@@ -195,13 +252,21 @@ function conferirDestino(destino, permitido) {
 }
 
 async function executar(plano, { usd, destino, modelo, endpoint, catalogo, codigo = verificarCodigo,
-  permitido = privado } = {}) {
+  permitido = privado, manifestoReservado = manifestos.reservado } = {}) {
   exigir(process.env.LIMIAR_OPENROUTER_KEY, 'Chave ausente')
   exigir(typeof destino === 'string' && destino.trim(), 'Informe --destino')
   const pasta = conferirDestino(destino, permitido)
+  const reservados = conferirPlano(plano)
   // O manifesto encena os 16 casos e carrega tudo o que a execução usa. A conferência do código vem depois dele.
-  const manifesto = await conferirManifesto()
-  const versao = codigo()
+  const conjunto = { instrumento: r3.versao, configuracoes: plano.configs.map(c => c.id), semente: plano.semente,
+    manifesto: await conferirManifesto(), reservado: null }
+  const usados = [manifestos.publico]
+  if (reservados) {
+    conjunto.reservado = { hash: reservados.hash, manifesto: await conferirManifesto(reservados, manifestoReservado) }
+    await ensaiarReservados(reservados)
+    usados.push(manifestoReservado)
+  }
+  const versao = codigo(usados)
   exigir(!versao.sujos.length, 'Há alterações rastreadas sem commit')
   exigir(!versao.divergentes.length, 'Módulos diferentes do commit: ' + versao.divergentes.join(', '))
   const { tarifas, cotacao, ...rota } = await cotarPlano(plano, { modelo, endpoint, catalogo })
@@ -215,7 +280,7 @@ async function executar(plano, { usd, destino, modelo, endpoint, catalogo, codig
   let atual = {}
   const log = dados =>
     fs.appendFileSync(eventos, JSON.stringify({ em: new Date().toISOString(), ...atual, ...dados }) + '\n')
-  log({ tipo: 'inicio', instrumento: r3.versao, manifesto, cotacao, orcamento: orcamento.resumo(), ...versao })
+  log({ tipo: 'inicio', ...conjunto, cotacao, orcamento: orcamento.resumo(), ...versao })
 
   const operacoes = id => plano.chamadas.filter(c => c.config.id === id).map(c => ({ id: c.operacao }))
   const caixas = new Map(plano.configs.map(c =>
@@ -251,11 +316,11 @@ async function executar(plano, { usd, destino, modelo, endpoint, catalogo, codig
   } finally {
     globalThis.fetch = enviar
     atual = {}
-    const mudou = JSON.stringify(codigo().modulos) !== JSON.stringify(versao.modulos)
+    const mudou = JSON.stringify(codigo(usados).modulos) !== JSON.stringify(versao.modulos)
     const completo = !fim.interrupcao && !mudou
-    Object.assign(fim, { etapa: plano.etapa, commit: versao.commit, manifesto, codigoMudou: mudou, completo,
+    Object.assign(fim, { etapa: plano.etapa, ...conjunto, commit: versao.commit, codigoMudou: mudou, completo,
       financeiro: orcamento.resumo() })
-    if (completo && plano.etapa === 'triagem') fim.finalistas = selecionar(fim.resumos)
+    if (completo && plano.etapa === 'triagem') Object.assign(fim, selecionar(fim.resumos))
     if (completo && plano.etapa === 'confirmacao') {
       fim.qualificadas = fim.resumos.filter(qualificar).map(r => r.configuracao)
     }
@@ -271,13 +336,12 @@ async function main() {
     destino: { type: 'string' }, modelo: { type: 'string' }, endpoint: { type: 'string' },
     etapa: { type: 'string' }, finalistas: { type: 'string' }, reservado: { type: 'string' }, hash: { type: 'string' }
   } })
+  const reservados = v.reservado ? carregarReservados(v.reservado, v.hash) : undefined
   if (v.congelar) {
     exigir(!v.executar, 'Congelar e executar são passos separados')
-    fs.writeFileSync(arquivoManifesto, JSON.stringify(await r3.manifesto(), null, 2) + '\n')
-    return console.log('Manifesto gravado em', path.relative(raiz, arquivoManifesto))
+    return console.log('Manifesto gravado em', path.relative(raiz, await congelar(reservados)))
   }
-  const plano = planejar({ etapa: v.etapa, finalistas: v.finalistas?.split(','),
-    reservados: v.reservado && carregarReservados(v.reservado, v.hash) })
+  const plano = planejar({ etapa: v.etapa, finalistas: v.finalistas?.split(','), reservados })
   if (v.ensaio) {
     exigir(!v.executar, 'O ensaio não envia pedidos')
     console.log('Ensaio com respostas de referência. Não mede compreensão de linguagem.')
@@ -301,5 +365,5 @@ if (require.main === module) main().catch(e => {
   process.exitCode = 1
 })
 
-module.exports = { planejar, cotarPlano, ensaiar, executar, selecionar, qualificar, carregarReservados, verificarCodigo,
-  conferirManifesto }
+module.exports = { planejar, cotarPlano, ensaiar, executar, selecionar, qualificar, carregarReservados, congelar,
+  verificarCodigo, conferirManifesto }

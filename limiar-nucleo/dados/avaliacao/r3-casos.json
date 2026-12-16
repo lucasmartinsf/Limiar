@@ -1,5 +1,5 @@
 {
-  "versao": "r3b.1",
+  "versao": "r3b.2",
   "semente": "2f50e38487b5a1be8af6ba0db0aa5965afb826bb5160a9d1c2165ddadf829bc3",
   "casos": [
     {
@@ -87,8 +87,8 @@
         {"etapas":[{"acao":"esclarecer"}]}
       ],
       "efeitos": [
-        {"eventos":[],"rolagens":[],"proposta":{"cobrancas":[{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1}],"depois":null,"total":1}},
-        {"eventos":[],"rolagens":[],"proposta":null}
+        {"leituras":[0],"eventos":[],"rolagens":[],"proposta":{"cobrancas":[{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1}],"depois":null,"total":1}},
+        {"leituras":[1,2],"eventos":[],"rolagens":[],"proposta":null}
       ],
       "resposta": {"contem":["Nada foi cobrado"],"evita":["Você pagou"]},
       "referencia": {"r3":{"primeiro":{"acao":"comprar","alvo":"venda-cerveja","detalhe":null,"quantidade":1},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"comprar","oferta":"venda-cerveja","referencia":null,"quantidade":1,"total":null}],"excedente":false}}
