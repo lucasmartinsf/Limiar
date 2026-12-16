@@ -1,8 +1,8 @@
 # Intérprete R3 experimental e seu experimento
 
-Entrega da NÚCLEO.05.R3.B, de 2026-12-16, conforme a [tarefa](../../.agents/tasks/NUCLEO.05.R3.B.md). Tudo foi feito
-offline. O jogo continua no contrato `nucleo-05r2`. Nenhum modelo foi chamado, então nada aqui diz se o R3 entende
-melhor uma pessoa. Essa é a pergunta do experimento, que ainda não foi autorizado.
+Entrega da NÚCLEO.05.R3.B, de 2026-12-16, conforme a [tarefa](../../.agents/tasks/NUCLEO.05.R3.B.md). Tudo aqui foi
+preparado e validado offline. O jogo continua no contrato `nucleo-05r2`. A triagem com modelo real foi executada depois,
+em 2026-12-16, e está em [TRIAGEM-R3C.md](TRIAGEM-R3C.md). A confirmação ainda não foi autorizada.
 
 ## O que foi acrescentado
 
@@ -155,8 +155,8 @@ node limiar-nucleo/avaliacao/experimento-r3.js --etapa confirmacao --finalistas 
 
 O primeiro e o terceiro comandos são offline. O segundo e o quarto só cotam: leem o catálogo público de tarifas e não
 enviam pedido ao modelo. Enviar exige `--executar --usd VALOR --destino data/ai_lab/PASTA`, e depende de autorização do
-mantenedor. Os tetos sugeridos antes, US$ 0,30 e US$ 0,35, não estão autorizados. A cotação real não foi feita nesta
-entrega.
+mantenedor. A triagem usou a autorização de US$ 0,30, que valia para uma execução só. A confirmação não tem teto
+autorizado.
 
 O executor recusa enviar com alteração rastreada sem commit, módulo carregado diferente do commit, manifesto divergente,
 tarifa desconhecida, saldo menor que uma reserva, plano diferente do conferido ou destino fora de `data/ai_lab`. Guarda
