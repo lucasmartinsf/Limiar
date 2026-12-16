@@ -138,7 +138,7 @@ node limiar-nucleo/avaliacao/homologacao.js pacote --conjunto reservado --destin
 4. Conferir cada planilha com `validar` e, com todas completas, usar `fechar`. O comando cria a planilha de arbitragem.
 
 ```powershell
-node limiar-nucleo/avaliacao/homologacao.js fechar --pasta data/ai_lab/nucleo-05qa/reservado --notas notas-a.csv,notas-b.csv
+node limiar-nucleo/avaliacao/homologacao.js fechar --pasta data/ai_lab/nucleo-05qa/reservado --notas "notas-a.csv,notas-b.csv"
 ```
 
 5. O árbitro decide os itens listados. Depois, `consolidar` com `--arbitragem`, e `gate` com os dois arquivos

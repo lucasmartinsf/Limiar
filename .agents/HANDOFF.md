@@ -14,6 +14,8 @@ Apoiar o mantenedor na conclusão da QA e preparar plano mínimo offline. Não m
 
 Parecer [Claude](reviews/824d1f5-claude.md) e [resposta GPT](https://github.com/lucasmartinsf/Limiar/pull/10#pullrequestreview-6373608096): adiar R4/CTX, RESP.01, QA.02, JOGO.01, PLAY.01 supervisionado, benchmark econômico progressivo, playtest do vencedor, 06. 432 chamadas são estimativa, não autorização. Nenhuma tarefa posterior autorizada nesta atribuição.
 
+Preparação entregue pelo Claude em 2026-12-16, sem mudança de código: [checklist da QA](tasks/NUCLEO.05.QA-CHECKLIST.md) e [plano mínimo](tasks/NUCLEO.05.RESP.01-PLANO.md). Bloqueios: aprovação da régua, designação de julgadores e árbitro, pacotes, votos, arbitragem e encerramento da QA. Replay público repetido na `2b363db`: 64/64.
+
 ## Formato para próximas entregas
 
 Tarefa / autor / base / checkpoint de código / alterações / decisões aprovadas / testes executados e resultados / limitações / pendências / próximo passo.
