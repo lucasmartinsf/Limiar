@@ -7,11 +7,11 @@ Complementa o [guia](../../limiar-nucleo/docs/HOMOLOGACAO-QA.md). Preparado pelo
 
 | | Passo | Quem | Estado |
 |---|---|---|---|
-| 1 | Aprovar a régua | mantenedor | **pendente** |
-| 2 | Designar dois julgadores por conjunto e o árbitro | mantenedor | **pendente** |
-| 3 | Registrar a aprovação na rubrica e publicar o checkpoint | Claude | espera 1 |
-| 4 | Gerar o pacote público | Claude | espera 3 |
-| 5 | Gerar o pacote reservado | mantenedor | espera 3 |
+| 1 | Aprovar a régua | mantenedor | **aprovada** |
+| 2 | Designar dois julgadores por conjunto e o árbitro | mantenedor | **designados** |
+| 3 | Registrar a aprovação na rubrica e publicar o checkpoint | GPT | **registrada em b2be695** |
+| 4 | Gerar o pacote público | Claude | **liberado** |
+| 5 | Gerar o pacote reservado | mantenedor | **liberado** |
 | 6 | Votar, sem ver o voto do outro | julgadores | espera 4 e 5 |
 | 7 | Validar e fechar cada conjunto | mantenedor | espera 6 |
 | 8 | Arbitrar divergências e dúvidas | árbitro | espera 7 |
@@ -24,12 +24,12 @@ A RESP.01 só muda código depois do passo 10. Entre os passos 3 e 10, nada em `
 ## 1. Régua
 
 `rubrica-qa.2` com `gate-qa.2`, hash `1dc9971e3c084c15e38056935b9182ef5fd14e4c8febfa0450a89df38daea954`. Os critérios estão
-na seção “Gate proposto” do guia. O GPT recomendou a aprovação. O merge do PR 10 não a concedeu.
+na seção “Gate proposto” do guia. O mantenedor aprovou explicitamente em 2026-12-16 após a revisão do PR #11. Registro na rubrica: `b2be695`.
 
 Previsão a considerar: a auditoria mostrou que o instrumento trata missão assumida sem pedido como efeito menor. Se algum
 voto trouxer um caso assim, o gate reprova. Reprovar também encerra a QA.
 
-## 2. Pessoas sugeridas
+## 2. Pessoas designadas
 
 | | Conjunto público | Conjunto reservado |
 |---|---|---|
@@ -44,12 +44,32 @@ voto trouxer um caso assim, o gate reprova. Reprovar também encerra a QA.
 - Quem arbitra não vota e não abre a pasta `fechado` antes do passo 9.
 - Os votos usam as assinaturas existentes, não a chave paga do projeto.
 
+## 3. Conferir aprovação registrada
+
+Na raiz, com Node disponível no PATH (ou usar o executável local equivalente):
+
+```powershell
+node limiar-nucleo/avaliacao/homologacao.js regua
+```
+
+Esperado: `aprovada: true`, hash da régua acima e parâmetros originais. Se divergir, parar e informar. Não reescrever a aprovação.
+
+## 4. Pacote público
+
+Claude executa na raiz do checkout sincronizado, em destino novo, sem rede:
+
+```powershell
+node limiar-nucleo/avaliacao/homologacao.js pacote --conjunto publico --destino data/ai_lab/nucleo-05qa/publico
+```
+
+Esperado: 64 respostas reproduzidas e `rascunho: false`. Guardar checkpoint e hash; entregar apenas a pasta `entregar` ao mantenedor para distribuição privada, nunca publicar os arquivos no Git.
+
 ## 5. Pacote reservado
 
 Só o mantenedor executa, na raiz do repositório. A tela mostra apenas contagens.
 
 ```powershell
-& "$HOME\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" limiar-nucleo/avaliacao/homologacao.js pacote --conjunto reservado --destino data/ai_lab/nucleo-05qa/reservado
+node limiar-nucleo/avaliacao/homologacao.js pacote --conjunto reservado --destino data/ai_lab/nucleo-05qa/reservado
 ```
 
 Esperado: 64 respostas, 64 reproduzidas e `rascunho: false`. Se algo divergir, a ferramenta para sem gravar o pacote. Ao
@@ -71,17 +91,17 @@ Salvar como `notas-j1.csv` e `notas-j2.csv` na pasta do conjunto, ao lado de `en
 Os comandos abaixo são do conjunto reservado. Para o público, trocar `reservado` por `publico`.
 
 ```powershell
-& "$HOME\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" limiar-nucleo/avaliacao/homologacao.js validar --pasta data/ai_lab/nucleo-05qa/reservado --notas data/ai_lab/nucleo-05qa/reservado/notas-j1.csv
+node limiar-nucleo/avaliacao/homologacao.js validar --pasta data/ai_lab/nucleo-05qa/reservado --notas data/ai_lab/nucleo-05qa/reservado/notas-j1.csv
 ```
 
 ```powershell
-& "$HOME\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" limiar-nucleo/avaliacao/homologacao.js fechar --pasta data/ai_lab/nucleo-05qa/reservado --notas "data/ai_lab/nucleo-05qa/reservado/notas-j1.csv,data/ai_lab/nucleo-05qa/reservado/notas-j2.csv"
+node limiar-nucleo/avaliacao/homologacao.js fechar --pasta data/ai_lab/nucleo-05qa/reservado --notas "data/ai_lab/nucleo-05qa/reservado/notas-j1.csv,data/ai_lab/nucleo-05qa/reservado/notas-j2.csv"
 ```
 
-O fechamento cria `arbitragem/arbitragem-modelo.csv` se houver divergência. Preencher uma cópia como `A1` e consolidar:
+Validar também o voto J2 (trocar notas-j1.csv por notas-j2.csv no primeiro comando) antes de fechar. O fechamento cria `arbitragem/arbitragem-modelo.csv` se houver divergência. Preencher uma cópia como `A1` e consolidar:
 
 ```powershell
-& "$HOME\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" limiar-nucleo/avaliacao/homologacao.js consolidar --pasta data/ai_lab/nucleo-05qa/reservado --notas "data/ai_lab/nucleo-05qa/reservado/notas-j1.csv,data/ai_lab/nucleo-05qa/reservado/notas-j2.csv" --arbitragem data/ai_lab/nucleo-05qa/reservado/notas-a1.csv
+node limiar-nucleo/avaliacao/homologacao.js consolidar --pasta data/ai_lab/nucleo-05qa/reservado --notas "data/ai_lab/nucleo-05qa/reservado/notas-j1.csv,data/ai_lab/nucleo-05qa/reservado/notas-j2.csv" --arbitragem data/ai_lab/nucleo-05qa/reservado/notas-a1.csv
 ```
 
 Sem divergência, omitir `--arbitragem`. O comando `gate --sanitizados` recebe os dois arquivos `-sanitizado.json` da pasta
