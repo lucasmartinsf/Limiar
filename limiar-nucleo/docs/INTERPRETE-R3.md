@@ -4,6 +4,7 @@ Entrega da NÚCLEO.05.R3.B, de 2026-12-16, conforme a [tarefa](../../.agents/tas
 preparado e validado offline. O jogo continua no contrato `nucleo-05r2`. A triagem com modelo real foi executada depois,
 em 2026-12-16, e está em [TRIAGEM-R3C.md](TRIAGEM-R3C.md). A confirmação, do mesmo dia, está em
 [CONFIRMACAO-R3D.md](CONFIRMACAO-R3D.md): nenhuma configuração qualificou.
+A homologação do instrumento `r3b.2` está em [HOMOLOGACAO-QA.md](HOMOLOGACAO-QA.md), ainda sem votos.
 
 ## O que foi acrescentado
 
