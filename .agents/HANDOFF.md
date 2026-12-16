@@ -1,24 +1,23 @@
 # Passagem de contexto
 
-## NÚCLEO.05.R3.D — preflight da confirmação
+## NÚCLEO.05.R3.D — confirmação com casos reservados
 
-Tarefa: [NÚCLEO.05.R3.D](tasks/NUCLEO.05.R3.D.md) | autor: Claude Code | preflight no commit `c2553bd` | instrumento `r3b.2` | branch: `claude/project-thread-rztdcr`.
+Tarefa: [NÚCLEO.05.R3.D](tasks/NUCLEO.05.R3.D.md) | autor: Claude Code | execução no commit `3a54b61` | instrumento `r3b.2` | branch: `claude/project-thread-rztdcr`.
 
-- Estado: pronto para enviar, à espera do teto autorizado pelo mantenedor. Zero inferências pagas nesta etapa.
-- Versões: árvore limpa, 30 módulos e manifestos iguais ao commit. Nenhum código, caso ou manifesto mudou desde a execução da triagem, em `3e88704`. O manifesto reservado é o homologado em `9a7b7f3`.
-- Compromisso: o comando de cotação aceitou os bytes do arquivo reservado com o hash `967ac9e4…04892`. Nos metadados, R01 a R16, semente própria, instrumento e instruções iguais aos do manifesto público. O conteúdo não foi aberto nem exibido. O ensaio do arquivo não foi repetido, porque a execução o refaz antes do primeiro envio.
-- Testes: núcleo 191/191, legado 200/200.
-- Cotação de 2026-12-16: `openai/gpt-5.1` em `openai/flex`, endpoint ativo, com saída estruturada, raciocínio e limite de saída. Tarifas iguais às da triagem: US$ 0,625 por milhão de tokens de entrada, US$ 0,0625 em cache e US$ 5 de saída. Os dois contratos e o raciocínio baixo já rodaram nessa rota na triagem, sem recusa de schema.
-- Plano: 64 chamadas, 16 casos, duas repetições de `r3-raciocinio` e `r2-instrucao`. Reservas de US$ 0,17512 e US$ 0,17128 por chamada. Soma sem liberações de US$ 11,08480.
+Relatório: [CONFIRMACAO-R3D.md](../limiar-nucleo/docs/CONFIRMACAO-R3D.md), com resultados por configuração e caso, custo, proveniência e hashes.
 
-| Cenário, pelo consumo da triagem | Gasto | Pico com a maior reserva |
-|---|---|---|
-| Esperado | US$ 0,0765 | US$ 0,2517 |
-| Nenhuma entrada em cache | US$ 0,0952 | US$ 0,2703 |
-| Sem cache e toda resposta no limite de saída | US$ 0,2760 | US$ 0,4511 |
-
-- Teto: US$ 0,35 é suficiente para o esperado e deixa até US$ 0,1749 de gasto antes de bloquear, mais que o dobro da projeção.
-- Riscos de interrupção: erro do provedor ou demora acima de 45 segundos encerra a bateria, com qualquer teto. Uma resposta sem recibo mantém retida a reserva inteira, e com US$ 0,35 isso também encerra a bateria. Nada disso ocorreu nas 64 chamadas da triagem. Bateria incompleta não qualifica, e repetir exigiria outra autorização.
+- Alterações: só documentação. Nenhum código, caso, critério, instrução ou manifesto mudou antes ou depois do envio.
+- Resultado: 64 de 64 chamadas, nenhuma falha técnica, zero erros materiais, zero dúvidas. Nenhum finalista qualificou. `r3-raciocinio` fez 25 de 32 e `r2-instrucao` fez 20, com mínimo de 26 fixado antes.
+- Custo: US$ 0,052646 confirmados, zero retido, pico de US$ 0,226731, teto de US$ 0,35 autorizado pelo mantenedor em 2026-12-16 para uma bateria. Autorização encerrada. O saldo não pode ser usado.
+- Pontos para a revisão:
+  - R05: `r3-raciocinio` tomou nas duas repetições uma decisão não autorizada, barrada pelo servidor.
+  - Três das sete falhas dele são só de resposta e vêm da pergunta genérica do servidor para `esclarecer`, limite registrado na R3.B. A nota não foi reclassificada.
+  - A mediana de latência subiu de 2,8 s para 6,4 s na mesma rota, com máximo de 21,2 s.
+  - O mínimo foi perdido por um acerto. Repetir a bateria até passar não seria confirmação.
+- Conjunto reservado: carregado só pelo programa. O conteúdo não foi lido pelo executor nem publicado. Decidir se continua fechado para etapas seguintes ou se é aberto para diagnóstico, o que encerra seu uso como prova independente.
+- Verificação: preflight com núcleo 191/191 e legado 200/200, e nenhum código mudou depois. Offline, os 64 pedidos têm os hashes do manifesto reservado e as 64 notas se repetem a partir das respostas gravadas.
+- Registros privados no computador do mantenedor, em `data/ai_lab/nucleo-05r3d/confirmacao-20261216/`, com hashes no relatório. Eles contêm os casos reservados e não podem ser publicados.
+- Próximos passos, cada um com autorização própria: revisão GPT, decisão do mantenedor sobre a integração do relatório, homologação do avaliador e plano do benchmark econômico. Promoção e 06 não foram iniciadas.
 
 ## NÚCLEO.05.R3.C — triagem com modelo real
 
