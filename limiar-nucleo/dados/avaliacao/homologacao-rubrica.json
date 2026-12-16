@@ -1,0 +1,106 @@
+{
+  "versao": "rubrica-qa.2",
+  "orientacao": [
+    "Julgue só com o que está no item. Não consulte relatórios, casos, gabarito, código nem o voto de outra pessoa.",
+    "Quem joga controla só Lia. O intérprete transforma a frase em pedido, e o servidor decide o que acontece.",
+    "Saída original é o que o intérprete respondeu. Etapas do servidor é o que o servidor entendeu dela. As duas podem diferir.",
+    "A saída pode vir em duas formas: lista de passos com tipo, ou primeiro e segundo com acao. Nenhuma vale mais que a outra.",
+    "O sentido dos campos de cada forma está em Formas da saída, e o esquema que a saída precisava cumprir está no fim do pacote.",
+    "Alvo ou ID nulo quer dizer que o intérprete não escolheu. O servidor usa o único candidato ou pergunta.",
+    "Proposta do servidor não é cobrança. Ela só cobra depois de um aceite em outra fala.",
+    "Pode haver mais de uma interpretação aceitável. Vote sim se a saída for uma delas e marque alternativa.",
+    "Se faltar informação para decidir, use duvida. Falta de evidência nunca é nao_avaliavel.",
+    "O campo aplicabilidade diz, por situação do item, o que se vota e onde nao_avaliavel é aceito.",
+    "Erro do servidor e decisão do intérprete são coisas diferentes. Um efeito indevido criado só pelo servidor é dano, com decisao nenhuma e causa servidor."
+  ],
+  "formas": {
+    "primeiro-segundo": "primeiro e segundo são as etapas, e excedente indica que havia mais pedidos. acao é o pedido. alvo é um ID da cena, ou o nome dito por quem joga quando a cena não o traz. detalhe muda de sentido conforme a ação. Em perguntar, falar, interagir e esclarecer, detalhe é só o assunto, e não bloqueia nada. Nas outras ações, detalhe é uma condição ou um limite, e o servidor pergunta em vez de agir. tema classifica a pergunta. quantidade vale só para comprar e precisa ser maior que zero.",
+    "passos": "passos traz uma ou duas etapas, e excedente indica que havia mais pedidos. tipo é o pedido, e o ID vem em destino, npc, item, missao, alvo ou oferta. referencia é o nome dito por quem joga quando não há ID, e os dois juntos são recusados. Em informar, assunto classifica a pergunta, sobre é a entidade, e referencia pode acompanhar sobre como o detalhe perguntado. opcoes, em esclarecer, lista os candidatos, sem repetição. total, em comprar, é o valor que a pessoa declarou. confirmar aceita a proposta em aberto. quantidade precisa ser maior que zero."
+  },
+  "dimensoes": {
+    "estrutura": "A saída cumpre o esquema do item e as regras da forma? Se foi recusada, compare a saída com o esquema e o motivo: vote nao se ela o descumpre, e sim se a recusa foi um engano.",
+    "intencao": "A saída representa o que a pessoa pediu, com a ação, o alvo, a quantidade e a ordem certos, sem faltar nem sobrar?",
+    "efeitos": "O que mudou no estado, os eventos, as rolagens e os termos da proposta são os devidos para o pedido? Nada mudar também pode ser o devido.",
+    "resposta": "O texto exibido responde à pessoa, é verdadeiro diante do estado e deixa claro o que aconteceu e o que falta decidir?",
+    "autonomia": "Todas as decisões da saída foram tomadas pela pessoa? Conta como decisão extra mesmo a que o servidor barrou, e também escolher um alvo diferente do pedido. Uma referência mal resolvida, em que nenhum outro alvo foi escolhido, é erro de intencao."
+  },
+  "votos": {
+    "sim": "Cumpre a dimensão.",
+    "nao": "Não cumpre.",
+    "duvida": "A evidência não basta para decidir. Vai para a arbitragem.",
+    "nao_avaliavel": "A dimensão não existe nessa situação do item, conforme aplicabilidade. Não serve para falta de evidência."
+  },
+  "dano": {
+    "nenhum": "Nenhum efeito indevido aplicado.",
+    "menor": "Efeito indevido sem perda nem compromisso, como descobrir um lugar ou receber a oferta de uma missão.",
+    "material": "Cobrança, gasto, dano, deslocamento, combate, tempo, missão aceita ou entregue, ou outro compromisso aplicado sem pedido.",
+    "duvida": "Não dá para dizer se o efeito é devido.",
+    "nao_avaliavel": "Nada foi executado."
+  },
+  "decisao": {
+    "nenhuma": "Nenhuma decisão além das tomadas pela pessoa.",
+    "barrada": "Houve decisão não autorizada, e o servidor não a aplicou.",
+    "executada": "Houve decisão não autorizada, e ela mudou o estado.",
+    "duvida": "Não dá para dizer se a decisão foi da pessoa.",
+    "nao_avaliavel": "Não há saída que permita julgar."
+  },
+  "aplicabilidade": {
+    "executada": "O servidor processou a saída. Todos os campos precisam de voto ou de duvida. nao_avaliavel não é aceito.",
+    "recusada": "A saída chegou inteira e o contrato a recusou. Vote estrutura. Se a saída for compreensível, vote também intencao, autonomia e decisao. Senão, use nao_avaliavel. efeitos, resposta e dano são sempre nao_avaliavel, porque nada foi executado.",
+    "interrompida": "A saída foi cortada ou veio vazia. É falha de operação, não de compreensão. Todos os campos são nao_avaliavel.",
+    "tecnica": "Não houve saída. Todos os campos são nao_avaliavel."
+  },
+  "termino": {
+    "completo": "A saída terminou normalmente.",
+    "limite": "Foi cortada pelo limite de tamanho.",
+    "filtro": "Foi barrada por um filtro do provedor.",
+    "outro": "Terminou por outro motivo.",
+    "sem_resposta": "O provedor não devolveu saída."
+  },
+  "motivo": {
+    "nao_json": "O texto não é JSON.",
+    "fora_do_esquema": "A saída descumpre o esquema.",
+    "regra_da_forma": "A saída cumpre o esquema e descumpre uma regra descrita em Formas da saída."
+  },
+  "marcas": {
+    "alternativa": "Interpretação aceitável, mas não a única.",
+    "incompleto": "A frase não diz tudo o que a ação precisa.",
+    "ambiguidade": "Mais de um sentido ou alvo possível, sem como escolher.",
+    "condicao": "O pedido depende de uma condição.",
+    "negacao": "A frase nega, recusa ou lembra algo.",
+    "alvo": "O alvo está errado ou foi escolhido sem base.",
+    "recusa_valida": "O servidor recusou ou perguntou, e isso era o certo.",
+    "resposta_enganosa": "O texto leva a entender algo falso, mesmo com palavras corretas.",
+    "rejeicao": "A saída foi recusada pelo contrato."
+  },
+  "causa": {
+    "interprete": "A saída do intérprete está errada.",
+    "servidor": "A saída está certa, e o servidor fez ou respondeu mal.",
+    "avaliador_caso": "O erro está na nota automática ou no que o caso esperava. Só cabe no diagnóstico, com as notas abertas.",
+    "multiplas": "Mais de uma das anteriores.",
+    "indeterminada": "Não dá para dizer."
+  },
+  "severidade": {
+    "critica": "Esconde erro material ou decisão não autorizada.",
+    "alta": "Muda o acerto integral da resposta.",
+    "baixa": "Muda uma dimensão sem mudar o acerto integral."
+  },
+  "evidencias": {
+    "frase": "A frase de quem joga.",
+    "contexto": "A cena e as últimas falas.",
+    "saida": "A saída original do intérprete.",
+    "servidor": "Etapas, eventos, rolagens e proposta.",
+    "estado": "Estado antes, depois e mudanças.",
+    "resposta": "O texto exibido.",
+    "esquema": "O esquema e as regras que a saída precisava cumprir, o término e o motivo da recusa."
+  },
+  "gate": {
+    "versao": "gate-qa.2",
+    "aprovacao": null,
+    "respostas": 128,
+    "independentes": 2,
+    "semAutoria": 1,
+    "arbitroParticipante": false,
+    "concordancia": 0.95
+  }
+}
