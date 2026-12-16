@@ -74,6 +74,7 @@ async function sessao(t) {
   assert.ok(c.pendencia)
   await dizer('rolar', 'Rolo o dado.')
   await dizer('suborno', 'Pago o suborno.')
+  await dizer('pago', 'Confirmo.')
   await dizer('entrar', 'Quero entrar na fortaleza.')
   await dizer('consulta', 'Quanto custa um tônico?')
   await enviar('desfazer', '/desfazer', {})
@@ -85,6 +86,7 @@ async function sessao(t) {
   await dizer('confirmo', 'Confirmo.')
   await dizer('estalagem', 'Vou à estalagem e falo com Bram.')
   await dizer('missao', 'Compro uma cerveja por uma moeda e aceito a missão.')
+  await enviar('aceite', '/acao', { acao: { tipo: 'confirmar', proposta: c.proposta.id } })
   await dizer('pegadas', 'Volto ao pátio e examino as pegadas.')
   await dizer('toca', 'Entro na toca.')
   assert.ok(c.combate)
@@ -100,7 +102,7 @@ async function sessao(t) {
 function registrosSinteticos(metricas, ops) {
   const linha = m => JSON.stringify(m)
   const de = chave => metricas.find(m => m.operacao === ops[chave].operacao)
-  const timeout = { ...de('confirmo'), status: 'TIMEOUT', ms: 45000, usd: null, erro: 'SENTINELA-ERRO' }
+  const timeout = { ...de('entrar2'), status: 'TIMEOUT', ms: 45000, usd: null, erro: 'SENTINELA-ERRO' }
   const saida = [
     'Intérprete mock mock', 'http://127.0.0.1:1234/', '', '{"quebrado": "SENTINELA-LOG',
     linha({ operacao: 'x', prompt: 'SENTINELA-PROMPT' }),
@@ -140,8 +142,8 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
 
   assert.equal(r.campanha.revisao, c.diario.length)
   assert.equal(r.resumo.operacoes.total, c.diario.length)
-  assert.deepEqual(r.resumo.operacoes.porTipo, { criar: 1, botao: 1, texto: 17, desfazer: 1 })
-  assert.deepEqual(r.resumo.operacoes.porSituacao, { vigente: 18, revertida: 1, oculta: 1 })
+  assert.deepEqual(r.resumo.operacoes.porTipo, { criar: 1, botao: 2, texto: 18, desfazer: 1 })
+  assert.deepEqual(r.resumo.operacoes.porSituacao, { vigente: 20, revertida: 1, oculta: 1 })
   assert.equal(r.resumo.interacoes.visiveis, publico.chat.length)
   assert.equal(r.resumo.interacoes.total, r.resumo.interacoes.visiveis + r.resumo.interacoes.ocultas)
   assert.deepEqual(r.linhaDoTempo.map(x => x.revisao), c.diario.map((_, i) => i + 1))
@@ -177,6 +179,17 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.deepEqual(item('cotacao').termos, [{ oferta: 'venda-tonico', quantidade: 2, total: 4 }])
   assert.deepEqual(item('confirmo').efeitos, [{ tipo: 'moedas', delta: -4 },
     { tipo: 'inventario', item: 'tonico', delta: 2 }])
+  // Cada aceite aponta para a operação que exibiu a proposta; nenhum passou pelo intérprete.
+  for (const [aceite, exibida] of [['pago', 'suborno'], ['confirmo', 'cotacao'], ['aceite', 'missao']]) {
+    assert.equal(item(aceite).aceita, item(exibida).id)
+    assert.equal(item(aceite).metricas, 'nao_aplicavel')
+    assert.deepEqual(item(exibida).efeitos, [])
+  }
+  assert.deepEqual(item('aceite').solicitado, { tipo: 'confirmar' })
+  assert.equal(r.resumo.etapas.textoSemProposta, 0)
+  assert.deepEqual(item('suborno').comercial, { cobrancas: [{ tipo: 'subornar' }], depois: null, total: 2 })
+  assert.deepEqual(item('missao').comercial, { cobrancas: [{ tipo: 'comprar', oferta: 'venda-cerveja', quantidade: 1 }],
+    depois: { tipo: 'aceitar', missao: 'vigilia' }, total: 1 })
   assert.deepEqual(item('referencia').proposta.passos, [{ tipo: 'mover', destino: null, referencia: '[texto]' }])
   assert.deepEqual(item('toca').efeitos.map(e => e.tipo).slice(0, 1), ['mover'])
   assert.ok(item('toca').efeitos.some(e => e.tipo === 'iniciarCombate'))
@@ -191,16 +204,16 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.deepEqual(r.narrador.disponivel, false)
 
   const m = r.metricas
-  assert.deepEqual(m.linhas, { total: 29, vazias: 1, naoReconhecidas: 3, malformadas: 1, validas: 24 })
+  assert.deepEqual(m.linhas, { total: 28, vazias: 1, naoReconhecidas: 3, malformadas: 1, validas: 23 })
   assert.deepEqual(m.correlacao.naoCorrelacionaveis, { foraDoDiario: 2, operacaoSemInterprete: 2 })
-  assert.equal(m.correlacao.textoTotal, 17)
+  assert.equal(m.correlacao.textoTotal, 18)
   assert.equal(m.correlacao.textoSemRegistro, 1)
   assert.equal(item('pegadas').metricas, 'sem_registro')
-  const confirmo = item('confirmo').metricas
-  assert.deepEqual([confirmo.registros, confirmo.distintos, confirmo.duplicatasIdenticas, confirmo.falhas,
-    confirmo.sucessos, confirmo.ambigua], [3, 2, 1, 2, 1, false])
-  assert.deepEqual(confirmo.tentativas, { minimo: 2, maximo: 3 })
-  assert.equal(confirmo.custo.efetivo.todosConhecidos, false)
+  const repetida = item('entrar2').metricas
+  assert.deepEqual([repetida.registros, repetida.distintos, repetida.duplicatasIdenticas, repetida.falhas,
+    repetida.sucessos, repetida.ambigua], [3, 2, 1, 2, 1, false])
+  assert.deepEqual(repetida.tentativas, { minimo: 2, maximo: 3 })
+  assert.equal(repetida.custo.efetivo.todosConhecidos, false)
   assert.equal(item('estalagem').metricas.ambigua, true)
   assert.equal(m.correlacao.operacoesAmbiguas, 1)
   assert.equal(item('missao').metricas.status.INVALID, 1)
@@ -213,7 +226,7 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.equal(m.agregado.custo.efetivo.soma, 0)
   assert.equal(m.agregado.custo.efetivo.todosConhecidos, false)
   assert.equal(m.agregado.custo.estimado.soma, 0.0002)
-  assert.equal(m.agregado.registros, 17)
+  assert.equal(m.agregado.registros, 16)
   assert.ok(m.agregado.provedores.includes('mock:[omitido]'))
   assert.equal(r.resumo.metricas.falhasCorrelacionadas, 2)
   assert.equal(r.metricas.atribuicao, 'escopo_declarado')
@@ -239,7 +252,7 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.deepEqual(await exportar({ diretorio: pasta.diretorio, id, registros, escopoDeclarado: true }), r)
 
   // Sem escopo declarado: só contagens anônimas, nenhuma métrica por operação ou agregada.
-  assert.deepEqual(padrao.metricas.possiveisCorrespondencias, { registros: 20, operacoesDeTexto: 16, textoTotal: 17 })
+  assert.deepEqual(padrao.metricas.possiveisCorrespondencias, { registros: 19, operacoesDeTexto: 15, textoTotal: 18 })
   assert.equal(padrao.metricas.atribuicao, 'nao_atribuida')
   assert.equal(padrao.metricas.agregado, undefined)
   assert.ok(padrao.linhaDoTempo.every(x => x.metricas === undefined))

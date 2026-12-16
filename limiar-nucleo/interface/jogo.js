@@ -14,7 +14,7 @@ let desatualizada = false
 const rotulos = {
   sucesso: 'Realizada', falha: 'Falha', interacao: 'Interação', informacao: 'Informação',
   pendencia: 'Teste pendente', esclarecimento: 'Esclareça', naoSuportada: 'Ação indisponível',
-  confirmacao: 'Confirme a compra'
+  confirmacao: 'Proposta'
 }
 const etapas = {
   mover: 'Deslocamento', falar: 'Conversa', examinar: 'Exame do local', persuadir: 'Persuasão',
@@ -28,6 +28,7 @@ const mensagens = {
   revisao_divergente: 'A campanha mudou em outra janela. O estado foi atualizado: confira e escolha de novo.',
   campanha_inexistente: 'Campanha não encontrada.',
   proposta_invalida: 'O intérprete devolveu uma proposta inválida. Revise ou tente novamente.',
+  proposta_vencida: 'A proposta não vale mais. Nada foi cobrado.',
   provedor_indisponivel: 'O intérprete não respondeu. Tente novamente ou use os botões.',
   historico_vazio: 'Não há ações para desfazer.'
 }
@@ -36,7 +37,7 @@ const antiga = 'A campanha mudou em outra janela e a versão atual não pôde se
 // Erros que uma repetição idêntica não resolve.
 const definitivos = new Set(['aventura_incompativel', 'revisao_divergente', 'campanha_inexistente', 'historico_vazio',
   'texto_invalido', 'comando_invalido', 'pedido_invalido', 'id_invalido', 'identificador_incompativel',
-  'campanha_existente'])
+  'campanha_existente', 'proposta_vencida'])
 
 function criar(tag, texto, classe) {
   const item = document.createElement(tag)
@@ -128,7 +129,7 @@ async function carregar(tarefa, { progresso = 'Consultando o servidor…', repet
     falha = [mensagens[codigo] || 'Falha ao consultar o servidor. Tente novamente.',
       !definitivos.has(codigo) && repetir]
     if (codigo === 'identificador_incompativel') tentativa = null
-    if (codigo === 'revisao_divergente' && atual) {
+    if (['revisao_divergente', 'proposta_vencida'].includes(codigo) && atual) {
       tentativa = null
       const dados = await requisitar(api + '/' + atual.id).catch(() => null)
       if (dados) mostrar(dados, false)
@@ -149,7 +150,7 @@ function desatualizar(sim) {
   desatualizada = sim
   el('jogo').classList.toggle('desatualizado', sim)
   el('comandos').inert = sim
-  el('mensagem').querySelector('button').disabled = sim
+  for (const b of document.querySelectorAll('#mensagem button, .proposta button')) b.disabled = sim
   el('desfazer').disabled = sim || !atual?.podeDesfazer
 }
 
@@ -425,6 +426,23 @@ function registro({ pedido, texto, teste, etapas: passos, resultado }) {
   return artigo
 }
 
+// Proposta da revisão exibida, com tudo o que o aceite executa. O botão devolve o ID dela e dispensa o intérprete.
+function proposta({ id: campanha, proposta: { id, etapas: passos, total } }) {
+  const caixa = criar('div', '', 'proposta')
+  caixa.setAttribute('role', 'group')
+  caixa.setAttribute('aria-label', 'Proposta aguardando confirmação')
+  const lista = document.createElement('ol')
+  lista.append(...passos.map(texto => criar('li', texto)))
+  caixa.append(lista)
+  const confirmar = evento => {
+    if (evento.detail < 2) enviar(api + '/' + campanha + '/acao', { tipo: 'confirmar', proposta: id })
+  }
+  const b = botao(caixa, 'Confirmar', 'moeda', confirmar, moedas(total))
+  b.className = 'ouro'
+  caixa.append(descrever(b, 'Qualquer outra ação descarta a proposta.'))
+  return caixa
+}
+
 function distanciaDoFim(chat) {
   return chat.scrollHeight - chat.scrollTop - chat.clientHeight
 }
@@ -456,6 +474,7 @@ function diario(c, nova, interacao) {
       criar('p', 'Escolha uma interação para começar a jornada de Lia.', 'texto'))
   }
   for (const entrada of c.chat) chat.append(registro(entrada))
+  if (c.proposta) chat.lastElementChild.querySelector('.resposta').append(proposta(c))
   if (seguir) acompanhar(chat, !nova)
   else chat.scrollTop = posicao
   marcarFim()

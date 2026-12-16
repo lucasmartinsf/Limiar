@@ -35,6 +35,13 @@ A UI.01 alterou apenas `interface/index.html`, `interface/jogo.js` e `interface/
   - Os controles têm pelo menos 42 px de altura (44 px no celular). Com `prefers-reduced-motion`, a animação de progresso e a rolagem suave ficam desligadas.
   - Todo texto do servidor é inserido por `textContent`.
 
+## Proposta comercial (05.R3.A)
+
+- Quando a projeção traz `proposta`, a última resposta do diário ganha um cartão com as etapas numeradas, o botão Confirmar com o total e o aviso de que qualquer outra ação descarta a proposta. O selo do resultado passou de "Confirme a compra" para "Proposta", porque também cobre o suborno.
+- O botão envia `{ "tipo": "confirmar", "proposta": id }` para `/acao`, com a revisão exibida e sem intérprete. O segundo clique de um clique duplo é ignorado, e a página fica inerte durante a requisição.
+- `proposta_vencida` tem o mesmo tratamento de um conflito de revisão: recarrega o estado, avisa e não oferece repetição. Sem conexão para recarregar, o botão Confirmar fica bloqueado junto com os demais comandos.
+- O cartão some quando a proposta deixa de estar aberta. O texto da proposta continua no diário.
+
 ## Verificação
 
 Comandos executados:

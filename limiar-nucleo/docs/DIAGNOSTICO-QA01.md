@@ -39,7 +39,9 @@ ou reparado. ID inválido, campanha inexistente, arquivo corrompido ou alterado 
 encerram com mensagem curta, sem conteúdo do arquivo, caminho ou stack trace. A exportação não chama o
 intérprete nem altera bytes, revisão ou idempotência.
 
-## Formato `diagnostico-qa01.1`
+## Formato `diagnostico-qa01.2`
+
+A versão 2 acrescenta `comercial` e `aceita` (05.R3.A). Os demais campos são os da versão 1.
 
 - Cabeçalho: `formato`, `versao`, `privacidade` (modo e aviso), `campanha` (referência `C1`, formato do save,
   revisão, ID e hash da aventura) e `limitacoes`.
@@ -52,6 +54,8 @@ intérprete nem altera bytes, revisão ou idempotência.
   - `proposta`: contrato e passos do intérprete por campos conhecidos;
   - `resultado` e `etapas`: o que foi efetivamente resolvido; `naoExecutadas` conta passos propostos não executados;
   - `efeitos`: eventos públicos confirmados, `rolagem`, `teste` e `termos` públicos;
+  - `comercial`: os comandos que o aceite da proposta exibida executaria (`cobrancas`, `depois`) e o `total`;
+  - `aceita`: o ID local da operação cuja proposta foi aceita, por botão ou pela lista fechada;
   - `snapshotNaConfirmacao`: a confirmação teve eventos ou rolagens e criou um snapshot naquele momento. Não indica
     que a operação ainda possa ser desfeita (o histórico guarda 30 snapshots e operações revertidas continuam listadas);
   - `desfaz` (alvo e ocultas), `revertidaPor` e `ocultadaPor`.
@@ -97,7 +101,8 @@ O observador do gateway imprime uma linha JSON por chamada: operação, provedor
   Nunca são somados entre si. Sem nenhum valor conhecido a soma é `null`; `ausentes` conta os registros sem valor.
 - O agregado soma registros distintos das operações não ambíguas e não representa o consumo completo da sessão.
 - Campos do registro são copiados por allowlist. Modelo com caminho ou caracteres fora do padrão vira `[omitido]`.
-- Botões não chamam IA (`nao_aplicavel`). Entrada de texto sem linha correspondente é `sem_registro`.
+- Botões e aceites da lista fechada não chamam IA (`nao_aplicavel`). Outra entrada de texto sem linha
+  correspondente é `sem_registro`.
 
 ## Privacidade
 

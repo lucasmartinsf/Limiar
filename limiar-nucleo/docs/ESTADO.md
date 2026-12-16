@@ -101,7 +101,8 @@ e coincide com o número de confirmações. Fica fora do estado mecânico.
 | integridade | SHA-256 do envelope serializado sem este campo, para detectar corrupção acidental. |
 
 Os botões usam `confirmar(id, { operacao, revisao, acao }, resolver)`. A ação contém `tipo`
-e parâmetros estruturados. O servidor fornece `resolver(estado, rolar, acao)`, uma função síncrona pura.
+e parâmetros estruturados. O servidor fornece `resolver(estado, rolar, acao, aberta)`, uma função síncrona pura,
+em que `aberta` é a proposta comercial aberta ou null.
 Estado, ação e resultados são imutáveis. Cada chamada a `rolar({ chave, quantidade, lados })` devolve
 um grupo com faces e total. O resolvedor de exploração retorna `{ eventos, interacao }`. A fundação também
 aceita a lista de eventos ao resolver operações internas. Uma lista vazia exige interação ou rolagem.
@@ -112,16 +113,34 @@ na leitura. Alterações que já saíram da antiga pilha de 30 não podem ser re
 
 `texto` usa a mesma exclusão e confirmação. A identidade inclui o texto original. A preparação assíncrona
 só começa após idempotência e revisão. A proposta validada segue para a resolução síncrona sem acesso à IA.
+Um aceite literal com proposta aberta é decidido sob a mesma exclusão e dispensa o intérprete.
 Uma entrada tem um ID, uma revisão, um registro com proposta e no máximo um snapshot. Falha de jogo,
 esclarecimento, confirmação comercial, ação incompatível ou pendência interrompem a execução. Atacar, passar,
 rolar ou cancelar também encerram a sequência. No contrato R2 a resposta nomeia os passos não executados.
 Desfazer reverte o conjunto confirmado.
 
-A resolução recebe também a última interação visível. Só ela pode carregar `termos` para `confirmar`,
-e só a primeira etapa do pedido pode consumi-los.
-Os termos ficam no diário com a interação, sem alterar o estado mecânico. Valem enquanto forem a última
-interação visível, com as mesmas ofertas disponíveis pelo mesmo total. Qualquer nova interação, inclusive
-por botão, os substitui. Desfazer uma compra confirmada torna a proposta anterior visível outra vez.
+### Proposta comercial
+
+A proposta fica no diário com a interação que a exibiu, em `interacao.proposta`, sem alterar o estado mecânico.
+
+| Campo | Uso |
+|---|---|
+| cobrancas | Comandos do motor que o aceite cobra, todos ou nenhum. |
+| depois | Comando da etapa posterior exibida, ou null. |
+| total | Débito exibido, conferido de novo no aceite. |
+| etapas | Um texto exibido para cada comando, na mesma ordem. |
+
+Ela está aberta enquanto esse registro for o último do diário, e seu ID é a `operacao` dele. Reabrir a campanha
+a mantém. Qualquer operação posterior a encerra, inclusive pergunta, recusa, ação por botão ou Desfazer.
+Desfazer uma compra aceita mostra outra vez o texto da proposta, mas não a reabre.
+
+O aceite por botão grava `acao: { tipo: 'confirmar', proposta }` e o textual grava `proposta: { aceite }` no
+registro, ambos com o ID da proposta consumida. A conta é refeita no estado atual. Se oferta, preço, saldo ou
+situação mudaram, nada é cobrado. Um ID diferente do da proposta aberta recebe 409 `proposta_vencida`, sem
+gravação.
+
+`termos` continua descrevendo as compras exibidas, para a projeção narrativa e o diagnóstico, e não autoriza
+nada. Saves anteriores à 05.R3.A só têm `termos`: abrem normalmente, sem proposta aberta, e basta pedir de novo.
 
 Erro técnico descarta o candidato inteiro. Após falha de gravação, o servidor retém até 64 propostas
 validadas em memória para repetição idêntica na mesma revisão. Perder esse cache antes da confirmação pode

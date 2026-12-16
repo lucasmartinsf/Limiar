@@ -670,14 +670,16 @@ test('05 jornada de texto pelo Gateway e MockProvider, da conversa à recompensa
   assert.equal(c.personagem.local, 'portao')
   await dizer('Rolo o dado.', 'falha')
   assert.equal(c.chat.at(-1).teste.face, 1)
-  await dizer('Pago o suborno.', 'sucesso')
+  await dizer('Pago o suborno.', 'confirmacao')
+  assert.deepEqual([c.personagem.moedas, c.proposta.total], [8, 2])
+  await dizer('Confirmo.', 'sucesso')
   await dizer('Quero entrar na fortaleza.', 'sucesso')
   const antes = await arquivos.ler(c.id)
   await dizer('Quanto custa um tônico?', 'informacao')
   assert.match(c.chat.at(-1).texto, /2 moedas/)
   assert.deepEqual((await arquivos.ler(c.id)).estado, antes.estado)
   await dizer('Compre dois tônicos.', 'confirmacao')
-  assert.match(c.chat.at(-1).texto, /Tônico × 2 por 4 moedas. Confirma a compra\?/)
+  assert.match(c.chat.at(-1).texto, /Tônico × 2 por 4 moedas\. Confirma\?/)
   assert.deepEqual(c.chat.at(-1).termos, [{ oferta: 'venda-tonico', quantidade: 2, total: 4 }])
   assert.deepEqual((await arquivos.ler(c.id)).estado, antes.estado)
   const compra = await dizer('Confirmo.', 'sucesso')
@@ -687,8 +689,10 @@ test('05 jornada de texto pelo Gateway e MockProvider, da conversa à recompensa
   assert.equal(c.personagem.moedas, 2)
   await dizer('Vou à estalagem e falo com Bram.', 'sucesso sucesso')
   await dizer('Compro uma cerveja e aceito a missão.', 'confirmacao')
-  assert.match(c.chat.at(-1).texto, /Não executado: aceitar Silêncio para o sino/)
-  await dizer('Compro uma cerveja por uma moeda e aceito a missão.', 'sucesso sucesso')
+  assert.match(c.chat.at(-1).texto, /Depois: aceitar Silêncio para o sino\. Confirma\?/)
+  await dizer('Compro uma cerveja por uma moeda e aceito a missão.', 'confirmacao')
+  assert.deepEqual([c.personagem.moedas, c.missoes[0].fase], [2, 'oferecida'])
+  await dizer('Confirmo.', 'sucesso sucesso')
   assert.equal(c.missoes[0].fase, 'ativa')
   assert.equal(c.personagem.moedas, 1)
   await dizer('Volto ao pátio e examino as pegadas.', 'sucesso sucesso')
@@ -711,9 +715,10 @@ test('05 jornada de texto pelo Gateway e MockProvider, da conversa à recompensa
   assert.equal(final.missoes[0].fase, 'concluida')
   assert.equal(final.combate, null)
   assert.deepEqual((await outro(url + '/texto', compra)).dados, { ...final, situacao: 'repetida' })
-  assert.equal(metricas.length, 20)
+  // Três dos 22 pedidos são aceites da lista fechada e dispensam o intérprete.
+  assert.equal(metricas.length, 19)
   assert.ok(metricas.every(m => m.usd === 0 && m.status === 'OK' && m.provider === 'mock'))
-  t.diagnostic('20 entradas, 7 moedas, 12 PV, fôlego 0, missão concluída e compra repetida sem chamada.')
+  t.diagnostic('22 entradas, 19 chamadas, 7 moedas, 12 PV, fôlego 0, missão concluída e compra repetida sem chamada.')
 })
 
 test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfazer e cache após falha', async t => {
@@ -721,11 +726,14 @@ test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfa
   const s = pasta.abrir()
   const { id } = await criar(s)
   const url = '/campanhas/' + id
+  const suborno = { operacao: 'suborno', revisao: 1, acao: { tipo: 'subornar' } }
+  assert.equal((await (await conectar(t, s))(url + '/acao', suborno)).status, 200)
   const metricas = []
   const interpretar = criarInterprete({
     observar: m => metricas.push(m),
     mock: () => ({ output: { passos: [
-      { tipo: 'subornar' }, { tipo: 'comprar', oferta: null, referencia: 'tônico', quantidade: 1, total: 2 }
+      { tipo: 'mover', destino: 'patio', referencia: null },
+      { tipo: 'comprar', oferta: null, referencia: 'cerveja', quantidade: 1, total: 1 }
     ], excedente: true } })
   })
   let falhar = true
@@ -734,7 +742,7 @@ test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfa
     return require('node:fs/promises').writeFile(...args)
   } }
   const http = await conectar(t, pasta.abrir({ io }), interpretar)
-  const p = { operacao: 'tres', revisao: 1, texto: 'Suborno, compro e entro.' }
+  const p = { operacao: 'tres', revisao: 2, texto: 'Entro, compro e bebo.' }
   const enviar = pedido => http(url + '/texto', pedido)
   const original = await pasta.ler(id)
   assert.equal((await enviar(p)).status, 500)
@@ -744,13 +752,13 @@ test('05 uma confirmação por sequência, prefixo válido, concorrência, Desfa
   assert.deepEqual(dupla.map(r => r.dados.situacao).sort(), ['confirmada', 'repetida'])
   const c = dupla[0].dados
   assert.equal(c.personagem.moedas, 6)
-  assert.equal(c.personagem.local, 'portao')
-  assert.deepEqual(c.chat.at(-1).etapas.map(p => p.resultado), ['sucesso', 'falha'])
-  assert.match(c.chat.at(-1).texto, /oferta não está disponível[\s\S]*mais de duas etapas/)
+  assert.equal(c.personagem.local, 'patio')
+  assert.deepEqual(c.chat.at(-1).etapas.map(p => p.resultado), ['sucesso', 'esclarecimento'])
+  assert.match(c.chat.at(-1).texto, /Não reconheci essa oferta[\s\S]*mais de duas etapas/)
   assert.equal((await enviar({ ...p, texto: 'outra' })).status, 409)
   assert.equal((await enviar({ ...p, operacao: 'outra' })).status, 409)
-  const volta = await http(url + '/desfazer', { operacao: 'undo', revisao: 2 })
-  assert.equal(volta.dados.personagem.moedas, 8)
+  const volta = await http(url + '/desfazer', { operacao: 'undo', revisao: 3 })
+  assert.deepEqual([volta.dados.personagem.moedas, volta.dados.personagem.local], [6, 'portao'])
   assert.equal((await enviar(p)).dados.situacao, 'revertida')
   assert.equal(metricas.length, 1)
 })

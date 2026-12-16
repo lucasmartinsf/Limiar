@@ -63,10 +63,19 @@ function revertidas(c) {
   return new Set(c.diario.filter(r => r.tipo === 'desfazer').flatMap(r => [r.alvo, ...(r.ocultas ?? [])]))
 }
 
+// Proposta comercial da revisão atual. O ID é o da operação que a exibiu e ela só vale enquanto for o último registro:
+// qualquer operação posterior, inclusive Desfazer, a encerra. Saves anteriores só têm `termos` e não deixam nenhuma.
+function propostaAberta(c) {
+  const { operacao, interacao } = c.diario.at(-1)
+  return interacao?.proposta ? { id: operacao, ...interacao.proposta } : null
+}
+
 function resposta(c, situacao, rolagens) {
   const desfeitas = revertidas(c)
   const chat = c.diario.filter(r => r.interacao && !desfeitas.has(r.operacao)).map(r => r.interacao)
   const dados = { id: c.id, revisao: c.revisao, estado: c.estado, chat, podeDesfazer: c.historico.length > 0 }
+  const proposta = propostaAberta(c)
+  if (proposta) dados.proposta = proposta
   if (situacao) dados.situacao = situacao
   if (rolagens?.length) dados.rolagens = rolagens
   return congelar(dados)
@@ -99,7 +108,7 @@ function aplicarAcao(a, c, registro, resolver) {
 
   let eventos
   try {
-    eventos = resolver(anterior.estado, sortear, congelar(registro.acao))
+    eventos = resolver(anterior.estado, sortear, congelar(registro.acao), congelar(propostaAberta(c)))
   } finally {
     aberto = false
   }
@@ -192,13 +201,10 @@ function criarServico({
         reverter(c, registro)
       } else {
         if (interpretar) {
-          const visao = resposta(c)
-          registro.proposta = await interpretar(visao)
-          // A última interação visível é o único antecedente que uma confirmação elíptica pode retomar.
-          const anterior = visao.chat.length ? congelar(structuredClone(visao.chat.at(-1))) : null
+          registro.proposta = await interpretar(resposta(c))
           const executarProposta = resolver
-          resolver = (e, rolar) =>
-            executarProposta(e, rolar, congelar(registro.proposta), registro.acao.texto, anterior)
+          resolver = (e, rolar, acao, aberta) =>
+            executarProposta(e, rolar, congelar(registro.proposta), acao.texto, aberta)
         }
         aplicarAcao(a, c, registro, resolver)
       }

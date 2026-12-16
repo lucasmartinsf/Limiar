@@ -99,10 +99,40 @@ O intérprete descreve o pedido. O servidor resolve referências, preço, saldo,
 Referências não especificadas ficam nulas. Um candidato único é resolvido, e vários candidatos geram uma
 pergunta sem gasto. Uma referência textual só é resolvida contra entidades conhecidas no estado da etapa e
 só corresponde a quem contém todas as suas palavras. A elegibilidade não desempata identidades nomeadas.
-Compra por texto exige total aceito. Sem ele, os termos ficam registrados na interação e `confirmar` os
-retoma enquanto forem a última interação visível e continuarem válidos, só na primeira etapa e uma vez
-por pedido. Duas compras no mesmo pedido não são parciais: qualquer etapa recusada anula o pedido inteiro.
 Até dois passos por entrada. Detalhes, medidas e limites em [INTERPRETE-R2.md](INTERPRETE-R2.md).
+As regras de compra, suborno e `confirmar` descritas ali valem só no resolvedor histórico da avaliação.
+No jogo vale a seção seguinte.
+
+## Consentimento comercial 05.R3.A
+
+Aprovado pelo mantenedor em 2026-12-15, depois da 05.V. Corrige o caminho do jogo sem mudar o contrato do
+intérprete.
+
+- Nenhuma saída do modelo debita moedas. Compra, suborno e `confirmar` por texto só criam ou reapresentam uma
+  proposta, mesmo quando a frase cita o preço certo. Preço citado não prova consentimento. A função que
+  resolve propostas do modelo lança erro se produzir um débito.
+- Só dois aceites cobram, e nenhum passa pelo modelo: o botão Confirmar, com o ID da proposta exibida, e a frase
+  inteira igual a uma das doze de `aceites` em `nucleo/jogada.js`. A comparação ignora maiúsculas, acentos,
+  vírgula, ponto e exclamação. Interrogação ou palavra a mais reprova. A lista não interpreta linguagem.
+- Cada aceite vale para uma proposta específica. O ID é o da operação que a exibiu, e ela só existe enquanto for
+  o último registro do diário. Outro pedido, um botão ou Desfazer a encerram. Revisão, ID de operação e
+  idempotência, que já existiam, impedem o reúso por clique duplo, reenvio ou outra aba.
+- A proposta mostra todas as etapas, e o aceite executa só os comandos guardados com elas. No máximo uma etapa
+  posterior entra, se puder ser exibida e se o motor não a recusar no estado que o pagamento deixará. Caso
+  contrário, a resposta diz o que ficou de fora e por quê.
+- As cobranças de um pedido são aceitas ou recusadas inteiras. Pagamento e etapa posterior formam uma operação,
+  que Desfazer reverte. Se a etapa posterior falhar, o pagamento permanece, a resposta informa e nada mais é
+  tentado. O resultado de dados ou a entrada em combate só existem depois do aceite.
+- Os botões de oferta e de suborno continuam cobrando direto: mostram o preço e são um clique explícito.
+- Atacar ou aproximar com mais de um adversário de pé, e usar item, exigem que a frase cite o alvo. É uma
+  proteção parcial, não prova de intenção. Compara palavras inteiras, não entende sinônimo, plural, negação
+  nem condição, e não deve crescer para tentar. “Bebo um gole.” pergunta mesmo com um só item.
+- Continuam possíveis erros de intenção sem cobrança, como andar, atacar o alvo citado ou abrir uma conversa que
+  a pessoa não pediu. O servidor não tem como detectá-los.
+
+`nucleo/intencoes.js` é o resolvedor histórico e não mudou. O jogo usa `nucleo/jogada.js`. A especificação
+previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216
+avaliações da 05.V.
 
 ## Narrador 06.P
 

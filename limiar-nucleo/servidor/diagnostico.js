@@ -9,7 +9,7 @@ const { criarServico, ErroOperacao } = require('./campanhas')
 const referencias = require('../nucleo/referencias')
 const { assuntos, temas } = require('../nucleo/intencoes')
 
-const VERSAO = 'diagnostico-qa01.1'
+const VERSAO = 'diagnostico-qa01.2'
 const LIMITE_REGISTROS = 16 * 1024 * 1024
 const omitido = '[omitido]'
 
@@ -36,6 +36,7 @@ const limitacoes = [
   'Efeitos privados (flags, atitudes, posição de NPCs, estado de encontros, PV e dano de inimigos) são omitidos.',
   'Rolagens aparecem só como indicação; faces apenas quando o teste foi exibido ao jogador.',
   'Custos somam somente registros correlacionados e não equivalem ao consumo total da sessão.',
+  'Um aceite, por botão ou pela lista fechada, não chama o intérprete; a métrica dele consta como não aplicável.',
   'O narrador não está integrado ao gameplay; não há prosa gerada a diagnosticar.'
 ]
 
@@ -101,6 +102,13 @@ function proposta(p, id, comTexto) {
     passos: p.passos.slice(0, 4).map(x => passo(x, id, comTexto)) }
   if (typeof p.excedente === 'boolean') saida.excedente = p.excedente
   return saida
+}
+
+// Proposta comercial exibida ao jogador: os comandos que um aceite executaria, sem o texto mostrado.
+function comercial(p, id, comTexto) {
+  const { cobrancas, depois, total } = p
+  return { cobrancas: (Array.isArray(cobrancas) ? cobrancas : []).slice(0, 4).map(x => passo(x, id, comTexto)),
+    depois: depois ? passo(depois, id, comTexto) : null, total: inteiro(total) ? total : null }
 }
 
 // Somente efeitos que o jogador vê na ficha, no mapa, nas missões ou no combate público.
@@ -272,6 +280,8 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
     item.origem = porTexto ? 'texto' : 'botao'
     item.solicitado = porTexto ? { tipo: 'texto' } : passo(r.acao, id, comTexto)
     if (porTexto) item.proposta = proposta(r.proposta, id, comTexto)
+    const aceite = porTexto ? r.proposta?.aceite : r.acao?.tipo === 'confirmar' ? r.acao.proposta : null
+    if (aceite) item.aceita = ref(aceite)
     const it = r.interacao
     if (it) {
       item.resultado = resultados.has(it.resultado) ? it.resultado : omitido
@@ -286,6 +296,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
         item.termos = it.termos.map(x => ({ oferta: id('ofertas', x?.oferta),
           quantidade: inteiro(x?.quantidade) ? x.quantidade : null, total: inteiro(x?.total) ? x.total : null }))
       }
+      if (it.proposta && typeof it.proposta === 'object') item.comercial = comercial(it.proposta, id, comTexto)
     }
     const eventos = Array.isArray(r.eventos) ? r.eventos : []
     const rolagens = Array.isArray(r.rolagens) ? r.rolagens : []
@@ -297,9 +308,9 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
         exibido: textoCurto(it?.texto, 4000) }
     }
     if (log && escopoDeclarado) {
-      if (!porTexto) item.metricas = 'nao_aplicavel'
-      else if (!log.porOperacao.has(r.operacao)) item.metricas = 'sem_registro'
-      else {
+      if (!log.porOperacao.has(r.operacao)) {
+        item.metricas = porTexto && !item.aceita ? 'sem_registro' : 'nao_aplicavel'
+      } else {
         const { _distintas, ...m } = metricasOperacao(log.porOperacao.get(r.operacao))
         item.metricas = m
       }
@@ -334,7 +345,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
       propostas: textos.reduce((s, x) => s + (x.proposta?.passos.length ?? 0), 0),
       executadas: acoesItens.reduce((s, x) => s + (x.etapas?.length ?? 0), 0),
       naoExecutadas: textos.reduce((s, x) => s + (x.naoExecutadas ?? 0), 0),
-      textoSemProposta: textos.filter(x => !x.proposta).length
+      textoSemProposta: textos.filter(x => !x.proposta && !x.aceita).length
     }
   }
 
@@ -442,6 +453,8 @@ function markdown(r) {
     if (x.rolagem) notas.push('rolagem')
     if (x.teste) notas.push('teste ' + JSON.stringify(x.teste))
     if (x.termos) notas.push('termos ' + JSON.stringify(x.termos))
+    if (x.comercial) notas.push('proposta comercial ' + JSON.stringify(x.comercial))
+    if (x.aceita) notas.push('aceita a proposta de ' + x.aceita)
     if (x.metricas) notas.push('métricas ' + (typeof x.metricas === 'string' ? x.metricas
       : JSON.stringify({ registros: x.metricas.registros, status: x.metricas.status, ambigua: x.metricas.ambigua })))
     const pedido = x.proposta ? x.proposta : x.solicitado
