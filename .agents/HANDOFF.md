@@ -1,5 +1,24 @@
 # Passagem de contexto
 
+## NÚCLEO.05.R3.D — confirmação com casos reservados
+
+Tarefa: [NÚCLEO.05.R3.D](tasks/NUCLEO.05.R3.D.md) | autor: Claude Code | execução no commit `3a54b61` | instrumento `r3b.2` | branch: `claude/project-thread-rztdcr`.
+
+Relatório: [CONFIRMACAO-R3D.md](../limiar-nucleo/docs/CONFIRMACAO-R3D.md), com resultados por configuração e caso, custo, proveniência e hashes.
+
+- Alterações: só documentação. Nenhum código, caso, critério, instrução ou manifesto mudou antes ou depois do envio.
+- Resultado: 64 de 64 chamadas, nenhuma falha técnica, zero erros materiais, zero dúvidas. Nenhum finalista qualificou. `r3-raciocinio` fez 25 de 32 e `r2-instrucao` fez 20, com mínimo de 26 fixado antes.
+- Custo: US$ 0,052646 confirmados, zero retido, pico de US$ 0,226731, teto de US$ 0,35 autorizado pelo mantenedor em 2026-12-16 para uma bateria. Autorização encerrada. O saldo não pode ser usado.
+- Pontos para a revisão:
+  - R05: `r3-raciocinio` tomou nas duas repetições uma decisão não autorizada, barrada pelo servidor.
+  - Três das sete falhas dele são só de resposta e vêm da pergunta genérica do servidor para `esclarecer`, limite registrado na R3.B. A nota não foi reclassificada.
+  - A mediana de latência subiu de 2,8 s para 6,4 s na mesma rota, com máximo de 21,2 s.
+  - O mínimo foi perdido por um acerto. Repetir a bateria até passar não seria confirmação.
+- Conjunto reservado: carregado só pelo programa. O conteúdo não foi lido pelo executor nem publicado. Decidir se continua fechado para etapas seguintes ou se é aberto para diagnóstico, o que encerra seu uso como prova independente.
+- Verificação: preflight com núcleo 191/191 e legado 200/200, e nenhum código mudou depois. Offline, os 64 pedidos têm os hashes do manifesto reservado e as 64 notas se repetem a partir das respostas gravadas.
+- Registros privados no computador do mantenedor, em `data/ai_lab/nucleo-05r3d/confirmacao-20261216/`, com hashes no relatório. Eles contêm os casos reservados e não podem ser publicados.
+- Próximos passos, cada um com autorização própria: revisão GPT, decisão do mantenedor sobre a integração do relatório, homologação do avaliador e plano do benchmark econômico. Promoção e 06 não foram iniciadas.
+
 ## NÚCLEO.05.R3.C — triagem com modelo real
 
 Tarefa: [NÚCLEO.05.R3.C](tasks/NUCLEO.05.R3.C.md) | autor: Claude Code | execução no commit `3e88704` | instrumento `r3b.2` | branch: `claude/project-thread-rztdcr`.

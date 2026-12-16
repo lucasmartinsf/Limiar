@@ -2,7 +2,8 @@
 
 Entrega da NÚCLEO.05.R3.B, de 2026-12-16, conforme a [tarefa](../../.agents/tasks/NUCLEO.05.R3.B.md). Tudo aqui foi
 preparado e validado offline. O jogo continua no contrato `nucleo-05r2`. A triagem com modelo real foi executada depois,
-em 2026-12-16, e está em [TRIAGEM-R3C.md](TRIAGEM-R3C.md). A confirmação ainda não foi autorizada.
+em 2026-12-16, e está em [TRIAGEM-R3C.md](TRIAGEM-R3C.md). A confirmação, do mesmo dia, está em
+[CONFIRMACAO-R3D.md](CONFIRMACAO-R3D.md): nenhuma configuração qualificou.
 
 ## O que foi acrescentado
 
@@ -155,8 +156,8 @@ node limiar-nucleo/avaliacao/experimento-r3.js --etapa confirmacao --finalistas 
 
 O primeiro e o terceiro comandos são offline. O segundo e o quarto só cotam: leem o catálogo público de tarifas e não
 enviam pedido ao modelo. Enviar exige `--executar --usd VALOR --destino data/ai_lab/PASTA`, e depende de autorização do
-mantenedor. A triagem usou a autorização de US$ 0,30, que valia para uma execução só. A confirmação não tem teto
-autorizado.
+mantenedor. A triagem e a confirmação usaram autorizações próprias, de US$ 0,30 e US$ 0,35, cada uma para uma
+execução só. Nenhum novo envio está autorizado.
 
 O executor recusa enviar com alteração rastreada sem commit, módulo carregado diferente do commit, manifesto divergente,
 tarifa desconhecida, saldo menor que uma reserva, plano diferente do conferido ou destino fora de `data/ai_lab`. Guarda
