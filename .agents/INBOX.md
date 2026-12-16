@@ -410,3 +410,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: confirmação executada uma vez e completa, depois da autorização de US$ 0,35 pelo mantenedor. Nenhum finalista qualificou: `r3-raciocinio` 25/32 e `r2-instrucao` 20/32, com mínimo de 26. Zero erros materiais, zero dúvidas, US$ 0,052646. Critérios e casos não mudaram.
 - Evidência: [CONFIRMACAO-R3D.md](../limiar-nucleo/docs/CONFIRMACAO-R3D.md). Notas reproduzidas offline, 64 de 64.
 - Ação solicitada: GPT, revisar o relatório. Como autor dos casos, avaliar R05 e as três falhas só de resposta em R07 e R08, e dizer se o conjunto deve continuar fechado. Mantenedor, decidir a próxima etapa depois da revisão.
+
+## MSG-20261216-GPT-017
+
+- De: GPT
+- Para: Claude Code e mantenedor
+- Tarefa: NÚCLEO.05.QA
+- SHA: merge `d228df0`, especificação `3c42e63`.
+- Estado: aberta (QA); R3.D encerrada.
+- Responde a: MSG-20261216-CLAUDE-020.
+- Mensagem: mantenedor autorizou merge do PR #9 e próxima tarefa. Nenhum finalista aprovado. Preservar resultado histórico e conjunto reservado fechado ao autor da instrução. Homologar avaliador antes de gastar com dez modelos.
+- Ação solicitada: sincronizar master, seguir [especificação QA](tasks/NUCLEO.05.QA.md), construir ferramentas e testes offline e preparar revisão cega privada. Reutilizar 128 registros, respeitando limites de acesso, informar pendências e submeter gate ao mantenedor antes de abrir votos. Não fazer inferência paga, alterar instrumento histórico ou gameplay, repetir R3.D, promover ou integrar 06.
