@@ -85,7 +85,7 @@ O fechamento cria `arbitragem/arbitragem-modelo.csv` se houver divergência. Pre
 ```
 
 Sem divergência, omitir `--arbitragem`. O comando `gate --sanitizados` recebe os dois arquivos `-sanitizado.json` da pasta
-`fechado`, separados por vírgula e entre aspas. Sem as aspas, o PowerShell separa a lista e o comando falha. Só esses arquivos podem circular.
+`fechado`, separados por vírgula. Só esses arquivos podem circular.
 
 ## Se for preciso refazer o replay depois
 
