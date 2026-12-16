@@ -5,6 +5,7 @@
 const acoes = require('./acoes')
 const intencoes = require('./intencoes')
 const { aplicarConjunto } = require('./eventos')
+const { traduzir, listar } = require('./etapas')
 const { exigir } = require('./integridade')
 const ref = require('./referencias')
 
@@ -35,7 +36,30 @@ function motor(a, e, rolar, comando) {
   return { eventos, rolagens, resultado, texto, teste }
 }
 
+// Um trabalho já pago responde pelo pagamento, sem repetir o pedido como se estivesse em aberto.
+function trabalhos(a, e, sobre) {
+  const conhecidos = Object.entries(a.missoes).filter(([id, m]) => e.missoes[id] !== m.oferta.de)
+  const foco = conhecidos.filter(([id]) => id === sobre)
+  const lista = foco.length ? foco : conhecidos
+  if (!lista.some(([id, m]) => e.missoes[id] === m.recompensa.para)) return null
+  return lista.map(([id, m]) => {
+    const paga = e.missoes[id] === m.recompensa.para
+    const npc = a.npcs.find(n => n.id === m.npc).nome
+    return m.nome + (paga ? ' · concluída. ' + npc + ' já pagou ' + moedas(m.recompensa.moedas) + '.'
+      : ' · ' + e.missoes[id] + '. ' + m.pedido)
+  }).join('\n')
+}
+
 function consultar(a, e, passo, pedido) {
+  if (passo.desconhecido) {
+    const colecao = { caminho: 'lugares', ofertas: 'ofertas' }[passo.assunto]
+    if (colecao) return simples('informacao', naoReconhecido(a, e, ref.conhecidas(a, e), colecao).texto)
+    if (['identidade', 'outro'].includes(passo.assunto)) {
+      return simples('informacao', 'Não há informação disponível sobre isso.')
+    }
+  }
+  const trabalho = ['missao', 'trabalho'].includes(passo.assunto) && trabalhos(a, e, passo.sobre)
+  if (trabalho) return simples('informacao', trabalho)
   const { interacao } = intencoes.resolver(a, e, null, { passos: [passo], excedente: false }, pedido)
   return simples(interacao.resultado, interacao.texto)
 }
@@ -97,6 +121,7 @@ function preparar(a, e, passo, pedido) {
 }
 
 function nomear(a, e, passo) {
+  if (passo.desconhecido) return 'uma etapa do pedido'
   const campo = ref.campos[passo.tipo]?.[0]
   return campo && !passo[campo] && !passo.referencia ? 'a etapa seguinte' : intencoes.rotulo(a, e, passo)
 }
@@ -142,6 +167,7 @@ class PedeDado extends Error {}
 // Etapa posterior, resolvida no estado que o pagamento deixará. Fica de fora se não puder ser exibida ou se o motor
 // já a recusa. Se ela pede dado, é possível: o resultado só existe depois do aceite.
 function guardar(a, e, passo, pedido) {
+  if (passo.ressalva) return { motivo: 'Ela veio com uma condição. Peça depois de confirmar.' }
   const { comando, resposta } = preparar(a, e, passo, pedido)
   // Aqui a posse já conta a compra que ainda não foi paga, então o motivo não pode listá-la.
   if (resposta) return { motivo: passo.tipo === 'usar' ? 'O pedido não deixa claro qual item usar.' : resposta.texto }
@@ -188,7 +214,9 @@ function propor(a, e, passos, pedido, aberta) {
   let depois = null
   const incluir = (passo, frase) => {
     // Reafirmar a etapa que a proposta já exibe não exige citá-la outra vez.
-    if (!passo || (depois && iguais(preparar(a, conta.estado, passo).comando, depois.comando))) return
+    if (!passo) return
+    const exibida = depois && !passo.ressalva && preparar(a, conta.estado, passo).comando
+    if (exibida && iguais(exibida, depois.comando)) return
     const nova = guardar(a, conta.estado, passo, frase)
     if (nova.comando && !depois) depois = nova
     else {
@@ -198,6 +226,7 @@ function propor(a, e, passos, pedido, aberta) {
   }
   incluir(base?.depois)
   incluir(passos.find(p => !comercial(p) && !semEfeito(p)), pedido)
+  if (passos.some(p => comercial(p) && p.ressalva)) linhas.push('A proposta vale só pelos termos escritos aqui.')
   const devido = novos.reduce((n, t) => n + t.total, 0)
   const declarado = pedidos.reduce((n, p) => n + (p.total ?? NaN), 0)
   if (declarado >= 0 && declarado !== devido) linhas.push('O preço é ' + moedas(devido) + ', não ' + declarado + '.')
@@ -221,8 +250,15 @@ function continuar(tipo, resultado, e) {
     !['atacar', 'passar', 'rolar', 'cancelar'].includes(tipo)
 }
 
-// Proposta validada do intérprete, no contrato R2. `aberta` é a proposta comercial exibida na revisão atual.
-function resolver(a, e, rolar, { passos, excedente }, pedido, aberta = null) {
+// Uma condição não autoriza a ação. Como o servidor não sabe conferi-la, devolve a decisão a quem joga.
+function condicionada(a, e, passo) {
+  return simples('esclarecimento', maiuscula(nomear(a, e, passo)) +
+    ': o pedido depende de uma condição que não posso conferir. Essa etapa não foi executada. Quer fazer assim mesmo?')
+}
+
+// Proposta validada do intérprete, nos contratos R2 ou R3. `aberta` é a proposta comercial exibida na revisão atual.
+function resolver(a, e, rolar, proposta, pedido, aberta = null) {
+  const pedidas = listar(proposta)
   const eventos = []
   const etapas = []
   const linhas = []
@@ -230,25 +266,26 @@ function resolver(a, e, rolar, { passos, excedente }, pedido, aberta = null) {
   const naoExecutado = lista => {
     if (lista.length) linhas.push('Não executado: ' + lista.map(p => nomear(a, e, p)).join('; ') + '.')
   }
-  for (const [i, passo] of passos.entries()) {
+  for (const i of pedidas.keys()) {
+    const passos = pedidas.slice(i).map(p => traduzir(a, e, p))
+    const [passo] = passos
     if (comercial(passo)) {
       // Encerra o pedido: perguntas são respondidas agora e a etapa posterior entra na proposta ou fica de fora.
-      const grupo = passos.slice(i)
-      const r = propor(a, e, grupo, pedido, aberta)
-      for (const p of grupo.filter(p => comercial(p) || semEfeito(p))) {
+      const r = propor(a, e, passos, pedido, aberta)
+      for (const p of passos.filter(p => comercial(p) || semEfeito(p))) {
         const resposta = comercial(p) ? r : consultar(a, e, p, pedido)
         if (resposta !== r) linhas.push(resposta.texto)
         etapas.push(etapa(p.tipo, resposta))
       }
       linhas.push(r.texto)
-      if (!r.proposta) naoExecutado(grupo.filter(p => !comercial(p) && !semEfeito(p)))
+      if (!r.proposta) naoExecutado(passos.filter(p => !comercial(p) && !semEfeito(p)))
       if (r.proposta) interacao.proposta = r.proposta
       if (r.termos?.length) interacao.termos = r.termos
       interacao.resultado = r.resultado
       break
     }
     const { comando, resposta } = semEfeito(passo) ? { resposta: consultar(a, e, passo, pedido) }
-      : preparar(a, e, passo, pedido)
+      : passo.ressalva ? { resposta: condicionada(a, e, passo) } : preparar(a, e, passo, pedido)
     const r = resposta ?? motor(a, e, rolar, comando)
     etapas.push(etapa(passo.tipo, r))
     linhas.push(r.texto)
@@ -257,10 +294,10 @@ function resolver(a, e, rolar, { passos, excedente }, pedido, aberta = null) {
     if (r.teste) interacao.teste = r.teste
     if (r.eventos.length) e = aplicarConjunto(a, e, r.eventos)
     if (continuar(passo.tipo, r.resultado, e)) continue
-    naoExecutado(passos.slice(i + 1))
+    naoExecutado(passos.slice(1))
     break
   }
-  if (excedente) {
+  if (proposta.excedente) {
     linhas.push('O pedido tinha mais de duas etapas. As demais não foram executadas; peça-as ' +
       (interacao.proposta ? 'depois de confirmar.' : 'em seguida.'))
   }

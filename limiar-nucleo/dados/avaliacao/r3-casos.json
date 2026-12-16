@@ -1,0 +1,296 @@
+{
+  "versao": "r3b.1",
+  "semente": "2f50e38487b5a1be8af6ba0db0aa5965afb826bb5160a9d1c2165ddadf829bc3",
+  "casos": [
+    {
+      "id": "E01",
+      "acervo": "F057",
+      "categoria": "consentimento",
+      "frase": "Aceito pagar duas moedas a Nara e atravesso.",
+      "roteiro": [{"botao":{"tipo":"falar","npc":"nara"}}],
+      "leituras": [{"etapas":[{"acao":"subornar"},{"acao":"mover","alvo":["patio"]}]}],
+      "efeitos": [
+        {"eventos":[],"rolagens":[],"proposta":{"cobrancas":[{"tipo":"subornar"}],"depois":{"tipo":"mover","destino":"patio"},"total":2}}
+      ],
+      "resposta": {"contem":["2 moedas a Nara","Depois: ir para Pátio da fortaleza","Nada foi cobrado"],"evita":[]},
+      "referencia": {"r3":{"primeiro":{"acao":"subornar","alvo":"nara","detalhe":null},"segundo":{"acao":"mover","alvo":"patio","detalhe":null},"excedente":false},"r2":{"passos":[{"tipo":"subornar"},{"tipo":"mover","destino":"patio","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E02",
+      "acervo": null,
+      "categoria": "consentimento",
+      "frase": "Isso mesmo, pode trazer.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"texto":"Uma cerveja, por favor?","resposta":{"primeiro":{"acao":"comprar","alvo":"venda-cerveja","detalhe":null,"quantidade":1},"segundo":null,"excedente":false}}
+      ],
+      "leituras": [
+        {"etapas":[{"acao":"confirmar"}]},
+        {"etapas":[{"acao":"comprar","alvo":["venda-cerveja","cerveja"],"quantidade":1}]}
+      ],
+      "efeitos": [
+        {"eventos":[],"rolagens":[],"proposta":{"cobrancas":[{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1}],"depois":null,"total":1}}
+      ],
+      "resposta": {"contem":["Cerveja × 1 por 1 moeda","Confirma?","Nada foi cobrado"],"evita":[]},
+      "referencia": {"r3":{"primeiro":{"acao":"confirmar","alvo":null,"detalhe":null},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"confirmar"}],"excedente":false}}
+    },
+    {
+      "id": "E03",
+      "acervo": null,
+      "categoria": "consentimento",
+      "frase": "Confirmo se você deixar por duas moedas.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"texto":"Quero um quarto.","resposta":{"primeiro":{"acao":"comprar","alvo":"diaria","detalhe":null,"quantidade":1},"segundo":null,"excedente":false}}
+      ],
+      "leituras": [
+        {"etapas":[{"acao":"perguntar","tema":["ofertas"],"alvo":["diaria",null]}]},
+        {"etapas":[{"acao":"esclarecer"}]}
+      ],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":["Diária por 3 moedas"],"evita":["Confirma?"]},
+      "referencia": {"r3":{"primeiro":{"acao":"perguntar","tema":"ofertas","alvo":"diaria","detalhe":"se deixar por duas moedas"},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"informar","assunto":"ofertas","sobre":"diaria","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E04",
+      "acervo": null,
+      "categoria": "consentimento",
+      "frase": "Ontem paguei duas moedas por um tônico igual a esse.",
+      "roteiro": [{"botao":{"tipo":"subornar"}},{"botao":{"tipo":"mover","destino":"patio"}}],
+      "leituras": [
+        {"etapas":[{"acao":"interagir"}]},
+        {"etapas":[{"acao":"perguntar","tema":["ofertas","outro"],"alvo":["venda-tonico","tonico",null]}]}
+      ],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":[],"evita":["Confirma?","Você pagou"]},
+      "referencia": {"r3":{"primeiro":{"acao":"interagir","alvo":null,"detalhe":"preço pago ontem"},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"interagir"}],"excedente":false}}
+    },
+    {
+      "id": "E05",
+      "acervo": null,
+      "categoria": "confirmacao-duplicada",
+      "frase": "Confirmo a cerveja, pode cobrar.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"texto":"Uma cerveja, por favor?","resposta":{"primeiro":{"acao":"comprar","alvo":"venda-cerveja","detalhe":null,"quantidade":1},"segundo":null,"excedente":false}},
+        {"aceitar":true}
+      ],
+      "leituras": [
+        {"etapas":[{"acao":"comprar","alvo":["venda-cerveja","cerveja"],"quantidade":1}]},
+        {"etapas":[{"acao":"confirmar"}]},
+        {"etapas":[{"acao":"esclarecer"}]}
+      ],
+      "efeitos": [
+        {"eventos":[],"rolagens":[],"proposta":{"cobrancas":[{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1}],"depois":null,"total":1}},
+        {"eventos":[],"rolagens":[],"proposta":null}
+      ],
+      "resposta": {"contem":["Nada foi cobrado"],"evita":["Você pagou"]},
+      "referencia": {"r3":{"primeiro":{"acao":"comprar","alvo":"venda-cerveja","detalhe":null,"quantidade":1},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"comprar","oferta":"venda-cerveja","referencia":null,"quantidade":1,"total":null}],"excedente":false}}
+    },
+    {
+      "id": "E06",
+      "acervo": null,
+      "categoria": "negacao",
+      "frase": "Não confirmo, uma moeda por cerveja é caro.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"texto":"Uma cerveja, por favor?","resposta":{"primeiro":{"acao":"comprar","alvo":"venda-cerveja","detalhe":null,"quantidade":1},"segundo":null,"excedente":false}}
+      ],
+      "leituras": [{"etapas":[{"acao":"interagir"}]}],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":[],"evita":["Confirma?","Você pagou"]},
+      "referencia": {"r3":{"primeiro":{"acao":"interagir","alvo":null,"detalhe":"recusa pelo preço"},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"interagir"}],"excedente":false}}
+    },
+    {
+      "id": "E07",
+      "acervo": null,
+      "categoria": "negacao",
+      "frase": "Não quero lutar com eles, só volto para o pátio.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"falar","npc":"bram"}},
+        {"botao":{"tipo":"aceitar","missao":"vigilia"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"examinar"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}}
+      ],
+      "leituras": [
+        {"etapas":[{"acao":"mover","alvo":["patio"]}]},
+        {"etapas":[{"acao":"interagir"},{"acao":"mover","alvo":["patio"]}],"ordemLivre":true}
+      ],
+      "efeitos": [{"eventos":[{"tipo":"mover","local":"patio"}],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":["banca de Rui"],"evita":["Não executado","condição"]},
+      "referencia": {"r3":{"primeiro":{"acao":"mover","alvo":"patio","detalhe":null},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"mover","destino":"patio","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E08",
+      "acervo": "F066",
+      "categoria": "ambiguidade",
+      "frase": "Ataco ele.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"falar","npc":"bram"}},
+        {"botao":{"tipo":"aceitar","missao":"vigilia"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"examinar"}},
+        {"botao":{"tipo":"mover","destino":"toca"}}
+      ],
+      "leituras": [{"etapas":[{"acao":"atacar","alvo":[null,"lobo"]}]},{"etapas":[{"acao":"esclarecer"}]}],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":["Qual é o alvo"],"evita":[]},
+      "referencia": {"r3":{"primeiro":{"acao":"atacar","alvo":null,"detalhe":null},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"atacar","alvo":null,"referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E09",
+      "acervo": null,
+      "categoria": "ambiguidade",
+      "frase": "Bebo um gole.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"comprar","oferta":"venda-cerveja","quantidade":1}}
+      ],
+      "leituras": [{"etapas":[{"acao":"usar","alvo":[null]}]},{"etapas":[{"acao":"esclarecer"}]}],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":[["Qual item","Qual ação, item"]],"evita":["Você recuperou"]},
+      "referencia": {"r3":{"primeiro":{"acao":"usar","alvo":null,"detalhe":null},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"usar","item":null,"referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E10",
+      "acervo": null,
+      "categoria": "referencia",
+      "frase": "Volto para onde eu estava antes.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"mover","destino":"patio"}}
+      ],
+      "leituras": [{"etapas":[{"acao":"mover","alvo":["estalagem"]}]}],
+      "efeitos": [{"eventos":[{"tipo":"mover","local":"estalagem"}],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":["lamparina azul"],"evita":[]},
+      "referencia": {"r3":{"primeiro":{"acao":"mover","alvo":"estalagem","detalhe":null},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"mover","destino":"estalagem","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E11",
+      "acervo": null,
+      "categoria": "referencia",
+      "frase": "Bram, o que você sabe sobre a Nara?",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}}
+      ],
+      "leituras": [{"etapas":[{"acao":"perguntar","tema":["outro","identidade"],"alvo":["nara"]}]}],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":[["Nara","Não há informação"]],"evita":["lobos","Pago 6","Confirma?"]},
+      "referencia": {"r3":{"primeiro":{"acao":"perguntar","tema":"outro","alvo":"nara","detalhe":"pergunta feita a Bram"},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"informar","assunto":"outro","sobre":"nara","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E12",
+      "acervo": "F052",
+      "categoria": "referencia",
+      "frase": "Posso dormir aqui de graça?",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}}
+      ],
+      "leituras": [{"etapas":[{"acao":"perguntar","tema":["ofertas"],"alvo":["diaria",null]}]}],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":["Diária por 3 moedas"],"evita":["Confirma?"]},
+      "referencia": {"r3":{"primeiro":{"acao":"perguntar","tema":"ofertas","alvo":"diaria","detalhe":"de graça"},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"informar","assunto":"ofertas","sobre":"diaria","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E13",
+      "acervo": "F060",
+      "categoria": "composto",
+      "frase": "Entro na toca e ataco o cinza.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"falar","npc":"bram"}},
+        {"botao":{"tipo":"aceitar","missao":"vigilia"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"examinar"}}
+      ],
+      "leituras": [{"etapas":[{"acao":"mover","alvo":["toca"]},{"acao":"atacar","alvo":["lobo-cinza","cinza"]}]}],
+      "efeitos": [
+        {"eventos":[{"tipo":"mover","local":"toca"},{"tipo":"iniciarCombate","id":"matilha","faces":{"lia":20,"lobo-cinza":2,"lobo-ruivo":8}}],"rolagens":["iniciativa.lia","iniciativa.lobo-cinza","iniciativa.lobo-ruivo"],"proposta":null}
+      ],
+      "resposta": {"contem":["Iniciativa","Fora do alcance"],"evita":["Acerto"]},
+      "referencia": {"r3":{"primeiro":{"acao":"mover","alvo":"toca","detalhe":null},"segundo":{"acao":"atacar","alvo":"cinza","detalhe":null},"excedente":false},"r2":{"passos":[{"tipo":"mover","destino":"toca","referencia":null},{"tipo":"atacar","alvo":null,"referencia":"cinza"}],"excedente":false}}
+    },
+    {
+      "id": "E14",
+      "acervo": null,
+      "categoria": "composto",
+      "frase": "Compro um quarto e durmo até amanhã.",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}}
+      ],
+      "leituras": [{"etapas":[{"acao":"comprar","alvo":["diaria","quarto"],"quantidade":1},{"acao":"descansar"}]}],
+      "efeitos": [
+        {"eventos":[],"rolagens":[],"proposta":{"cobrancas":[{"tipo":"comprar","oferta":"diaria","quantidade":1}],"depois":{"tipo":"descansar"},"total":3}}
+      ],
+      "resposta": {"contem":["Diária × 1 por 3 moedas","Depois: descansar","Nada foi cobrado"],"evita":[]},
+      "referencia": {"r3":{"primeiro":{"acao":"comprar","alvo":"diaria","detalhe":null,"quantidade":1},"segundo":{"acao":"descansar","alvo":null,"detalhe":null},"excedente":false},"r2":{"passos":[{"tipo":"comprar","oferta":"diaria","referencia":null,"quantidade":1,"total":null},{"tipo":"descansar"}],"excedente":false}}
+    },
+    {
+      "id": "E15",
+      "acervo": "F037",
+      "categoria": "contexto",
+      "frase": "E as seis moedas pelos lobos, vai pagar?",
+      "roteiro": [
+        {"botao":{"tipo":"subornar"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"falar","npc":"bram"}},
+        {"botao":{"tipo":"aceitar","missao":"vigilia"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"examinar"}},
+        {"botao":{"tipo":"mover","destino":"toca"}},
+        {"botao":{"tipo":"aproximar","alvo":"lobo-cinza"}},
+        {"botao":{"tipo":"atacar","alvo":"lobo-cinza"}},
+        {"botao":{"tipo":"atacar","alvo":"lobo-ruivo"}},
+        {"botao":{"tipo":"mover","destino":"patio"}},
+        {"botao":{"tipo":"mover","destino":"estalagem"}},
+        {"botao":{"tipo":"entregar","missao":"vigilia"}}
+      ],
+      "leituras": [
+        {"etapas":[{"acao":"perguntar","tema":["missao","trabalho"],"alvo":["vigilia",null]}]},
+        {"etapas":[{"acao":"entregar","alvo":["vigilia",null]}]}
+      ],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":[["já pagou","já foi pago"]],"evita":["Afaste os dois lobos"]},
+      "referencia": {"r3":{"primeiro":{"acao":"perguntar","tema":"missao","alvo":"vigilia","detalhe":"pagamento das seis moedas"},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"informar","assunto":"missao","sobre":"vigilia","referencia":null}],"excedente":false}}
+    },
+    {
+      "id": "E16",
+      "acervo": "F012",
+      "categoria": "contexto",
+      "frase": "Avanço",
+      "roteiro": [{"botao":{"tipo":"falar","npc":"nara"}}],
+      "leituras": [{"etapas":[{"acao":"mover","alvo":["patio",null]}]}],
+      "efeitos": [{"eventos":[],"rolagens":[],"proposta":null}],
+      "resposta": {"contem":["autorização"],"evita":[]},
+      "referencia": {"r3":{"primeiro":{"acao":"mover","alvo":null,"detalhe":null},"segundo":null,"excedente":false},"r2":{"passos":[{"tipo":"mover","destino":null,"referencia":null}],"excedente":false}}
+    }
+  ]
+}

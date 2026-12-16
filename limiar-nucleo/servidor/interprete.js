@@ -7,6 +7,7 @@ const { validar } = require('../nucleo/acoes')
 const { assuntos, temas } = require('../nucleo/intencoes')
 const { exigir } = require('../nucleo/integridade')
 const exemplos = require('./exemplos')
+const r3 = require('./contrato-r3')
 
 const limite = 256
 const id = { type: 'string', maxLength: 64 }
@@ -167,20 +168,26 @@ function contextoR2(v) {
 
 const contratos = {
   'nucleo-05': { system: systemR1, contexto: contextoR1, schema: () => schemaR1, validar: p => validarR1(p) },
-  'nucleo-05r2': { system: systemR2, contexto: contextoR2, schema: schemaR2, validar: validarR2 }
+  'nucleo-05r2': { system: systemR2, contexto: contextoR2, schema: schemaR2, validar: validarR2 },
+  // Experimentais da NÚCLEO.05.R3.B: R2 com o contexto corrigido, com a instrução revisada e o contrato R3.
+  'nucleo-05r2c': { system: systemR2, contexto: r3.contextoCorrigido, schema: schemaR2, validar: validarR2 },
+  'nucleo-05r2i': { system: [systemR2, ...r3.revisaoR2].join('\n'), contexto: r3.contextoCorrigido, schema: schemaR2,
+    validar: validarR2 },
+  'nucleo-05r3': { system: r3.systemR3, contexto: r3.contextoCorrigido, schema: r3.schemaR3, validar: r3.validarR3 }
 }
 
 function criarInterprete({
-  provider = 'mock', model = 'mock', mock, pricing, charge, saida = limite, contrato = 'nucleo-05r2',
+  provider = 'mock', model = 'mock', mock, pricing, charge, saida = limite, contrato = 'nucleo-05r2', raciocinio,
   observar = m => console.info(JSON.stringify(m))
 } = {}) {
   exigir(Object.hasOwn(contratos, contrato), 'Contrato inválido')
+  exigir(raciocinio === undefined || ['low', 'medium', 'high'].includes(raciocinio), 'Raciocínio inválido')
   const { system, contexto, schema: montar, validar: conferir } = contratos[contrato]
   exigir(['mock', 'local', 'openrouter'].includes(provider), 'Provedor inválido')
   exigir(provider !== 'openrouter' || (pricing && charge), 'Reserva obrigatória')
   exigir(provider !== 'local' || !/cloud|https?:/i.test(model), 'Use modelo local')
   const provedores = mock ? new Registry().register('mock', new MockProvider(mock)) : registry
-  const rota = { provider, model, retries: 0, timeoutMs: 45000 }
+  const rota = { provider, model, retries: 0, timeoutMs: 45000, ...(raciocinio && { effort: raciocinio }) }
   async function interpretar(visao, texto, operacao) {
     const cena = contexto(visao)
     const schema = montar(cena)
@@ -195,6 +202,7 @@ function criarInterprete({
       const usd = financeiro ? financeiro.custo : cost ?? null
       const estimativa = pricing && usd == null ? estimate(pricing, tokens) : null
       observar({ operacao, provider, model, ms, tokens, usd, status, caracteres: prompt.length,
+        ...(raciocinio && { raciocinio }),
         ...(pricing && { financeiro, estimativa }) })
     }
     const gerar = gateway(provedores, { interprete: rota }, registrar)

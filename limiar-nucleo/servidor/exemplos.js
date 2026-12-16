@@ -95,9 +95,21 @@ function ajustar(passo, cena) {
   return { ...passo, [campo]: null, referencia: id.split('-').at(-1) }
 }
 
+// As mesmas respostas na forma do contrato experimental R3.
+function paraR3({ passos: [primeiro, segundo], excedente }) {
+  const etapa = p => {
+    const campo = campos[p.tipo]?.[0]
+    const acao = { passar: 'encerrarTurno', informar: 'perguntar' }[p.tipo] ?? p.tipo
+    return { acao, ...(acao === 'perguntar' && { tema: p.assunto }), alvo: (campo && p[campo]) ?? p.referencia ?? null,
+      detalhe: null, ...(acao === 'comprar' && { quantidade: p.quantidade }) }
+  }
+  return { primeiro: etapa(primeiro), segundo: segundo ? etapa(segundo) : null, excedente }
+}
+
 module.exports = (texto, contrato = 'nucleo-05', cena = {}) => {
   const chave = texto.toLowerCase()
   if (contrato === 'nucleo-05') return { passos: r1.get(chave) ?? [{ tipo: 'esclarecer' }] }
   const passos = r2.get(chave) ?? [{ tipo: 'esclarecer', opcoes: [] }]
-  return { passos: passos.map(p => ajustar(p, cena)), excedente: false }
+  const proposta = { passos: passos.map(p => ajustar(p, cena)), excedente: false }
+  return contrato === 'nucleo-05r3' ? paraR3(proposta) : proposta
 }
