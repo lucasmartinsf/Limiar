@@ -40,7 +40,8 @@ Relatório: [INTERPRETE-R3.md](../limiar-nucleo/docs/INTERPRETE-R3.md), com cont
   - E11 e E12 têm respostas corretas, mas pobres. O jogo não guarda o que Bram sabe sobre Nara.
   - Em E03 e E05, a leitura `esclarecer` acerta a intenção, mas a pergunta genérica do servidor reprova na resposta. A expectativa foi mantida.
   - O diagnóstico de sessões não descreve propostas no formato R3, que não é jogável pela entrada normal.
-- Próximos passos, cada um com autorização própria: revalidação GPT; integração pelo mantenedor; 16 casos reservados escritos por outro agente, com hash e manifesto registrados antes da triagem; cotação real; triagem paga. R3.C, R3.D e 06 não foram iniciadas.
+- Integração: GPT encerrou os quatro achados na [revalidação](reviews/36f9b6e-gpt.md) sobre HEAD `6357d27`. Mantenedor autorizou merge; PR #7 integrado em `f8946bf`, confirmado no remoto. GPT não reexecutou suítes.
+- Próximo passo: [R3.C — preflight](tasks/NUCLEO.05.R3.C.md). Mantenedor autorizou preparar a próxima etapa sem gasto. GPT produziu 16 casos candidatos reservados; conteúdo entregue privadamente ao mantenedor, hash no registro. Falta ensaio offline e manifesto. Nenhuma cotação ou execução paga realizada. Não revelar casos ao executor da triagem.
 
 ## Formato para próximas entregas
 
