@@ -38,8 +38,8 @@ Tarefa: [NÚCLEO.05.R3.A](tasks/NUCLEO.05.R3.A.md) | autor: Claude Code | base: 
   - A checagem de alvo compara palavras inteiras. “Golpeio os lobos” e “Bebo um gole.” perguntam, e uma negação que cite o alvo passa.
   - Toda compra por texto ganhou uma entrada a mais, mesmo com o preço certo na frase.
   - A projeção narrativa lê só `termos`, então uma proposta de suborno chega sem preço. Fica para a 06.
-- Pendências: revalidação dos três achados e decisão do mantenedor. Registros para a Parte 2 estão no fim da [tarefa](tasks/NUCLEO.05.R3.A.md#registros-para-a-parte-2).
-- Próximo passo: o revisor revalida `cd27a04` e registra em [reviews/](reviews/README.md). Não iniciar a Parte 2, inferências pagas ou a 06 sem nova autorização.
+- Integração: GPT revalidou `cd27a04` no HEAD `1231a06` e encerrou os três achados ([registro](reviews/cd27a04-gpt.md)). Mantenedor autorizou merge; PR #6 integrado em `e4b0558`, confirmado pelo GitHub. GPT não reexecutou os testes. Registros para a Parte 2 estão no fim da [tarefa](tasks/NUCLEO.05.R3.A.md#registros-para-a-parte-2).
+- Próximo passo: NÚCLEO.05.R3.B, contrato e instrumento experimentais offline, aguardando autorização e atribuição. Manter gameplay padrão no contrato atual e preservar histórico R2. Experimento pago e integração 06 exigem decisões separadas.
 
 ## Formato para próximas entregas
 
