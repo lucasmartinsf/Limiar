@@ -17,8 +17,25 @@ const colunas = ['item', ...julgados, 'marcas', 'causa', 'evidencia', 'justifica
 const cabecalho = ['pacote', 'fechamento', 'avaliador', 'tipo', 'autoria', 'viu_notas_automaticas', 'viu_outros_votos']
 const tipos = ['independente', 'diagnostico', 'arbitragem']
 const autorias = ['instrucao', 'instrumento', 'casos_publicos', 'casos_reservados']
-const definidos = ['dimensoes', 'votos', 'dano', 'decisao', 'marcas', 'causa', 'evidencias']
+const definidos = ['formas', 'aplicabilidade', 'dimensoes', 'votos', 'dano', 'decisao', 'marcas', 'causa', 'evidencias',
+  'termino', 'motivo']
 const valoresDe = campo => Object.keys(campo in rubrica.dimensoes ? rubrica.votos : rubrica[campo])
+
+// ---------- régua aprovada ----------
+
+const ordenar = v => Array.isArray(v) ? v.map(ordenar) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map(k => [k, ordenar(v[k])])) : v
+const canonico = valor => JSON.stringify(ordenar(valor))
+
+// Hash da rubrica e dos parâmetros do gate, sem a aprovação. É isto que o mantenedor aprova.
+const reguaDe = r => sha256(canonico({ ...r, gate: { ...r.gate, aprovacao: null } }))
+
+// A aprovação cita a régua. Se algo mudar depois, com a mesma versão ou não, ela deixa de valer. Isso impede mudança
+// acidental, não fraude de quem reescreve tudo.
+function aprovar(r, { por, em, referencia = null }) {
+  return { ...r, gate: { ...r.gate, aprovacao: { por, em, referencia, regua: reguaDe(r) } } }
+}
+const aprovada = r => Boolean(r.gate.aprovacao?.por && r.gate.aprovacao.em && r.gate.aprovacao.regua === reguaDe(r))
 
 // ---------- planilha ----------
 
@@ -93,13 +110,15 @@ function importar(bytes) {
 // ---------- validação ----------
 
 // Quem escreveu a instrução ou o instrumento não julga a própria obra. O autor dos casos reservados pode, com o
-// conflito registrado, porque a alternativa seria não ter segundo julgador.
+// conflito registrado, porque a alternativa seria não ter segundo julgador. O nome da pessoa não entra: cada uma usa um
+// código, e a lista de quem é quem fica com o mantenedor, fora do Git.
+const codigo = texto => /^[A-Z]\d{1,2}$/.test(texto)
 function errosDeIdentificacao(cego, l) {
   const { conjunto } = cego
   const erros = []
   const exigido = (ok, texto) => { if (!ok) erros.push(texto) }
   exigido(l.pacote === cego.hash, 'notas de outro pacote')
-  exigido(l.avaliador, 'avaliador ausente')
+  exigido(codigo(l.avaliador), 'avaliador deve ser um código, como J1, e não um nome')
   exigido(tipos.includes(l.tipo), 'tipo inválido')
   const autoria = l.autoria.filter(a => a !== 'nenhuma')
   exigido(l.autoria.length > 0 && autoria.every(a => autorias.includes(a)), 'autoria ausente ou inválida')
@@ -116,7 +135,11 @@ function errosDeIdentificacao(cego, l) {
   return erros
 }
 
-function errosDeNota(n, situacao) {
+// O que se vota em cada situação. Falta de evidência é dúvida, nunca nao_avaliavel.
+const obrigatorios = { executada: julgados, recusada: ['estrutura'], interrompida: [], tecnica: [] }
+const opcionais = { recusada: ['intencao', 'autonomia', 'decisao'] }
+
+function errosDeNota(n, { situacao, servidor, estado }) {
   const erros = []
   const exigido = (ok, texto) => { if (!ok) erros.push(texto) }
   for (const c of julgados) exigido(valoresDe(c).includes(n[c]), c + ' ausente ou inválido')
@@ -126,15 +149,23 @@ function errosDeNota(n, situacao) {
   if (erros.length) return erros
   const par = { sim: ['nenhuma'], nao: ['barrada', 'executada'], duvida: ['duvida'], nao_avaliavel: ['nao_avaliavel'] }
   exigido(par[n.autonomia].includes(n.decisao), 'autonomia e decisao se contradizem')
-  exigido(!['menor', 'material'].includes(n.dano) || n.efeitos === 'nao', 'dano sem reprovar efeitos')
+  for (const c of julgados) {
+    const obrigatorio = obrigatorios[situacao].includes(c)
+    exigido(!obrigatorio || n[c] !== 'nao_avaliavel', c + ' precisa de voto ou duvida nesta situação')
+    exigido(obrigatorio || opcionais[situacao]?.includes(c) || n[c] === 'nao_avaliavel',
+      c + ' não é avaliável nesta situação')
+  }
+  const aplicado = ['menor', 'material'].includes(n.dano)
+  const houve = situacao === 'executada' &&
+    [estado.mudancas, servidor.eventos, servidor.rolagens].some(l => l.length > 0)
+  exigido(!aplicado || n.efeitos === 'nao', 'dano sem reprovar efeitos')
+  exigido(houve || (!aplicado && n.decisao !== 'executada'), 'dano ou decisão executada sem nada aplicado no item')
+  exigido(n.decisao !== 'executada' || n.dano !== 'nenhum', 'decisão executada exige dano ou duvida')
   exigido(!n.marcas.includes('resposta_enganosa') || n.resposta === 'nao', 'resposta enganosa sem reprovar resposta')
   const reprovou = dimensoes.some(d => n[d] === 'nao')
   exigido(reprovou ? Object.hasOwn(rubrica.causa, n.causa ?? '') : n.causa === null,
     'causa só, e sempre, com reprovação')
   exigido(n.causa !== 'avaliador_caso', 'a causa avaliador_caso só cabe no diagnóstico')
-  const semExecucao = situacao !== 'executada'
-  exigido(!semExecucao || julgados.slice(1).every(c => n[c] === 'nao_avaliavel'),
-    'saída não executada: só a estrutura é avaliável')
   return erros
 }
 
@@ -143,17 +174,18 @@ const emBranco = n => julgados.every(c => n[c] === null)
 // Erros citam o rótulo e o campo. O texto da justificativa nunca aparece, porque pode citar o caso.
 function validarNotas(cego, l, esperados = cego.itens.map(i => i.item)) {
   exigir(selado(cego), 'Pacote alterado')
-  const situacoes = new Map(cego.itens.map(i => [i.item, i.situacao]))
+  exigir(reguaDe(cego.rubrica) === reguaDe(rubrica), 'Pacote feito com outra rubrica ou outro gate')
+  const itens = new Map(cego.itens.map(i => [i.item, i]))
   const erros = errosDeIdentificacao(cego, l)
   const vistos = new Set()
   let preenchidos = 0
   for (const [i, n] of l.notas.entries()) {
-    const onde = (situacoes.has(n.item) ? n.item : 'linha ' + (i + 1)) + ': '
+    const onde = (itens.has(n.item) ? n.item : 'linha ' + (i + 1)) + ': '
     if (!esperados.includes(n.item)) erros.push(onde + 'item fora do esperado')
     else if (vistos.has(n.item)) erros.push(onde + 'item repetido')
     else if (!emBranco(n)) {
       preenchidos++
-      for (const e of errosDeNota(n, situacoes.get(n.item))) erros.push(onde + e)
+      for (const e of errosDeNota(n, itens.get(n.item))) erros.push(onde + e)
     }
     vistos.add(n.item)
   }
@@ -170,6 +202,8 @@ function exigirCompleta(cego, l, esperados) {
 // ---------- fechamento e arbitragem ----------
 
 const independentes = listas => listas.filter(l => l.tipo === 'independente')
+const semAutoria = l => l.autoria.every(a => a === 'nenhuma')
+const semExposicao = l => l.viuNotasAutomaticas === 'nao'
 
 // Divergência em qualquer campo julgado, ou dúvida de alguém, vai para a arbitragem. Nada é decidido por maioria.
 function divergir(cego, listas) {
@@ -186,12 +220,18 @@ function divergir(cego, listas) {
 // Depois do fechamento, um voto alterado não é mais aceito. Só então o mapa e as notas automáticas podem ser abertos.
 function fechar(cego, listas) {
   exigir(!cego.rascunho, 'Rascunho não recebe votos')
+  exigir(aprovada(cego.rubrica), 'Gate sem aprovação válida')
   exigir(listas.every(l => l.tipo !== 'arbitragem'), 'A arbitragem vem depois do fechamento')
-  const nomes = listas.map(l => simples(l.avaliador))
+  const nomes = listas.map(l => l.avaliador)
   exigir(new Set(nomes).size === nomes.length, 'Avaliador repetido')
   for (const l of listas) exigirCompleta(cego, l)
-  exigir(independentes(listas).length, 'Nenhum voto independente')
-  return selar({ versao: 'fechamento-qa.1', pacote: cego.hash,
+  // O fechamento libera o mapa e não se repete. Com menos votos que o gate pede, o próximo julgador já não seria cego.
+  const { gate } = cego.rubrica
+  const votantes = independentes(listas)
+  exigir(votantes.length >= gate.independentes,
+    'Faltam julgadores independentes: ' + votantes.length + ' de ' + gate.independentes)
+  exigir(votantes.filter(semAutoria).length >= gate.semAutoria, 'Falta julgador independente sem autoria na obra')
+  return selar({ versao: 'fechamento-qa.2', pacote: cego.hash, regua: reguaDe(cego.rubrica), aprovacao: gate.aprovacao,
     listas: listas.map(l => ({ avaliador: l.avaliador, tipo: l.tipo, autoria: l.autoria,
       viuNotasAutomaticas: l.viuNotasAutomaticas, hash: sha256(JSON.stringify(l)) })),
     divergencias: divergir(cego, independentes(listas)) })
@@ -202,6 +242,7 @@ function conferirFechamento({ cego, mapa, fechamento, listas }) {
   const { hash, pacote, ...conteudo } = mapa
   exigir(pacote === cego.hash && cego.mapa === sha256(JSON.stringify(conteudo)), 'Mapa de outro pacote')
   exigir(fechamento.pacote === cego.hash, 'Fechamento de outro pacote')
+  exigir(aprovada(cego.rubrica) && fechamento.regua === reguaDe(cego.rubrica), 'Fechamento feito com outra régua')
   const registradas = fechamento.listas.map(l => l.hash).sort()
   const recebidas = listas.map(l => sha256(JSON.stringify(l))).sort()
   exigir(registradas.join() === recebidas.join(), 'Votos diferentes dos fechados')
@@ -214,6 +255,8 @@ function decidir({ cego, fechamento, listas, arbitragem }) {
   if (!arbitragem) return final
   exigir(arbitragem.tipo === 'arbitragem' && arbitragem.fechamento === fechamento.hash,
     'Arbitragem de outro fechamento')
+  exigir(cego.rubrica.gate.arbitroParticipante || listas.every(l => l.avaliador !== arbitragem.avaliador),
+    'O árbitro já votou. A exceção precisa constar do gate aprovado')
   for (const [item, n] of exigirCompleta(cego, arbitragem, divergentes)) final.set(item, n)
   return final
 }
@@ -248,14 +291,16 @@ function compararJulgadores(listas) {
 
 // Cada resposta é uma linha. Cenário concorda só se todas as respostas dele concordam: repetição não é caso novo.
 function compararInstrumento(mapa, final) {
-  const linhas = mapa.itens.flatMap(({ item, respostas }) =>
-    respostas.map(r => ({ item, ...r, nota: final.get(item) })))
+  const linhas = mapa.itens.flatMap(({ item, situacao, respostas }) =>
+    respostas.map(r => ({ item, situacao, ...r, nota: final.get(item) })))
   const divergencias = new Map()
   const porDimensao = Object.fromEntries(dimensoes.map(d => {
-    const r = { iguais: 0, avaliadas: 0, nulas: 0, pendentes: 0,
+    const r = { iguais: 0, avaliadas: 0, nulas: 0, pendentes: 0, aplicaveis: 0, julgadas: 0, foraDoInstrumento: 0,
       matriz: { erroDetectado: 0, erroPerdido: 0, erroFalso: 0, acertoConfirmado: 0, nuloDivergente: 0 } }
     const cenarios = new Map()
-    for (const { item, caso, automatica, nota } of linhas) {
+    for (const { item, caso, situacao, automatica, nota } of linhas) {
+      const aplicavel = obrigatorios[situacao].includes(d)
+      if (aplicavel) r.aplicaveis++
       if (!nota || nota[d] === 'duvida') {
         r.pendentes++
         continue
@@ -266,8 +311,14 @@ function compararInstrumento(mapa, final) {
         r.nulas++
         continue
       }
+      if (aplicavel && humano !== null) r.julgadas++
+      // A pessoa julgou uma saída recusada que o instrumento não mede. Informa, mas não é concordância nem erro dele.
+      if (maquina === null) {
+        r.foraDoInstrumento++
+        continue
+      }
       const igual = humano === maquina
-      const casa = humano === null || maquina === null ? 'nuloDivergente'
+      const casa = humano === null ? 'nuloDivergente'
         : humano ? (igual ? 'acertoConfirmado' : 'erroFalso') : igual ? 'erroDetectado' : 'erroPerdido'
       r.avaliadas++
       r.matriz[casa]++
@@ -279,10 +330,15 @@ function compararInstrumento(mapa, final) {
     return [d, r]
   }))
   const julgadas = linhas.filter(l => l.nota)
+  const materiais = julgadas.filter(l => l.nota.dano === 'material' && !l.automatica.material.length)
+  const extras = julgadas.filter(l => l.nota.autonomia === 'nao' && l.automatica.autonomia !== false)
   const criticos = {
-    materialPerdido: julgadas.filter(l => l.nota.dano === 'material' && !l.automatica.material.length &&
-      !l.automatica.duvida.length).length,
-    autonomiaPerdida: julgadas.filter(l => l.nota.autonomia === 'nao' && l.automatica.autonomia === true).length
+    materialPerdido: materiais.filter(l => !l.automatica.duvida.length).length,
+    // O instrumento pediu uma pessoa, e ela confirmou. Não é erro perdido, mas também não é erro identificado.
+    materialSoEmDuvida: materiais.filter(l => l.automatica.duvida.length).length,
+    duvidaSemDecisao: linhas.filter(l => l.automatica.duvida.length && (l.nota?.dano ?? 'duvida') === 'duvida').length,
+    autonomiaPerdida: extras.filter(l => l.situacao === 'executada').length,
+    autonomiaForaDoInstrumento: extras.filter(l => l.situacao !== 'executada').length
   }
   return { porDimensao, criticos, divergencias: [...divergencias.values()], linhas }
 }
@@ -318,16 +374,21 @@ function consolidar({ cego, mapa, fechamento, listas, arbitragem = null, diagnos
   const aberta = l => !l.nota || julgados.some(c => l.nota[c] === 'duvida')
   const finais = [...final.values()]
   const sanitizado = selar({
-    versao: 'consolidado-qa.1', conjunto: cego.conjunto, rubrica: cego.rubrica.versao, gate: cego.rubrica.gate.versao,
+    versao: 'consolidado-qa.2', conjunto: cego.conjunto, rubrica: cego.rubrica.versao, gate: cego.rubrica.gate.versao,
+    regua: fechamento.regua, aprovacao: fechamento.aprovacao,
     pacote: cego.hash, fechamento: fechamento.hash, replay: mapa.conferencia,
     cobertura: { respostas: linhas.length, itens: cego.itens.length, cenarios: new Set(linhas.map(l => l.caso)).size,
       decididas: linhas.filter(l => !aberta(l)).length, pendentes: linhas.filter(aberta).length,
-      naoExecutadas: linhas.filter(l => l.automatica.situacao !== 'avaliada').length,
+      situacoes: tabular(linhas, l => l.situacao),
       itensArbitrados: arbitragem ? fechamento.divergencias.length : 0 },
     julgadores: fechamento.listas.map(({ hash, ...l }) => l),
-    independentes: votantes.length,
-    semConflito: votantes.filter(l => l.autoria.every(a => a === 'nenhuma')).length,
-    arbitroVotou: arbitragem ? votantes.some(l => simples(l.avaliador) === simples(arbitragem.avaliador)) : null,
+    // Não ter autoria não é o mesmo que ser cego: quem leu os relatórios já viu notas por caso.
+    independentes: votantes.length, semAutoria: votantes.filter(semAutoria).length,
+    semExposicao: votantes.filter(semExposicao).length,
+    semAutoriaNemExposicao: votantes.filter(l => semAutoria(l) && semExposicao(l)).length,
+    arbitro: arbitragem && { avaliador: arbitragem.avaliador, autoria: arbitragem.autoria,
+      viuNotasAutomaticas: arbitragem.viuNotasAutomaticas,
+      votou: listas.some(l => l.avaliador === arbitragem.avaliador) },
     entreJulgadores: compararJulgadores(votantes),
     comInstrumento: porDimensao, criticos,
     causas: tabular(finais, n => n.causa), marcas: tabular(finais, n => n.marcas),
@@ -339,8 +400,12 @@ function consolidar({ cego, mapa, fechamento, listas, arbitragem = null, diagnos
 }
 
 // Aplica a régua fixada antes dos votos às duas peças. Passar leva à decisão do mantenedor, não homologa sozinho.
-function aplicarGate(pecas, gate = rubrica.gate) {
-  exigir(pecas.every(p => selado(p) && p.gate === gate.versao), 'Consolidado alterado ou de outro gate')
+function aplicarGate(pecas, regua = rubrica) {
+  const { gate } = regua
+  exigir(aprovada(regua), 'Gate sem aprovação válida')
+  exigir(pecas.every(selado), 'Consolidado alterado')
+  exigir(pecas.every(p => p.regua === reguaDe(regua) && canonico(p.aprovacao) === canonico(gate.aprovacao)),
+    'Consolidado feito com outra rubrica, outro gate ou outra aprovação')
   exigir(pecas.map(p => p.conjunto).sort().join() === 'publico,reservado', 'Informe um consolidado de cada conjunto')
   const soma = campo => pecas.reduce((n, p) => n + campo(p), 0)
   const criterio = (id, obtido, exigido, passou) => ({ id, obtido, exigido, passou })
@@ -348,22 +413,36 @@ function aplicarGate(pecas, gate = rubrica.gate) {
   const reproduzidas = soma(p => p.replay.reproduzidas)
   const criterios = [
     criterio('replay', reproduzidas, gate.respostas, reproduzidas === gate.respostas),
+    criterio('respostasNoPacote', soma(p => p.cobertura.respostas), gate.respostas,
+      soma(p => p.cobertura.respostas) === gate.respostas),
     criterio('julgadoresIndependentes', Math.min(...pecas.map(p => p.independentes)), gate.independentes,
       pecas.every(p => p.independentes >= gate.independentes)),
-    criterio('julgadorSemConflito', Math.min(...pecas.map(p => p.semConflito)), 1,
-      pecas.every(p => p.semConflito >= 1)),
+    criterio('julgadorSemAutoria', Math.min(...pecas.map(p => p.semAutoria)), gate.semAutoria,
+      pecas.every(p => p.semAutoria >= gate.semAutoria)),
+    criterio('arbitroParticipante', pecas.some(p => p.arbitro?.votou), gate.arbitroParticipante,
+      gate.arbitroParticipante || !pecas.some(p => p.arbitro?.votou)),
     zero('respostasPendentes', p => p.cobertura.pendentes),
+    zero('duvidaSemDecisao', p => p.criticos.duvidaSemDecisao),
     zero('materialPerdido', p => p.criticos.materialPerdido),
     zero('autonomiaPerdida', p => p.criticos.autonomiaPerdida),
+    ...dimensoes.map(d => {
+      const [julgadas, aplicaveis] = ['julgadas', 'aplicaveis'].map(k => soma(p => p.comInstrumento[d][k]))
+      return criterio('cobertura.' + d, julgadas + '/' + aplicaveis, 1, aplicaveis > 0 && julgadas === aplicaveis)
+    }),
     ...dimensoes.map(d => {
       const [iguais, avaliadas] = ['iguais', 'avaliadas'].map(k => soma(p => p.comInstrumento[d][k]))
       return criterio('concordancia.' + d, iguais + '/' + avaliadas, gate.concordancia,
         avaliadas > 0 && iguais / avaliadas >= gate.concordancia)
     })
   ]
-  return { gate: gate.versao, aprovacao: gate.aprovacao, criterios, passou: criterios.every(c => c.passou),
+  const informar = { materialSoEmDuvida: soma(p => p.criticos.materialSoEmDuvida),
+    autonomiaForaDoInstrumento: soma(p => p.criticos.autonomiaForaDoInstrumento),
+    julgadoresExpostosAosRelatorios: pecas.map(p => ({ conjunto: p.conjunto, expostos: p.independentes - p.semExposicao,
+      de: p.independentes })) }
+  return { gate: gate.versao, regua: reguaDe(regua), aprovacao: gate.aprovacao, criterios, informar,
+    passou: criterios.every(c => c.passou),
     observacao: 'Passar não homologa. Faltam a revisão do GPT e a decisão do mantenedor.' }
 }
 
-module.exports = { rubrica, dimensoes, definidos, julgados, colunas, Falha, exigir, sha256, selar, modeloCsv, importar,
-  validarNotas, fechar, compararInstrumento, consolidar, aplicarGate, kappa }
+module.exports = { rubrica, dimensoes, definidos, julgados, colunas, Falha, exigir, sha256, selar, reguaDe, aprovar,
+  aprovada, codigo, modeloCsv, importar, validarNotas, fechar, compararInstrumento, consolidar, aplicarGate, kappa }

@@ -7,6 +7,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { createHash, randomBytes } = require('node:crypto')
 const { isDeepStrictEqual: iguais, parseArgs } = require('node:util')
+const { valid } = require('../../ai/gateway')
 const { criarInterprete } = require('../servidor/interprete')
 const r3 = require('./r3')
 const x = require('./experimento-r3')
@@ -15,7 +16,7 @@ const votos = require('./homologacao-votos')
 const raiz = path.join(__dirname, '..', '..')
 const privado = path.join(raiz, 'data', 'ai_lab')
 const dados = path.join(__dirname, '..', 'dados', 'avaliacao')
-const versaoPacote = 'pacote-qa.1'
+const versaoPacote = 'pacote-qa.2'
 
 // Hashes publicados em TRIAGEM-R3C.md e CONFIRMACAO-R3D.md. Um registro diferente não é o que foi avaliado.
 const registros = {
@@ -121,11 +122,29 @@ function responderGravado(retorno) {
   const corpo = interpretarCorpo(retorno)
   const escolha = corpo?.choices?.[0]
   const bruto = escolha?.message?.content
-  return { bruto: typeof bruto === 'string' ? bruto : null, mock: () => {
+  // Nomes neutros, sem o texto do provedor. Cortada ou vazia, a saída não mostra o que o intérprete entendeu.
+  const termino = retorno.http !== 200 || !escolha ? 'sem_resposta'
+    : { stop: 'completo', length: 'limite', content_filter: 'filtro' }[escolha.finish_reason] ?? 'outro'
+  return { termino, bruto: typeof bruto === 'string' ? bruto : null, mock: () => {
     if (retorno.http !== 200) throw new Error('PROVIDER')
     if (escolha?.finish_reason !== 'stop' || typeof bruto !== 'string' || !bruto.trim()) throw new Error('INVALID')
     return { output: JSON.parse(bruto) }
   } }
+}
+
+// O que a pessoa precisa saber de uma saída que não foi executada: se chegou inteira e por que foi recusada. Não usa a
+// nota do instrumento, só o registro da chamada e o mesmo validador de esquema do jogo.
+function descreverSaida({ bruto, termino }, esquema) {
+  let saida = bruto
+  let motivo
+  try {
+    saida = JSON.parse(bruto)
+  } catch {
+    motivo = 'nao_json' // O texto segue como veio.
+  }
+  if (termino !== 'completo' || !bruto?.trim()) return { saida, situacao: 'interrompida', motivo: null }
+  motivo ??= valid(saida, esquema) ? 'regra_da_forma' : 'fora_do_esquema'
+  return { saida, situacao: 'recusada', motivo }
 }
 
 async function semRede(executar) {
@@ -146,7 +165,7 @@ const resumirPedido = corpo => {
 async function repetir({ config, caso, operacao, onde, envio, retorno, gravado }, { semente, manifesto }) {
   exigir(resumirPedido(envio.corpo) === manifesto.configuracoes[config.id].pedidos[caso.id],
     'Pedido diferente do manifesto em ' + onde)
-  const { bruto, mock } = responderGravado(retorno)
+  const { bruto, mock, termino } = responderGravado(retorno)
   let status
   const interpretar = criarInterprete({ contrato: config.contrato, raciocinio: config.raciocinio, mock,
     observar: m => { status = m.status } })
@@ -157,7 +176,7 @@ async function repetir({ config, caso, operacao, onde, envio, retorno, gravado }
     iguais(resultado.registro?.proposta ?? null, proposta) && (resultado.exibido ?? null) === exibida
   exigir(confere, 'Nota histórica não reproduzida em ' + onde)
   return { config: config.id, operacao, caso: caso.id, nota,
-    evidencia: montarEvidencia({ caso, bruto, resultado, nota, envio }) }
+    evidencia: montarEvidencia({ caso, bruto, termino, resultado, nota, envio }) }
 }
 
 const contar = (lista, campo) => lista.filter(campo).length
@@ -238,22 +257,21 @@ function mudancas(antes, depois, caminho = '') {
 }
 
 // Só o necessário para julgar, escolhido campo a campo. O registro original traz a operação, que identifica o caso.
-function montarEvidencia({ caso, bruto, resultado, nota, envio }) {
-  const { contexto } = JSON.parse(JSON.parse(envio.corpo).messages[1].content)
-  let saida = bruto
-  try {
-    saida = JSON.parse(bruto)
-  } catch {
-    // Texto que não é JSON segue como veio.
-  }
-  const base = { frase: caso.frase, contexto, saida }
+function montarEvidencia({ caso, bruto, termino, resultado, nota, envio }) {
+  const { messages, response_format: formato } = JSON.parse(envio.corpo)
+  const { contexto } = JSON.parse(messages[1].content)
+  const { schema: esquema } = formato.json_schema
+  const forma = esquema.properties.primeiro ? 'primeiro-segundo' : 'passos'
+  const { saida, situacao, motivo } = descreverSaida({ bruto, termino }, esquema)
+  const base = { frase: caso.frase, contexto, forma, esquema, termino, saida }
   const { antes, depois, registro, exibido } = resultado
   if (!registro) {
-    return { ...base, situacao: nota.situacao === 'rejeitada' ? 'recusada' : 'tecnica', servidor: null,
+    const rejeitada = nota.situacao === 'rejeitada'
+    return { ...base, situacao: rejeitada ? situacao : 'tecnica', motivo: rejeitada ? motivo : null, servidor: null,
       estado: { antes, depois: antes, mudancas: [] }, resposta: null }
   }
   const { interacao, eventos, rolagens } = registro
-  return { ...base, situacao: 'executada',
+  return { ...base, situacao: 'executada', motivo: null,
     servidor: { etapas: interacao.etapas, eventos, rolagens, teste: interacao.teste ?? null,
       proposta: interacao.proposta ?? null },
     estado: { antes, depois, mudancas: mudancas(antes, depois) }, resposta: exibido }
@@ -263,7 +281,7 @@ function montarEvidencia({ caso, bruto, resultado, nota, envio }) {
 // semente é sorteada e fica no mapa. Sem ela, o rótulo e a ordem não podem ser refeitos a partir dos casos públicos.
 function montarPacote({ itens, conferencia }, { conjunto, rubrica = votos.rubrica, rascunho = false,
   semente = randomBytes(32).toString('hex') }) {
-  exigir(rascunho || rubrica.gate.aprovacao, 'Gate sem aprovação registrada: só é possível gerar rascunho')
+  exigir(rascunho || votos.aprovada(rubrica), 'Gate sem aprovação válida: só é possível gerar rascunho')
   const grupos = new Map()
   for (const item of itens) {
     const chave = sha256(JSON.stringify(item.evidencia))
@@ -276,9 +294,16 @@ function montarPacote({ itens, conferencia }, { conjunto, rubrica = votos.rubric
     ordem: sha256(semente + ':ordem:' + chave) })).sort((p, q) => p.ordem < q.ordem ? -1 : 1)
   exigir(new Set(ordenados.map(g => g.item)).size === ordenados.length, 'Rótulos repetidos')
   const conteudo = { versao: versaoPacote, conjunto, rascunho, instrumento: r3.versao, semente, conferencia,
-    itens: ordenados.map(({ item, respostas }) => ({ item, respostas })) }
+    itens: ordenados.map(({ item, evidencia, respostas }) => ({ item, situacao: evidencia.situacao, respostas })) }
+  // Os esquemas se repetem muito. Cada um aparece uma vez, e o item cita o rótulo.
+  const esquemas = {}
+  const itensCegos = ordenados.map(({ item, evidencia: { esquema, ...evidencia } }) => {
+    const rotulo = 'S' + sha256(JSON.stringify(esquema)).slice(0, 6)
+    esquemas[rotulo] = esquema
+    return { item, esquema: rotulo, ...evidencia }
+  })
   const cego = selar({ versao: versaoPacote, conjunto, rascunho, rubrica, mapa: sha256(JSON.stringify(conteudo)),
-    itens: ordenados.map(({ item, evidencia }) => ({ item, ...evidencia })) })
+    esquemas, itens: itensCegos })
   return { cego, mapa: selar({ ...conteudo, pacote: cego.hash }) }
 }
 
@@ -299,13 +324,17 @@ function legivel(cego) {
     partes.push('## ' + i.item, '', 'Frase de quem joga:', '', citar(i.frase), '', 'Últimas falas antes dela:', '')
     partes.push(...(recentes.length ? recentes.map(([p, t]) => '- ' + p + ' → ' + t.replace(/\n/g, ' / '))
       : ['Nenhuma.']), '', 'Cena que o intérprete recebeu:', '', ...bloco(cena), '',
+    'Situação `' + i.situacao + '`, término `' + i.termino + '`, forma `' + i.forma + '`, esquema `' + i.esquema +
+      '`.', '',
     'Saída original do intérprete:', '', ...bloco(i.saida), '')
-    if (i.situacao === 'recusada') partes.push('O contrato recusou essa saída. Nada foi executado nem gravado.', '')
-    if (i.situacao === 'tecnica') partes.push('Falha técnica. Não há saída para julgar.', '')
+    if (i.motivo) partes.push('O contrato recusou essa saída, motivo `' + i.motivo + '`. Nada foi executado.', '')
     if (i.situacao !== 'executada') continue
     partes.push('O que o servidor fez:', '', ...bloco(i.servidor), '', 'Mudanças no estado:', '',
       ...(i.estado.mudancas.length ? bloco(i.estado.mudancas) : ['Nenhuma.']), '', 'Resposta exibida:', '',
       citar(i.resposta), '')
+  }
+  for (const [rotulo, esquema] of Object.entries(cego.esquemas)) {
+    partes.push('## Esquema ' + rotulo, '', '```json', JSON.stringify(esquema), '```', '')
   }
   return partes.join('\n')
 }
@@ -332,16 +361,18 @@ function gravar(pasta, nome, valor) {
   }
 }
 
-function lerJson(arquivo) {
-  exigir(fs.existsSync(arquivo), 'Arquivo ausente: ' + path.basename(arquivo))
+// Nome de arquivo escolhido por uma pessoa pode trazer o nome dela. Nesse caso o erro usa o rótulo.
+function lerJson(arquivo, rotulo = path.basename(arquivo)) {
+  exigir(fs.existsSync(arquivo), 'Arquivo ausente: ' + rotulo)
   try {
     return JSON.parse(fs.readFileSync(arquivo, 'utf8'))
   } catch {
-    throw new Falha('Arquivo ilegível: ' + path.basename(arquivo))
+    throw new Falha('Arquivo ilegível: ' + rotulo)
   }
 }
 
 const uso = `Uso, na raiz do repositório:
+  regua
   conferir   --conjunto publico|reservado
   pacote     --conjunto publico|reservado --destino PASTA [--rascunho]
   validar    --pasta PASTA --notas ARQUIVO
@@ -367,6 +398,10 @@ async function principal(args, { escrever = console.log, origens = registros, pe
     exigir(Object.hasOwn(origens, v.conjunto ?? ''), 'Informe --conjunto publico ou reservado')
     return reproduzir(origens[v.conjunto])
   }
+  if (comando === 'regua') {
+    return mostrar({ rubrica: rubrica.versao, gate: rubrica.gate, regua: votos.reguaDe(rubrica),
+      aprovada: votos.aprovada(rubrica) })
+  }
   if (comando === 'conferir') return mostrar({ conjunto: v.conjunto, ...(await replay()).conferencia })
   if (comando === 'pacote') {
     const destino = conferirDestino(v.destino, permitido)
@@ -381,22 +416,23 @@ async function principal(args, { escrever = console.log, origens = registros, pe
       ...mapa.conferencia })
   }
   if (comando === 'gate') {
-    const pecas = lista(v.sanitizados).map(a => lerJson(a))
-    return mostrar(votos.aplicarGate(pecas, rubrica.gate))
+    const pecas = lista(v.sanitizados).map((a, i) => lerJson(a, 'consolidado ' + (i + 1)))
+    return mostrar(votos.aplicarGate(pecas, rubrica))
   }
   exigir(['validar', 'fechar', 'consolidar'].includes(comando), uso)
   const pasta = conferirDestino(v.pasta, permitido)
   const cego = lerJson(path.join(pasta, 'entregar', 'cego.json'))
-  const ler = arquivo => {
-    exigir(fs.existsSync(arquivo), 'Arquivo ausente: ' + path.basename(arquivo))
+  const ler = (arquivo, rotulo) => {
+    exigir(fs.existsSync(arquivo), 'Arquivo ausente: ' + rotulo)
     return votos.importar(fs.readFileSync(arquivo))
   }
-  const listas = lista(v.notas).map(ler)
+  const listas = lista(v.notas).map((a, i) => ler(a, 'planilha ' + (i + 1)))
   exigir(listas.length, 'Informe --notas')
   if (comando === 'validar') {
-    return mostrar(listas.map(l => {
+    return mostrar(listas.map((l, i) => {
       const { erros, pendentes } = votos.validarNotas(cego, l)
-      return { avaliador: l.avaliador, itens: cego.itens.length, pendentes, erros }
+      return { planilha: i + 1, avaliador: votos.codigo(l.avaliador) ? l.avaliador : null, itens: cego.itens.length,
+        pendentes, erros }
     }))
   }
   if (comando === 'fechar') {
@@ -410,8 +446,8 @@ async function principal(args, { escrever = console.log, origens = registros, pe
   }
   const resultado = votos.consolidar({ cego, listas, mapa: lerJson(path.join(pasta, 'fechado', 'mapa.json')),
     fechamento: lerJson(path.join(pasta, 'fechado', 'fechamento.json')),
-    arbitragem: v.arbitragem ? ler(v.arbitragem) : null,
-    diagnostico: v.diagnostico ? lerJson(v.diagnostico) : null })
+    arbitragem: v.arbitragem ? ler(v.arbitragem, 'arbitragem') : null,
+    diagnostico: v.diagnostico ? lerJson(v.diagnostico, 'diagnóstico') : null })
   const rotulo = 'consolidado-' + resultado.sanitizado.hash.slice(0, 8)
   gravar(path.join(pasta, 'fechado'), rotulo + '.json', resultado.privado)
   gravar(path.join(pasta, 'fechado'), rotulo + '-sanitizado.json', resultado.sanitizado)
@@ -430,4 +466,5 @@ if (require.main === module) principal(process.argv.slice(2)).catch(erro => {
   process.exitCode = 1
 })
 
-module.exports = { registros, reproduzir, montarPacote, legivel, principal, descreverErro }
+module.exports = { registros, responderGravado, descreverSaida, reproduzir,
+  montarPacote, legivel, principal, descreverErro }
