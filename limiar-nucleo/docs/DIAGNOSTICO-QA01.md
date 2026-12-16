@@ -88,10 +88,10 @@ O observador do gateway imprime uma linha JSON por chamada: operação, provedor
   linhas e de possíveis correspondências (registros e operações de texto com ID igual), sem provedor, modelo,
   status, latência, tokens ou custo, por operação ou agregados.
 - Escopo declarado (`escopo_declarado`): as regras abaixo valem sob a hipótese do mantenedor, registrada no
-  relatório e avisada no terminal. Correlação apenas pelo ID de operação de uma entrada de texto gravada no diário.
-  Nunca por ordem ou horário.
-- Linha de operação ausente do diário (`foraDoDiario`) ou de botão, criação ou Desfazer (`operacaoSemInterprete`)
-  é contada como não correlacionável, sem nenhum conteúdo. Isso inclui falhas técnicas sem commit desta campanha:
+  relatório e avisada no terminal. Correlação apenas pelo ID de operação, gravado no diário, de um texto que foi ao
+  intérprete. Nunca por ordem ou horário.
+- Linha de operação ausente do diário (`foraDoDiario`) ou de botão, criação, Desfazer ou aceite da lista fechada
+  (`operacaoSemInterprete`) é contada como não correlacionável, sem nenhum conteúdo. Isso inclui falhas técnicas sem commit desta campanha:
   sem a operação no diário, não há como distingui-las de outras campanhas.
 - Por operação: registros, distintos, duplicatas idênticas (`tentativas` de mínimo a máximo), sucessos e falhas.
   Falhas com o mesmo ID de uma entrada confirmada são tentativas técnicas dessa entrada (a interface repete o ID).
@@ -101,8 +101,10 @@ O observador do gateway imprime uma linha JSON por chamada: operação, provedor
   Nunca são somados entre si. Sem nenhum valor conhecido a soma é `null`; `ausentes` conta os registros sem valor.
 - O agregado soma registros distintos das operações não ambíguas e não representa o consumo completo da sessão.
 - Campos do registro são copiados por allowlist. Modelo com caminho ou caracteres fora do padrão vira `[omitido]`.
-- Botões e aceites da lista fechada não chamam IA (`nao_aplicavel`). Outra entrada de texto sem linha
-  correspondente é `sem_registro`.
+- Botões e aceites da lista fechada não chamam IA (`nao_aplicavel`), mesmo que o arquivo traga uma linha com o ID
+  deles. Outra entrada de texto sem linha correspondente é `sem_registro`.
+- `textoTotal`, na cobertura, conta só os textos que foram ao intérprete. `operacoes.porTipo.texto` conta todos,
+  inclusive os aceites digitados.
 
 ## Privacidade
 

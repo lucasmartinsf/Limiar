@@ -81,6 +81,10 @@ function preparar(a, e, passo, pedido) {
   const perguntar = ids => ({ resposta: simples('esclarecimento', intencoes.perguntar(a, e, ids, r)) })
   if (ambiguos) return perguntar(ambiguos)
   if (!id) return { resposta: naoReconhecido(a, e, r, colecao) }
+  // O ID valia na cena em que o intérprete respondeu. Uma etapa anterior pode ter gasto o item ou saído da loja.
+  if (tipo === 'usar' && !r.itens.some(i => i.id === id)) {
+    return { resposta: simples('falha', 'Você não tem esse item. Nada foi usado.') }
+  }
   const vivos = r.inimigos.filter(i => i.vivo)
   if (pedido && vivos.length > 1 && vivos.some(i => i.id === id) && !citado(pedido, id, vivos)) {
     return perguntar(vivos.map(i => i.id))
@@ -137,9 +141,10 @@ class PedeDado extends Error {}
 
 // Etapa posterior, resolvida no estado que o pagamento deixará. Fica de fora se não puder ser exibida ou se o motor
 // já a recusa. Se ela pede dado, é possível: o resultado só existe depois do aceite.
-function guardar(a, e, passo) {
-  const { comando, resposta } = preparar(a, e, passo)
-  if (resposta) return { motivo: resposta.texto }
+function guardar(a, e, passo, pedido) {
+  const { comando, resposta } = preparar(a, e, passo, pedido)
+  // Aqui a posse já conta a compra que ainda não foi paga, então o motivo não pode listá-la.
+  if (resposta) return { motivo: passo.tipo === 'usar' ? 'O pedido não deixa claro qual item usar.' : resposta.texto }
   try {
     const { interacao } = acoes.resolver(a, e, () => { throw new PedeDado() }, comando)
     if (interacao.resultado === 'falha') return { motivo: interacao.texto }
@@ -154,7 +159,7 @@ const maiuscula = texto => texto[0].toUpperCase() + texto.slice(1)
 
 // Reúne as compras ou o suborno do pedido e, no máximo, uma etapa posterior. `confirmar` vindo do intérprete só traz
 // de volta a proposta em aberto: repetir uma oferta que já está nela é reafirmar, não comprar mais uma.
-function propor(a, e, passos, aberta) {
+function propor(a, e, passos, pedido, aberta) {
   const base = passos.some(p => p.tipo === 'confirmar') ? aberta : null
   const pedidos = passos.filter(p => p.tipo === 'subornar' ||
     (p.tipo === 'comprar' && (!base || p.oferta || p.referencia)))
@@ -181,15 +186,18 @@ function propor(a, e, passos, aberta) {
 
   const linhas = []
   let depois = null
-  for (const passo of [base?.depois, passos.find(p => !comercial(p) && !semEfeito(p))]) {
-    if (!passo) continue
-    const nova = guardar(a, conta.estado, passo)
+  const incluir = (passo, frase) => {
+    // Reafirmar a etapa que a proposta já exibe não exige citá-la outra vez.
+    if (!passo || (depois && iguais(preparar(a, conta.estado, passo).comando, depois.comando))) return
+    const nova = guardar(a, conta.estado, passo, frase)
     if (nova.comando && !depois) depois = nova
-    else if (!nova.comando || !iguais(nova.comando, depois.comando)) {
+    else {
       const motivo = nova.motivo ?? 'Peça depois de confirmar.'
       linhas.push('Não incluído: ' + nomear(a, conta.estado, passo) + '. ' + motivo)
     }
   }
+  incluir(base?.depois)
+  incluir(passos.find(p => !comercial(p) && !semEfeito(p)), pedido)
   const devido = novos.reduce((n, t) => n + t.total, 0)
   const declarado = pedidos.reduce((n, p) => n + (p.total ?? NaN), 0)
   if (declarado >= 0 && declarado !== devido) linhas.push('O preço é ' + moedas(devido) + ', não ' + declarado + '.')
@@ -226,7 +234,7 @@ function resolver(a, e, rolar, { passos, excedente }, pedido, aberta = null) {
     if (comercial(passo)) {
       // Encerra o pedido: perguntas são respondidas agora e a etapa posterior entra na proposta ou fica de fora.
       const grupo = passos.slice(i)
-      const r = propor(a, e, grupo, aberta)
+      const r = propor(a, e, grupo, pedido, aberta)
       for (const p of grupo.filter(p => comercial(p) || semEfeito(p))) {
         const resposta = comercial(p) ? r : consultar(a, e, p, pedido)
         if (resposta !== r) linhas.push(resposta.texto)

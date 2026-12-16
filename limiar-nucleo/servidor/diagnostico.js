@@ -197,13 +197,15 @@ function agregar(metricas) {
   }
 }
 
+// Texto que foi ao intérprete. Um aceite da lista fechada também é texto, mas nunca gerou inferência nem custo.
+const porInterprete = r => r.tipo === 'acao' && r.acao?.tipo === 'texto' && !r.proposta?.aceite
+
 // Correlação estrita pelo ID da operação. Nunca por ordem ou proximidade temporal.
 function correlacionar(texto, diario) {
   const linhas = { total: 0, vazias: 0, naoReconhecidas: 0, malformadas: 0, validas: 0 }
   const porOperacao = new Map()
   const fora = { foraDoDiario: 0, operacaoSemInterprete: 0 }
-  const tipoDe = new Map(diario.map(r => [r.operacao,
-    r.tipo === 'acao' && r.acao?.tipo === 'texto' ? 'texto' : 'outra']))
+  const elegivel = new Map(diario.map(r => [r.operacao, porInterprete(r)]))
   for (const bruta of texto.split(/\r?\n/)) {
     linhas.total++
     if (!bruta.trim()) {
@@ -216,9 +218,8 @@ function correlacionar(texto, diario) {
       continue
     }
     linhas.validas++
-    const tipo = tipoDe.get(r.operacao)
-    if (!tipo) fora.foraDoDiario++
-    else if (tipo !== 'texto') fora.operacaoSemInterprete++
+    if (!elegivel.has(r.operacao)) fora.foraDoDiario++
+    else if (!elegivel.get(r.operacao)) fora.operacaoSemInterprete++
     else {
       if (!porOperacao.has(r.operacao)) porOperacao.set(r.operacao, [])
       porOperacao.get(r.operacao).push(r)
@@ -309,7 +310,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
     }
     if (log && escopoDeclarado) {
       if (!log.porOperacao.has(r.operacao)) {
-        item.metricas = porTexto && !item.aceita ? 'sem_registro' : 'nao_aplicavel'
+        item.metricas = porInterprete(r) ? 'sem_registro' : 'nao_aplicavel'
       } else {
         const { _distintas, ...m } = metricasOperacao(log.porOperacao.get(r.operacao))
         item.metricas = m
@@ -349,6 +350,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
     }
   }
 
+  const textoTotal = c.diario.filter(porInterprete).length
   let metricas = { disponivel: false, motivo: 'Nenhum arquivo de registros do intérprete foi fornecido.' }
   if (log && !escopoDeclarado) {
     // Sem proveniência de campanha, igualdade de ID não comprova origem: só contagens anônimas.
@@ -358,7 +360,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
       motivo: 'O arquivo não comprova a campanha de origem; um ID de operação só é único dentro da campanha.',
       linhas: log.linhas,
       possiveisCorrespondencias: { registros: possiveis.reduce((s, l) => s + l.length, 0),
-        operacoesDeTexto: possiveis.length, textoTotal: textos.length }
+        operacoesDeTexto: possiveis.length, textoTotal }
     }
   }
   if (log && escopoDeclarado) {
@@ -369,7 +371,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
     metricas = {
       disponivel: true, atribuicao: 'escopo_declarado',
       motivo: 'O mantenedor declarou que o arquivo contém só registros desta campanha. Vínculo por hipótese, ' +
-        'não verificado: mesmo ID de operação de uma entrada de texto do diário.',
+        'não verificado: mesmo ID de operação de um texto que foi ao intérprete.',
       linhas: log.linhas,
       correlacao: {
         registrosCorrelacionados: operacoes.reduce((s, m) => s + m.registros, 0),
@@ -378,7 +380,7 @@ function gerar(a, c, publico, { registros = null, comTexto = false, escopoDeclar
         duplicatasIdenticas: operacoes.reduce((s, m) => s + m.duplicatasIdenticas, 0),
         textoSemRegistro: textos.filter(x => x.metricas === 'sem_registro').length,
         textoComSucessoRegistrado: operacoes.filter(m => m.sucessos === 1).length,
-        textoTotal: textos.length,
+        textoTotal,
         naoCorrelacionaveis: log.fora
       },
       agregado: {

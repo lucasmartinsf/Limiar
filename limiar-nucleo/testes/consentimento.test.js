@@ -235,6 +235,36 @@ test('um aceite antigo não vale após Desfazer, outra proposta, pergunta, açã
   assert.deepEqual([j.c.personagem.moedas, j.c.hospedagem], [3, true])
 })
 
+// R3.A-01: o ID valia na cena em que o intérprete respondeu; a primeira etapa pode tirar a entidade de cena.
+test('etapa que aponta para algo que a anterior retirou é recusada, sem erro e sem perder a primeira', async t => {
+  const usar = item => ({ tipo: 'usar', item, ...sem })
+  const dois = 'Bebo o tônico e depois outro tônico.'
+  const j = await jogo(t, { roteiro: { [dois]: [usar('tonico'), usar('tonico')] } })
+  await j.pasta.abrir().confirmar(j.c.id, { operacao: 'ferida', revisao: j.c.revisao, acao: { tipo: 'experimento' } },
+    () => [{ tipo: 'pv', delta: -8 }])
+  await j.recarregar()
+  const vida = () => [j.c.personagem.pv.atuais, posses(j.c).itens.tonico]
+  assert.deepEqual(vida(), [4, 1])
+  const { revisao } = j.c
+  await j.dizer(dois)
+  assert.deepEqual([vida(), j.c.revisao], [[8, undefined], revisao + 1])
+  assert.deepEqual(j.ultima.etapas.map(e => [e.tipo, e.resultado]), [['usar', 'sucesso'], ['usar', 'falha']])
+  // No portão, Lia ainda não conhece quem vende tônico.
+  assert.equal(j.ultima.texto, 'Você recuperou 4 PV.\nVocê não tem esse item. Nada foi usado.')
+  await j.desfazer()
+  assert.deepEqual(vida(), [4, 1])
+
+  const alvos = { 'Saio e bebo a cerveja.': usar('cerveja'), 'Saio e compro a cerveja.': cerveja(1),
+    'Saio e falo com Bram.': { tipo: 'falar', npc: 'bram', ...sem } }
+  for (const [frase, passo] of Object.entries(alvos)) {
+    const k = await jogo(t, { local: 'estalagem', roteiro: { [frase]: [ir('patio'), passo] } })
+    const antes = posses(k.c)
+    await k.dizer(frase)
+    assert.deepEqual([posses(k.c), k.c.proposta], [{ ...antes, local: 'patio' }, undefined], frase)
+    assert.deepEqual(k.ultima.etapas.map(e => e.resultado), ['sucesso', 'falha'], frase)
+  }
+})
+
 test('comando de aceite malformado é recusado sem gravação', async t => {
   const j = await jogo(t, { local: 'estalagem', roteiro: { quero: [cerveja(null)] } })
   await j.dizer('quero')

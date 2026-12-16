@@ -110,7 +110,10 @@ function registrosSinteticos(metricas, ops) {
     linha({ ...de('oi'), operacao: 'opx-falhou', status: 'PROVIDER', usd: null }),
     linha({ ...de('oi'), operacao: ops.botao.operacao }),
     linha({ ...de('oi'), operacao: 'opx-criar' }),
-    linha(timeout), linha(timeout)
+    linha(timeout), linha(timeout),
+    // Aceite da lista fechada com uma linha de mesmo ID: nunca foi ao intérprete, então o custo não é dele.
+    linha({ ...de('oi'), operacao: ops.pago.operacao, usd: 9 }),
+    linha({ ...de('oi'), operacao: ops.confirmo.operacao, status: 'TIMEOUT', usd: null })
   ]
   for (const m of metricas) {
     if (m.operacao === ops.pegadas.operacao) continue
@@ -204,9 +207,10 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.deepEqual(r.narrador.disponivel, false)
 
   const m = r.metricas
-  assert.deepEqual(m.linhas, { total: 28, vazias: 1, naoReconhecidas: 3, malformadas: 1, validas: 23 })
-  assert.deepEqual(m.correlacao.naoCorrelacionaveis, { foraDoDiario: 2, operacaoSemInterprete: 2 })
-  assert.equal(m.correlacao.textoTotal, 18)
+  assert.deepEqual(m.linhas, { total: 30, vazias: 1, naoReconhecidas: 3, malformadas: 1, validas: 25 })
+  assert.deepEqual(m.correlacao.naoCorrelacionaveis, { foraDoDiario: 2, operacaoSemInterprete: 4 })
+  // 18 entradas de texto no diário, duas delas aceites da lista fechada.
+  assert.equal(m.correlacao.textoTotal, 16)
   assert.equal(m.correlacao.textoSemRegistro, 1)
   assert.equal(item('pegadas').metricas, 'sem_registro')
   const repetida = item('entrar2').metricas
@@ -252,7 +256,7 @@ test('QA.01 diagnóstico reconcilia diário, visão pública, Desfazer e registr
   assert.deepEqual(await exportar({ diretorio: pasta.diretorio, id, registros, escopoDeclarado: true }), r)
 
   // Sem escopo declarado: só contagens anônimas, nenhuma métrica por operação ou agregada.
-  assert.deepEqual(padrao.metricas.possiveisCorrespondencias, { registros: 19, operacoesDeTexto: 15, textoTotal: 18 })
+  assert.deepEqual(padrao.metricas.possiveisCorrespondencias, { registros: 19, operacoesDeTexto: 15, textoTotal: 16 })
   assert.equal(padrao.metricas.atribuicao, 'nao_atribuida')
   assert.equal(padrao.metricas.agregado, undefined)
   assert.ok(padrao.linhaDoTempo.every(x => x.metricas === undefined))

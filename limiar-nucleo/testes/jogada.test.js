@@ -244,6 +244,57 @@ test('alvo e item precisam ser citados na frase, mesmo que o intérprete os tenh
   assert.ok(dizer(ferida, 'Bebo o TONICO', [usar('tonico')]).eventos.length)
 })
 
+// R3.A-01: só uma primeira etapa com efeito muda o que a segunda encontra.
+test('varredura: nenhuma dupla de etapas sem compra derruba o pedido, com Lia inteira ou ferida', t => {
+  const frase = 'Uso o tônico e a cerveja.'
+  let duplas = 0
+  for (const inicio of [portao, cena(20), patio, trilha, estalagem, oferecida, luta, ultimo]) {
+    for (const e of [inicio, mudar(inicio, { tipo: 'pv', delta: 1 - inicio.personagem.pv.atuais })]) {
+      const { comerciais, outras } = etapasPossiveis(e)
+      const primeiras = outras.filter(p => dizer(e, frase, [p], null, dez).eventos.length)
+      for (const x of primeiras) {
+        for (const y of [...outras, ...comerciais]) {
+          const r = dizer(e, frase, [x, y], null, dez)
+          assert.ok(r.eventos.length && r.resultado, JSON.stringify([x, y]))
+          duplas++
+        }
+      }
+    }
+  }
+  const ferida = mudar(portao, { tipo: 'pv', delta: -8 })
+  assert.equal(dizer(ferida, frase, [usar('tonico'), usar('tonico')]).estado.personagem.pv.atuais, 8)
+  t.diagnostic(`${duplas} duplas com primeira etapa efetiva.`)
+})
+
+// R3.A-02: a etapa guardada na proposta passa pela mesma citação exigida da etapa executada na hora.
+test('usar um item depois da compra só entra na proposta se a frase citar o item', () => {
+  const ferida = mudar(patio, { tipo: 'pv', delta: -5 })
+  const compra = comprar('venda-tonico', 1)
+  const comUso = ['Tônico × 1 por 2 moedas', 'Usar Tônico']
+  for (const passo of [usar('tonico'), usar(null), usar(null, 'tônico')]) {
+    const r = dizer(ferida, 'Compro alguma coisa e bebo um gole.', [compra, passo])
+    assert.deepEqual([r.proposta.etapas, r.proposta.depois, r.eventos], [comUso.slice(0, 1), null, []])
+    // O aviso não lista a posse: ela já contaria a compra que ainda não foi paga.
+    assert.match(r.texto, /^Não incluído: .+\. O pedido não deixa claro qual item usar\.\nTônico × 1/)
+    const citado = dizer(ferida, 'Compro um tônico e bebo.', [compra, passo])
+    assert.deepEqual([citado.proposta.etapas, citado.eventos], [comUso, []])
+    assert.doesNotMatch(citado.texto, /Não incluído/)
+  }
+  // Reafirmar a proposta não exige citar de novo a etapa que ela já exibe; trocar de item exige.
+  const aberta = dizer(ferida, 'Compro um tônico e bebo.', [compra, usar('tonico')]).proposta
+  for (const passos of [[confirmar], [confirmar, usar('tonico')], [confirmar, usar(null)],
+    [usar('tonico'), confirmar]]) {
+    const r = dizer(ferida, 'Confirmo.', passos, aberta)
+    if (passos[0] === confirmar) {
+      assert.deepEqual(r.proposta, aberta, JSON.stringify(passos))
+      assert.doesNotMatch(r.texto, /Não incluído/)
+    } else assert.deepEqual([r.resultado, r.eventos, r.proposta], ['esclarecimento', [], undefined])
+  }
+  // Sem a etapa na proposta em aberto, reafirmar não a introduz.
+  const simples = dizer(ferida, 'Compro um tônico.', [compra]).proposta
+  assert.deepEqual(dizer(ferida, 'Confirmo.', [confirmar, usar('tonico')], simples).proposta, simples)
+})
+
 test('entidade não reconhecida: diz o que está visível e não distingue lugar oculto de inexistente', () => {
   const toca = dizer(patio, 'Vou à toca.', [ir(null, 'toca')])
   const dragao = dizer(patio, 'Vou ao dragão.', [ir(null, 'dragão')])

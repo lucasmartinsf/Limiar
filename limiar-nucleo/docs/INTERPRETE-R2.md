@@ -12,7 +12,7 @@ reprocessar o histórico. O jogo usa o mesmo contrato do intérprete, mas desde 
 | Compra com o total certo, ou suborno | Cobra | Apresenta a proposta |
 | `confirmar` devolvido pelo modelo | Cobra os `termos` anteriores | Reapresenta a proposta aberta |
 | Etapa depois de uma compra sem preço | Não executada | Guardada na proposta, se possível |
-| Alvo ou item escolhido pelo modelo sem ser citado na frase | Executa | Pergunta |
+| Alvo ou item escolhido pelo modelo sem ser citado na frase | Executa | Pergunta, ou deixa fora da proposta |
 | Nome sem correspondência | Resposta genérica | Diz o que não reconheceu e lista o que está visível |
 
 ## Contrato anterior e revisado

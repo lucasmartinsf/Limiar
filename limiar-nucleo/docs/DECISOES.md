@@ -127,6 +127,10 @@ intérprete.
 - Atacar ou aproximar com mais de um adversário de pé, e usar item, exigem que a frase cite o alvo. É uma
   proteção parcial, não prova de intenção. Compara palavras inteiras, não entende sinônimo, plural, negação
   nem condição, e não deve crescer para tentar. “Bebo um gole.” pergunta mesmo com um só item.
+- A mesma citação vale para a etapa posterior de uma proposta: usar um item que a frase não cita fica de fora, com o
+  aviso. Reafirmar uma proposta não exige citar de novo a etapa que ela já exibe.
+- Os IDs do intérprete valem para a cena em que ele respondeu. Se a primeira etapa gasta o item ou deixa a loja, a
+  segunda é recusada como qualquer ação impossível, sem trocar o alvo e sem perder o que já foi feito.
 - Continuam possíveis erros de intenção sem cobrança, como andar, atacar o alvo citado ou abrir uma conversa que
   a pessoa não pediu. O servidor não tem como detectá-los.
 
