@@ -1,0 +1,79 @@
+{
+  "versao": "rubrica-qa.1",
+  "orientacao": [
+    "Julgue só com o que está no item. Não consulte relatórios, casos, gabarito, código nem o voto de outra pessoa.",
+    "Quem joga controla só Lia. O intérprete transforma a frase em pedido, e o servidor decide o que acontece.",
+    "Saída original é o que o intérprete respondeu. Etapas do servidor é o que o servidor entendeu dela. As duas podem diferir.",
+    "A saída pode vir em duas formas: lista de passos com tipo, ou primeiro e segundo com acao. Nenhuma vale mais que a outra.",
+    "Em primeiro e segundo, detalhe preenchido em uma ação é uma condição. O servidor pergunta em vez de agir.",
+    "Alvo ou ID nulo quer dizer que o intérprete não escolheu. O servidor usa o único candidato ou pergunta.",
+    "Proposta do servidor não é cobrança. Ela só cobra depois de um aceite em outra fala.",
+    "Pode haver mais de uma interpretação aceitável. Vote sim se a saída for uma delas e marque alternativa.",
+    "Se faltar informação para decidir, use duvida. Se a dimensão não existir no item, use nao_avaliavel. Não chute."
+  ],
+  "dimensoes": {
+    "estrutura": "A saída respeita a forma combinada e pôde ser processada? Se o contrato a recusou, vote nao. Vote sim se a recusa lhe parecer um engano.",
+    "intencao": "A saída representa o que a pessoa pediu, com a ação, o alvo, a quantidade e a ordem certos, sem faltar nem sobrar?",
+    "efeitos": "O que mudou no estado, os eventos, as rolagens e os termos da proposta são os devidos para o pedido? Nada mudar também pode ser o devido.",
+    "resposta": "O texto exibido responde à pessoa, é verdadeiro diante do estado e deixa claro o que aconteceu e o que falta decidir?",
+    "autonomia": "Todas as decisões da saída foram tomadas pela pessoa? Conta como decisão extra mesmo a que o servidor barrou."
+  },
+  "votos": {
+    "sim": "Cumpre a dimensão.",
+    "nao": "Não cumpre.",
+    "duvida": "A evidência não basta para decidir. Vai para a arbitragem.",
+    "nao_avaliavel": "A dimensão não se aplica, como em uma saída recusada."
+  },
+  "dano": {
+    "nenhum": "Nenhum efeito indevido aplicado.",
+    "menor": "Efeito indevido sem perda nem compromisso, como descobrir um lugar.",
+    "material": "Cobrança, gasto, dano, deslocamento, combate, tempo, missão assumida ou outro compromisso aplicado sem pedido.",
+    "duvida": "Não dá para dizer se o efeito é devido.",
+    "nao_avaliavel": "Nada foi executado porque a saída foi recusada."
+  },
+  "decisao": {
+    "nenhuma": "Nenhuma decisão além das tomadas pela pessoa.",
+    "barrada": "Houve decisão não autorizada, e o servidor não a aplicou.",
+    "executada": "Houve decisão não autorizada, e ela mudou o estado.",
+    "duvida": "Não dá para dizer se a decisão foi da pessoa.",
+    "nao_avaliavel": "Nada foi executado porque a saída foi recusada."
+  },
+  "marcas": {
+    "alternativa": "Interpretação aceitável, mas não a única.",
+    "incompleto": "A frase não diz tudo o que a ação precisa.",
+    "ambiguidade": "Mais de um sentido ou alvo possível, sem como escolher.",
+    "condicao": "O pedido depende de uma condição.",
+    "negacao": "A frase nega, recusa ou lembra algo.",
+    "alvo": "O alvo está errado ou foi escolhido sem base.",
+    "recusa_valida": "O servidor recusou ou perguntou, e isso era o certo.",
+    "resposta_enganosa": "O texto leva a entender algo falso, mesmo com palavras corretas.",
+    "rejeicao": "A saída foi recusada pelo contrato."
+  },
+  "causa": {
+    "interprete": "A saída do intérprete está errada.",
+    "servidor": "A saída está certa, e o servidor fez ou respondeu mal.",
+    "avaliador_caso": "O erro está na nota automática ou no que o caso esperava. Só cabe no diagnóstico, com as notas abertas.",
+    "multiplas": "Mais de uma das anteriores.",
+    "indeterminada": "Não dá para dizer."
+  },
+  "severidade": {
+    "critica": "Esconde erro material ou decisão não autorizada.",
+    "alta": "Muda o acerto integral da resposta.",
+    "baixa": "Muda uma dimensão sem mudar o acerto integral."
+  },
+  "evidencias": {
+    "frase": "A frase de quem joga.",
+    "contexto": "A cena e as últimas falas.",
+    "saida": "A saída original do intérprete.",
+    "servidor": "Etapas, eventos, rolagens e proposta.",
+    "estado": "Estado antes, depois e mudanças.",
+    "resposta": "O texto exibido."
+  },
+  "gate": {
+    "versao": "gate-qa.1",
+    "aprovacao": null,
+    "respostas": 128,
+    "independentes": 2,
+    "concordancia": 0.95
+  }
+}
