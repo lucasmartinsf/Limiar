@@ -15,6 +15,7 @@ O processo que hospeda o núcleo fornece os objetos de [aventura](../dados/avent
 | acoes.js | Valida comandos, lista opções e resolve a exploração a partir do estado e das rolagens. |
 | referencias.js | Entidades conhecidas (lugares, pessoas, adversários, itens, ofertas, missões) e resolução de referências. |
 | intencoes.js | Resolvedor histórico da avaliação R2 e do contrato 05. No jogo, só responde a consultas e gestos sem efeito. |
+| etapas.js | Traduz as etapas do contrato experimental R3 para os passos que jogada.js executa. |
 | jogada.js | Caminho protegido do texto livre no jogo: etapas, proposta comercial, aceite e citação do alvo. |
 | narrativa.js | Projeção pura de uma confirmação já aplicada em fatos públicos para o narrador (06.P, sem uso no fluxo). |
 

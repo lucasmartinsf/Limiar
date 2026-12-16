@@ -7,8 +7,8 @@ const { exigir } = require('../nucleo/integridade')
 const escala = 1e12
 const unidades = usd => Math.ceil(usd * escala)
 
-function cotar(endpoints, saida, tag) {
-  const p = quote(endpoints, saida, 'default', tag)
+function cotar(endpoints, saida, tag, raciocinio = 'default') {
+  const p = quote(endpoints, saida, raciocinio, tag)
   exigir(p, 'Nenhum endpoint com tarifas e saída estruturada compatíveis')
   const e = endpoints.find(x => x.tag === p.tag)
   exigir(e.supported_parameters.includes('max_tokens'), 'Endpoint sem limite de saída verificável')

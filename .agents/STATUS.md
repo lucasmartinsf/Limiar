@@ -8,7 +8,7 @@
 - NÚCLEO.UI.01 integrada no merge `c30f6c7` (código `e0bf35a`).
 - NÚCLEO.06.P integrada no merge `f1270e0` (código `662309f`), sem integração do narrador ao gameplay.
 - NÚCLEO.05.R2 integrada no merge `46f9e68` (código `ba63b4b`).
-- Tarefa atribuída: [NÚCLEO.05.R3.B](tasks/NUCLEO.05.R3.B.md), executor Claude Code, revisor GPT, base de atribuição `51067f9`. Implementação offline autorizada pelo mantenedor em 2026-12-16; aguarda início do executor. Sem promoção do R3 nem inferência paga.
+- Em revisão: [NÚCLEO.05.R3.B](tasks/NUCLEO.05.R3.B.md), executor Claude Code, revisor GPT, base `160c78e`, código `36f9b6e`, [PR #7](https://github.com/lucasmartinsf/Limiar/pull/7), branch `claude/project-thread-rztdcr`. Contrato R3 experimental, instrumento `r3b.2` e executor prontos para uma comparação de 64 chamadas, tudo validado offline. O jogo continua em `nucleo-05r2`. Quatro achados da revisão GPT de `3bdb5d8` corrigidos. Aguarda revalidação e decisão do mantenedor sobre a integração. Cotação real, inferência paga e arquivo reservado dependem de autorizações próprias.
 - A integração 06 continua aguardando seleção experimental, validação operacional e decisão do mantenedor. Não iniciar novas tarefas, inferências pagas ou integração sem autorização.
 
 Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o HEAD remoto antes de confiar neste resumo.

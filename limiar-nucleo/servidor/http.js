@@ -41,6 +41,14 @@ function publicas(r) {
   return Object.fromEntries(Object.entries(r).map(([k, lista]) => [k, lista.map(({ palavras, ...x }) => x)]))
 }
 
+// De onde Lia veio, pelos deslocamentos confirmados e não desfeitos. A prosa do histórico não é consultada.
+// Só o intérprete recebe este campo, e só o contexto corrigido da R3.B o usa.
+function origem(a, percurso) {
+  if (!percurso?.length) return null
+  const { id, nome } = a.locais.find(l => l.id === (percurso.length > 1 ? percurso[0] : a.inicio.local))
+  return { id, nome }
+}
+
 function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer, proposta }) {
   const p = estado.personagem
   const local = a.locais.find(l => l.id === p.local)
@@ -129,7 +137,8 @@ function criarServidor(servico = criarServico(), interpretar = criarInterprete()
       if (aceite) return { aceite: c.proposta.id }
       if (pendentes.has(chave)) return pendentes.get(chave)
       try {
-        const proposta = await interpretar(projetar(a, { ...c, chat: c.chat.slice(-3) }), texto, operacao)
+        const visao = { ...projetar(a, { ...c, chat: c.chat.slice(-3) }), origem: origem(a, c.percurso) }
+        const proposta = await interpretar(visao, texto, operacao)
         if (pendentes.size >= 64) pendentes.delete(pendentes.keys().next().value)
         pendentes.set(chave, proposta)
         return proposta

@@ -138,6 +138,21 @@ intérprete.
 previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216
 avaliações da 05.V.
 
+## Contrato experimental 05.R3.B
+
+Autorizado pelo mantenedor em 2026-12-16, só para preparar o experimento offline. O tratamento de condições e a
+correção da resposta de trabalho pago são escolhas do executor, a conferir na revisão. Descrição completa em
+[INTERPRETE-R3.md](INTERPRETE-R3.md).
+
+- O padrão do jogo continua `nucleo-05r2`. As versões `nucleo-05r2c`, `nucleo-05r2i` e `nucleo-05r3` só valem quando
+  pedidas pelo nome, e todas passam pelo mesmo caminho protegido da R3.A.
+- Uma condição não autoriza a ação. No R3, `detalhe` preenchido em uma ação sem cobrança leva a uma pergunta. Em compra
+  ou suborno, leva a uma proposta que vale só pelos termos escritos. O servidor olha se o campo existe e não lê o texto.
+- A resposta sobre trabalho já pago informa o pagamento. É a única mudança visível no jogo atual. Está em `jogada.js`,
+  e o resolvedor histórico não mudou.
+- A origem de Lia é calculada dos deslocamentos confirmados no diário e enviada só ao intérprete.
+- A triagem escolhe ou descarta configurações. Ela não aprova modelo, não muda o padrão e não inicia a 06.
+
 ## Narrador 06.P
 
 O narrador recebe só fatos confirmados: o estado anterior e o registro da confirmação, projetados por

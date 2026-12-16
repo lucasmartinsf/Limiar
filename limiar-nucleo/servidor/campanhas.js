@@ -74,6 +74,9 @@ function resposta(c, situacao, rolagens) {
   const desfeitas = revertidas(c)
   const chat = c.diario.filter(r => r.interacao && !desfeitas.has(r.operacao)).map(r => r.interacao)
   const dados = { id: c.id, revisao: c.revisao, estado: c.estado, chat, podeDesfazer: c.historico.length > 0 }
+  // Lugares por onde Lia passou de fato. Um deslocamento desfeito sai daqui junto com o resto da operação.
+  dados.percurso = c.diario.filter(r => !desfeitas.has(r.operacao)).flatMap(r => r.eventos ?? [])
+    .filter(ev => ev.tipo === 'mover').map(ev => ev.local).slice(-2)
   const proposta = propostaAberta(c)
   if (proposta) dados.proposta = proposta
   if (situacao) dados.situacao = situacao
@@ -147,7 +150,8 @@ function reverter(c, registro) {
 function criarServico({
   diretorio, io,
   aventura = require('../dados/aventuras/fortaleza-fatia.json'),
-  ficha = require('../dados/personagens/lia.json')
+  ficha = require('../dados/personagens/lia.json'),
+  semente = () => randomBytes(32).toString('hex')
 } = {}) {
   const a = structuredClone(aventura)
   const inicial = structuredClone(ficha)
@@ -195,7 +199,7 @@ function criarServico({
         c = {
           formato: 1, id, revisao: 0, aventura: a.id, hashAventura: assinatura,
           estado: estado.criar(a, inicial), diario: [], historico: [],
-          semente: randomBytes(32).toString('hex'), contador: 0
+          semente: semente(), contador: 0
         }
       } else if (tipo === 'desfazer') {
         reverter(c, registro)
