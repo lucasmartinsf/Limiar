@@ -96,7 +96,12 @@
   },
   "gate": {
     "versao": "gate-qa.2",
-    "aprovacao": null,
+    "aprovacao": {
+      "por": "mantenedor",
+      "em": "2026-12-16",
+      "referencia": "Autorização explícita do mantenedor após revisão do PR #11: Aprovo as 3",
+      "regua": "1dc9971e3c084c15e38056935b9182ef5fd14e4c8febfa0450a89df38daea954"
+    },
     "respostas": 128,
     "independentes": 2,
     "semAutoria": 1,
