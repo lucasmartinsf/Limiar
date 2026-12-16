@@ -11,8 +11,8 @@ Complementa o [guia](../../limiar-nucleo/docs/HOMOLOGACAO-QA.md). Preparado pelo
 | 2 | Designar dois julgadores por conjunto e o árbitro | mantenedor | **designados** |
 | 3 | Registrar a aprovação na rubrica e publicar o checkpoint | GPT | **registrada em b2be695** |
 | 4 | Gerar o pacote público | Claude | **gerado**, 64 de 64, 48 itens |
-| 5 | Gerar o pacote reservado | mantenedor | **liberado** |
-| 6 | Votar, sem ver o voto do outro | julgadores | espera 4 e 5 |
+| 5 | Gerar o pacote reservado | mantenedor | **gerado**, 64 de 64, 44 itens |
+| 6 | Votar, sem ver o voto do outro | julgadores | **liberado** |
 | 7 | Validar e fechar cada conjunto | mantenedor | espera 6 |
 | 8 | Arbitrar divergências e dúvidas | árbitro | espera 7 |
 | 9 | Consolidar e aplicar o gate | mantenedor | espera 8 |
@@ -78,6 +78,9 @@ node limiar-nucleo/avaliacao/homologacao.js pacote --conjunto reservado --destin
 
 Esperado: 64 respostas, 64 reproduzidas e `rascunho: false`. Se algo divergir, a ferramenta para sem gravar o pacote. Ao
 Claude podem ser enviados só o hash `pacote` e as contagens.
+
+Gerado pelo mantenedor em 2026-12-16: 64 respostas, 64 reproduzidas, 44 itens, `rascunho: false`, pacote
+`7df7a807c61bd1c6e440bcc2f3091ee4977342ec1e2938bfa996d5c5aa667a63`. O Claude recebeu só estas contagens.
 
 ## 6. Pedido para cada julgador
 
