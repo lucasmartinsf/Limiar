@@ -8,7 +8,7 @@ Mantenedor autorizou merge PR #13 e atribuição QA.02. Merge `5b76e70`, código
 
 PR #12 merge `b5d6830`, [resultado](tasks/NUCLEO.05.QA-CHECKLIST.md): replay 128/128, oito decisões extras não identificadas; concordância abaixo de 95% em quatro dimensões; nenhum dano material perdido observado. Preservar r3b.2, critérios, corpus, manifestos, votos/pacotes e checkpoint `2929845`. Incidente de exposição de item reservado e limitações de independência registrados; cenário exposto e variantes não são inéditos. Claude não acessa reservados.
 
-## NÚCLEO.05.QA.02 — atribuída
+## NÚCLEO.05.QA.02 — entrega técnica integrada; validação pendente
 
 [Tarefa](tasks/NUCLEO.05.QA.02.md) | executor Claude Code | revisor GPT | base `5b76e70` | especificação `a4f3f59`.
 
@@ -35,7 +35,11 @@ Novo instrumento separado de r3b.2, corrigir oito achados de auditoria com teste
 - Alteração: os três pontos da revalidação sobre `3ddff79`. Condição não conferida e assunto de fala de Lia deixam também a autonomia em revisão. Recusa legível exige voto ou dúvida em intenção e autonomia. Pareceres presos aos critérios aprovados e ao código, com chaves que incluem a saída inteira, a interação completa e a semente.
 - Testes: núcleo 273/273, legado 200/200, demonstração e ciclo. As regressões novas falham no código `3ddff79`.
 - Comparação pública, só diagnóstico: autonomia manda 14 para uma pessoa (eram 8). Decisões extras perdidas seguem 2 de 13. Textos mudados pelo servidor atual seguem 2.
-- Próximo passo: revisão final do GPT. Depois, o mantenedor decide o merge e os critérios.
+- Revisão final: [GPT](https://github.com/lucasmartinsf/Limiar/pull/14#pullrequestreview-6391629684), sem bloqueios técnicos. Mantenedor autorizou o merge, integrado em `99627d4`. Revisão estática, sem reexecução independente.
+
+### Validação independente — próximo passo
+
+O merge NÃO aprova a régua nem homologa o instrumento. Aguardar decisão explícita do mantenedor sobre `gate-qa02.1` e papéis. Recomenda-se manter os critérios da rubrica integrada, incluindo 20% de teto por dimensão automática. GPT escreve bateria inédita privada após aprovação; dois julgadores em sessões isoladas, com autoria/exposição declaradas, árbitro distinto. Claude não vê bateria ou votos, apenas apoia comandos e recebe agregados sanitizados. Congelar critérios, aprovação, código e bateria antes de votação. Fechar votos antes de arbitragem, sem consulta ao autor durante disputas. Nenhum voto aberto, US$ 0. Se o gate falhar, registrar sem modificar retrospectivamente. Não iniciar JOGO.01 sem decisão sobre homologação e autorização própria.
 
 ## Roadmap
 
