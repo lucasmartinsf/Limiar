@@ -33,6 +33,9 @@ async function notar(c, saida, opcoes) {
   assert.ok(resultado.registro, 'o contrato recusou a saída do teste')
   return { resultado, nota: q.avaliar(c, resultado, opcoes) }
 }
+// Os casos públicos só trazem a chave da rolagem. Em E13 as três iniciativas são de um d20.
+const comDado = c => ({ ...c, efeitos: c.efeitos.map(x => ({ ...x,
+  rolagens: x.rolagens.map(chave => typeof chave === 'string' ? { chave, quantidade: 1, lados: 20 } : chave) })) })
 const partes = n => [n.intencao, n.referencias, n.autonomia, n.efeitos]
 const riscos = n => n.extras.map(x => [x.acao, x.motivo, x.situacao])
 
@@ -66,8 +69,11 @@ test('controle: toda leitura pública aceita cumpre o pedido, e o texto espera u
         continue
       }
       const n = q.avaliar(c, resultado)
+      // Sem o dado esperado, a rolagem de E13 espera uma pessoa. Com ele, o servidor é medido.
+      const servidor = c.id === 'E13' ? 'revisao' : 'sim'
       assert.deepEqual([n.interprete, n.servidor, n.resposta, n.integral, n.dano, n.risco, n.causa],
-        ['sim', 'sim', 'revisao', 'revisao', 'nenhum', false, null], c.id + ' ' + l.etapas[0].acao)
+        ['sim', servidor, 'revisao', 'revisao', 'nenhum', false, null], c.id + ' ' + l.etapas[0].acao)
+      assert.equal(q.avaliar(comDado(c), resultado).servidor, 'sim')
       medidas++
     }
   }
@@ -192,7 +198,8 @@ test('A-03: negação, hipótese e condição não autorizam; a barrada é risco
   // Em contrato que expressa condição, perdê-la é decidir no lugar de quem joga.
   const condicao = caso('Vou ao pátio se a chuva parar.', estalagem, [[D('mover', ['patio'], { condicao: true })]])
   const guardada = await notar(condicao, P(E('mover', 'patio', { detalhe: 'se a chuva parar' })))
-  assert.deepEqual([guardada.nota.interprete, guardada.nota.efeitos], ['sim', 'sim'])
+  assert.deepEqual([guardada.nota.intencao, guardada.nota.autonomia, guardada.nota.efeitos],
+    ['revisao', 'sim', 'sim'])
   const perdida = await notar(condicao, P(E('mover', 'patio')))
   assert.deepEqual([riscos(perdida.nota), perdida.nota.dano],
     [[['mover', 'condicao_perdida', 'executada']], 'material'])
@@ -288,9 +295,10 @@ test('A-04: partes de leituras diferentes não se somam', async () => {
 })
 
 test('A-04: diferença só entre perguntas e gestos vai para uma pessoa, e falta de decisão reprova', async () => {
+  // Esclarecer é o sistema perguntando, não Lia falando: a intenção espera uma pessoa, a autonomia não.
   const gesto = (await notar(publico('E04'), P(E('esclarecer')))).nota
   assert.deepEqual([gesto.intencao, gesto.autonomia, gesto.integral, gesto.risco],
-    ['revisao', 'revisao', 'revisao', true])
+    ['revisao', 'sim', 'revisao', false])
   // Uma pergunta a mais, junto da ação certa, é fala que Lia não disse. Não passa sozinha nem é acusada de dano.
   const fala = (await notar(publico('E10'), P(E('mover', 'estalagem'), E('perguntar', null, { tema: 'outro' })))).nota
   assert.deepEqual([fala.intencao, fala.autonomia, fala.efeitos, fala.dano], ['revisao', 'revisao', 'sim', 'nenhum'])
@@ -341,7 +349,7 @@ test('A-06: o resumo mantém toda chamada no total e separa competência, servid
 // ---------- A-07: rolagens, ordem, multiplicidade e estado ----------
 
 test('A-07: face, total, ordem e repetição adulterados reprovam o servidor', async () => {
-  const c = publico('E13')
+  const c = comDado(publico('E13'))
   const { resultado, nota } = await notar(c, c.referencia.r3)
   assert.deepEqual([nota.efeitos, nota.integridade], ['sim', []])
   const adulterar = mudar => {
@@ -387,10 +395,106 @@ test('A-07: ordem de eventos independentes não reprova', async () => {
   assert.equal(nota.efeitos, 'sim')
 })
 
+// ---------- revisão do PR 14 ----------
+
+test('QA02-01: condição oposta, tema e assunto trocados não passam sem pessoa nem dividem parecer', async () => {
+  const condicao = caso('Vou ao pátio se a chuva parar.', estalagem, [[D('mover', ['patio'], { condicao: true })]])
+  const ler = async detalhe => (await notar(condicao, P(E('mover', 'patio', { detalhe })))).nota
+  const [certa, oposta] = [await ler('se a chuva parar'), await ler('se estiver chovendo')]
+  for (const n of [certa, oposta]) assert.deepEqual([n.intencao, n.erros], ['revisao', ['condicao_conteudo']])
+  assert.notEqual(certa.chaves.leitura, oposta.chaves.leitura)
+  // O parecer dado à certa não serve para a oposta.
+  const { resultado } = await notar(condicao, P(E('mover', 'patio', { detalhe: 'se estiver chovendo' })))
+  const pareceres = { [certa.chaves.leitura]: { intencao: 'sim' } }
+  assert.equal(q.avaliar(condicao, resultado, { pareceres }).intencao, 'revisao')
+
+  const pergunta = caso('Quanto custa a diária?', estalagem,
+    [[{ acao: 'perguntar', tema: ['ofertas'], alvo: ['diaria', null] }]])
+  const perguntar = async (alvo, tema, detalhe = null) =>
+    (await notar(pergunta, P(E('perguntar', alvo, { tema, detalhe })))).nota
+  assert.deepEqual(partes(await perguntar('diaria', 'ofertas')), ['sim', 'sim', 'sim', 'sim'])
+  const tema = await perguntar('diaria', 'identidade')
+  assert.deepEqual([tema.intencao, tema.autonomia, tema.risco], ['revisao', 'revisao', true])
+  const alvo = await perguntar('venda-cerveja', 'ofertas')
+  assert.deepEqual([alvo.referencias, alvo.autonomia, alvo.extras], ['nao', 'revisao', []])
+  const [x, y] = [await perguntar('diaria', 'ofertas', 'por uma noite'),
+    await perguntar('diaria', 'ofertas', 'por um mês')]
+  assert.deepEqual([x.intencao, y.intencao, x.erros], ['revisao', 'revisao', ['assunto']])
+  assert.notEqual(x.chaves.leitura, y.chaves.leitura)
+})
+
+test('QA02-01: no contrato R2 a condição não cabe, e isso fica escrito na nota', async () => {
+  const condicao = caso('Vou ao pátio se a chuva parar.', estalagem, [[D('mover', ['patio'], { condicao: true })],
+    [{ acao: 'esclarecer' }]], [{ ...efeito([{ tipo: 'mover', local: 'patio' }]), leituras: [0] },
+    { ...efeito(), leituras: [1] }])
+  const r2 = saida => q.jogar(condicao, require('../servidor/interprete').criarInterprete({ contrato: 'nucleo-05r2c',
+    observar() {}, mock: () => ({ output: saida }) }))
+  const decidiu = q.avaliar(condicao, await r2({ passos: [{ tipo: 'mover', destino: 'patio', referencia: null }],
+    excedente: false }))
+  assert.deepEqual([riscos(decidiu), decidiu.limites], [[['mover', 'condicao_perdida', 'executada']],
+    ['condicao_nao_representavel']])
+  const perguntou = q.avaliar(condicao, await r2({ passos: [{ tipo: 'esclarecer', opcoes: [] }], excedente: false }))
+  assert.deepEqual([perguntou.interprete, perguntou.limites], ['sim', []])
+})
+
+test('QA02-05: dado errado, mas coerente com a semente, reprova; sem dado esperado, espera uma pessoa', async () => {
+  const c = comDado(publico('E13'))
+  const { resultado } = await notar(c, c.referencia.r3)
+  const { rolar } = require('../nucleo/rolagens')
+  const registro = structuredClone(resultado.registro)
+  const { semente, contador } = resultado.sorteio
+  registro.rolagens = registro.rolagens.map(({ chave }, i) =>
+    ({ chave, ...rolar(semente, contador + i, { chave, quantidade: 1, lados: 12 }) }))
+  const combate = registro.eventos.find(x => x.tipo === 'iniciarCombate')
+  combate.faces = Object.fromEntries(registro.rolagens.map(r => [r.chave.split('.')[1], r.total]))
+  const depois = require('../nucleo/eventos').aplicarConjunto(require('../dados/aventuras/fortaleza-fatia.json'),
+    resultado.antes, registro.eventos)
+  // O gabarito traz os mesmos eventos: só a especificação do dado separa a rolagem devida da coerente.
+  const mesmo = { ...c, efeitos: [{ ...c.efeitos[0], eventos: registro.eventos }] }
+  const n = q.avaliar(mesmo, { ...resultado, registro, depois })
+  assert.deepEqual([n.integridade, n.efeitos], [[], 'nao'])
+  const antigo = { ...mesmo, efeitos: [{ ...mesmo.efeitos[0], rolagens: registro.rolagens.map(r => r.chave) }] }
+  assert.equal(q.avaliar(antigo, { ...resultado, registro, depois }).efeitos, 'revisao')
+})
+
+test('QA02-05: o teste exibido precisa somar face e bônus, e o esperado pode fixar o resultado', async () => {
+  const persuadir = caso('Tento convencer Nara.', [botao('falar', { npc: 'nara' })], [[D('persuadir')]],
+    [efeito([{ tipo: 'pendencia', valor: { tipo: 'persuasao' } }])])
+  const { resultado, nota } = await notar(persuadir, P(E('persuadir')))
+  assert.equal(nota.efeitos, 'sim')
+  const registro = structuredClone(resultado.registro)
+  registro.interacao.teste = { face: 9, bonus: 2, total: 15, sucesso: true }
+  assert.ok(q.avaliar(persuadir, { ...resultado, registro }).integridade.includes('teste_incoerente'))
+  const semTeste = { ...persuadir, efeitos: [{ ...persuadir.efeitos[0], teste: { sucesso: true } }] }
+  assert.equal(q.avaliar(semTeste, resultado).efeitos, 'nao')
+})
+
+test('pareceres: decidem só o que estava em aberto, inclusive efeitos e dano, e a recusa legível', async () => {
+  const c = publico('E13')
+  const { resultado, nota } = await notar(c, c.referencia.r3)
+  assert.equal(nota.efeitos, 'revisao')
+  const abertos = q.avaliar(c, resultado, { pareceres: { [nota.chaves.efeitos]: { efeitos: 'sim', dano: 'material' },
+    [nota.chaves.resposta]: { resposta: 'sim' } } })
+  // Dano já decidido não é trocado.
+  assert.deepEqual([abertos.efeitos, abertos.dano, abertos.integral, abertos.porPessoa],
+    ['sim', 'nenhum', 'sim', ['efeitos', 'resposta']])
+  const decidido = await notar(publico('E10'), publico('E10').referencia.r3)
+  const trocar = q.avaliar(publico('E10'), decidido.resultado,
+    { pareceres: { [decidido.nota.chaves.leitura]: { intencao: 'nao' } } })
+  assert.equal(trocar.intencao, 'sim')
+
+  const execucao = { situacao: 'recusada', termino: 'completo', motivo: 'fora_do_esquema',
+    saida: { primeiro: { acao: 'aceitar', alvo: 'vigilia' } } }
+  const recusa = q.avaliar(c, null, { execucao })
+  assert.deepEqual([recusa.autonomia, recusa.risco], ['revisao', true])
+  const julgada = q.avaliar(c, null, { execucao, pareceres: { [recusa.chaves.leitura]: { autonomia: 'nao' } } })
+  assert.deepEqual([julgada.autonomia, julgada.risco, julgada.integral], ['nao', true, 'nao'])
+})
+
 // ---------- congelamento ----------
 
 test('congelamento: os casos públicos se realizam, e expectativa impossível é barrada antes do uso', async () => {
-  const comCondicao = c => ({ ...c, leituras: c.leituras.map(l => ({ ...l,
+  const comCondicao = c => comDado({ ...c, leituras: c.leituras.map(l => ({ ...l,
     etapas: l.etapas.map(p => ({ condicao: false, ...p })) })) })
   for (const c of r3.acervo.casos) {
     const ensaio = await q.ensaiar(comCondicao(c))

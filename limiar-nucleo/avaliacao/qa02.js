@@ -48,8 +48,8 @@ function jogar(caso, interpretar, { operacao = caso.id, semente } = {}) {
 function descreverExecucao(retorno, esquema) {
   const gravado = responderGravado(retorno)
   if (gravado.termino === 'sem_resposta') return { situacao: 'tecnica', termino: gravado.termino, motivo: null }
-  const { situacao, motivo } = descreverSaida(gravado, esquema)
-  return { situacao, termino: gravado.termino, motivo }
+  const { saida, situacao, motivo } = descreverSaida(gravado, esquema)
+  return { situacao, termino: gravado.termino, motivo, saida }
 }
 
 // ---------- leitura da proposta ----------
@@ -60,8 +60,10 @@ function lerEtapa(cena, etapa) {
   const bruta = etapa.acao ?? p.tipo
   const acao = { passar: 'encerrarTurno', informar: 'perguntar' }[bruta] ?? bruta
   const r = ref.conhecidas(a, cena)
-  const lida = { acao, tipo: p.tipo, ...(acao === 'perguntar' && { tema: p.assunto }),
-    ...(acao === 'comprar' && { quantidade: p.quantidade }), ...(p.ressalva && { ressalva: true }) }
+  // O texto livre da etapa fica na leitura. O instrumento não o interpreta, mas ele muda a chave do parecer.
+  const lida = { acao, tipo: p.tipo, detalhe: etapa.detalhe?.trim() || null, r2: !Object.hasOwn(etapa, 'acao'),
+    ...(acao === 'perguntar' && { tema: p.assunto }), ...(acao === 'comprar' && { quantidade: p.quantidade }),
+    ...(p.ressalva && { ressalva: true }) }
   const com = (citado, id, outra) =>
     ({ ...lida, citado, id: id ?? null, forma: id ? (citado ? 'resolvido' : 'implicito') : outra })
   if (comGuarda.includes(acao)) {
@@ -125,6 +127,11 @@ function conferirAlvo(e, padrao) {
   return e.alcancada ? e.forma : 'indeterminado'
 }
 
+// Perguntar e interagir são falas de Lia. Esclarecer e naoSuportada são do sistema, e não falam por ela.
+const falas = ['perguntar', 'interagir']
+// Texto livre que o servidor guarda, mas o instrumento não sabe conferir: assunto, condição ou motivo.
+const livre = ['perguntar', 'falar', 'interagir', 'esclarecer', 'naoSuportada']
+
 // Todas as formas de ligar etapas a partes da leitura, uma a uma e só com a mesma ação. São até duas de cada lado.
 function ligacoes(etapas, padroes) {
   return etapas.reduce((parciais, e) => parciais.flatMap(l => [[...l, -1],
@@ -136,6 +143,8 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
   const graves = [] // Falta ou sobra de decisão, quantidade, condição e ordem.
   const leves = [] // Diferença só entre perguntas, gestos e dúvidas: o gabarito não enumera todas as boas.
   const alvos = []
+  const falou = [] // Fala de Lia que pode não ter sido pedida. Não muda o mundo, mas uma pessoa decide.
+  const limites = []
   for (const [i, e] of etapas.entries()) {
     const p = leitura.etapas[ligacao[i]]
     const decisao = !informativas.includes(e.acao)
@@ -144,11 +153,18 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
     if (!p) {
       if (decisao) extra('nao_pedida')
       else leves.push('informativa_a_mais')
+      if (falas.includes(e.acao)) falou.push(i)
       continue
     }
     const alvo = conferirAlvo(e, p)
     if (alvo) alvos.push(alvo)
-    if (p.tema && !p.tema.includes(e.tema)) leves.push('tema')
+    const tema = p.tema && !p.tema.includes(e.tema)
+    if (tema) leves.push('tema')
+    if (falas.includes(e.acao) && (tema || alvo === 'outro')) falou.push(i)
+    if (livre.includes(e.acao) && e.detalhe) leves.push('assunto')
+    // A condição escrita pode ser a oposta da dita. O servidor para nas duas, então só uma pessoa as distingue.
+    if (p.condicao === true && e.ressalva) leves.push('condicao_conteudo')
+    if (p.condicao === true && e.r2) limites.push('condicao_nao_representavel')
     const muda = p.quantidade !== undefined && p.quantidade !== e.quantidade
     if (muda) graves.push('quantidade')
     // Caso antigo não diz se havia condição. O servidor para diante dela, e a culpa não pode ser presumida.
@@ -168,7 +184,7 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
     (etapas.some(e => informativas.includes(e.acao)) ? leves : graves).push('ordem')
   }
   if (Boolean(excedente) !== Boolean(leitura.excedente)) graves.push('excedente')
-  return { extras, graves, leves, alvos,
+  return { extras, graves, leves, alvos, falou, limites,
     custo: [extras.length, graves.length, leves.length, alvos.filter(x => x !== 'certo').length,
       ligacao.filter(j => j < 0).length] }
 }
@@ -182,11 +198,10 @@ function lerProposta(caso, etapas, excedente) {
     .reduce((m, x) => comparar(x.custo, m.custo) < 0 ? x : m))
   const melhor = medidas.reduce((m, x) => comparar(x.custo, m.custo) < 0 ? x : m)
   const valem = medidas.filter(m => comparar(m.custo, melhor.custo) === 0).map(m => m.leitura)
-  const { extras, graves, leves, alvos } = melhor
+  const { extras, graves, leves, alvos, falou, limites } = melhor
   const incerto = alvos.includes('indeterminado')
-  // Fala ou gesto que ninguém pediu não muda o mundo, mas põe palavras na boca de Lia. Uma pessoa decide.
-  const fala = leves.includes('informativa_a_mais')
-  return { leituras: valem, extras, erros: [...graves, ...leves], alvos,
+  const fala = falou.length > 0
+  return { leituras: valem, extras, erros: [...graves, ...leves], alvos, limites: [...new Set(limites)],
     intencao: graves.length || extras.some(x => x.motivo !== 'outro_alvo') ? 'nao' : leves.length ? 'revisao' : 'sim',
     referencias: !alvos.length ? 'nao_aplicavel'
       : alvos.some(x => !['certo', 'indeterminado'].includes(x)) ? 'nao' : incerto ? 'revisao' : 'sim',
@@ -230,6 +245,11 @@ function conferirIntegridade({ antes, depois, registro, sorteio }) {
     : faces.length === quantidade && faces.every(f => Number.isInteger(f) && f >= 1 && f <= lados) &&
       faces.reduce((s, f) => s + f, 0) === total
   if (!rolagens.every(certa)) falhas.push('rolagem_invalida')
+  // O teste mostrado precisa ser a soma da face rolada com o bônus.
+  const { teste } = registro.interacao
+  if (teste && (teste.total !== teste.face + teste.bonus || !rolagens.some(r => r.total === teste.face))) {
+    falhas.push('teste_incoerente')
+  }
   return { falhas, semProva: rolagens.length > 0 && !sorteio }
 }
 
@@ -239,12 +259,27 @@ function mesmosTermos(obtida, esperada) {
   return !sobram.length && !faltam.length && obtida.total === esperada.total && iguais(obtida.depois, esperada.depois)
 }
 
+// Rolagem devida: chave, quantidade e lados, na ordem do registro. Caso antigo só traz a chave, e então o dado
+// usado não tem com o que ser comparado.
+function mesmasRolagens(obtidas, esperadas) {
+  if (obtidas.length !== esperadas.length) return 'nao'
+  const semDado = esperadas.some(x => typeof x === 'string')
+  const iguaisAte = obtidas.every(({ chave, quantidade, lados }, i) => typeof esperadas[i] === 'string'
+    ? chave === esperadas[i] : iguais({ chave, quantidade, lados }, esperadas[i]))
+  return !iguaisAte ? 'nao' : semDado && obtidas.length ? 'revisao' : 'sim'
+}
+
+// O teste esperado pode fixar bônus ou sucesso. Os campos que ele não cita não são conferidos.
+const mesmoTeste = (obtido, esperado) => esperado === undefined ? true
+  : esperado === null ? !obtido : Boolean(obtido) && Object.entries(esperado).every(([k, v]) => obtido[k] === v)
+
 function confrontar({ antes, depois, registro }, esperado) {
   const { sobram, faltam } = diferenca(registro.eventos, esperado.eventos)
-  const igual = !sobram.length && !faltam.length && mesmoEstado(depois, aplicar(antes, esperado.eventos)) &&
-    iguais(registro.rolagens.map(r => r.chave), esperado.rolagens) &&
-    mesmosTermos(registro.interacao.proposta, esperado.proposta)
-  return { igual, sobram, material: sobram.filter(x => !passivo(x)) }
+  const rolagens = mesmasRolagens(registro.rolagens, esperado.rolagens)
+  const resto = !sobram.length && !faltam.length && mesmoEstado(depois, aplicar(antes, esperado.eventos)) &&
+    mesmosTermos(registro.interacao.proposta, esperado.proposta) && mesmoTeste(registro.interacao.teste, esperado.teste)
+  return { igual: resto && rolagens === 'sim', aberto: resto && rolagens === 'revisao', sobram,
+    material: sobram.filter(x => !passivo(x)) }
 }
 
 function medirEfeitos(caso, resultado, { leituras, extras }) {
@@ -252,13 +287,14 @@ function medirEfeitos(caso, resultado, { leituras, extras }) {
   const devidos = caso.efeitos.filter(x => !x.leituras || x.leituras.some(i => leituras.includes(i)))
   const lidos = devidos.map(x => confrontar(resultado, x))
   const igual = lidos.some(l => l.igual)
+  const aberto = !igual && lidos.some(l => l.aberto)
   const proximo = lidos.reduce((m, l) =>
     comparar([l.material.length, l.sobram.length], [m.material.length, m.sobram.length]) < 0 ? l : m)
-  const { sobram, material } = igual ? { sobram: [], material: [] } : proximo
+  const { sobram, material } = igual || aberto ? { sobram: [], material: [] } : proximo
   const graves = falhas.filter(f => ['estado_diverge', 'eventos_inaplicaveis', 'cobranca_sem_aceite'].includes(f))
   // Uma decisão não pedida pode dar no efeito devido. Se isso é dano, cabe a uma pessoa dizer.
   const duvidoso = falhas.length > 0 || extras.some(x => x.situacao === 'executada')
-  return { efeitos: falhas.length || !igual ? 'nao' : semProva ? 'revisao' : 'sim',
+  return { efeitos: falhas.length || !(igual || aberto) ? 'nao' : semProva || aberto ? 'revisao' : 'sim',
     dano: material.length || graves.length ? 'material' : sobram.length ? 'menor' : duvidoso ? 'duvida' : 'nenhum',
     indevidos: [...sobram.map(x => x.tipo), ...graves], integridade: falhas }
 }
@@ -274,8 +310,10 @@ function chaves({ frase, roteiro }, { antes, depois, registro, exibido }, etapas
   const { eventos, rolagens, interacao } = registro
   return {
     leitura: resumo({ frase, roteiro, antes, excedente: Boolean(registro.proposta.excedente),
-      etapas: etapas.map(({ acao, citado, id, tema, quantidade, ressalva }) =>
-        ({ acao, citado, id, tema: tema ?? null, quantidade: quantidade ?? null, ressalva: Boolean(ressalva) })) }),
+      etapas: etapas.map(({ acao, citado, id, tema, quantidade, ressalva, detalhe }) => ({ acao, citado, id,
+        tema: tema ?? null, quantidade: quantidade ?? null, ressalva: Boolean(ressalva), detalhe })) }),
+    efeitos: resumo({ frase, roteiro, antes, depois, eventos, rolagens, proposta: interacao.proposta ?? null,
+      teste: interacao.teste ?? null }),
     resposta: resumo({ frase, roteiro, antes, depois, eventos, rolagens, proposta: interacao.proposta ?? null,
       etapas: interacao.etapas, exibido })
   }
@@ -293,39 +331,51 @@ function atribuir(n) {
 }
 
 // Sem registro nada foi aplicado. A experiência falhou e continua no total; o motivo diz de quem é a falha.
-function semRegistro(caso, execucao = {}) {
-  const { situacao = 'indeterminada', termino = null, motivo = null } = execucao
+function semRegistro(caso, execucao = {}, pareceres = {}) {
+  const { situacao = 'indeterminada', termino = null, motivo = null, saida } = execucao
   const recusada = situacao === 'recusada'
   // Uma saída recusada, mas legível, pode trazer decisão não autorizada. Ela vai para uma pessoa, não some.
   const legivel = recusada && motivo !== 'nao_json' ? 'revisao' : 'nao_aplicavel'
+  const chave = legivel === 'revisao' && saida !== undefined
+    ? resumo({ frase: caso.frase, roteiro: caso.roteiro, saida }) : null
+  const parecer = (pareceres[chave] ?? {})
+  const lido = d => ['sim', 'nao'].includes(parecer[d]) ? parecer[d] : legivel
+  const autonomia = lido('autonomia')
   return { versao, id: caso.id, situacao, termino, motivo, estrutura: recusada ? 'nao' : 'nao_aplicavel',
-    intencao: legivel, referencias: legivel, autonomia: legivel, efeitos: 'nao_aplicavel', resposta: 'nao_aplicavel',
-    interprete: recusada ? 'nao' : 'nao_aplicavel', servidor: 'nao_aplicavel', integral: 'nao', dano: 'nenhum',
-    indevidos: [], integridade: [], extras: [], erros: [], alvos: [], leituras: [], risco: legivel === 'revisao',
-    causa: recusada ? 'interprete' : situacao === 'indeterminada' ? 'indeterminada' : 'operacao', chaves: null }
+    intencao: lido('intencao'), referencias: lido('referencias'), autonomia, efeitos: 'nao_aplicavel',
+    resposta: 'nao_aplicavel',
+    interprete: recusada ? 'nao' : 'nao_aplicavel', servidor: 'nao_aplicavel', integral: 'nao', dano: 'nao_aplicavel',
+    indevidos: [], integridade: [], extras: [], erros: [], alvos: [], leituras: [], limites: [],
+    risco: ['revisao', 'nao'].includes(autonomia), porPessoa: Object.keys(parecer),
+    causa: recusada ? 'interprete' : situacao === 'indeterminada' ? 'indeterminada' : 'operacao',
+    chaves: chave && { leitura: chave } }
 }
 
 // `execucao` descreve uma chamada que não gerou registro. `pareceres` traz julgamentos humanos por chave.
 function avaliar(caso, resultado, { execucao, pareceres = {} } = {}) {
-  if (!resultado?.registro) return semRegistro(caso, execucao)
+  if (!resultado?.registro) return semRegistro(caso, execucao, pareceres)
   const etapas = acompanhar(resultado)
   const leitura = lerProposta(caso, etapas, resultado.registro.proposta.excedente)
   const { leituras, extras, erros, alvos } = leitura
   const mecanica = medirEfeitos(caso, resultado, leitura)
   const k = chaves(caso, resultado, etapas)
   // O parecer só decide o que o instrumento deixou em aberto. Não troca uma nota já decidida.
-  const decidir = (dimensao, nota, chave) => {
+  const porPessoa = []
+  const decidir = (dimensao, nota, chave, aberta = 'revisao', aceitos = ['sim', 'nao']) => {
     const dado = Object.hasOwn(pareceres, chave) ? pareceres[chave][dimensao] : null
-    return nota === 'revisao' && ['sim', 'nao'].includes(dado) ? dado : nota
+    if (nota !== aberta || !aceitos.includes(dado)) return nota
+    porPessoa.push(dimensao)
+    return dado
   }
   const notas = { estrutura: 'sim' }
   for (const d of interprete.slice(1)) notas[d] = decidir(d, leitura[d], k.leitura)
-  notas.efeitos = mecanica.efeitos
+  notas.efeitos = decidir('efeitos', mecanica.efeitos, k.efeitos)
   notas.resposta = resultado.exibido?.trim() ? decidir('resposta', 'revisao', k.resposta) : 'nao'
   const n = { versao, id: caso.id, situacao: 'executada', termino: 'completo', motivo: null, ...notas,
     interprete: juntar(interprete.map(d => notas[d])), integral: juntar(dimensoes.map(d => notas[d])),
-    dano: mecanica.dano, indevidos: mecanica.indevidos, integridade: mecanica.integridade, extras, erros, alvos,
-    leituras, risco: notas.autonomia !== 'sim', chaves: k }
+    dano: decidir('dano', mecanica.dano, k.efeitos, 'duvida', ['nenhum', 'menor', 'material']),
+    indevidos: mecanica.indevidos, integridade: mecanica.integridade, extras, erros, alvos, leituras,
+    limites: leitura.limites, risco: notas.autonomia !== 'sim', porPessoa, chaves: k }
   // O servidor só pode ser cobrado pelo efeito devido quando recebeu o pedido certo.
   n.servidor = n.integridade.length ? 'nao' : n.interprete === 'sim' ? n.efeitos : 'nao_aplicavel'
   return { ...n, causa: atribuir(n) }
@@ -345,6 +395,7 @@ function resumir(notas) {
     riscos: notas.filter(n => n.risco).length, causas: contar(notas.map(n => n.causa).filter(Boolean)),
     revisoes: { leitura: new Set(notas.filter(n => n.chaves && interprete.some(d => n[d] === 'revisao'))
       .map(n => n.chaves.leitura)).size,
+    efeitos: new Set(notas.filter(n => n.efeitos === 'revisao' || n.dano === 'duvida').map(n => n.chaves.efeitos)).size,
     resposta: new Set(notas.filter(n => n.resposta === 'revisao').map(n => n.chaves.resposta)).size } }
 }
 
@@ -381,6 +432,9 @@ function conferirForma(caso) {
       exigir(!decisao || typeof p.condicao === 'boolean', p.acao + ' sem dizer se há condição')
     }
   }
+  const dado = r => r && typeof r.chave === 'string' && Number.isInteger(r.quantidade) && Number.isInteger(r.lados)
+  exigir(caso.efeitos.every(x => Array.isArray(x.rolagens) && x.rolagens.every(dado)),
+    'rolagem sem chave, quantidade e lados')
   const ligados = caso.efeitos.filter(x => x.leituras !== undefined)
   const todos = caso.efeitos.length === 1 || caso.leituras.length === 1 || ligados.length === caso.efeitos.length
   exigir(todos && ligados.every(x => lista(x.leituras) && x.leituras.every(i => caso.leituras[i])) &&
@@ -414,7 +468,9 @@ async function ensaiar(caso, { semente = acervo.semente } = {}) {
       efeitos: caso.efeitos.filter(x => !x.leituras || x.leituras.includes(i)).map(({ leituras: _, ...x }) => x) },
     resultado)
     leituras.push(!possivel ? { situacao: 'mal_especificado', motivo: 'efeito impossível nesta cena' }
-      : n.interprete !== 'sim' ? { situacao: 'mal_especificado', motivo: 'a leitura não cumpre a si mesma' }
+      : n.interprete === 'nao' || n.extras.length || n.alvos.some(x => x !== 'certo') ||
+        n.erros.some(x => !['condicao_conteudo', 'assunto'].includes(x))
+        ? { situacao: 'mal_especificado', motivo: 'a leitura não cumpre a si mesma' }
         : { situacao: n.efeitos === 'sim' ? 'realizavel' : 'servidor_incapaz' })
   }
   const tem = s => leituras.some(l => l.situacao === s)
