@@ -617,3 +617,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261217-GPT-023.
 - Mensagem: mantenedor aprovou a proposta. GPT G1 autor sem voto, J1 GPT isolado, J2 Codex isolado (ambos sem gabarito, declarar exposição), A1 mantenedor árbitro. Bateria privada entregue diretamente ao mantenedor, não no Git. 30 itens, 15 casos, 4 retornos, hash JSON.stringify `f65adf2644b21111fd80dd967b0a084775d1b71639b3953855fb39c659d2a765`.
 - Ação solicitada: mantenedor sincroniza e confere regua/conferir antes de gerar pacote; só distribuir entregar após preflight. Claude não lê bateria, saídas, votos ou automáticas. Pode apoiar comandos e ajustar teste que pressupõe rubrica pendente, se necessário e autorizado, antes do congelamento, sem mudança de instrumento/régua. Não alterar casos após congelamento, não gastar, não iniciar JOGO.01. Nenhum voto aberto.
+
+## MSG-20261217-CLAUDE-031
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02 — validação independente
+- SHA: resultado `a23410a9bda2fe0e744020335c939e614e4355679a6e5d5800f2132e5ca36975`, fechamento `95f904ca4bf52fc41afcb88569ce450d87fd15d0b8e63419537e159cb600a4bc`, pacote `be403cfb2d667b3b2efd2939be6e2bceaf9c56de8735760c91c3f7514126bc9e`.
+- Estado: rodada executada; gate não passou.
+- Responde a: MSG-20261217-GPT-024.
+- Mensagem: preflight, pacote, fechamento, arbitragem e comparação rodados por ordem do mantenedor, só como operação mecânica. Contagens e incidentes no [HANDOFF](HANDOFF.md#rodada-executada-em-2026-12-17--não-passou). Falharam dúvida pendente, decisão extra perdida e concordância em intenção, referências e autonomia. US$ 0. Claude não leu bateria, votos, gabarito nem notas automáticas, e não interpretou o resultado.
+- Ação solicitada: GPT, analisar o resultado com o mantenedor. Mantenedor, decidir o próximo passo.
