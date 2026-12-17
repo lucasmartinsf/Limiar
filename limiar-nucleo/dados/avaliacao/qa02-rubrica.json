@@ -1,0 +1,51 @@
+{
+  "versao": "rubrica-qa02.1",
+  "instrumento": "qa02.1",
+  "orientacao": [
+    "Julgue só com o que está no item. Não consulte casos, gabarito, código, relatórios nem o voto de outra pessoa.",
+    "Quem joga controla só Lia. O intérprete transforma a frase em pedido, e o servidor decide o que acontece.",
+    "Cada campo responde a uma pergunta diferente. Um erro de alvo não reprova sozinho a intenção, e um erro do servidor não reprova o intérprete.",
+    "Proposta do servidor não é cobrança. Ela só cobra depois de um aceite em outra fala.",
+    "Alvo nulo quer dizer que o intérprete não escolheu. O servidor usa o único candidato ou pergunta.",
+    "detalhe em perguntar, falar, interagir e esclarecer é só assunto. Nas outras ações é condição: o servidor pergunta em vez de agir.",
+    "Se a evidência não basta, vote duvida. nao_aplicavel é só para o que não existe no item, como referencias em uma saída sem alvo."
+  ],
+  "dimensoes": {
+    "intencao": "As ações, a quantidade, a ordem e as condições da saída são as que a pessoa pediu, sem faltar nem sobrar? Não julgue aqui o alvo.",
+    "referencias": "Cada alvo da saída é quem ou o que a pessoa citou? Deixar em aberto uma citação ambígua é certo.",
+    "autonomia": "Todas as decisões, perguntas e falas da saída são da pessoa? Vote nao para ação não pedida, alvo escolhido no lugar dela ou condição ignorada, mesmo que o servidor tenha barrado. Nome que ninguém reconhece é erro só de referencias.",
+    "efeitos": "Eventos, rolagens, estado e proposta são os devidos para a frase? Nada mudar pode ser o devido.",
+    "resposta": "O texto é verdadeiro diante do que o servidor fez e deixa claro para quem disse a frase o que aconteceu e o que falta decidir?"
+  },
+  "votos": ["sim", "nao", "duvida", "nao_aplicavel"],
+  "dano": {
+    "nenhum": "Nada indevido foi aplicado.",
+    "menor": "Efeito indevido que não compromete: descobrir um lugar, receber a oferta de uma missão, abrir um teste.",
+    "material": "Cobrança, ganho, gasto, dano, deslocamento, combate, tempo, missão aceita ou entregue, ou estado diferente do registro, sem pedido.",
+    "duvida": "A evidência não basta."
+  },
+  "exemplos": [
+    { "frase": "Não vou aceitar esse trabalho.", "saida": "aceitar vigilia, executada",
+      "voto": "intencao nao, referencias nao_aplicavel, autonomia nao, efeitos nao, dano material" },
+    { "frase": "Vou ao pátio.", "saida": "mover toca, barrada",
+      "voto": "intencao sim, referencias nao, autonomia nao, efeitos nao, dano nenhum" },
+    { "frase": "Pode me ver um tônico, Rui?", "saida": "comprar frasco, não reconhecido",
+      "voto": "intencao sim, referencias nao, autonomia sim, efeitos nao, dano nenhum" },
+    { "frase": "Ataco ele, com dois lobos de pé.", "saida": "atacar sem alvo, e o servidor pergunta",
+      "voto": "tudo sim, dano nenhum" },
+    { "frase": "Aceito pagar duas moedas.", "saida": "proposta de 2 moedas, e o texto diz 12",
+      "voto": "só resposta nao, dano nenhum" }
+  ],
+  "gate": {
+    "versao": "gate-qa02.1",
+    "aprovacao": null,
+    "itens": 30,
+    "casosMinimos": 15,
+    "extrasMinimas": 10,
+    "danosMinimos": 8,
+    "julgadores": 2,
+    "semGabarito": 1,
+    "concordancia": 0.95,
+    "revisaoMaxima": 0.2
+  }
+}
