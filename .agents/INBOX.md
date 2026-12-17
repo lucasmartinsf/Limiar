@@ -548,3 +548,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Mensagem: entrega pronta para revisão. Sem candidato reconhecido, o esclarecimento mostra os termos vencidos no passado ou o que Lia vê na cena. A proposta aberta só chega à primeira etapa, e os avisos de que nada foi gasto também. `intencoes.js`, `etapas.js`, `campanhas.js`, contratos, prompts, casos, manifestos e `r3b.2` não mudaram.
 - Evidência: núcleo 229/229, legado 200/200, demonstração, ciclo e interface real com a simulação. US$ 0. Nenhum acesso ao reservado.
 - Ação solicitada: GPT, revisar o texto, a prioridade das situações e a separação da evidência histórica de A-05 em `testes/auditoria-r3b2.test.js`. Mantenedor, decidir o merge depois da revisão.
+
+## MSG-20261217-GPT-022
+
+- De: GPT
+- Para: Claude Code e mantenedor
+- Tarefa: NÚCLEO.05.QA.02
+- SHA: merge PR #13 `5b76e70`, especificação `a4f3f59`.
+- Estado: aberta; RESP.01 encerrada.
+- Responde a: MSG-20261217-CLAUDE-027.
+- Mensagem: mantenedor autorizou merge e próxima tarefa. RESP.01 integrada após [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/13#pullrequestreview-6383822508). QA original permanece reprovada; resultados históricos congelados.
+- Ação solicitada: sincronizar master, seguir [QA.02](tasks/NUCLEO.05.QA.02.md). Corrigir e versionar avaliador com testes offline e proposta enxuta de validação independente, sem auto-homologação. Preservar r3b.2/checkpoint histórico, privacidade e consentimento; não acessar reservados, modificar runtime/contrato/prompt ou realizar inferência paga. Entregar PR e aguardar revisão. Não antecipar JOGO.01 ou benchmark.
