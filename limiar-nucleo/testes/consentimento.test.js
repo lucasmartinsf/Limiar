@@ -195,6 +195,30 @@ test('clique duplo, duas abas, reenvio e "sim" depois do botão cobram uma vez',
   assert.equal(j.c.personagem.moedas, 4)
 })
 
+test('esclarecer mostra os termos vencidos, e nem "sim" nem o botão antigo cobram depois dele', async t => {
+  const j = await jogo(t, { local: 'estalagem', roteiro: {
+    quarto: [diaria(null)], 'Confirmo se você deixar por duas moedas.': [{ tipo: 'esclarecer', opcoes: [] }],
+    'Sim.': [confirmar]
+  } })
+  await j.dizer('quarto')
+  const { id } = j.c.proposta
+  const antes = posses(j.c)
+  await j.dizer('Confirmo se você deixar por duas moedas.')
+  assert.equal(j.ultima.texto, 'A proposta era: Diária × 1 por 3 moedas. Ela não vale mais. Nada foi cobrado. ' +
+    'Para ter esses termos, peça de novo.')
+  assert.deepEqual([posses(j.c), j.c.proposta, j.ultima.resultado], [antes, undefined, 'esclarecimento'])
+  const { diario } = JSON.parse(await j.pasta.ler(j.c.id))
+  assert.deepEqual([diario.at(-1).eventos, diario.at(-1).rolagens, diario.at(-1).interacao.proposta],
+    [[], [], undefined])
+  assert.deepEqual(await j.enviar('/acao', j.pedir(aceite(id))), { status: 409, dados: { erro: 'proposta_vencida' } })
+  await j.dizer('Sim.')
+  assert.deepEqual([posses(j.c), j.c.proposta, j.ultima.resultado], [antes, undefined, 'esclarecimento'])
+  // Pedir de novo abre uma proposta nova, e só o aceite dela cobra.
+  await j.dizer('quarto')
+  await j.aceitar()
+  assert.deepEqual([j.c.personagem.moedas, j.c.hospedagem], [antes.moedas - 3, true])
+})
+
 test('um aceite antigo não vale após Desfazer, outra proposta, pergunta, ação por botão ou aba atrasada', async t => {
   const j = await jogo(t, { local: 'estalagem', roteiro: {
     cerveja: [cerveja(null)], quarto: [diaria(null)], 'Sim.': [confirmar],

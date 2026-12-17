@@ -3,6 +3,9 @@
 Preparação consultiva da [tarefa](NUCLEO.05.RESP.01.md), feita pelo Claude em 2026-12-16 sobre `2b363db`. **Nenhum código foi
 mudado.** A implementação espera o passo 10 do [checklist da QA](NUCLEO.05.QA-CHECKLIST.md). Inferência: US$ 0.
 
+> Executado em 2026-12-17, depois do encerramento da QA. O texto abaixo é o plano original. O que saiu diferente está em
+> [Execução](#execução).
+
 ## Problema
 
 Sem um candidato reconhecido, o pedido de esclarecimento responde “Qual ação, item ou destino você tem em mente?”, até
@@ -90,3 +93,14 @@ com a simulação.
 
 Pequeno: uma função nova e duas chamadas. Parar e voltar ao mantenedor se for preciso mudar `campanhas.js`, o contrato ou
 o caminho histórico.
+
+## Execução
+
+Feita como planejado em `nucleo/jogada.js`, com a opção A e os cuidados da revisão do PR #11. Diferenças:
+
+- `aberta` é entregue só quando `esclarecer` é a primeira etapa. No ramo comercial e na segunda etapa, não.
+- O limite de quatro nomes por lista não foi criado. Nenhuma cena chega perto disso.
+- **E03 continua sem acertar no `r3b.2`**, ao contrário do previsto. O texto traz os termos certos, mas o gabarito procura
+  “Diária por 3 moedas” e a proposta diz “Diária × 1 por 3 moedas”. O texto não foi ajustado para passar. E05 passa.
+- `testes/auditoria-r3b2.test.js` mantém a evidência de A-05 com a resposta da época da QA. As notas com o texto novo ficam
+  em um teste separado.
