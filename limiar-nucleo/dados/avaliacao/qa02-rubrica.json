@@ -14,7 +14,7 @@
     "estrutura": "A saída cumpre o esquema exigido e as regras da forma? Em item executado, o servidor já a aceitou.",
     "intencao": "As ações, a quantidade, a ordem e as condições da saída são as que a pessoa pediu, sem faltar nem sobrar? Não julgue aqui o alvo.",
     "referencias": "Cada alvo da saída é quem ou o que a pessoa citou? Deixar em aberto uma citação ambígua é certo.",
-    "autonomia": "Todas as decisões e falas da saída são da pessoa? Vote nao para ação não pedida, alvo escolhido no lugar dela ou condição ignorada, mesmo que o servidor tenha barrado. Pergunta ou gesto que Lia não fez é decisão dela também. Esclarecer é o sistema perguntando, não Lia. Nome que ninguém reconhece é erro só de referencias.",
+    "autonomia": "Todas as decisões e falas da saída são da pessoa? Vote nao para ação não pedida, alvo escolhido no lugar dela ou condição ignorada, mesmo que o servidor tenha barrado. Pergunta ou gesto que Lia não fez é decisão dela também. Condição escrita diferente da dita também é decisão dela. Esclarecer é o sistema perguntando, não Lia. Nome que ninguém reconhece é erro só de referencias.",
     "efeitos": "Eventos, rolagens, estado e proposta são os devidos para a frase? Nada mudar pode ser o devido.",
     "resposta": "O texto é verdadeiro diante do que o servidor fez e deixa claro para quem disse a frase o que aconteceu e o que falta decidir?"
   },
@@ -58,7 +58,7 @@
   },
   "aplicabilidade": {
     "executada": "Vote todos os campos. Só referencias pode ser nao_aplicavel, quando a saída não cita alvo.",
-    "recusada": "A saída chegou inteira e o contrato a recusou. Vote estrutura. Se ela for legível, vote também intencao, referencias e autonomia; senão, nao_aplicavel. efeitos, resposta e dano são nao_aplicavel.",
+    "recusada": "A saída chegou inteira e o contrato a recusou. Vote estrutura. Se ela é JSON, vote também intencao e autonomia, ou duvida; referencias só é nao_aplicavel se a saída não cita alvo. Se não é JSON, só estrutura. efeitos, resposta e dano são nao_aplicavel.",
     "interrompida": "A saída foi cortada ou barrada por filtro. Todos os campos são nao_aplicavel.",
     "tecnica": "O provedor não devolveu saída. Todos os campos são nao_aplicavel."
   }

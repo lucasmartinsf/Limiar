@@ -120,6 +120,21 @@ test('QA02-02: nao_aplicavel não esconde erro nem discordância, e o legítimo 
           planilha(cego, 'J2', 'sem_gabarito', { [executado]: { [campo]: 'nao_aplicavel' } })] }),
     /precisa de voto/, campo)
   }
+  // Recusa legível com decisão extra: dizer que intenção ou autonomia não se aplicam esconderia o erro.
+  const recusada = cego.itens.find(i => i.situacao === 'recusada').item
+  for (const campo of ['intencao', 'autonomia']) {
+    assert.throws(() => v.fechar({ cego, automaticas, rubrica: aprovada,
+      planilhas: dupla(cego, { [recusada]: { [campo]: 'nao_aplicavel' } }) }), /precisa de voto/, campo)
+  }
+  // Nem o árbitro pode.
+  const base = { cego, automaticas, rubrica: aprovada, planilhas: [planilha(cego, 'J1', 'autor_bateria'),
+    planilha(cego, 'J2', 'sem_gabarito', { [recusada]: { autonomia: 'duvida' } })] }
+  const fechamento = v.fechar(base)
+  const item = cego.itens.find(i => i.item === recusada)
+  assert.throws(() => v.comparar({ ...base, fechamento, arbitragem: planilha(cego, 'A1', '',
+    { [recusada]: { autonomia: 'nao_aplicavel' } }, [item], { fechamento: fechamento.hash }) }), /precisa de voto/)
+  // Sem JSON, não há intenção para julgar: só estrutura.
+  assert.deepEqual(v.regraDe({ situacao: 'recusada', motivo: 'nao_json' }), { exigidos: ['estrutura'], livres: [] })
   // Nada executado não recebe voto de efeito.
   assert.throws(() => v.fechar({ cego, automaticas, rubrica: aprovada,
     planilhas: dupla(cego, { [interrompido]: { efeitos: 'sim' } }) }), /não se aplica/)
@@ -193,19 +208,26 @@ test('pareceres: saem dos votos finais ligados à evidência, e decidem só o qu
   const { resultado, pareceres } = fechada({ cego, automaticas, planilhas: dupla(cego), rubrica: aprovada })
   assert.deepEqual([pareceres.versao, pareceres.instrumento, pareceres.origem.resultado, pareceres.conflitos],
     ['pareceres-qa02.1', q.versao, resultado.hash, 0])
-  const mapa = v.carregarPareceres([pareceres])
+  const mapa = v.carregarPareceres([pareceres], { rubrica: aprovada })
   // A recusa legível, que esperava uma pessoa, agora tem autonomia decidida.
   const execucao = { situacao: 'recusada', termino: 'completo', motivo: 'fora_do_esquema',
     saida: { ...P(E('aceitar', 'vigilia')), quantidade: 3 } }
   assert.deepEqual([q.avaliar(recusar, null, { execucao }).autonomia,
     q.avaliar(recusar, null, { execucao, pareceres: mapa }).autonomia], ['revisao', 'nao'])
   const adulterado = { ...pareceres, itens: [...pareceres.itens.slice(1)] }
-  assert.throws(() => v.carregarPareceres([adulterado]), /inválidos/)
+  assert.throws(() => v.carregarPareceres([adulterado], { rubrica: aprovada }), /inválidos/)
+  // Parecer de outros critérios ou de outro código não vale aqui, mesmo com a mesma versão.
+  assert.throws(() => v.carregarPareceres([pareceres]), /outros critérios/)
+  const outra = aprovar({ ...pequena, gate: { ...pequena.gate, concordancia: 0.9 } }, { por: 'mantenedor', em: 'x' })
+  assert.throws(() => v.carregarPareceres([pareceres], { rubrica: outra }), /outros critérios/)
+  const ler = nome => fs.readFileSync(path.join(__dirname, '..', '..', nome), 'utf8').replace(/\r\n/g, '\n') +
+    (nome.endsWith('etapas.js') ? '\n// mudado' : '')
+  assert.throws(() => v.carregarPareceres([pareceres], { rubrica: aprovada, ler }), /Código diferente/)
   const oposto = { ...pareceres, itens: pareceres.itens.map(p => ({ ...p, notas: Object.fromEntries(Object.keys(p.notas)
     .map(k => [k, 'nao'])) })) }
   const { hash, ...resto } = oposto
-  assert.throws(() => v.carregarPareceres([pareceres, require('../avaliacao/homologacao-votos').selar(resto)]),
-    /contraditórios/)
+  assert.throws(() => v.carregarPareceres([pareceres, require('../avaliacao/homologacao-votos').selar(resto)],
+    { rubrica: aprovada }), /contraditórios/)
 })
 
 test('validação: caso impossível ou limitação não declarada barram a bateria antes do pacote', async () => {

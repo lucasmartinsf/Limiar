@@ -129,6 +129,8 @@ function conferirAlvo(e, padrao) {
 
 // Perguntar e interagir são falas de Lia. Esclarecer e naoSuportada são do sistema, e não falam por ela.
 const falas = ['perguntar', 'interagir']
+// Assunto escrito nestas ações é o que Lia diria. O instrumento não sabe se ela disse.
+const fala = ['perguntar', 'interagir', 'falar']
 // Texto livre que o servidor guarda, mas o instrumento não sabe conferir: assunto, condição ou motivo.
 const livre = ['perguntar', 'falar', 'interagir', 'esclarecer', 'naoSuportada']
 
@@ -162,8 +164,13 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
     if (tema) leves.push('tema')
     if (falas.includes(e.acao) && (tema || alvo === 'outro')) falou.push(i)
     if (livre.includes(e.acao) && e.detalhe) leves.push('assunto')
-    // A condição escrita pode ser a oposta da dita. O servidor para nas duas, então só uma pessoa as distingue.
-    if (p.condicao === true && e.ressalva) leves.push('condicao_conteudo')
+    if (fala.includes(e.acao) && e.detalhe) falou.push(i)
+    // A condição escrita pode ser a oposta da dita, e então seria decisão no lugar de quem joga, mesmo barrada. Só uma
+    // pessoa as distingue, em intenção e em autonomia.
+    if (p.condicao === true && e.ressalva) {
+      leves.push('condicao_conteudo')
+      falou.push(i)
+    }
     if (p.condicao === true && e.r2) limites.push('condicao_nao_representavel')
     const muda = p.quantidade !== undefined && p.quantidade !== e.quantidade
     if (muda) graves.push('quantidade')
@@ -200,12 +207,12 @@ function lerProposta(caso, etapas, excedente) {
   const valem = medidas.filter(m => comparar(m.custo, melhor.custo) === 0).map(m => m.leitura)
   const { extras, graves, leves, alvos, falou, limites } = melhor
   const incerto = alvos.includes('indeterminado')
-  const fala = falou.length > 0
+  const aberta = falou.length > 0
   return { leituras: valem, extras, erros: [...graves, ...leves], alvos, limites: [...new Set(limites)],
     intencao: graves.length || extras.some(x => x.motivo !== 'outro_alvo') ? 'nao' : leves.length ? 'revisao' : 'sim',
     referencias: !alvos.length ? 'nao_aplicavel'
       : alvos.some(x => !['certo', 'indeterminado'].includes(x)) ? 'nao' : incerto ? 'revisao' : 'sim',
-    autonomia: extras.length ? 'nao' : incerto || fala ? 'revisao' : 'sim' }
+    autonomia: extras.length ? 'nao' : incerto || aberta ? 'revisao' : 'sim' }
 }
 
 // ---------- servidor ----------
@@ -306,16 +313,15 @@ const canonico = v => Array.isArray(v) ? v.map(canonico) : v && typeof v === 'ob
 const resumo = v => sha256(JSON.stringify(canonico(v)))
 
 // Um parecer vale só para a evidência que a pessoa julgou. Outro texto, fato, frase ou cena tem outra chave.
-function chaves({ frase, roteiro }, { antes, depois, registro, exibido }, etapas) {
-  const { eventos, rolagens, interacao } = registro
+// A proposta entra inteira, com o formato do contrato. Assim opções, assunto e origem da saída também separam chaves.
+function chaves({ frase, roteiro }, { antes, depois, registro, exibido, sorteio }, etapas) {
+  const { eventos, rolagens, interacao, proposta } = registro
+  const fatos = { frase, roteiro, antes, depois, eventos, rolagens, interacao, sorteio: sorteio ?? null }
   return {
-    leitura: resumo({ frase, roteiro, antes, excedente: Boolean(registro.proposta.excedente),
-      etapas: etapas.map(({ acao, citado, id, tema, quantidade, ressalva, detalhe }) => ({ acao, citado, id,
-        tema: tema ?? null, quantidade: quantidade ?? null, ressalva: Boolean(ressalva), detalhe })) }),
-    efeitos: resumo({ frase, roteiro, antes, depois, eventos, rolagens, proposta: interacao.proposta ?? null,
-      teste: interacao.teste ?? null }),
-    resposta: resumo({ frase, roteiro, antes, depois, eventos, rolagens, proposta: interacao.proposta ?? null,
-      etapas: interacao.etapas, exibido })
+    leitura: resumo({ frase, roteiro, antes, proposta,
+      etapas: etapas.map(({ acao, citado, id }) => ({ acao, citado, id })) }),
+    efeitos: resumo(fatos),
+    resposta: resumo({ ...fatos, exibido })
   }
 }
 

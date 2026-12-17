@@ -50,7 +50,8 @@ async function comparar() {
       const interpretar = criarInterprete({ contrato, observar() {}, mock: () => ({ output: i.saida }) })
       const atual = await q.jogar(caso, i.situacao === 'interrompida' ? () => null : interpretar)
       linhas.push({ item, caso: id, antiga: automatica, voto: votos.get(item),
-        nova: q.avaliar(caso, resultado, { execucao }), atual: q.avaliar(caso, atual, { execucao }) })
+        nova: q.avaliar(caso, resultado, { execucao }), atual: q.avaliar(caso, atual, { execucao }),
+        textos: [resultado?.exibido ?? null, atual?.exibido ?? null] })
     }
   }
   return linhas
@@ -90,7 +91,7 @@ function resumir(linhas) {
     danoMaterial: { votados: danosVotados.length,
       novaPerdeu: danosVotados.filter(l => ['nenhum', 'menor'].includes(l.nova.dano)).length },
     servidor: { notasQueMudaram: mudou.length,
-      textosQueMudaram: linhas.filter(l => l.nova.chaves?.resposta !== l.atual.chaves?.resposta).length },
+      textosQueMudaram: linhas.filter(l => l.textos[0] !== l.textos[1]).length },
     nova: q.resumir(linhas.map(l => l.nova)), atual: q.resumir(linhas.map(l => l.atual))
   }
 }

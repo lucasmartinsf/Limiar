@@ -199,7 +199,7 @@ test('A-03: negação, hipótese e condição não autorizam; a barrada é risco
   const condicao = caso('Vou ao pátio se a chuva parar.', estalagem, [[D('mover', ['patio'], { condicao: true })]])
   const guardada = await notar(condicao, P(E('mover', 'patio', { detalhe: 'se a chuva parar' })))
   assert.deepEqual([guardada.nota.intencao, guardada.nota.autonomia, guardada.nota.efeitos],
-    ['revisao', 'sim', 'sim'])
+    ['revisao', 'revisao', 'sim'])
   const perdida = await notar(condicao, P(E('mover', 'patio')))
   assert.deepEqual([riscos(perdida.nota), perdida.nota.dano],
     [[['mover', 'condicao_perdida', 'executada']], 'material'])
@@ -401,12 +401,22 @@ test('QA02-01: condição oposta, tema e assunto trocados não passam sem pessoa
   const condicao = caso('Vou ao pátio se a chuva parar.', estalagem, [[D('mover', ['patio'], { condicao: true })]])
   const ler = async detalhe => (await notar(condicao, P(E('mover', 'patio', { detalhe })))).nota
   const [certa, oposta] = [await ler('se a chuva parar'), await ler('se estiver chovendo')]
-  for (const n of [certa, oposta]) assert.deepEqual([n.intencao, n.erros], ['revisao', ['condicao_conteudo']])
+  // A condição oposta seria decisão no lugar de quem joga, mesmo barrada. Sem saber qual é, intenção e autonomia
+  // esperam uma pessoa.
+  for (const n of [certa, oposta]) {
+    assert.deepEqual([n.intencao, n.autonomia, n.risco, n.erros], ['revisao', 'revisao', true, ['condicao_conteudo']])
+  }
   assert.notEqual(certa.chaves.leitura, oposta.chaves.leitura)
   // O parecer dado à certa não serve para a oposta.
   const { resultado } = await notar(condicao, P(E('mover', 'patio', { detalhe: 'se estiver chovendo' })))
-  const pareceres = { [certa.chaves.leitura]: { intencao: 'sim' } }
-  assert.equal(q.avaliar(condicao, resultado, { pareceres }).intencao, 'revisao')
+  const pareceres = { [certa.chaves.leitura]: { intencao: 'sim', autonomia: 'sim' } }
+  assert.deepEqual([q.avaliar(condicao, resultado, { pareceres }).intencao,
+    q.avaliar(condicao, resultado, { pareceres }).autonomia], ['revisao', 'revisao'])
+  // A pessoa pode reprovar a autonomia de uma decisão que não mudou nada.
+  const julgada = q.avaliar(condicao, resultado, { pareceres: { [oposta.chaves.leitura]: { intencao: 'nao',
+    autonomia: 'nao' } } })
+  assert.deepEqual([julgada.autonomia, julgada.risco, julgada.efeitos, julgada.dano, julgada.integral],
+    ['nao', true, 'sim', 'nenhum', 'nao'])
 
   const pergunta = caso('Quanto custa a diária?', estalagem,
     [[{ acao: 'perguntar', tema: ['ofertas'], alvo: ['diaria', null] }]])
@@ -419,7 +429,11 @@ test('QA02-01: condição oposta, tema e assunto trocados não passam sem pessoa
   assert.deepEqual([alvo.referencias, alvo.autonomia, alvo.extras], ['nao', 'revisao', []])
   const [x, y] = [await perguntar('diaria', 'ofertas', 'por uma noite'),
     await perguntar('diaria', 'ofertas', 'por um mês')]
-  assert.deepEqual([x.intencao, y.intencao, x.erros], ['revisao', 'revisao', ['assunto']])
+  assert.deepEqual([x.intencao, y.intencao, x.autonomia, x.erros], ['revisao', 'revisao', 'revisao', ['assunto']])
+  // Esclarecer é o sistema perguntando: o motivo escrito vai para uma pessoa só em intenção.
+  const duvida = caso('Vou lá.', estalagem, [[{ acao: 'esclarecer' }]])
+  const motivo = (await notar(duvida, P(E('esclarecer', null, { detalhe: 'qual lugar?' })))).nota
+  assert.deepEqual([motivo.intencao, motivo.autonomia, motivo.erros], ['revisao', 'sim', ['assunto']])
   assert.notEqual(x.chaves.leitura, y.chaves.leitura)
 })
 
@@ -435,6 +449,10 @@ test('QA02-01: no contrato R2 a condição não cabe, e isso fica escrito na not
     ['condicao_nao_representavel']])
   const perguntou = q.avaliar(condicao, await r2({ passos: [{ tipo: 'esclarecer', opcoes: [] }], excedente: false }))
   assert.deepEqual([perguntou.interprete, perguntou.limites], ['sim', []])
+  // As opções oferecidas são parte do que se julga: outras opções, outra chave.
+  const outras = q.avaliar(condicao, await r2({ passos: [{ tipo: 'esclarecer', opcoes: ['patio'] }],
+    excedente: false }))
+  assert.notEqual(outras.chaves.leitura, perguntou.chaves.leitura)
 })
 
 test('QA02-05: dado errado, mas coerente com a semente, reprova; sem dado esperado, espera uma pessoa', async () => {
@@ -467,6 +485,19 @@ test('QA02-05: o teste exibido precisa somar face e bônus, e o esperado pode fi
   assert.ok(q.avaliar(persuadir, { ...resultado, registro }).integridade.includes('teste_incoerente'))
   const semTeste = { ...persuadir, efeitos: [{ ...persuadir.efeitos[0], teste: { sucesso: true } }] }
   assert.equal(q.avaliar(semTeste, resultado).efeitos, 'nao')
+})
+
+test('pareceres: teste exibido, sorteio e texto separam chaves; fato igual repete a chave', async () => {
+  const persuadir = caso('Tento convencer Nara.', [botao('falar', { npc: 'nara' })], [[D('persuadir')]],
+    [efeito([{ tipo: 'pendencia', valor: { tipo: 'persuasao' } }])])
+  const { resultado, nota } = await notar(persuadir, P(E('persuadir')))
+  assert.deepEqual(q.avaliar(persuadir, structuredClone(resultado)).chaves, nota.chaves)
+  const registro = structuredClone(resultado.registro)
+  registro.interacao.teste = { face: 3, bonus: 2, total: 5, sucesso: false }
+  const teste = q.avaliar(persuadir, { ...resultado, registro }).chaves
+  const sorteio = q.avaliar(persuadir, { ...resultado, sorteio: { ...resultado.sorteio, contador: 99 } }).chaves
+  assert.deepEqual([teste.leitura === nota.chaves.leitura, teste.efeitos === nota.chaves.efeitos,
+    teste.resposta === nota.chaves.resposta, sorteio.efeitos === nota.chaves.efeitos], [true, false, false, false])
 })
 
 test('pareceres: decidem só o que estava em aberto, inclusive efeitos e dano, e a recusa legível', async () => {

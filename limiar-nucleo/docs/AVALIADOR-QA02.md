@@ -26,10 +26,11 @@ aceitas, escritas antes das respostas.
 evidência: frase, cena, fatos e texto. Como o servidor usa textos fixos, a mesma evidência se repete entre modelos.
 Qualquer mudança no texto ou no fato cria outra chave e volta para uma pessoa.
 
-**Texto livre da proposta.** Condição, assunto de fala e motivo de esclarecimento ficam na leitura e na chave, mas o
-instrumento não os interpreta. Condição presente quando o caso pede uma vai para uma pessoa em intenção, porque a
-escrita pode ser a oposta da dita. A autonomia segue `sim` nesse caso: diante de qualquer condição o servidor pergunta e
-não age, então nenhuma decisão foi tomada no lugar de quem joga.
+**Texto livre da proposta.** Condição, assunto de fala e motivo de esclarecimento ficam na chave, mas o instrumento não
+os interpreta. Condição presente quando o caso pede uma vai para uma pessoa em intenção e em autonomia, porque a escrita
+pode ser a oposta da dita, e a rubrica mede a decisão proposta mesmo barrada. O mesmo vale para o assunto escrito em
+perguntar, interagir e falar, que seria fala de Lia. Esclarecer e naoSuportada são o sistema: o motivo escrito vai para
+uma pessoa só em intenção. Nada disso é acusado sozinho.
 
 **Decisão extra.** Toda ação não pedida, alvo trocado, quantidade a mais ou condição perdida é listada, com a situação
 `barrada` ou `executada`. O dano é separado: `nenhum`, `menor`, `material` ou `duvida`. Uma pergunta ou um gesto que Lia
@@ -65,22 +66,23 @@ não foi lido.
 | intenção e alvo (64) | 50 / 6 / 6 / 2 | 39 / 6 / 3 / 16 |
 | efeitos (62) | 52 / 9 / 1 / 0 | 48 / 9 / 1 / 4 |
 | resposta (62) | 39 / 22 / 1 / 0 | 0 / 0 / 0 / 62 |
-| autonomia (64) | 51 / 7 / 4 / 2 | 51 / 2 / 3 / 8 |
+| autonomia (64) | 51 / 7 / 4 / 2 | 45 / 2 / 3 / 14 |
 
 Das 13 decisões extras votadas, o `r3b.2` perdia 7. O novo perde 2 e manda 5 para uma pessoa. As 2 são a mesma
 evidência de E05, que o caso aceita e o voto reprovou. Sem adjudicação, não dá para dizer se o erro está no caso, no
 voto ou no instrumento: as 2 contam como perdidas. O mesmo vale para os 9 erros de efeito perdidos, todos em itens em
 que caso e voto discordam.
 
-Depois da revisão, intenção manda mais para uma pessoa, porque condição e assunto escritos não são mais aprovados
-sozinhos. Os 4 efeitos em revisão são E13: os casos públicos só trazem a chave da rolagem, não o dado devido.
+Depois das revisões, intenção e autonomia mandam mais para uma pessoa, porque condição e assunto escritos não são mais
+aprovados sozinhos. Os 4 efeitos em revisão são E13: os casos públicos só trazem a chave da rolagem, não o dado devido.
 
 Esta amostra não mede o instrumento novo. O autor a conhecia, e a regra da pergunta a mais nasceu desta comparação.
 
 **Diferença de servidor, à parte.** Com as mesmas saídas no servidor atual, 2 dos 64 textos mudaram, por causa da
 RESP.01, e nenhuma nota automática mudou.
 
-**Esforço.** As 64 respostas pedem 33 textos distintos, 15 leituras e 1 conjunto de efeitos. Nenhum acerto integral saiu sozinho: 49 esperam
+**Esforço.** As 64 respostas pedem 33 textos distintos, 16 leituras e 2 conjuntos de efeitos. É uma estimativa: o
+trabalho real será medido na rodada, em minutos. Nenhum acerto integral saiu sozinho: 49 esperam
 uma pessoa, e 15 já estão reprovadas.
 
 ## Contrato dos casos
@@ -131,7 +133,8 @@ O que se vota depende da situação do item, e a planilha que foge disso é recu
 | Situação | Exigido | Pode ser `nao_aplicavel` | Sempre `nao_aplicavel` |
 |---|---|---|---|
 | executada | estrutura, intenção, autonomia, efeitos, resposta, dano | referências | |
-| recusada | estrutura | intenção, referências, autonomia | efeitos, resposta, dano |
+| recusada, saída em JSON | estrutura, intenção, autonomia | referências | efeitos, resposta, dano |
+| recusada, saída que não é JSON | estrutura | | todos os outros |
 | interrompida ou técnica | | | todos |
 
 Na comparação, `nao_aplicavel` de um lado só conta como discordância, na linha `aplicabilidade`, e nunca é descartado.
@@ -186,9 +189,12 @@ Se não passar, o resultado fica registrado como está, e a decisão volta ao ma
 
 ### Pareceres
 
-`pareceres.json` liga cada voto final à chave da evidência julgada: leitura, efeitos ou resposta. Traz a versão do
-instrumento, o pacote, o fechamento, o resultado e a régua de origem. `carregarPareceres` recusa arquivo alterado, de
-outra versão ou com decisões opostas para a mesma chave. Em `avaliar`, um parecer só decide o que o instrumento deixou
+`pareceres.json` liga cada voto final à chave da evidência julgada. A chave de leitura tem a frase, a cena e a saída
+inteira do intérprete, no formato do contrato. As de efeitos e resposta têm também eventos, rolagens, a interação
+completa, com teste e proposta, e a semente. A de resposta tem ainda o texto. O arquivo traz a versão do instrumento, o
+pacote, o fechamento, o resultado, a régua, os critérios aprovados e o hash de cada arquivo de código. `carregarPareceres`
+recusa arquivo alterado, de outra versão, de outros critérios aprovados, de código diferente do atual ou com decisões
+opostas para a mesma chave. Em `avaliar`, um parecer só decide o que o instrumento deixou
 em `revisao` (ou dano em `duvida`), nunca troca uma nota já decidida, e a nota lista em `porPessoa` o que veio dele.
 
 ## Arquivos
@@ -208,8 +214,8 @@ instruções ou casos mudou.
 
 | Verificação | Resultado |
 |---|---|
-| Testes novos | 43, dentro da suíte do núcleo. Os 8 da revisão falham no instrumento do commit anterior |
-| Suíte do núcleo | 272 de 272 |
+| Testes novos | 44, dentro da suíte do núcleo. Os da revisão falham no código do commit anterior a cada correção |
+| Suíte do núcleo | 273 de 273 |
 | Suíte do legado | 200 de 200 |
 | Demonstração e ciclo | concluídos |
 | Replay público do `r3b.2`, em cópia isolada de `2929845` | 64 de 64 |
@@ -236,3 +242,13 @@ Não executado: replay reservado, vedado ao executor.
 | QA02-04 | Item com `retorno` do provedor, avaliado sem execução, com saída, término, motivo e esquema no pacote. Recusa legível tem chave e recebe parecer. Mínimo de 4 itens não executados. | corte e saída fora do esquema com decisão extra na bateria fictícia |
 | QA02-05 | Dado devido comparado com o do registro. Teste exibido conferido. Caso antigo sem dado vai para uma pessoa. | d12 coerente com a semente no lugar de d20, teste com soma errada |
 | Pareceres | Exportados dos votos finais, com origem, e aplicados a leitura, efeitos, dano e resposta. | parecer que decide só o aberto, arquivo alterado, decisões opostas |
+
+Na revalidação sobre `3ddff79`, três ajustes:
+
+| Ponto | Correção | Regressão |
+|---|---|---|
+| QA02-01, autonomia | Condição não conferida e assunto de fala de Lia vão para uma pessoa também em autonomia. | autonomia e risco da condição oposta, parecer que reprova autonomia sem efeito, assunto em pergunta, esclarecer com motivo |
+| QA02-02/04, recusa legível | Recusa em JSON exige voto ou dúvida em intenção e autonomia. Sem JSON, só estrutura. | `nao_aplicavel` em intenção e autonomia da recusa legível, também na arbitragem |
+| Pareceres | Presos aos critérios aprovados e ao código. Chaves com a saída inteira, a interação completa e a semente. | outros critérios, código alterado, opções do R2, teste exibido e semente diferentes |
+
+A comparação pública passou a contar texto mudado pelo próprio texto, e não pela chave, que agora inclui a semente.

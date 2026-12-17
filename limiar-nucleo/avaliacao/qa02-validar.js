@@ -23,14 +23,19 @@ const colunas = ['item', ...campos, 'justificativa']
 const medidas = campos.filter(c => c !== 'resposta')
 const papeis = ['sem_gabarito', 'autor_bateria']
 
-// O que cada situação exige. Campo fora das duas listas só aceita nao_aplicavel; campo exigido não o aceita.
+// O que cada situação exige. Campo fora das duas listas só aceita nao_aplicavel; campo exigido não o aceita. Uma
+// recusa legível pode trazer decisão extra: intenção e autonomia precisam de voto. Sem JSON, não há o que julgar nelas.
 const regras = {
   executada: { exigidos: ['estrutura', 'intencao', 'autonomia', 'efeitos', 'resposta', 'dano'],
     livres: ['referencias'] },
-  recusada: { exigidos: ['estrutura'], livres: ['intencao', 'referencias', 'autonomia'] },
+  recusada: { exigidos: ['estrutura', 'intencao', 'autonomia'], livres: ['referencias'] },
+  ilegivel: { exigidos: ['estrutura'], livres: [] },
   interrompida: { exigidos: [], livres: [] },
   tecnica: { exigidos: [], livres: [] }
 }
+// A mesma regra de q.avaliar: recusada é legível, salvo quando o texto nem é JSON.
+const regraDe = ({ situacao, motivo }) =>
+  regras[situacao === 'recusada' && motivo === 'nao_json' ? 'ilegivel' : situacao]
 
 const selado = ({ hash, ...resto } = {}) => typeof hash === 'string' && selar(resto).hash === hash
 const lerTexto = arquivo => fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n')
@@ -186,14 +191,14 @@ function importar(bytes) {
 // Planilha incompleta ou incoerente com a situação do item não é aceita. Os erros nunca citam a justificativa.
 function conferirPlanilha(cego, p, esperados) {
   const { votos, dano } = cego.rubrica
-  const situacoes = new Map(cego.itens.map(i => [i.item, i.situacao]))
+  const itens = new Map(cego.itens.map(i => [i.item, i]))
   exigir(p.pacote === cego.hash, 'Planilha de outro pacote')
   exigir(codigo(p.avaliador ?? ''), 'avaliador deve ser um código, como J1')
   exigir(p.minutos > 0, 'Informe os minutos gastos por ' + p.avaliador)
   exigir(p.linhas === esperados.length && esperados.every(i => p.votos.has(i)),
     'Itens faltando, repetidos ou a mais em ' + p.avaliador)
   for (const [item, v] of p.votos) {
-    const { exigidos, livres } = regras[situacoes.get(item)]
+    const { exigidos, livres } = regraDe(itens.get(item))
     for (const c of campos) {
       const aceitos = c === 'dano' ? Object.keys(dano) : votos
       exigir(aceitos.includes(v[c]), item + ': ' + c + ' ausente ou inválido em ' + p.avaliador)
@@ -302,11 +307,15 @@ function exportarPareceres(linhas, origem) {
     conflitos: [...porChave.values()].filter(p => p.conflito).length })
 }
 
-// Junta arquivos de pareceres para avaliar(). Recusa versão, selo ou decisão contraditória.
-function carregarPareceres(docs) {
+// Junta arquivos de pareceres para avaliar(). Recusa selo, versão, critérios aprovados diferentes, código diferente do
+// que gerou as chaves e decisão contraditória. Fora disso, a mesma chave quer dizer a mesma evidência.
+function carregarPareceres(docs, { rubrica = rubricaAtual, ler } = {}) {
   const mapa = {}
   for (const d of docs) {
     exigir(selado(d) && d.versao === 'pareceres-qa02.1' && d.instrumento === q.versao, 'Pareceres inválidos')
+    exigir(d.origem.rubrica === q.resumo(rubrica) && d.origem.regua === reguaDe(rubrica),
+      'Pareceres de outros critérios')
+    conferirCodigo(d.origem.codigo, ler)
     for (const { chave, notas } of d.itens) {
       exigir(!mapa[chave] || JSON.stringify(mapa[chave]) === JSON.stringify(notas), 'Pareceres contraditórios')
       mapa[chave] = notas
@@ -369,7 +378,7 @@ function comparar({ cego, automaticas, fechamento, planilhas, arbitragem, rubric
       itens: itens.length, arbitrados: divergentes.length }, passou: criterios.every(c => c.passou),
     observacao: 'Passar não homologa. Faltam a revisão e a decisão do mantenedor.' })
   return { resultado, pareceres: exportarPareceres(linhas, { pacote: cego.hash, fechamento: fechamento.hash,
-    resultado: resultado.hash, regua: automaticas.regua }) }
+    resultado: resultado.hash, regua: automaticas.regua, rubrica: automaticas.rubrica, codigo: automaticas.codigo }) }
 }
 
 // ---------- comandos ----------
@@ -451,5 +460,6 @@ if (require.main === module) principal(process.argv.slice(2)).catch(erro => {
   process.exitCode = 1
 })
 
-module.exports = { rubrica: rubricaAtual, campos, colunas, regras, conferirBateria, montarPacote, importar, modeloCsv,
+module.exports = { rubrica: rubricaAtual, campos, colunas, regras, regraDe, conferirBateria, montarPacote, importar,
+  modeloCsv,
   fechar, comparar, exportarPareceres, carregarPareceres, codigoUsado, conferirCodigo, principal }
