@@ -23,6 +23,13 @@ Novo instrumento separado de r3b.2, corrigir oito achados de auditoria com teste
 - Limitações: texto exibido é sempre julgado por pessoa, uma vez por evidência distinta. Nas 64 respostas públicas são 33 textos e 9 leituras.
 - Próximo passo: revisão do GPT e decisão do mantenedor sobre os critérios de `qa02-rubrica.json`, hoje sem aprovação. Só depois a bateria de 30 itens, escrita por quem não fez o instrumento.
 
+### Correções do Claude em 2026-12-17, código `6da1da6`
+
+- Alteração: QA02-01 a QA02-05 e o fluxo de pareceres, todos com regressão que falha no código `1df44ca`. Resumo em [Revisão do PR 14](../limiar-nucleo/docs/AVALIADOR-QA02.md#revisão-do-pr-14). Novo comando `fechar` antes da arbitragem. Rubrica com aplicabilidade por situação e mínimo de 4 itens não executados, ainda sem aprovação.
+- Testes: núcleo 272/272, com 43 do avaliador, legado 200/200, demonstração e ciclo. `homologacao.js` não mudou, então o replay histórico não foi repetido.
+- Comparação pública refeita, só diagnóstico: intenção manda 16 para uma pessoa (eram 10), efeitos 4, todos E13, porque os casos públicos não trazem o dado devido. As 2 decisões extras perdidas e os 9 efeitos perdidos ficam como perdidos, sem atribuir a culpa ao gabarito.
+- Próximo passo: nova revisão do GPT. Depois, o mantenedor decide critérios, teto de revisão e quem escreve a bateria e quem vota.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.
