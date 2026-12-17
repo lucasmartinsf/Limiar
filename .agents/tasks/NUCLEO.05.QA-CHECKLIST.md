@@ -140,8 +140,9 @@ Estrutura passou com 126/128. Direção das divergências, em respostas, públic
 
 Ressalvas para a revisão:
 
-- O `J1` declarou autoria `nenhuma` nos dois conjuntos. A designação previa `casos_reservados` no reservado. O critério
-  continua atendido pelo `J2`, mas a declaração precisa ser confirmada.
+- O `J1` declarou autoria `nenhuma` nos dois conjuntos, e a designação previa `casos_reservados` no reservado. O
+  mantenedor esclareceu em 2026-12-17 que o GPT votou em uma aba anônima, sem o contexto de quem escreveu os casos. A
+  declaração descreve essa conversa. O modelo é o mesmo que escreveu os casos, e o critério é atendido também só pelo `J2`.
 - O árbitro decidiu 22 de 92 itens e pediu explicações ao Claude, autor do instrumento. Uma explicação chegou a listar
   regras de campos, entre elas a de um campo em disputa no item reservado recebido por engano, e foi retirada depois.
 - Em resposta, o instrumento divergiu em 25 itens. Os dois julgadores deram votos diferentes entre si em 11 itens, então
