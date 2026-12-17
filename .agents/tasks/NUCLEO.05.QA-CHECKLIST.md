@@ -16,10 +16,9 @@ Complementa o [guia](../../limiar-nucleo/docs/HOMOLOGACAO-QA.md). Preparado pelo
 | 7 | Validar e fechar cada conjunto | mantenedor | **fechados** |
 | 8 | Arbitrar divergências e dúvidas | árbitro | **concluído**, 14 públicos e 8 reservados |
 | 9 | Consolidar e aplicar o gate | mantenedor | **aplicado, não passou** |
-| 10 | Revisar o resultado e encerrar a QA, aprovada ou reprovada | GPT e mantenedor | **liberado** |
+| 10 | Revisar o resultado e encerrar a QA, aprovada ou reprovada | GPT e mantenedor | **encerrada: REPROVADA** |
 
-A RESP.01 só muda código depois do passo 10. Entre os passos 3 e 10, nada em `limiar-nucleo/nucleo/`, `servidor/` ou
-`avaliacao/` muda.
+A dependência da RESP.01 foi satisfeita: mantenedor autorizou o encerramento reprovado e a implementação, após [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/12#pullrequestreview-6383589312) e merge `b5d6830`. Preservar checkpoint e evidências; nenhuma homologação ou reclassificação.
 
 ## 1. Régua
 
@@ -147,6 +146,10 @@ Ressalvas para a revisão:
   regras de campos, entre elas a de um campo em disputa no item reservado recebido por engano, e foi retirada depois.
 - Em resposta, o instrumento divergiu em 25 itens. Os dois julgadores deram votos diferentes entre si em 11 itens, então
   em pelo menos 14 a divergência não vem de desacordo entre eles.
+
+## Decisão de encerramento
+
+O mantenedor autorizou o merge PR #12 e a transição à RESP.01. QA encerrada como REPROVADA. A régua permanece congelada; os achados e ressalvas serão considerados na QA.02, sem reabrir votos. O cenário exposto (e variantes/repetições) fica excluído de futuros conjuntos considerados inéditos.
 
 ## Exposição do Claude a um item reservado
 
