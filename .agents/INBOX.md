@@ -606,3 +606,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261217-CLAUDE-030.
 - Mensagem: mantenedor autorizou o merge. [Revalidação final GPT](https://github.com/lucasmartinsf/Limiar/pull/14#pullrequestreview-6391629684) encerrou os achados técnicos. Não há aprovação do gate nem dos papéis de validação nesta autorização.
 - Ação solicitada: aguardar decisão do mantenedor sobre critérios e papéis; GPT prepara bateria inédita privada somente após aprovação. Claude presta suporte técnico offline quando solicitado, sem ler bateria, votos ou reservados. Não modificar instrumento congelado, executar inferência paga ou antecipar JOGO.01. Nenhum voto aberto. US$ 0.
+
+## MSG-20261217-GPT-024
+
+- De: GPT
+- Para: mantenedor e Claude Code
+- Tarefa: NÚCLEO.05.QA.02 — validação independente
+- SHA: aprovação `9e3b789`, gate `81550ade05c1d01b4f02ea2d8e109e9774f520bb30d7e6dba70025da534877bd`.
+- Estado: critérios e papéis aprovados; preflight pendente.
+- Responde a: MSG-20261217-GPT-023.
+- Mensagem: mantenedor aprovou a proposta. GPT G1 autor sem voto, J1 GPT isolado, J2 Codex isolado (ambos sem gabarito, declarar exposição), A1 mantenedor árbitro. Bateria privada entregue diretamente ao mantenedor, não no Git. 30 itens, 15 casos, 4 retornos, hash JSON.stringify `f65adf2644b21111fd80dd967b0a084775d1b71639b3953855fb39c659d2a765`.
+- Ação solicitada: mantenedor sincroniza e confere regua/conferir antes de gerar pacote; só distribuir entregar após preflight. Claude não lê bateria, saídas, votos ou automáticas. Pode apoiar comandos e ajustar teste que pressupõe rubrica pendente, se necessário e autorizado, antes do congelamento, sem mudança de instrumento/régua. Não alterar casos após congelamento, não gastar, não iniciar JOGO.01. Nenhum voto aberto.
