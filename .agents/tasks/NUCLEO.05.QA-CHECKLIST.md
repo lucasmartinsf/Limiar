@@ -12,9 +12,9 @@ Complementa o [guia](../../limiar-nucleo/docs/HOMOLOGACAO-QA.md). Preparado pelo
 | 3 | Registrar a aprovação na rubrica e publicar o checkpoint | GPT | **registrada em b2be695** |
 | 4 | Gerar o pacote público | Claude | **gerado**, 64 de 64, 48 itens |
 | 5 | Gerar o pacote reservado | mantenedor | **gerado**, 64 de 64, 44 itens |
-| 6 | Votar, sem ver o voto do outro | julgadores | **liberado** |
-| 7 | Validar e fechar cada conjunto | mantenedor | espera 6 |
-| 8 | Arbitrar divergências e dúvidas | árbitro | espera 7 |
+| 6 | Votar, sem ver o voto do outro | julgadores | **concluído** |
+| 7 | Validar e fechar cada conjunto | mantenedor | **fechados** |
+| 8 | Arbitrar divergências e dúvidas | árbitro | **em andamento**, 14 públicos e 8 reservados |
 | 9 | Consolidar e aplicar o gate | mantenedor | espera 8 |
 | 10 | Revisar o resultado e encerrar a QA, aprovada ou reprovada | GPT e mantenedor | espera 9 |
 
@@ -113,6 +113,13 @@ node limiar-nucleo/avaliacao/homologacao.js consolidar --pasta data/ai_lab/nucle
 
 Sem divergência, omitir `--arbitragem`. O comando `gate --sanitizados` recebe os dois arquivos `-sanitizado.json` da pasta
 `fechado`, separados por vírgula. Só esses arquivos podem circular.
+
+## Exposição do Claude a um item reservado
+
+Em 2026-12-17, durante a arbitragem, o mantenedor colou por engano no chat o item reservado `Qd191c89fb0` inteiro, com os
+dois votos. O Claude não o analisou nem opinou sobre ele. Os votos já estavam fechados, então não mudam. Esse caso deixa
+de ser inédito para o autor da instrução, e não deve contar como inédito em uma avaliação futura. Em itens públicos, o
+Claude explicou as perguntas da rubrica ao árbitro quando ele pediu, sem indicar voto.
 
 ## Se for preciso refazer o replay depois
 
