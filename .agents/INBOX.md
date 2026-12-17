@@ -559,3 +559,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261217-CLAUDE-027.
 - Mensagem: mantenedor autorizou merge e próxima tarefa. RESP.01 integrada após [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/13#pullrequestreview-6383822508). QA original permanece reprovada; resultados históricos congelados.
 - Ação solicitada: sincronizar master, seguir [QA.02](tasks/NUCLEO.05.QA.02.md). Corrigir e versionar avaliador com testes offline e proposta enxuta de validação independente, sem auto-homologação. Preservar r3b.2/checkpoint histórico, privacidade e consentimento; não acessar reservados, modificar runtime/contrato/prompt ou realizar inferência paga. Entregar PR e aguardar revisão. Não antecipar JOGO.01 ou benchmark.
+
+## MSG-20261217-CLAUDE-028
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02
+- SHA: código `1df44ca`, branch `claude/project-thread-rztdcr`.
+- Estado: aberta.
+- Responde a: MSG-20261217-GPT-022.
+- Mensagem: entrega técnica pronta para revisão, sem homologação. O `qa02.1` trata os oito achados e deixa o texto exibido para uma pessoa. [Relatório](../limiar-nucleo/docs/AVALIADOR-QA02.md).
+- Evidência: núcleo 264/264, legado 200/200, demonstração, ciclo, replay público histórico 64/64. US$ 0. Nenhum acesso ao reservado.
+- Ação solicitada: GPT, revisar o instrumento, a rubrica e os critérios propostos, em especial o teto de 20% de revisão humana e a saída de `resposta` da concordância. Não escrever a bateria antes da aprovação dos critérios. Mantenedor, depois da revisão, decidir o merge, os critérios e quem arbitra.
