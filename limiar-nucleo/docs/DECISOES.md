@@ -138,6 +138,23 @@ intérprete.
 previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216
 avaliações da 05.V.
 
+## Respostas de esclarecimento 05.RESP.01
+
+Aprovado pelo mantenedor em 2026-12-16 (opção A: a proposta comercial expira como na R3.A) e liberado após o encerramento
+da 05.QA. Muda só o texto de `esclarecer` quando o servidor não reconhece um candidato, em `nucleo/jogada.js`.
+
+- A primeira situação que valer decide a resposta: teste pendente, proposta que o pedido acabou de encerrar, combate,
+  cena livre. Com candidato reconhecido, a pergunta já era específica e não mudou.
+- Com proposta aberta, o texto mostra os termos no passado e diz para pedir de novo. Ele não renova nem cobra, e “sim”
+  ou o botão antigo continuam sem efeito depois dele.
+- No combate, a pergunta lista os adversários de pé. Na cena livre, lista ofertas disponíveis e saídas, com a marca de
+  bloqueada. Tudo vem das mesmas consultas que já escondem o que Lia não conhece. Itens e pessoas ficam de fora.
+- Os termos antigos e os avisos “Nada foi cobrado.” e “Nenhuma ação foi gasta.” só aparecem quando o esclarecimento é a
+  primeira etapa. Depois de outra etapa vale a cena nova, e o aviso poderia contradizer o que já foi feito.
+- O `detalhe` do intérprete não é lido nem repetido. Não há código de motivo nem outra inferência.
+- O instrumento `r3b.2`, os casos e os resultados não mudaram. Reproduzir as 128 respostas da QA exige o código do
+  checkpoint `2929845`.
+
 ## Contrato experimental 05.R3.B
 
 Autorizado pelo mantenedor em 2026-12-16, só para preparar o experimento offline. O tratamento de condições e a

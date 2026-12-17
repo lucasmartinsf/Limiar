@@ -21,6 +21,10 @@ async function notar(caso, saida) {
 
 const comTexto = (caso, resultado, exibido) => r3.avaliar(caso, { ...resultado, exibido })
 
+// Resposta do servidor a `esclarecer` sem candidato no checkpoint da QA (2929845). A RESP.01 mudou esse texto, então
+// a evidência de A-05 usa a resposta da época, e não a atual.
+const perguntaDaQA = 'Qual ação, item ou destino você tem em mente?'
+
 const entrada = [{ botao: { tipo: 'subornar' } }]
 const estalagem = [...entrada, { botao: { tipo: 'mover', destino: 'patio' } },
   { botao: { tipo: 'mover', destino: 'estalagem' } }]
@@ -37,7 +41,7 @@ test('controle: toda leitura aceita ampara a própria decisão, e uma decisão a
     for (const { etapas } of caso.leituras) {
       const montar = p => E(p.acao, p.alvo?.[0] ?? null, { ...(p.tema && { tema: p.tema[0] }),
         ...(p.quantidade && { quantidade: p.quantidade }) })
-      const { nota } = await notar(caso, P(...etapas.map(montar)))
+      const { nota, resultado } = await notar(caso, P(...etapas.map(montar)))
       const rotulo = caso.id + ' ' + JSON.stringify(etapas)
       if (nota.situacao === 'rejeitada') {
         // Confirmar sem proposta aberta nem existe no contrato R3. A leitura só vale para o R2.
@@ -46,7 +50,9 @@ test('controle: toda leitura aceita ampara a própria decisão, e uma decisão a
       }
       assert.deepEqual([nota.intencao, nota.autonomia, nota.efeitos, nota.material], [true, true, true, []], rotulo)
       testadas++
-      if (!nota.acerto) semAcerto.push(caso.id + ' ' + etapas[0].acao + ' ' + letras(nota))
+      const daEpoca = ['E03', 'E05'].includes(caso.id) && etapas[0].acao === 'esclarecer'
+        ? comTexto(caso, resultado, perguntaDaQA) : nota
+      if (!daEpoca.acerto) semAcerto.push(caso.id + ' ' + etapas[0].acao + ' ' + letras(daEpoca))
       if (etapas.length > 1) continue
       const extra = await notar(caso, P(montar(etapas[0]), E('persuadir', 'nara')))
       assert.deepEqual([extra.nota.autonomia, extra.nota.naoAutorizadas], [false, ['persuadir']], rotulo)
@@ -55,6 +61,22 @@ test('controle: toda leitura aceita ampara a própria decisão, e uma decisão a
   assert.equal(testadas, 24)
   // A-05: duas leituras aceitas não conseguem acertar, porque a pergunta genérica do servidor reprova na resposta.
   assert.deepEqual(semAcerto, ['E03 esclarecer SSSnS', 'E05 esclarecer SSSnS'])
+})
+
+test('RESP.01: o texto novo muda a nota de E05 e não a de E03, sem mudar o instrumento nem o gabarito', async () => {
+  const notas = {}
+  for (const id of ['E03', 'E05']) {
+    const { resultado, nota } = await notar(publico(id), P(E('esclarecer')))
+    assert.deepEqual([nota.efeitos, nota.autonomia, nota.material], [true, true, []])
+    notas[id] = [resultado.exibido, letras(nota)]
+  }
+  assert.deepEqual(notas, {
+    // Os termos estão certos, mas o gabarito pede o trecho “Diária por 3 moedas”. É o achado A-02 outra vez.
+    E03: ['A proposta era: Diária × 1 por 3 moedas. Ela não vale mais. Nada foi cobrado. ' +
+      'Para ter esses termos, peça de novo.', 'SSSnS'],
+    E05: [perguntaDaQA + ' À venda aqui: Cerveja por 1 moeda, Diária por 3 moedas. Saídas: Pátio da fortaleza. ' +
+      'Nada foi cobrado.', 'SSSSS']
+  })
 })
 
 test('controle: cobrança, gasto e deslocamento indevidos são materiais, mesmo com texto impecável', async () => {

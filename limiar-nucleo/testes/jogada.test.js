@@ -318,6 +318,103 @@ test('entidade não reconhecida: diz o que está visível e não distingue lugar
   }
 })
 
+// NÚCLEO.05.RESP.01: sem candidato reconhecido, a pergunta usa a proposta que acabou de vencer ou o que Lia vê.
+const esclarecer = (...opcoes) => ({ tipo: 'esclarecer', opcoes })
+const livre = 'Qual ação, item ou destino você tem em mente?'
+
+test('esclarecer com proposta aberta mostra os termos no passado, sem efeito nem proposta nova', () => {
+  const fim = ' Ela não vale mais. Nada foi cobrado. Para ter esses termos, peça de novo.'
+  for (const [e, passos, termos] of [
+    [estalagem, [comprar('diaria', 1)], 'Diária × 1 por 3 moedas.'],
+    [estalagem, [comprar('diaria', 1), { tipo: 'descansar' }], 'Diária × 1 por 3 moedas. Depois: descansar.'],
+    [estalagem, [comprar('venda-cerveja', 2), comprar('diaria', 1)],
+      'Cerveja × 2 por 2 moedas e Diária × 1 por 3 moedas, total de 5 moedas.'],
+    [portao, [subornar, ir('patio')],
+      'Oferecer 2 moedas a Nara pela passagem. Depois: ir para Pátio da fortaleza.']
+  ]) {
+    const aberta = proposta(e, ...passos)
+    const r = dizer(e, 'Confirmo se fizer por menos.', [esclarecer()], aberta)
+    assert.equal(r.texto, 'A proposta era: ' + termos + fim)
+    assert.deepEqual([r.resultado, r.eventos, r.proposta, r.termos], ['esclarecimento', [], undefined, undefined])
+    assert.deepEqual(r.etapas, [{ tipo: 'esclarecer', resultado: 'esclarecimento', eventos: 0, rolagens: 0 }])
+    assert.doesNotMatch(r.texto, /Confirma\?/)
+  }
+})
+
+test('esclarecer sem proposta mostra ofertas e saídas, adversários de pé ou o teste pendente', () => {
+  const paga = mudar(estalagem, { tipo: 'direito', id: 'hospedagem', valor: true })
+  const pendente = mudar(portao, { tipo: 'pendencia', valor: { tipo: 'persuasao' } })
+  for (const [e, texto] of [
+    [estalagem, livre + ' À venda aqui: Cerveja por 1 moeda, Diária por 3 moedas. Saídas: Pátio da fortaleza.' +
+      ' Nada foi cobrado.'],
+    [paga, livre + ' À venda aqui: Cerveja por 1 moeda. Saídas: Pátio da fortaleza. Nada foi cobrado.'],
+    [portao, livre + ' Saídas: Pátio da fortaleza (bloqueada).'],
+    [patio, livre + ' À venda aqui: Tônico por 2 moedas. Saídas: Portão exterior, Estalagem Azul. Nada foi cobrado.'],
+    [luta, 'Qual é o alvo ou a ação? De pé: Lobo cinza, Lobo ruivo. Nenhuma ação foi gasta.'],
+    [ultimo, 'Qual é o alvo ou a ação? De pé: Lobo ruivo. Nenhuma ação foi gasta.'],
+    [pendente, 'Role ou cancele o teste pendente.']
+  ]) {
+    // Um candidato fora da cena não conta como reconhecido.
+    for (const passo of [esclarecer(), esclarecer('dragao')]) {
+      const r = dizer(e, 'Hum.', [passo])
+      assert.deepEqual([r.texto, r.resultado, r.eventos, r.proposta], [texto, 'esclarecimento', [], undefined])
+    }
+  }
+  // Com candidato reconhecido, a pergunta já é específica e não muda, nem com proposta aberta.
+  const aberta = proposta(estalagem, comprar('diaria', 1))
+  for (const atual of [null, aberta]) {
+    for (const [opcoes, texto] of [
+      [['diaria'], 'Você quer Diária por 3 moedas? Nada foi cobrado.'],
+      [['venda-cerveja', 'diaria'],
+        'Qual oferta: Cerveja por 1 moeda ou Diária por 3 moedas? Juntas custam 4 moedas. Nada foi cobrado.'],
+      [['patio'], 'Você quer ir para Pátio da fortaleza?']
+    ]) assert.equal(dizer(estalagem, 'Hum.', [esclarecer(...opcoes)], atual).texto, texto)
+  }
+})
+
+test('esclarecer depois de outra etapa usa a cena nova, não repete a proposta antiga nem nega o que foi feito', () => {
+  const aberta = proposta(estalagem, comprar('diaria', 1))
+  const anda = dizer(estalagem, 'Saio e, hum.', [ir('patio'), esclarecer()], aberta)
+  assert.deepEqual([anda.estado.personagem.local, anda.etapas.map(x => x.resultado)],
+    ['patio', ['sucesso', 'esclarecimento']])
+  assert.ok(anda.texto.endsWith('\n' + livre +
+    ' À venda aqui: Tônico por 2 moedas. Saídas: Portão exterior, Estalagem Azul.'), anda.texto)
+  assert.doesNotMatch(anda.texto, /Diária|A proposta era/)
+
+  // O fôlego foi gasto de verdade, então a pergunta seguinte não pode dizer que nada foi.
+  const ferida = mudar(luta, { tipo: 'pv', delta: -5 })
+  const folego = dizer(ferida, 'Uso o fôlego e, hum.', [{ tipo: 'folego' }, esclarecer()])
+  assert.deepEqual(folego.etapas.map(x => x.resultado), ['sucesso', 'esclarecimento'])
+  assert.match(folego.texto, /\nQual é o alvo ou a ação\? De pé: Lobo cinza, Lobo ruivo\.$/)
+
+  // Compra nova no mesmo pedido: só ela aparece como proposta.
+  const nova = dizer(estalagem, 'Quero uma cerveja e, hum.', [comprar('venda-cerveja', 1), esclarecer()], aberta)
+  assert.deepEqual([nova.proposta.etapas, nova.eventos], [['Cerveja × 1 por 1 moeda'], []])
+  assert.equal(nova.texto, livre + ' À venda aqui: Cerveja por 1 moeda, Diária por 3 moedas. Saídas: Pátio da ' +
+    'fortaleza.\nCerveja × 1 por 1 moeda. Confirma? Nada foi cobrado.')
+  const antes = dizer(estalagem, 'Hum, e uma cerveja.', [esclarecer(), comprar('venda-cerveja', 1)], aberta)
+  assert.deepEqual([antes.proposta, antes.eventos, antes.etapas.length], [undefined, [], 1])
+  assert.match(antes.texto, /^A proposta era: Diária × 1 por 3 moedas\.[\s\S]*\nNão executado: comprar Cerveja\.$/)
+})
+
+test('esclarecer não revela lugar oculto nem repete o texto livre do intérprete', () => {
+  const toca = a.locais.find(l => l.id === 'toca').nome
+  const marcador = 'MARCADOR-PRIVADO'
+  const aberta = proposta(patio, comprar('venda-tonico', 1))
+  const r3 = (alvo, detalhe) => ({ primeiro: { acao: 'esclarecer', alvo, detalhe }, segundo: null, excedente: false })
+  for (const e of [portao, patio, estalagem, luta]) {
+    for (const atual of e === patio ? [null, aberta] : [null]) {
+      const [vazio, marcado, oculto] = [r3(null, null), r3(marcador, marcador), r3('toca', null)]
+        .map(p => resolver(a, e, nunca, p, 'Hum.', atual).interacao.texto)
+      assert.equal(marcado, vazio)
+      if (e === luta) continue
+      // A toca ainda não foi descoberta: nomeá-la dá a mesma resposta de não nomear nada.
+      assert.equal(oculto, vazio)
+      assert.ok(!vazio.includes(toca), vazio)
+    }
+  }
+})
+
 test('a projeção narrativa continua representando os registros de proposta e de aceite composto', () => {
   for (const [antes, passos, fatos, exibida] of [
     [portao, [subornar, ir('patio')], ['1:moedas', '1:entrada', '2:deslocamento'], null],

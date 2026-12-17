@@ -14,6 +14,8 @@ const comercial = p => ['comprar', 'subornar', 'confirmar'].includes(p.tipo)
 const vencida = 'A proposta não vale mais. Nada foi cobrado.'
 
 const moedas = n => n + (n === 1 ? ' moeda' : ' moedas')
+const maiuscula = texto => texto[0].toUpperCase() + texto.slice(1)
+const minuscula = texto => texto[0].toLowerCase() + texto.slice(1)
 const simples = (resultado, texto) => ({ eventos: [], rolagens: 0, resultado, texto })
 const recusar = texto => simples('falha', texto + ' Nada foi cobrado.')
 const etapa = (tipo, r) => ({ tipo, resultado: r.resultado, eventos: r.eventos.length, rolagens: r.rolagens })
@@ -50,7 +52,35 @@ function trabalhos(a, e, sobre) {
   }).join('\n')
 }
 
-function consultar(a, e, passo, pedido) {
+// O que Lia vê na cena e que uma pergunta pode listar.
+const saidas = (a, e) => acoes.caminhos(a, e).map(s => s.nome + (s.bloqueio ? ' (bloqueada)' : ''))
+const vendas = r => r.ofertas.filter(o => o.disponivel).map(o => o.nome + ' por ' + moedas(o.preco))
+const dePe = r => r.inimigos.filter(i => i.vivo).map(i => i.nome)
+
+function termosVencidos({ cobrancas, etapas, depois, total }) {
+  const soma = cobrancas.length > 1 ? ', total de ' + moedas(total) : ''
+  return 'A proposta era: ' + etapas.slice(0, cobrancas.length).join(' e ') + soma + '.' +
+    (depois ? ' Depois: ' + minuscula(etapas.at(-1)) + '.' : '') +
+    ' Ela não vale mais. Nada foi cobrado. Para ter esses termos, peça de novo.'
+}
+
+// Sem candidato reconhecido, completa a pergunta com o estado visível. `inicio` só existe na primeira etapa do
+// pedido e traz a proposta que ele acabou de encerrar. Depois de outra etapa, os termos e os avisos não valeriam.
+function esclarecer(a, e, { opcoes }, inicio) {
+  const r = ref.conhecidas(a, e)
+  const pergunta = intencoes.perguntar(a, e, opcoes, r)
+  if (e.pendencia || ref.todas(r).some(x => opcoes.includes(x.id))) return simples('esclarecimento', pergunta)
+  if (inicio?.aberta) return simples('esclarecimento', termosVencidos(inicio.aberta))
+  const visivel = { 'De pé': dePe(r), 'À venda aqui': vendas(r), 'Saídas': saidas(a, e) }
+  const linhas = Object.entries(visivel).filter(([, nomes]) => nomes.length)
+    .map(([rotulo, nomes]) => rotulo + ': ' + nomes.join(', ') + '.')
+  if (inicio && e.combate) linhas.push('Nenhuma ação foi gasta.')
+  if (inicio && visivel['À venda aqui'].length) linhas.push('Nada foi cobrado.')
+  return simples('esclarecimento', [pergunta, ...linhas].join(' '))
+}
+
+function consultar(a, e, passo, pedido, inicio = null) {
+  if (passo.tipo === 'esclarecer') return esclarecer(a, e, passo, inicio)
   if (passo.desconhecido) {
     const colecao = { caminho: 'lugares', ofertas: 'ofertas' }[passo.assunto]
     if (colecao) return simples('informacao', naoReconhecido(a, e, ref.conhecidas(a, e), colecao).texto)
@@ -69,16 +99,13 @@ const posse = r => r.itens.filter(i => i.quantidade).map(i => i.nome)
 // Diz o que não foi reconhecido e o que está visível. Um lugar oculto recebe a mesma resposta de um inexistente.
 function naoReconhecido(a, e, r, colecao) {
   const [inicio, opcoes, vazio, fim = ''] = {
-    lugares: ['Não reconheci esse lugar. Saídas visíveis: ',
-      acoes.caminhos(a, e).map(s => s.nome + (s.bloqueio ? ' (bloqueada)' : '')), 'Sem saída disponível agora.'],
+    lugares: ['Não reconheci esse lugar. Saídas visíveis: ', saidas(a, e), 'Sem saída disponível agora.'],
     npcs: ['Não reconheci essa pessoa. Aqui está: ', r.npcs.filter(n => n.presente).map(n => n.nome),
       'Não há ninguém aqui.'],
-    inimigos: ['Não reconheci esse adversário. De pé: ', r.inimigos.filter(i => i.vivo).map(i => i.nome),
-      'Não há combate em andamento.', ' Nenhuma ação foi gasta.'],
+    inimigos: ['Não reconheci esse adversário. De pé: ', dePe(r), 'Não há combate em andamento.',
+      ' Nenhuma ação foi gasta.'],
     itens: ['Não reconheci esse item. Você tem: ', posse(r), 'Você não tem itens.', ' Nada foi usado.'],
-    ofertas: ['Não reconheci essa oferta. Aqui há: ',
-      r.ofertas.filter(o => o.disponivel).map(o => o.nome + ' por ' + moedas(o.preco)), 'Não há ofertas aqui.',
-      ' Nada foi cobrado.'],
+    ofertas: ['Não reconheci essa oferta. Aqui há: ', vendas(r), 'Não há ofertas aqui.', ' Nada foi cobrado.'],
     missoes: ['Não reconheci esse trabalho. Você conhece: ', r.missoes.map(m => m.nome),
       'Você precisa conversar com quem oferece o trabalho.']
   }[colecao]
@@ -181,7 +208,6 @@ function guardar(a, e, passo, pedido) {
 }
 
 const iguais = (x, y) => JSON.stringify(x) === JSON.stringify(y)
-const maiuscula = texto => texto[0].toUpperCase() + texto.slice(1)
 
 // Reúne as compras ou o suborno do pedido e, no máximo, uma etapa posterior. `confirmar` vindo do intérprete só traz
 // de volta a proposta em aberto: repetir uma oferta que já está nela é reafirmar, não comprar mais uma.
@@ -284,7 +310,7 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
       interacao.resultado = r.resultado
       break
     }
-    const { comando, resposta } = semEfeito(passo) ? { resposta: consultar(a, e, passo, pedido) }
+    const { comando, resposta } = semEfeito(passo) ? { resposta: consultar(a, e, passo, pedido, i ? null : { aberta }) }
       : passo.ressalva ? { resposta: condicionada(a, e, passo) } : preparar(a, e, passo, pedido)
     const r = resposta ?? motor(a, e, rolar, comando)
     etapas.push(etapa(passo.tipo, r))

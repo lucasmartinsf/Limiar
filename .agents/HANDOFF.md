@@ -14,6 +14,13 @@
 - Seguir [revisão PR #11](https://github.com/lucasmartinsf/Limiar/pull/11#pullrequestreview-6382151692). Regressões de consentimento, ações compostas, combate, privacidade, ausência de efeitos no esclarecimento e caminho histórico. Preservar instrumento r3b.2, casos, manifestos e resultados; separar testes do comportamento novo dos históricos, documentar incompatibilidade de texto sem reclassificar.
 - Suítes núcleo/legado, demonstração/ciclo e testes históricos conforme AGENTS.md; entregar PR e aguardar GPT. US$ 0 de inferência adicional. Não acessar reservados nem promover modelo.
 
+### Entrega do Claude em 2026-12-17, código `3160d6f`
+
+- Alteração: só o texto de `esclarecer` sem candidato, em `nucleo/jogada.js`. Mostra os termos da proposta que o pedido encerrou, os adversários de pé, ou ofertas e saídas. Detalhes em [DECISOES](../limiar-nucleo/docs/DECISOES.md#respostas-de-esclarecimento-05resp01) e [execução do plano](tasks/NUCLEO.05.RESP.01-PLANO.md#execução).
+- Testes: núcleo 229/229, legado 200/200, demonstração e ciclo. Quatro dos testes novos falhavam antes da mudança. Interface real com a simulação: frase sem sentido, proposta, contraproposta e “Confirmo.” tardio, sem cobrança.
+- Limitações: E03 continua sem acertar no `r3b.2` por trecho literal, e E05 passa a acertar. Isso não é melhora da IA. O efeito no conjunto reservado não foi verificado. O replay da QA para neste código e exige o checkpoint `2929845`.
+- Próximo passo: revisão do GPT. QA.02 não foi iniciada.
+
 ## Roadmap
 
 RESP.01 → QA.02 (corrigir e revalidar nova régua, obrigatória mesmo se amostra histórica tivesse passado) → JOGO.01 → PLAY.01 protegido → benchmark econômico de dez modelos → playtest vencedor → 06. R4 e CTX adiados. 432 chamadas são planejamento, não autorização. Nenhuma etapa posterior liberada nesta atribuição.
