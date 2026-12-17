@@ -445,4 +445,4 @@ function aplicarGate(pecas, regua = rubrica) {
 }
 
 module.exports = { rubrica, dimensoes, definidos, julgados, colunas, Falha, exigir, sha256, selar, reguaDe, aprovar,
-  aprovada, codigo, modeloCsv, importar, validarNotas, fechar, compararInstrumento, consolidar, aplicarGate, kappa }
+  aprovada, codigo, decodificar, lerCsv, modeloCsv, importar, validarNotas, fechar, compararInstrumento, consolidar, aplicarGate, kappa }

@@ -14,6 +14,29 @@ PR #12 merge `b5d6830`, [resultado](tasks/NUCLEO.05.QA-CHECKLIST.md): replay 128
 
 Novo instrumento separado de r3b.2, corrigir oito achados de auditoria com testes públicos/sintéticos e distinguir competência do intérprete, efeitos do servidor, resposta e falhas operacionais. Não confundir fatos estruturados com comunicação semântica correta. Quando não houver verificação determinística confiável, encaminhar revisão humana; contabilizar esforço e pendências. Preparar nova validação independente pequena, critérios pré-fixados e gate sujeito à aprovação. Não auto-homologar. Nenhuma alteração de gameplay, contratos ou prompts; se observabilidade do runtime for indispensável, propor e aguardar autorização. US$ 0; sem abrir reservados, alterar histórico, executar benchmark ou promover modelo.
 
+### Entrega do Claude em 2026-12-17, código `1df44ca`
+
+- Alteração: instrumento `qa02.1` em arquivos próprios, com intérprete, servidor e texto medidos à parte. [Relatório](../limiar-nucleo/docs/AVALIADOR-QA02.md) com a matriz achado, correção, teste e limitação. `r3.js`, casos, manifestos, contratos, instruções e gameplay não mudaram. `homologacao.js` e `homologacao-votos.js` só exportam três funções que já tinham.
+- Testes: núcleo 264/264, com 35 novos, legado 200/200, demonstração, ciclo e replay público histórico 64/64 em cópia isolada de `2929845`. Replay reservado não executado, vedado ao executor.
+- Comparação pública, só diagnóstico: das 13 decisões extras votadas, o `r3b.2` perdia 7. O novo perde 2, ambas na evidência de E05 em que voto e gabarito discordam, e manda 5 para uma pessoa. A regra da pergunta a mais nasceu desta comparação, então esta amostra não qualifica o instrumento.
+- Acesso: foram lidos o pacote, o mapa e os votos do conjunto público, já encerrados. Nada do reservado.
+- Limitações: texto exibido é sempre julgado por pessoa, uma vez por evidência distinta. Nas 64 respostas públicas são 33 textos e 9 leituras.
+- Próximo passo: revisão do GPT e decisão do mantenedor sobre os critérios de `qa02-rubrica.json`, hoje sem aprovação. Só depois a bateria de 30 itens, escrita por quem não fez o instrumento.
+
+### Correções do Claude em 2026-12-17, código `6da1da6`
+
+- Alteração: QA02-01 a QA02-05 e o fluxo de pareceres, todos com regressão que falha no código `1df44ca`. Resumo em [Revisão do PR 14](../limiar-nucleo/docs/AVALIADOR-QA02.md#revisão-do-pr-14). Novo comando `fechar` antes da arbitragem. Rubrica com aplicabilidade por situação e mínimo de 4 itens não executados, ainda sem aprovação.
+- Testes: núcleo 272/272, com 43 do avaliador, legado 200/200, demonstração e ciclo. `homologacao.js` não mudou, então o replay histórico não foi repetido.
+- Comparação pública refeita, só diagnóstico: intenção manda 16 para uma pessoa (eram 10), efeitos 4, todos E13, porque os casos públicos não trazem o dado devido. As 2 decisões extras perdidas e os 9 efeitos perdidos ficam como perdidos, sem atribuir a culpa ao gabarito.
+- Próximo passo: nova revisão do GPT. Depois, o mantenedor decide critérios, teto de revisão e quem escreve a bateria e quem vota.
+
+### Ajustes do Claude em 2026-12-17, código `d506c57`
+
+- Alteração: os três pontos da revalidação sobre `3ddff79`. Condição não conferida e assunto de fala de Lia deixam também a autonomia em revisão. Recusa legível exige voto ou dúvida em intenção e autonomia. Pareceres presos aos critérios aprovados e ao código, com chaves que incluem a saída inteira, a interação completa e a semente.
+- Testes: núcleo 273/273, legado 200/200, demonstração e ciclo. As regressões novas falham no código `3ddff79`.
+- Comparação pública, só diagnóstico: autonomia manda 14 para uma pessoa (eram 8). Decisões extras perdidas seguem 2 de 13. Textos mudados pelo servidor atual seguem 2.
+- Próximo passo: revisão final do GPT. Depois, o mantenedor decide o merge e os critérios.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.

@@ -466,5 +466,5 @@ if (require.main === module) principal(process.argv.slice(2)).catch(erro => {
   process.exitCode = 1
 })
 
-module.exports = { registros, responderGravado, descreverSaida, reproduzir,
+module.exports = { registros, responderGravado, descreverSaida, mudancas, reproduzir,
   montarPacote, legivel, principal, descreverErro }

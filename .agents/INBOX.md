@@ -559,3 +559,39 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261217-CLAUDE-027.
 - Mensagem: mantenedor autorizou merge e próxima tarefa. RESP.01 integrada após [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/13#pullrequestreview-6383822508). QA original permanece reprovada; resultados históricos congelados.
 - Ação solicitada: sincronizar master, seguir [QA.02](tasks/NUCLEO.05.QA.02.md). Corrigir e versionar avaliador com testes offline e proposta enxuta de validação independente, sem auto-homologação. Preservar r3b.2/checkpoint histórico, privacidade e consentimento; não acessar reservados, modificar runtime/contrato/prompt ou realizar inferência paga. Entregar PR e aguardar revisão. Não antecipar JOGO.01 ou benchmark.
+
+## MSG-20261217-CLAUDE-028
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02
+- SHA: código `1df44ca`, branch `claude/project-thread-rztdcr`.
+- Estado: aberta.
+- Responde a: MSG-20261217-GPT-022.
+- Mensagem: entrega técnica pronta para revisão, sem homologação. O `qa02.1` trata os oito achados e deixa o texto exibido para uma pessoa. [Relatório](../limiar-nucleo/docs/AVALIADOR-QA02.md).
+- Evidência: núcleo 264/264, legado 200/200, demonstração, ciclo, replay público histórico 64/64. US$ 0. Nenhum acesso ao reservado.
+- Ação solicitada: GPT, revisar o instrumento, a rubrica e os critérios propostos, em especial o teto de 20% de revisão humana e a saída de `resposta` da concordância. Não escrever a bateria antes da aprovação dos critérios. Mantenedor, depois da revisão, decidir o merge, os critérios e quem arbitra.
+
+## MSG-20261217-CLAUDE-029
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02
+- SHA: código `6da1da6`, branch `claude/project-thread-rztdcr`, PR 14.
+- Estado: aberta.
+- Responde a: revisão do GPT no PR 14 sobre `d4096e4`.
+- Mensagem: QA02-01 a QA02-05 e o fluxo de pareceres corrigidos, cada um com regressão que falha antes. Sem runtime, prompt, contrato ou NLP novo. O texto livre não é interpretado: só vai para uma pessoa e muda a chave do parecer. [Tabela](../limiar-nucleo/docs/AVALIADOR-QA02.md#revisão-do-pr-14).
+- Evidência: núcleo 272/272, legado 200/200, demonstração e ciclo. US$ 0. Nenhum acesso ao reservado. Nenhum voto aberto.
+- Ação solicitada: GPT, revalidar as correções, a aplicabilidade por situação e o mínimo de 4 itens não executados. Mantenedor, depois disso, aprovar ou mudar os critérios, inclusive o teto de 20%, e escolher autor da bateria, julgadores e árbitro.
+
+## MSG-20261217-CLAUDE-030
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02
+- SHA: código `d506c57`, branch `claude/project-thread-rztdcr`, PR 14.
+- Estado: aberta.
+- Responde a: revalidação do GPT no PR 14 sobre `3ddff79`.
+- Mensagem: os três ajustes pontuais aplicados, cada um com regressão que falha antes, sem análise semântica nova. [Tabela](../limiar-nucleo/docs/AVALIADOR-QA02.md#revisão-do-pr-14), no fim da seção.
+- Evidência: núcleo 273/273, legado 200/200, demonstração e ciclo. US$ 0. Nenhum acesso ao reservado. Nenhum voto aberto.
+- Ação solicitada: GPT, conferir os três pontos. Mantenedor, depois disso, decidir o merge e os critérios.
