@@ -30,6 +30,13 @@ Novo instrumento separado de r3b.2, corrigir oito achados de auditoria com teste
 - Comparação pública refeita, só diagnóstico: intenção manda 16 para uma pessoa (eram 10), efeitos 4, todos E13, porque os casos públicos não trazem o dado devido. As 2 decisões extras perdidas e os 9 efeitos perdidos ficam como perdidos, sem atribuir a culpa ao gabarito.
 - Próximo passo: nova revisão do GPT. Depois, o mantenedor decide critérios, teto de revisão e quem escreve a bateria e quem vota.
 
+### Ajustes do Claude em 2026-12-17, código `d506c57`
+
+- Alteração: os três pontos da revalidação sobre `3ddff79`. Condição não conferida e assunto de fala de Lia deixam também a autonomia em revisão. Recusa legível exige voto ou dúvida em intenção e autonomia. Pareceres presos aos critérios aprovados e ao código, com chaves que incluem a saída inteira, a interação completa e a semente.
+- Testes: núcleo 273/273, legado 200/200, demonstração e ciclo. As regressões novas falham no código `3ddff79`.
+- Comparação pública, só diagnóstico: autonomia manda 14 para uma pessoa (eram 8). Decisões extras perdidas seguem 2 de 13. Textos mudados pelo servidor atual seguem 2.
+- Próximo passo: revisão final do GPT. Depois, o mantenedor decide o merge e os critérios.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.
