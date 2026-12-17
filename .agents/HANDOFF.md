@@ -1,29 +1,22 @@
 # Passagem de contexto
 
-## NÚCLEO.05.QA — encerrada, avaliador reprovado
+## NÚCLEO.05.RESP.01 — integrada
 
-- Mantenedor autorizou merge PR #12 e direcionamento à RESP.01 após [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/12#pullrequestreview-6383589312). Merge `b5d6830`. Encerramento formal: REPROVADA, sem mudar gate-qa.2 ou reclassificar resultados históricos.
-- [Checklist e resultado](tasks/NUCLEO.05.QA-CHECKLIST.md): replay 128/128; dois pacotes, 92 itens, 22 arbitrados, zero pendências reportadas. Estrutura 126/128; intenção 105/124; efeitos 111/124; resposta 90/124; autonomia 107/124. Oito decisões extras não detectadas, zero dano material perdido observado. 223/223 núcleo reportados. GPT conferiu agregados e delta estaticamente, sem reexecutar.
-- Preservar pacotes, votos, consolidados, hashes e checkpoint `2929845` para replay histórico isolado. Sessão anônima J1 não garante independência plena; incidente de exposição reservada ao Claude e consulta ao autor na arbitragem permanecem documentados. Cenário exposto e variantes não contam como inéditos no futuro. Sem reabrir votos nem retirar casos retrospectivamente.
+Mantenedor autorizou merge PR #13 e atribuição QA.02. Merge `5b76e70`, código `3160d6f`, [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/13#pullrequestreview-6383822508). Esclarecimentos sem candidato usam termos vencidos ou fatos visíveis; R3.A preservada. Testes núcleo 229/229, legado 200/200, demonstração/ciclo e interface simulada reportados pelo executor; revisão GPT estática. US$ 0. E03 ainda reprova por substring, E05 passa; não é ganho do intérprete. Resultados históricos não recalculados.
 
-## NÚCLEO.05.RESP.01 — implementação liberada
+## NÚCLEO.05.QA — encerrada reprovada
 
-[Tarefa](tasks/NUCLEO.05.RESP.01.md) | executor Claude Code | revisor GPT | base `b5d6830` | [plano](tasks/NUCLEO.05.RESP.01-PLANO.md).
+PR #12 merge `b5d6830`, [resultado](tasks/NUCLEO.05.QA-CHECKLIST.md): replay 128/128, oito decisões extras não identificadas; concordância abaixo de 95% em quatro dimensões; nenhum dano material perdido observado. Preservar r3b.2, critérios, corpus, manifestos, votos/pacotes e checkpoint `2929845`. Incidente de exposição de item reservado e limitações de independência registrados; cenário exposto e variantes não são inéditos. Claude não acessa reservados.
 
-- Dependências QA satisfeitas pelo encerramento reprovado; implementar agora em branch própria. Patch pequeno em caminho ativo, melhorar esclarecimentos com fatos visíveis, preservar R3.A: qualquer operação posterior encerra a proposta anterior, sem renovação, aceite ou cobrança automática. Proposta anterior no passado, solicitar novo pedido quando necessário. Priorizar pendência, cena atual e candidatos relevantes; evitar misturar termos antigos com nova proposta, ou contradizer efeitos anteriores do mesmo pedido.
-- Seguir [revisão PR #11](https://github.com/lucasmartinsf/Limiar/pull/11#pullrequestreview-6382151692). Regressões de consentimento, ações compostas, combate, privacidade, ausência de efeitos no esclarecimento e caminho histórico. Preservar instrumento r3b.2, casos, manifestos e resultados; separar testes do comportamento novo dos históricos, documentar incompatibilidade de texto sem reclassificar.
-- Suítes núcleo/legado, demonstração/ciclo e testes históricos conforme AGENTS.md; entregar PR e aguardar GPT. US$ 0 de inferência adicional. Não acessar reservados nem promover modelo.
+## NÚCLEO.05.QA.02 — atribuída
 
-### Entrega do Claude em 2026-12-17, código `3160d6f`
+[Tarefa](tasks/NUCLEO.05.QA.02.md) | executor Claude Code | revisor GPT | base `5b76e70` | especificação `a4f3f59`.
 
-- Alteração: só o texto de `esclarecer` sem candidato, em `nucleo/jogada.js`. Mostra os termos da proposta que o pedido encerrou, os adversários de pé, ou ofertas e saídas. Detalhes em [DECISOES](../limiar-nucleo/docs/DECISOES.md#respostas-de-esclarecimento-05resp01) e [execução do plano](tasks/NUCLEO.05.RESP.01-PLANO.md#execução).
-- Testes: núcleo 229/229, legado 200/200, demonstração e ciclo. Quatro dos testes novos falhavam antes da mudança. Interface real com a simulação: frase sem sentido, proposta, contraproposta e “Confirmo.” tardio, sem cobrança.
-- Limitações: E03 continua sem acertar no `r3b.2` por trecho literal, e E05 passa a acertar. Isso não é melhora da IA. O efeito no conjunto reservado não foi verificado. O replay da QA para neste código e exige o checkpoint `2929845`.
-- Próximo passo: revisão do GPT. QA.02 não foi iniciada.
+Novo instrumento separado de r3b.2, corrigir oito achados de auditoria com testes públicos/sintéticos e distinguir competência do intérprete, efeitos do servidor, resposta e falhas operacionais. Não confundir fatos estruturados com comunicação semântica correta. Quando não houver verificação determinística confiável, encaminhar revisão humana; contabilizar esforço e pendências. Preparar nova validação independente pequena, critérios pré-fixados e gate sujeito à aprovação. Não auto-homologar. Nenhuma alteração de gameplay, contratos ou prompts; se observabilidade do runtime for indispensável, propor e aguardar autorização. US$ 0; sem abrir reservados, alterar histórico, executar benchmark ou promover modelo.
 
 ## Roadmap
 
-RESP.01 → QA.02 (corrigir e revalidar nova régua, obrigatória mesmo se amostra histórica tivesse passado) → JOGO.01 → PLAY.01 protegido → benchmark econômico de dez modelos → playtest vencedor → 06. R4 e CTX adiados. 432 chamadas são planejamento, não autorização. Nenhuma etapa posterior liberada nesta atribuição.
+QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.
 
 ## Formato para próximas entregas
 
