@@ -14,9 +14,9 @@ Complementa o [guia](../../limiar-nucleo/docs/HOMOLOGACAO-QA.md). Preparado pelo
 | 5 | Gerar o pacote reservado | mantenedor | **gerado**, 64 de 64, 44 itens |
 | 6 | Votar, sem ver o voto do outro | julgadores | **concluído** |
 | 7 | Validar e fechar cada conjunto | mantenedor | **fechados** |
-| 8 | Arbitrar divergências e dúvidas | árbitro | **em andamento**, 14 públicos e 8 reservados |
-| 9 | Consolidar e aplicar o gate | mantenedor | espera 8 |
-| 10 | Revisar o resultado e encerrar a QA, aprovada ou reprovada | GPT e mantenedor | espera 9 |
+| 8 | Arbitrar divergências e dúvidas | árbitro | **concluído**, 14 públicos e 8 reservados |
+| 9 | Consolidar e aplicar o gate | mantenedor | **aplicado, não passou** |
+| 10 | Revisar o resultado e encerrar a QA, aprovada ou reprovada | GPT e mantenedor | **liberado** |
 
 A RESP.01 só muda código depois do passo 10. Entre os passos 3 e 10, nada em `limiar-nucleo/nucleo/`, `servidor/` ou
 `avaliacao/` muda.
@@ -113,6 +113,39 @@ node limiar-nucleo/avaliacao/homologacao.js consolidar --pasta data/ai_lab/nucle
 
 Sem divergência, omitir `--arbitragem`. O comando `gate --sanitizados` recebe os dois arquivos `-sanitizado.json` da pasta
 `fechado`, separados por vírgula. Só esses arquivos podem circular.
+
+## Resultado do gate
+
+Aplicado pelo mantenedor em 2026-12-17 com `gate-qa.2`, sem mudar parâmetros: **não passou**. Consolidados
+`8ab0d48f` (público) e `5ee158dc` (reservado). Passaram replay 128/128, julgadores, cobertura, nenhuma pendência e
+nenhum dano material perdido. Falharam cinco critérios:
+
+| Critério | Obtido | Exigido |
+|---|---|---|
+| Decisão extra que o instrumento não viu | 8 (7 públicas, 1 reservada) | 0 |
+| Concordância em intenção | 105/124 (84,7%) | 95% |
+| Concordância em efeitos | 111/124 (89,5%) | 95% |
+| Concordância em resposta | 90/124 (72,6%) | 95% |
+| Concordância em autonomia | 107/124 (86,3%) | 95% |
+
+Estrutura passou com 126/128. Direção das divergências, em respostas, público mais reservado:
+
+| Dimensão | Erro visto pelos dois | Erro que o instrumento perdeu | Erro que só o instrumento apontou |
+|---|---|---|---|
+| Estrutura | 2 + 2 | 1 + 1 | 0 + 0 |
+| Intenção | 12 + 6 | 6 + 1 | 6 + 6 |
+| Efeitos | 0 + 1 | 9 + 1 | 1 + 2 |
+| Resposta | 9 + 7 | 22 + 6 | 1 + 5 |
+| Autonomia | 6 + 1 | 7 + 1 | 4 + 5 |
+
+Ressalvas para a revisão:
+
+- O `J1` declarou autoria `nenhuma` nos dois conjuntos. A designação previa `casos_reservados` no reservado. O critério
+  continua atendido pelo `J2`, mas a declaração precisa ser confirmada.
+- O árbitro decidiu 22 de 92 itens e pediu explicações ao Claude, autor do instrumento. Uma explicação chegou a listar
+  regras de campos, entre elas a de um campo em disputa no item reservado recebido por engano, e foi retirada depois.
+- Em resposta, o instrumento divergiu em 25 itens. Os dois julgadores deram votos diferentes entre si em 11 itens, então
+  em pelo menos 14 a divergência não vem de desacordo entre eles.
 
 ## Exposição do Claude a um item reservado
 
