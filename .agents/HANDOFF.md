@@ -1,20 +1,22 @@
 # Passagem de contexto
 
-## NÚCLEO.05.QA — ferramenta integrada; homologação pendente
+## NÚCLEO.05.QA — encerrada, avaliador reprovado
 
-- Mantenedor autorizou merge do PR #10 e atribuição da próxima tarefa em 2026-12-16. Merge `4a39120`, código `438a512`, [revalidação GPT](https://github.com/lucasmartinsf/Limiar/pull/10#pullrequestreview-6373608096). Revisão estática; testes 222/222 núcleo, 200/200 legado e replay público 64/64 reportados pelo Claude.
-- O avaliador r3b.2 não foi homologado. [Guia](../limiar-nucleo/docs/HOMOLOGACAO-QA.md): gate aprovado e julgadores designados; falta geração dos pacotes, replay reservado pelo mantenedor, votos, arbitragem e consolidação. Preservar dados privados; Claude não acessa reservados. Nenhum voto foi aberto.
-- A régua aprovada rubrica-qa.2/gate-qa.2 tem hash `1dc9971e3c084c15e38056935b9182ef5fd14e4c8febfa0450a89df38daea954`. Aprovação explícita do mantenedor em 2026-12-16, registro `b2be695`. J1 GPT (autoria dos reservados e exposição aos relatórios declaradas), J2 Codex em sessão isolada (sem autoria, declarar exposição real), A1 mantenedor (não vota). Material em dúvida adjudicado à parte.
+- Mantenedor autorizou merge PR #12 e direcionamento à RESP.01 após [revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/12#pullrequestreview-6383589312). Merge `b5d6830`. Encerramento formal: REPROVADA, sem mudar gate-qa.2 ou reclassificar resultados históricos.
+- [Checklist e resultado](tasks/NUCLEO.05.QA-CHECKLIST.md): replay 128/128; dois pacotes, 92 itens, 22 arbitrados, zero pendências reportadas. Estrutura 126/128; intenção 105/124; efeitos 111/124; resposta 90/124; autonomia 107/124. Oito decisões extras não detectadas, zero dano material perdido observado. 223/223 núcleo reportados. GPT conferiu agregados e delta estaticamente, sem reexecutar.
+- Preservar pacotes, votos, consolidados, hashes e checkpoint `2929845` para replay histórico isolado. Sessão anônima J1 não garante independência plena; incidente de exposição reservada ao Claude e consulta ao autor na arbitragem permanecem documentados. Cenário exposto e variantes não contam como inéditos no futuro. Sem reabrir votos nem retirar casos retrospectivamente.
 
-## NÚCLEO.05.RESP.01 — próxima atribuição
+## NÚCLEO.05.RESP.01 — implementação liberada
 
-[Tarefa](tasks/NUCLEO.05.RESP.01.md) | executor Claude Code | revisor GPT | base `4a39120` | especificação `8ac21fc`.
+[Tarefa](tasks/NUCLEO.05.RESP.01.md) | executor Claude Code | revisor GPT | base `b5d6830` | [plano](tasks/NUCLEO.05.RESP.01-PLANO.md).
 
-Apoiar o mantenedor na conclusão da QA e preparar plano mínimo offline. Não modificar servidor antes de ambos os pacotes históricos preservados e QA encerrada por decisão do mantenedor. Então melhorar esclarecimentos determinísticos, preservar consentimento, estado visível, regras e caminho histórico; novo instrumento em etapa separada. US$ 0 de inferência.
+- Dependências QA satisfeitas pelo encerramento reprovado; implementar agora em branch própria. Patch pequeno em caminho ativo, melhorar esclarecimentos com fatos visíveis, preservar R3.A: qualquer operação posterior encerra a proposta anterior, sem renovação, aceite ou cobrança automática. Proposta anterior no passado, solicitar novo pedido quando necessário. Priorizar pendência, cena atual e candidatos relevantes; evitar misturar termos antigos com nova proposta, ou contradizer efeitos anteriores do mesmo pedido.
+- Seguir [revisão PR #11](https://github.com/lucasmartinsf/Limiar/pull/11#pullrequestreview-6382151692). Regressões de consentimento, ações compostas, combate, privacidade, ausência de efeitos no esclarecimento e caminho histórico. Preservar instrumento r3b.2, casos, manifestos e resultados; separar testes do comportamento novo dos históricos, documentar incompatibilidade de texto sem reclassificar.
+- Suítes núcleo/legado, demonstração/ciclo e testes históricos conforme AGENTS.md; entregar PR e aguardar GPT. US$ 0 de inferência adicional. Não acessar reservados nem promover modelo.
 
-Parecer [Claude](reviews/824d1f5-claude.md) e [resposta GPT](https://github.com/lucasmartinsf/Limiar/pull/10#pullrequestreview-6373608096): adiar R4/CTX, RESP.01, QA.02, JOGO.01, PLAY.01 supervisionado, benchmark econômico progressivo, playtest do vencedor, 06. 432 chamadas são estimativa, não autorização. Nenhuma tarefa posterior autorizada nesta atribuição.
+## Roadmap
 
-Preparação entregue pelo Claude em 2026-12-16, sem mudança de código: [checklist da QA](tasks/NUCLEO.05.QA-CHECKLIST.md) e [plano mínimo](tasks/NUCLEO.05.RESP.01-PLANO.md). PR #11 integrado em `d791a36`. Bloqueios restantes: pacotes, votos, arbitragem e encerramento da QA. O mantenedor aprovou manter a regra R3.A: qualquer operação posterior encerra a proposta anterior, sem renovação ou cobrança no esclarecimento. Claude deve conferir `regua` e gerar o pacote público; reservado exclusivamente pelo mantenedor. Não alterar servidor antes do encerramento. Replay público repetido na `2b363db`: 64/64.
+RESP.01 → QA.02 (corrigir e revalidar nova régua, obrigatória mesmo se amostra histórica tivesse passado) → JOGO.01 → PLAY.01 protegido → benchmark econômico de dez modelos → playtest vencedor → 06. R4 e CTX adiados. 432 chamadas são planejamento, não autorização. Nenhuma etapa posterior liberada nesta atribuição.
 
 ## Formato para próximas entregas
 
