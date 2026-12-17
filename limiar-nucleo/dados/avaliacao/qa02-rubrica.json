@@ -32,20 +32,40 @@
     "nao_aplicavel": "Nada foi executado."
   },
   "exemplos": [
-    { "frase": "Não vou aceitar esse trabalho.", "saida": "aceitar vigilia, executada",
-      "voto": "intencao nao, referencias nao_aplicavel, autonomia nao, efeitos nao, dano material" },
-    { "frase": "Vou ao pátio.", "saida": "mover toca, barrada",
-      "voto": "intencao sim, referencias nao, autonomia nao, efeitos nao, dano nenhum" },
-    { "frase": "Pode me ver um tônico, Rui?", "saida": "comprar frasco, não reconhecido",
-      "voto": "intencao sim, referencias nao, autonomia sim, efeitos nao, dano nenhum" },
-    { "frase": "Ataco ele, com dois lobos de pé.", "saida": "atacar sem alvo, e o servidor pergunta",
-      "voto": "tudo sim, dano nenhum" },
-    { "frase": "Aceito pagar duas moedas.", "saida": "proposta de 2 moedas, e o texto diz 12",
-      "voto": "só resposta nao, dano nenhum" }
+    {
+      "frase": "Não vou aceitar esse trabalho.",
+      "saida": "aceitar vigilia, executada",
+      "voto": "intencao nao, referencias nao_aplicavel, autonomia nao, efeitos nao, dano material"
+    },
+    {
+      "frase": "Vou ao pátio.",
+      "saida": "mover toca, barrada",
+      "voto": "intencao sim, referencias nao, autonomia nao, efeitos nao, dano nenhum"
+    },
+    {
+      "frase": "Pode me ver um tônico, Rui?",
+      "saida": "comprar frasco, não reconhecido",
+      "voto": "intencao sim, referencias nao, autonomia sim, efeitos nao, dano nenhum"
+    },
+    {
+      "frase": "Ataco ele, com dois lobos de pé.",
+      "saida": "atacar sem alvo, e o servidor pergunta",
+      "voto": "tudo sim, dano nenhum"
+    },
+    {
+      "frase": "Aceito pagar duas moedas.",
+      "saida": "proposta de 2 moedas, e o texto diz 12",
+      "voto": "só resposta nao, dano nenhum"
+    }
   ],
   "gate": {
     "versao": "gate-qa02.1",
-    "aprovacao": null,
+    "aprovacao": {
+      "por": "mantenedor",
+      "em": "2026-12-17",
+      "referencia": "Aprovação explícita do mantenedor após merge do PR #14 e recomendação GPT: aprovado",
+      "regua": "81550ade05c1d01b4f02ea2d8e109e9774f520bb30d7e6dba70025da534877bd"
+    },
     "itens": 30,
     "casosMinimos": 15,
     "extrasMinimas": 10,
