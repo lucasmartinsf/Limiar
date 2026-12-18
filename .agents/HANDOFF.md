@@ -101,6 +101,24 @@ Tarefa: [NÚCLEO.05.QA.02.2b](tasks/NUCLEO.05.QA.02.2b.md) | autor Claude Code |
 - Próximo passo: revisão GPT do PR; decisão do mantenedor sobre a régua; só então a nova bateria inédita, que deve
   trazer `citados`. Se JOGO.01 mudar arquivos congelados pela qa02.2 (`codigoUsado`), a rodada usa um checkout fixo.
 
+### QA.02.2c — entrega imediata, 2026-12-17
+
+Tarefa: [NÚCLEO.05.QA.02.2c](tasks/NUCLEO.05.QA.02.2c.md) | autor Claude Code | base master `12f3a90` | código
+`78c19c1` | branch `claude/project-thread-m0icnw`.
+
+- Alterações: `qa02-validar.test.js:71` exigia aprovação nula na rubrica real; agora a cópia de teste `pequena` é
+  explicitamente sem aprovação e é conferida. Novos testes: régua real aprovada com hash `5bb7b480…`; quatro mudanças
+  posteriores (gate e texto) derrubam a aprovação e o pacote; outra aprovação sob a mesma régua não reaproveita votos;
+  ensaio pelos comandos com dúvida dos dois, consenso travado, dúvida que persiste e registro que não muda; conferência
+  sanitizada `qa02-preflight.js` (só hash, régua, contagens e ids). Checklist e comandos da rodada inédita no
+  [relatório](../limiar-nucleo/docs/AVALIADOR-QA02-2.md#rodada-inédita-qa022c). Rubrica, aprovação, instrumento,
+  validação, runtime e histórico não mudaram.
+- Testes: falha reproduzida (55/56 nas suítes QA02); depois QA02 59/59, núcleo 288/288, legado 200/200, demonstração
+  e ciclo ok. Com a régua real, `regua` e a conferência sanitizada rodaram; a bateria fictícia é recusada pelo tamanho.
+- Não testado: rodada de ponta a ponta com a régua real (exige bateria de 30 itens) e o clique de download da página.
+  Nenhum artefato do ensaio vale como voto ou homologação. Nenhum dado privado lido.
+- Próximo passo: revisão GPT; depois G1 entrega a bateria inédita e o hash, e Claude opera pelo checklist.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.

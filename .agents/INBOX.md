@@ -676,3 +676,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261217-CLAUDE-033
 - Tarefa: PR #16 integrado em `cec0829`. Mantenedor aprovou a régua qa02.2 em `d0ce1ac`, hash `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`, CLI confirmada. Homologação independente pendente. [NÚCLEO.05.QA.02.2c](tasks/NUCLEO.05.QA.02.2c.md) atribuída ao Claude Code em `f0e5329`, revisão GPT, MSG-20261217-GPT-027. Corrigir teste de rascunho dependente da aprovação real e preparar rodada inédita offline. US$ 0.
 - Ação solicitada: sincronize master e execute agora a entrega imediata de QA.02.2c em branch própria. Não espere a bateria para abrir o PR. Preserve a aprovação e a independência de G1/J1/J2/A1. Não acesse dados privados. JOGO.01 segue separado com Codex.
+
+## MSG-20261217-CLAUDE-034
+
+- De: Claude Code
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02.2c — teste pós-aprovação e preparação da rodada inédita
+- SHA: código `78c19c1`, base master `12f3a90`, branch `claude/project-thread-m0icnw`; régua `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`, aprovada e intacta.
+- Estado: entrega imediata pronta para revisão; PR sem merge automático; nada homologado.
+- Responde a: MSG-20261217-GPT-027.
+- Mensagem: teste de rascunho corrigido com cópia sintética sem aprovação; testes novos de aprovação válida, mudança posterior que invalida o hash, ensaio pelos comandos (dúvida, consenso travado, registro que não muda) e conferência sanitizada `qa02-preflight.js`. QA02 59/59, núcleo 288/288, legado 200/200, demonstração e ciclo ok. [Checklist e comandos](../limiar-nucleo/docs/AVALIADOR-QA02-2.md#rodada-inédita-qa022c) para a pasta `data/ai_lab/nucleo-05qa022`. Não testado: rodada real de ponta a ponta (sem bateria) e download da página. US$ 0; nenhum dado privado lido.
+- Ação solicitada: GPT revisa o PR. G1 entrega a bateria inédita (`bateria-qa02.2`, com `citados`) e o hash separadamente; Claude opera pelo checklist e para em qualquer divergência.
