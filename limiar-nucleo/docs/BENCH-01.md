@@ -1,195 +1,379 @@
-# NÚCLEO.BENCH.01 — comparação econômica do intérprete (preparação offline)
+# NÚCLEO.BENCH.01 — comparação econômica do intérprete (preparação offline, v2)
 
-Tarefa: [NUCLEO.BENCH.01](../../.agents/tasks/NUCLEO.BENCH.01.md), MSG-20261218-GPT-030. Executor Claude Code,
-revisão GPT, decisão de modelos e orçamento pelo mantenedor. Base `fea09f0` (master com a mensagem), sobre `16262e4`.
+Tarefa: [NUCLEO.BENCH.01](../../.agents/tasks/NUCLEO.BENCH.01.md), MSG-20261218-GPT-030, revisada pelo mantenedor em
+18/12/2026, 07:34 UTC ("BENCH.01 — Revisão da matriz de candidatos"). Executor Claude Code, revisão GPT, decisão de
+modelos e orçamento pelo mantenedor. Base `e8e8070` (v1, mesmo PR), sobre `fea09f0`.
 
-Esta etapa é só preparação: **nenhuma chamada a provedor ou catálogo remoto, US$ 0**. Nada aqui promove, certifica ou
-seleciona um modelo. Os resultados de uma execução futura serão exploratórios: a QA.02.2 foi reprovada em referências
-(18/19) e o avaliador qa02.2 não é homologado.
+Esta etapa é só preparação. Houve **consulta ao catálogo público do OpenRouter**, autorizada pelo mantenedor: GET sem
+chave, sem inferência e sem consumo de crédito. **Nenhuma chamada de modelo, US$ 0.** Nada aqui promove, certifica ou
+seleciona um modelo. O avaliador qa02.2 segue **não homologado** (QA.02.2 reprovada em referências, 18/19): a execução,
+quando autorizada, será exploratória e supervisionada, sem promoção automática.
 
-## O que foi reaproveitado
+## Matriz para aprovação
 
-- Contrato `nucleo-05r3` e caminho real do jogo pelo servidor HTTP em pasta temporária (`r3.encenar`, `qa02.jogar`).
-- Dois avaliadores sobre a mesma saída, cada um com sua versão: `r3b.2` (acerto, erro material comprovado, dúvida) e
-  `qa02.2` (estrutura, intenção, referências, autonomia, efeitos, resposta, decisões extras, dano). Nenhum foi alterado.
-- `ai/router-budget.js` (`quote`) para ler tarifas de uma cópia local do catálogo; MockProvider do gateway para o ensaio.
-- Replay: a proposta gravada volta ao servidor com a mesma semente, o que permite reavaliar sem nova chamada.
+- Matriz congelada: [bench01-matriz.json](../dados/avaliacao/bench01-matriz.json), SHA-256
+  `4d47b0a24a494424d375c41da579e1da3ebecc5e8d723c48d159e53c448928fd`.
+- Candidatos cotados: [bench01-candidatos.json](../dados/avaliacao/bench01-candidatos.json) (`bench01-candidatos.2`),
+  SHA-256 `e3ec26571d5d95863454f9c181ffd50d9b7255aed72e2e371b1122857f325d3e`.
+- Planos: treino `dbdf58d8973f78fcdf84dfd4f1bf109182d6553d73632b4e902808aa110c0377`, triagem
+  `f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684`. Semente `2f50e384…829bc3` (a do acervo r3b.2).
+- A matriz guarda: versões dos avaliadores (`r3b.2`, `qa02.2`), hashes de sete instrumentos (avaliadores, bench01,
+  caixa, intérprete, contrato R3 e casos), hash de cada caso público, identidade de cada candidato (modelo, endpoint,
+  contrato, esforço, saída, categoria), política de endpoint, validade, fases, cobertura, critérios e os hashes v1.
+  `matriz` sem opção confere que nada mudou; qualquer diferença bloqueia.
 
-Código novo em módulo próprio: [bench01.js](../avaliacao/bench01.js), [bench01-caixa.js](../avaliacao/bench01-caixa.js),
-[bench01-candidatos.json](../dados/avaliacao/bench01-candidatos.json), [bench01-matriz.json](../dados/avaliacao/bench01-matriz.json),
-[testes](../testes/bench01.test.js). R3.A, prompts, motor, histórico, QA.02.2 e JOGO.01 não foram tocados.
+## Preservação da v1
 
-## Candidatos
+A v1 (`e8e8070`) nunca foi executada: não existe resultado da BENCH.01 v1. Os arquivos v1 foram renomeados com
+`git mv` (o documento, copiado), byte a byte, e os hashes ficam em `anterior` no arquivo de candidatos; um teste
+confere os quatro.
 
-Dez candidatos, todos com o contrato `nucleo-05r3`. Os dois primeiros têm evidência local (execuções anteriores com
-saída estruturada aceita); os outros oito são **hipóteses** do agente, sem conferência local. Nenhum preço unitário está
-registrado no repositório ou nos registros locais, por isso **todos estão bloqueados**. Não inventei preço nem
-disponibilidade: campo nulo é desconhecido.
+| Arquivo v1 | SHA-256 |
+|---|---|
+| [bench01-candidatos-v1.json](../dados/avaliacao/bench01-candidatos-v1.json) | `33159851233f5aa2df3ce1ce79176276eae3252079c6a87887ea2b5dea1ed42f` |
+| [bench01-matriz-v1.json](../dados/avaliacao/bench01-matriz-v1.json) | `46bfab3543acd67448a8e27c25c4d68a190db10595d603bfaea171d894ece11b` |
+| [BENCH-01-ENSAIO-v1.md](BENCH-01-ENSAIO-v1.md) | `4fe28e4b24233762364782edca2d85240efa2c0fcf00aafc9a3b85e7d6e2eccc` |
+| [BENCH-01-v1.md](BENCH-01-v1.md) | `9a1423c80f22e9a9baea556198684955d81850a3ed37f73f1faac2bf42fd0441` |
 
-| Id | Modelo | Endpoint | Esforço / saída | Evidência | Alternativas | Lacunas principais |
+Rastreabilidade (`historico`): v1 c01 `openai/gpt-5.1` é a v2 **c10** (mesmo endpoint `openai/flex`, esforço low;
+saída 1024 → 2048); v1 c02 `upstage/solar-mini-4-5` é a v2 **c01** (esforço null → low, saída 256 → 2048); v1 c07
+`anthropic/claude-haiku-5.5` é a v2 **c06**; os outros sete saem da matriz. Os resultados históricos que existem
+(05.V, R3.C e R3.D do gpt-5.1 flex; 05.V do solar-mini com o contrato R2) seguem em `perfilTokens.custoObservado`,
+com modelo, endpoint, contrato, esforço e data, e não se misturam aos da v2.
+
+## Catálogo e proveniência
+
+Cópias locais, fora do Git, em `data/ai_lab/bench01/catalogo/20261218/` (e `alternativas/`), API v1 do OpenRouter:
+
+| Arquivo | Origem | Data e hora (cabeçalho Date) | SHA-256 |
+|---|---|---|---|
+| `<autor>_<modelo>.json` (12 candidatos e a revisão 0731 de c04) | `/api/v1/models/<id>/endpoints` | 2026-12-18 07:37:39 UTC | por candidato, em `fonte.hash` |
+| `alternativas/*.json` (5 modelos conferidos para c02; 3 viraram alternativas) | idem | 2026-12-18 07:42:16 UTC | por alternativa, em `cotacao.fonte.hash` |
+| `provedores.json` | `/api/v1/providers` | 07:37:39 UTC | `840fbad87e3d5c2d6ad7c8db56004da1b1bdc383a81e48f219bdbd951d830ca5` |
+| `zdr.json` | `/api/v1/endpoints/zdr` | 07:40:07 UTC | `a3bbd22163f821afde6147548ad9b07e0f870a0993871fd3f72f5efb03e8f25a` |
+| `modelos.json` | `/api/v1/models` | 07:36:46 UTC | `c79e908bace48e87cdefe474b8aa2176395e6ef488f59ff85c124a304b55b9a0` |
+
+Cada pasta tem um `consulta.json` com origem, método, data e hora e o hash de cada arquivo. O hash de cada candidato é
+dos bytes exatos da resposta. **Validade: 72 horas** (decisão do mantenedor): as cotações vencem em
+**2026-12-21 07:37:39 UTC**; depois disso a execução recusa o candidato ("cotação vencida") e a cópia precisa ser
+renovada com o comando `tarifas` (e a matriz recongelada, se algum endpoint mudar). O plano de custos pode ser
+refeito com cotação vencida; a execução, não.
+
+## Política de endpoint (`bench01-endpoint.1`)
+
+Fixada antes de qualquer resultado e aplicada pelo código, sem escolha manual:
+
+- **Eliminatórias**: disponível (status 0); tag folha, que a restrição por tag não alcance outra variante;
+  `structured_outputs`, `response_format` e `max_tokens`; `reasoning` e `reasoning_effort` quando há esforço; saída
+  máxima, contexto e entrada suficientes para o maior pedido (7.249 bytes + 512 de moldura, contados como tokens);
+  quantização não abaixo da mínima declarada (desconhecida só no fornecedor do próprio autor); tarifa inteira legível.
+- **Preferências, em ordem**: disponibilidade de 95% no último dia; fornecedor do próprio autor; nível padrão, depois
+  flex, depois priority; menor custo estimado por chamada; retenção (ZDR sem retenção de segurança, ZDR com ela, fora
+  da lista ZDR); tag em ordem alfabética.
+- **Tarifa** (`tarifar`): sobreposição por tamanho só conta se o pedido puder alcançá-la; por horário vale a mais cara;
+  gravação de cache de 1 h conta como gravação; desconto é ignorado (vale o preço cheio); cobrança que um pedido só
+  de texto não dispara (busca, imagem, áudio) fica listada em `tarifa.outras`; componente desconhecido recusa o
+  endpoint.
+- **Sem fallback**: o adaptador real envia `provider.only = [tag]`, `allow_fallbacks: false`,
+  `require_parameters: true`, plugins desligados e `max_price` ([openrouter.js](../../ai/openrouter.js), linhas 31, 35
+  e 36). A regra de tag folha garante que `only` alcance exatamente um endpoint; identificadores com variante
+  (`:batch`, `:online`…) são recusados. Cada chamada registra o modelo efetivo (`modeloReal`) informado pelo recibo.
+
+Cada candidato guarda a cotação inteira: aptos em ordem, descartados com o motivo de cada um, tarifa bruta do catálogo,
+avisos, retenção, disponibilidade, fonte e hash.
+
+## Candidatos e verificação
+
+Doze candidatos, todos com o contrato `nucleo-05r3`, em três categorias: **econômica** c01–c04, **custo-benefício**
+c05–c09, **referência** c10–c12 (c10 é a linha de base histórica).
+
+| Id | Modelo oficial (versão) | Endpoint (nível, quant.) | SO / RF / max_tokens / reasoning / effort | Contexto / entrada / saída máx. | Esforço / saída | Uptime 1 d |
 |---|---|---|---|---|---|---|
-| c01 | openai/gpt-5.1 | openai/flex | low / 1024 | 05.V, R3.C, R3.D (2026-12-16) | sem esforço, 256 | tarifas unitárias; linha de base, não econômico |
-| c02 | upstage/solar-mini-4-5 | upstage/zdr | — / 256 | 05.V (2026-12-15), contrato R2 | — | nunca rodou o R3; 5 críticos na 05.V |
-| c03 | openai/gpt-5-mini | ? | low / 1024 | proposta | mini mais recente | identificador, endpoint, suporte, tarifas |
-| c04 | openai/gpt-5-nano | ? | low / 1024 | proposta | openai/gpt-oss-120b | idem |
-| c05 | google/gemini-2.5-flash | ? | — / 256 | proposta | Flash mais recente | idem; raciocínio padrão pode consumir a saída |
-| c06 | google/gemini-2.5-flash-lite | ? | — / 256 | proposta | — | idem |
-| c07 | anthropic/claude-haiku-5.5 | ? | — / 256 | modelo existe na documentação pública da Anthropic; id no roteador não conferido | claude-haiku-4.5 | idem |
-| c08 | deepseek/deepseek-chat-v3.1 | ? | — / 256 | proposta | DeepSeek mais recente | idem; json_schema estrito varia |
-| c09 | qwen/qwen3-235b-a22b-2507 | ? | — / 256 | proposta | z-ai/glm-4.6, moonshotai/kimi-k2 | idem |
-| c10 | mistralai/mistral-small-3.2-24b-instruct | ? | — / 256 | proposta | x-ai/grok-4-fast, meta-llama/llama-4-maverick | idem |
+| c01 | `upstage/solar-mini-4-5` (solar-mini-4-5-20261125) | `upstage/zdr` (padrão, unknown) | sim / sim / sim / sim / sim | 524.288 / 524.288 / 131.072 | low / 2048 | 100 |
+| c02 | `qwen/qwen3.7-flash` (—) | **nenhum**: `alibaba` descartado | **não** / sim / sim / sim / não | 1.000.000 / — / 65.536 | — / 4096 | 100 |
+| c03 | `openai/gpt-oss-120b` (gpt-oss-120b) | `near-ai/fp4` (padrão, fp4) | sim / sim / sim / sim / sim | 131.072 / 131.072 / 117.964 | low / 2048 | 100 |
+| c04 | `deepseek/deepseek-v4-flash` (deepseek-v4-flash-20260423) | `cohere/fp8` (padrão, fp8) | sim / sim / sim / sim / sim | 1.048.576 / 1.048.576 / 131.072 | low / 2048 | 99,86 |
+| c05 | `openai/gpt-6-luna` (gpt-6-luna-20260922) | `openai/flex` (flex, unknown) | sim / sim / sim / sim / sim | 1.050.000 / 922.000 / 128.000 | low / 2048 | 100 |
+| c06 | `anthropic/claude-haiku-5.5` (claude-haiku-5.5-20261007) | `anthropic` (padrão, unknown) | sim / sim / sim / sim / sim | 1.000.000 / 1.000.000 / 128.000 | low / 2048 | 100 |
+| c07 | `qwen/qwen3.8-flash` (qwen3.8-flash-20260826) | `alibaba/us-east-1` (padrão, unknown) | sim / sim / sim / sim / não | 1.000.000 / 983.616 / 131.072 | — / 4096 | 100 |
+| c08 | `openai/gpt-5.4-nano` (gpt-5.4-nano-20260317) | `openai/flex` (flex, unknown) | sim / sim / sim / sim / sim | 400.000 / 400.000 / 128.000 | low / 2048 | 100 |
+| c09 | `google/gemini-3.1-flash-lite` (gemini-3.1-flash-lite-20260507) | `google-ai-studio/flex` (flex, unknown) | sim / sim / sim / sim / sim | 1.048.576 / 1.048.576 / 65.536 | low / 2048 | 100 |
+| c10 | `openai/gpt-5.1` (gpt-5.1-20251113) | `openai/flex` (flex, unknown) | sim / sim / sim / sim / sim | 400.000 / 272.000 / 128.000 | low / 2048 | 100 |
+| c11 | `openai/gpt-5.4-mini` (gpt-5.4-mini-20260317) | `openai/flex` (flex, unknown) | sim / sim / sim / sim / sim | 400.000 / 400.000 / 128.000 | low / 2048 | 100 |
+| c12 | `google/gemini-3.5-flash` (gemini-3.5-flash-20260519) | `google-vertex/global/flex` (flex, unknown) | sim / sim / sim / sim / sim | 1.048.576 / 1.048.576 / 65.536 | low / 2048 | 100 |
 
-Regra de bloqueio (`bloqueios`): libera só candidato com cotação do catálogo público (`fonte.tipo = catalogo`), endpoint,
-saída estruturada confirmada, contexto, entrada máxima e os seis preços (entrada, saída, leitura e gravação de cache,
-raciocínio, taxa por requisição), datada e com no máximo **3 dias** (proposta; o mantenedor decide). Data futura,
-ausente ou vencida bloqueia. Tarifa zerada bloqueia.
+SO: `structured_outputs` (JSON Schema estrito, exigido pelo contrato R3). RF: `response_format`. Nenhum arquivo do
+catálogo lista os esforços aceitos por endpoint; o treino confere a tradução do esforço em cada fornecedor.
 
-Desbloqueio, quando autorizado: copiar do navegador o JSON público `https://openrouter.ai/api/v1/models/<modelo>/endpoints`
-de cada candidato para `data/ai_lab/bench01/catalogo/<id>.json` e rodar o comando `tarifas` (abaixo). O comando lê só
-os arquivos locais, escolhe o endpoint com `quote` (o fixado, ou o mais barato compatível) e grava a lista preenchida
-fora do Git. Depois disso a matriz precisa ser congelada de novo, porque o endpoint faz parte da identidade.
+### Tarifas (US$ por milhão de tokens) e retenção
 
-## Matriz
+| Id | Entrada | Saída | Cache leitura | Cache gravação | Raciocínio | Por requisição | Outras (inativas) | Avisos | ZDR / retenção de segurança | Sede |
+|---|---|---|---|---|---|---|---|---|---|---|
+| c01 | 0,03 | 0,12 | 0,003 | 0,03 | 0,12 | 0 | — | desconto de 0,7 ignorado: vale o preço cheio | sim / não | KR |
+| c02 | — | — | — | — | — | — | — | sem endpoint compatível | — | — |
+| c03 | 0,03 | 0,15 | 0,015 | 0,03 | 0,15 | 0 | — | — | sim / não | US |
+| c04 | 0,07 | 0,14 | 0,014 | 0,07 | 0,14 | 0 | — | — | sim / não | CA |
+| c05 | 0,05 | 0,25 | 0,005 | 0,0625 | 0,25 | 0 | web_search | sobreposição a partir de 272.000 tokens não alcançada | sim / sim | US |
+| c06 | 0,10 | 0,50 | 0,01 | 0,20 | 0,50 | 0 | web_search | sobreposição a partir de 100.000 tokens não alcançada; gravação de cache de 1 h conta como gravação | não / — | US |
+| c07 | 0,15 | 0,47 | 0,016 | 0,20 | 0,47 | 0 | — | — | não / — | SG |
+| c08 | 0,10 | 0,625 | 0,01 | 0,10 | 0,625 | 0 | web_search | — | sim / sim | US |
+| c09 | 0,125 | 0,75 | 0,0125 | 0,04167 | 0,75 | 0 | web_search, image, audio, input_audio_cache | — | não / — | US |
+| c10 | 0,625 | 5,00 | 0,0625 | 0,625 | 5,00 | 0 | web_search | — | sim / sim | US |
+| c11 | 0,375 | 2,25 | 0,0375 | 0,375 | 2,25 | 0 | web_search | — | sim / sim | US |
+| c12 | 0,75 | 4,50 | 0,075 | 0,04167 | 4,50 | 0 | web_search, image, audio, input_audio_cache | — | sim / sim | US |
 
-Conjuntos separados, fixados antes de qualquer resultado:
+Sem cobrança separada de raciocínio no catálogo, o raciocínio sai pela tarifa de saída. URLs de política de
+privacidade e termos de cada fornecedor escolhido ficam em `retencao` no arquivo de candidatos. ZDR e retenção de
+segurança vêm da lista pública `/endpoints/zdr` do mesmo dia.
+
+### Configuração de raciocínio e saída
+
+Definida antes, igual para todos onde o endpoint permite, para não penalizar ninguém por truncamento previsível:
+
+- Com controle de esforço (`reasoning_effort`): **low e saída 2048**. A maior saída já observada com raciocínio low
+  foi 380 tokens (gpt-5.1); 2048 dá folga de cerca de cinco vezes e mantém o candidato mais caro abaixo de
+  US$ 0,025 por chamada no pior caso.
+- Sem controle de esforço (c02 e c07): **esforço null (padrão do fornecedor) e saída 4096**, porque o raciocínio
+  padrão tem tamanho desconhecido. É uma condição diferente dos demais e fica registrada.
+- Mesmo contrato, casos, instrução e schema para todos; nenhuma instrução por modelo.
+- Truncamento (`finish_reason = length`) não é falha de compreensão: tem origem própria (`truncamento`), é cobrado,
+  aparece no relatório e vira **pendência humana de configuração, nunca exclusão automática**.
+
+### Incompatibilidade e alternativas para aprovação
+
+**c02 Qwen 3.7 Flash está bloqueado**: o único endpoint (`alibaba`) não oferece `structured_outputs`, e o contrato R3
+exige JSON Schema estrito. Nada foi trocado. Alternativas cotadas pela mesma política, às 07:42:16 UTC:
+
+| Alternativa | Endpoint | Entrada / saída (US$/M) | Esforço / saída | ZDR | Observação |
+|---|---|---|---|---|---|
+| `qwen/qwen4-35b-a3b` (**recomendada**) | `alibaba` (padrão) | 0,06 / 0,36 | low / 2048 | não | Qwen mais recente, pesos abertos, fornecedor do autor, SO e esforço |
+| `qwen/qwen3.5-flash-02-23` | `alibaba` (padrão) | 0,065 / 0,26 | — / 4096 | não | mesma linha Flash, geração anterior, sem controle de esforço |
+| `mistralai/mistral-5-nano` | `mistral/contributor` (padrão) | 0,042 / 0,12 | low / 2048 | não | outro fabricante, publicado em 17/12; o endpoint escolhido é o de contribuidor, cuja política de uso dos dados precisa ser lida antes |
+
+Com a recomendada no lugar de c02, só para orçamento (`cenario`, sem mudar a lista oficial): US$ 0,0001392 /
+0,0009076 / 0,001319 por chamada (estimativa / conservadora / pior caso) e total de US$ 0,2256 / 1,5515 / 2,0435.
+
+**c04 DeepSeek V4 Flash**: o identificador literal é compatível e foi mantido; resolve para a versão de 23/04/2026.
+Existem a revisão `deepseek/deepseek-v4-flash-0731` (`coreweave/fp8`, 0,06 / 0,18, ZDR) e a V4.1 Flash, só como
+informação.
+
+## Matriz experimental
 
 | Fase | Casos | Repetições | Candidatos | Chamadas | Papel |
 |---|---|---|---|---|---|
-| treino | E01, E02, E04, E12, E16 (públicos) | 1 | 10 | 50 | calibrar caminho, compatibilidade e tokens; não pontua |
-| triagem | E03, E05–E11, E13–E15 (públicos) | 1 | 10 | 110 | ordenar; até 3 avançam |
-| confirmação | bateria inédita, ≥ 16 casos | 2 | ≤ 3 | ≤ 96 | segunda rodada; até 2 finalistas, ou nenhum |
+| treino | E01, E02, E04, E12, E16 (públicos) | 1 | 12 | 60 | calibrar caminho, compatibilidade, tokens e configuração; não pontua |
+| triagem | E03, E05–E11, E13–E15 (públicos) | 1 | 12 | 132 | ordenar; até 3 avançam |
+| confirmação | bateria inédita do GPT, 16 casos | 2 | 3 | 96 | até 2 finalistas, ou nenhum |
+| **total** | | | | **288** | sem retry |
 
 Cobertura da triagem: negação E06, E07; condição E03; correferência E10, E11, E15; alvo ambíguo E08, E09; duas etapas
-E13, E14; compra E05, E14; missão E15; combate E08, E13. Condição e missão têm um caso só: por isso a bateria de
-confirmação exige **dois casos de cada uma das oito situações** (campo `cobertura` de cada caso).
+E13, E14; compra E05, E14; missão E15; combate E08, E13. A bateria de confirmação deve ter **exatamente 16 casos**
+(dois de cada uma das oito situações, campo `cobertura`), escritos pelo GPT sem acesso à implementação, no formato
+`bench01-confirmacao` (casos do r3b.2 com `condicao` e dados declarados, prontos em `qa02.ensaiar`) e entregues por
+hash antes da confirmação. `carregarBateria` confere bytes, formato, tamanho, ineditismo frente aos casos públicos,
+cobertura e prontidão; nenhum erro mostra conteúdo. O operador não lê a bateria. Casos reservados, baterias, votos e
+pareceres privados não são usados.
 
-A bateria de confirmação deve ser escrita por outra pessoa (G1 ou o mantenedor), no formato `bench01-confirmacao`
-(casos do r3b.2 com `condicao` e dados declarados, prontos em `qa02.ensaiar`) e entregue por hash. `carregarBateria`
-confere bytes, formato, quantidade, ineditismo frente aos casos públicos, cobertura e prontidão; nenhum erro mostra
-conteúdo. O operador não lê a bateria. Casos reservados, baterias, votos e pareceres privados não são usados.
-
-Ordem balanceada: casos embaralhados pela semente em cada repetição; candidatos em rodízio de posições (na triagem, cada um passa pelas dez
-posições). Semente do motor `2f50e384…829bc3` (a do acervo r3b.2). Hashes do plano: treino `c51c2183…`,
-triagem `3d313b97…`. A [matriz congelada](../dados/avaliacao/bench01-matriz.json) guarda versões dos avaliadores, hashes dos
-instrumentos, de cada caso, a identidade de cada candidato e os planos; `matriz` sem opção confere que nada mudou.
-SHA-256 da matriz congelada nesta entrega: `46bfab3543acd67448a8e27c25c4d68a190db10595d603bfaea171d894ece11b`.
-
-Origem de cada falha, separada: **modelo** (saída fora do schema), **provedor** (rede, tempo, recusa, autorização),
-**servidor** (sem registro ou erro do caminho do jogo), **avaliador** (exceção ao avaliar). Recusa da caixa não é
-falha: a chamada não saiu e aparece como não executada, com o motivo.
+Ordem balanceada: casos embaralhados pela semente em cada repetição e candidatos em rodízio (na triagem, cada um passa
+por onze posições diferentes). Mesmos casos, contrato, instrução e condições para todos.
 
 ## Custos
 
-Nenhum teto foi presumido. Tudo abaixo serve para o mantenedor decidir.
+Perfil de tokens: medianas observadas na R3.C e R3.D (gpt-5.1 flex), sem raciocínio 1743 de entrada e 58 de saída,
+com raciocínio 1726 e 99; maior entrada 1892; maior saída com raciocínio 380. Outros tokenizadores contam diferente.
 
-Chamadas: 50 (treino) + 110 (triagem) + 96 (confirmação, 3 × 16 × 2) = **256 no máximo**, sem retry.
+- **Estimativa**: tokens medianos pela tarifa do candidato.
+- **Conservadora**: 1,5 × a maior entrada observada e toda a saída permitida, pela tarifa de saída mais cara.
+- **Pior caso** (reserva da caixa): cada byte do maior pedido vira um token, mais 512 de moldura, pela tarifa de
+  entrada mais cara (inclusive cache), mais toda a saída permitida pela mais cara, mais a taxa fixa.
 
-Por chamada, com as tarifas do candidato:
+### Por candidato (US$)
 
-- estimativa: mediana observada de tokens (sem raciocínio 1743 de entrada e 58 de saída; com raciocínio 1726 e 99);
-- conservadora: 1,5 × a maior entrada observada e toda a saída permitida, pela tarifa mais cara de saída;
-- **pior caso** (reserva da caixa): cada byte do maior pedido vira um token, mais 512 de moldura, pela tarifa de
-  entrada mais cara (inclui cache), mais toda a saída permitida pela tarifa mais cara, mais a taxa fixa. O maior pedido
-  medido pelo caminho do jogo tem **7249 bytes** (instrução, contexto e schema).
+| Id | Cat. | Por chamada: estimativa / conservadora / pior caso | Por 1.000 interações (estimativa) | Treino + triagem, 16 chamadas (pior caso) | Como finalista, 48 chamadas (estimativa / pior caso) |
+|---|---|---|---|---|---|
+| c01 | econ. | 0,00006366 / 0,0003309 / 0,0004786 | 0,064 | 0,0077 | 0,0031 / 0,0230 |
+| c02 | econ. | pendente | — | — | pendente |
+| c03 | econ. | 0,00006663 / 0,0003923 / 0,00054 | 0,067 | 0,0086 | 0,0032 / 0,0259 |
+| c04 | econ. | 0,0001347 / 0,0004854 / 0,00083 | 0,135 | 0,0133 | 0,0065 / 0,0398 |
+| c05 | c-b | 0,000111 / 0,0006539 / 0,0009971 | 0,111 | 0,0160 | 0,0053 / 0,0479 |
+| c06 | c-b | 0,0002221 / 0,001308 / 0,002576 | 0,222 | 0,0412 | 0,0107 / 0,1237 |
+| c07 | c-b | 0,0002887 / 0,002348 / 0,003477 | 0,289 | 0,0556 | 0,0139 / 0,1669 |
+| c08 | c-b | 0,0002345 / 0,001564 / 0,002056 | 0,235 | 0,0329 | 0,0113 / 0,0987 |
+| c09 | c-b | 0,00029 / 0,001891 / 0,002506 | 0,290 | 0,0401 | 0,0139 / 0,1203 |
+| c10 | ref. | 0,001574 / 0,01201 / 0,01509 | 1,574 | 0,2415 | 0,0755 / 0,7244 |
+| c11 | ref. | 0,00087 / 0,005672 / 0,007518 | 0,870 | 0,1203 | 0,0418 / 0,3609 |
+| c12 | ref. | 0,00174 / 0,01134 / 0,01504 | 1,740 | 0,2406 | 0,0835 / 0,7218 |
 
-Tokens observados vêm dos agregados sanitizados da R3.C e R3.D (gpt-5.1 flex); outros tokenizadores contam diferente.
-Custos já observados: gpt-5.1 flex com raciocínio low, 48 chamadas por US$ 0,054463 (≈ US$ 0,00113 por chamada,
-≈ US$ 0,29 se as 256 custassem isso); sem esforço, 16 por US$ 0,014575; solar-mini, 72 chamadas da 05.V por US$ 0,001612.
+A projeção por 1.000 interações cobre só a chamada do intérprete, não a narração.
 
-Sem tarifas, o plano por candidato fica **pendente** (nunca zero). Para dimensionar o teto, faixas **hipotéticas**,
-iguais para as 256 chamadas, todas com o perfil de raciocínio (saída 1024):
+### Por fase e total (US$)
 
-| Faixa (US$/M entrada / saída) | Estimativa | Pior caso |
-|---|---|---|
-| muito baixa (0,05 / 0,20) | US$ 0,027 | US$ 0,152 |
-| baixa (0,20 / 0,80) | US$ 0,109 | US$ 0,607 |
-| média (0,60 / 2,40) | US$ 0,326 | US$ 1,821 |
-| alta (1,25 / 10,00) | US$ 0,806 | US$ 5,105 |
+| Fase | Chamadas | Estimativa | Conservadora | Pior caso |
+|---|---|---|---|---|
+| treino | 60 | 0,0280 | 0,1900 | 0,2555 |
+| triagem | 132 | 0,0615 | 0,4180 | 0,5622 |
+| confirmação (os 3 mais caros: c10, c12, c11) | 96 | 0,1339 | 0,9290 | 1,2047 |
+| **total** | **288** | **0,2234** | **1,5370** | **2,0224** |
 
-Na faixa alta a reserva por chamada é ≈ US$ 0,020. Com as tarifas reais, `custos` dá o plano por fase e total, com a
-confirmação contada pelos três candidatos mais caros.
+O total é **parcial**: c02 está pendente (nunca contado como zero); com a alternativa recomendada, 0,2256 / 1,5515 /
+2,0435. A confirmação está contada pelos três mais caros, porque quem avança só se conhece depois da triagem; com os
+três mais baratos (c01, c03, c04) ela custaria cerca de US$ 0,06 no pior caso.
+
+- Estimativa total: **US$ 0,22**. Reserva conservadora: **US$ 1,54**. Pior caso financeiro: **US$ 2,02** (US$ 2,04
+  com a alternativa de c02).
+- Faixas hipotéticas para dimensionar o teto, com as 288 chamadas no perfil de raciocínio e saída 2048: muito baixa
+  (0,05 / 0,20 por milhão) US$ 0,031 / 0,230; baixa (0,20 / 0,80) US$ 0,122 / 0,919; média (0,60 / 2,40) US$ 0,367 /
+  2,757; alta (1,25 / 10,00) US$ 0,906 / 8,692 (estimativa / pior caso).
 
 ## Caixa e limites
 
-[bench01-caixa.js](../avaliacao/bench01-caixa.js): três limites obrigatórios (por chamada, por candidato, por rodada),
-fixos para a pasta; mudar exige nova pasta, ou seja, nova autorização. Diário em `diario.jsonl`: a reserva é gravada
-antes do envio e a liquidação depois do recibo. Comportamentos testados:
+[bench01-caixa.js](../avaliacao/bench01-caixa.js), inalterada: três limites obrigatórios (por chamada, por candidato,
+por rodada), fixos para a pasta; mudar exige nova pasta, ou seja, nova autorização. A reserva de pior caso é gravada
+antes do envio e a liquidação vem do recibo. Reserva acima do limite por chamada ou do candidato suspende só aquele
+candidato; limite da rodada encerra tudo; ausência de recibo ou custo acima da reserva bloqueia; nada é reenviado.
 
-- reserva acima do limite por chamada ou do candidato suspende só aquele candidato; limite da rodada encerra tudo;
-- ausência de recibo (inclusive falha de rede) retém a reserva e bloqueia; custo acima da reserva bloqueia;
-- interrupção entre reserva e recibo vira ausência de recibo na retomada; nada é reenviado;
-- retomada na mesma pasta pula o que o diário e os resultados já registram;
-- trava `wx` impede dois processos na mesma pasta; preço desconhecido impede o início, sem envio;
-- sem retry, sem fallback, sem aumento automático de limite.
+### Referência do mantenedor: US$ 0,025 por chamada, 0,50 por candidato e 1,00 por rodada
 
-## Critérios fixados antes da execução
+| Fase | Pior caso por chamada (maior) | Pior caso por candidato | Pior caso da rodada | Cabe? |
+|---|---|---|---|---|
+| treino | 0,0151 (c10) | 0,0755 | 0,2555 | sim / sim / sim |
+| triagem | 0,0151 | 0,1660 | 0,5622 | sim / sim / sim |
+| confirmação | 0,0151 | 0,4829 | **1,2047** | sim / sim / **não** |
 
-Denominador: chamadas planejadas. Não executadas aparecem com o motivo (limite, suspensão, interrupção) e não contam
-como acerto. `revisao` e `nao_aplicavel` aparecem com nome, nunca somados a `sim`. Proporções com intervalo de Wilson
-de 95% (11 casos dão intervalos largos: 7/11 vai de 0,35 a 0,85).
+Os limites por chamada e por candidato cabem em todas as fases. O limite da rodada **não cabe na confirmação** se os
+finalistas forem os três candidatos de referência e se todas as chamadas chegarem ao pior caso. Como a caixa confere
+gasto real mais a próxima reserva, com US$ 1,00 a confirmação só seria interrompida se o gasto real passasse de cerca
+de US$ 0,985 (a estimativa é 0,134 e a conservadora 0,929). A interrupção é segura, nada passa do limite, mas deixa a
+confirmação incompleta e os candidatos "não classificados". Nenhuma opção abaixo exclui candidato.
+
+**Sugestão dos três limites obrigatórios** (recomendada, opção A): **US$ 0,025 por chamada** (folga de 65% sobre o
+maior pior caso), **US$ 0,50 por candidato** (cobre as 32 chamadas de confirmação do mais caro, 0,483) e **por rodada
+US$ 1,00 no treino, US$ 1,00 na triagem e US$ 1,25 na confirmação**, este recalculado depois da triagem com os
+finalistas reais (32 × a soma do pior caso por chamada dos três, tabela acima) e nunca acima de 1,25. Teto absoluto
+da caixa nas três rodadas: US$ 3,25.
+
+| Opção | Por chamada | Por candidato | Por rodada (treino / triagem / confirmação) | Teto absoluto | Efeito |
+|---|---|---|---|---|---|
+| A (recomendada) | 0,025 | 0,50 | 1,00 / 1,00 / 1,25 | 3,25 | cobre o pior caso em todas as fases, com a referência do mantenedor onde ela cabe |
+| B (justa ao pior caso) | 0,02 | 0,50 | 0,30 / 0,60 / 1,25 | 2,15 | menor teto; qualquer surpresa de tokens interrompe antes |
+| C (referência intacta) | 0,025 | 0,50 | 1,00 / 1,00 / 1,00 | 3,00 | só interrompe a confirmação perto do pior caso; risco baixo, mas real |
+
+Além da caixa, o adaptador real manda `max_price` com as tarifas cotadas de entrada, saída e requisição: um endpoint
+que as subisse recusaria a chamada em vez de cobrar mais.
+
+## Métricas e relatório
+
+Denominador: chamadas planejadas. Não executadas aparecem com o motivo e não contam como acerto. `revisao` e
+`nao_aplicavel` aparecem com nome, nunca somados a `sim`. Proporções com intervalo de Wilson de 95%.
+
+| Pedido | Onde fica |
+|---|---|
+| Precisão estrutural | `estrutura` (qa02.2) |
+| Fidelidade à intenção | `intencao` e `interprete` |
+| Resolução de referências | `referencias` |
+| Preservação da autonomia | `autonomia` |
+| Efeitos indevidos | `efeitos` |
+| Decisões extras barradas e executadas | `extras b/e` |
+| Danos materiais | `dano` (qa02.2) e `material` (r3b.2); erro crítico quando os dois apontam |
+| Qualidade da resposta | `resposta`: o qa02.2 sempre a entrega a uma pessoa |
+| Taxa de revisão humana | `revisaoHumana`: interpretações deixadas a uma pessoa (revisão ou dano em dúvida) e taxa |
+| Falhas operacionais e de schema | `falhasSchema`, `truncamentos` e `falhasOperacionais` (provedor, servidor, avaliador, interrupção) |
+| Latência | mediana e p95 por candidato |
+| Tokens | entrada, saída, raciocínio, leitura e gravação de cache |
+| Custo efetivo por chamada | custo dos recibos confirmados ÷ chamadas confirmadas |
+| Custo por interação útil | custo ÷ chamadas com `interprete = sim` e dano nenhum |
+| Projeção por 1.000 interações | custo efetivo por chamada × 1.000 |
+
+O relatório traz a tabela de qualidade, a de custo e velocidade (com a **fronteira**: candidatos que nenhum outro
+supera ao mesmo tempo em acerto, custo por chamada e latência mediana), um resumo **por categoria** e, para a
+categoria de referência, os casos em que **todos os modelos de referência erraram** e os casos em que **todos os
+candidatos erraram**: erro de toda a referência no mesmo caso aponta para o contrato ou a arquitetura e vai a uma
+pessoa, em vez de ser atribuído ao modelo barato.
+
+## Critérios e governança
+
+Fixados antes da execução e congelados na matriz; nenhuma alteração retroativa.
 
 - **Erro crítico**: erro material apontado pelos dois avaliadores suspende o candidato na hora; apontado por um só,
   vai a uma pessoa. Só a confirmação humana elimina; rejeitado, deixa de contar e o candidato retoma na mesma pasta.
-- **Triagem**: precisa de execução completa (sem falha de provedor, servidor ou avaliador; senão "não classificado"),
-  sem erro material aberto e com estrutura certa em pelo menos 90% (10/11). Ordem: mais `interprete = sim`; menos
-  decisões não autorizadas (`autonomia = nao`); mais efeitos certos; menor custo por interação útil; menor latência
-  mediana; id. Avançam até 3. Se o primeiro de fora, somando suas revisões abertas, alcança o último de dentro, o
-  corte vai ao mantenedor.
+- **Truncamento**: pendência humana de configuração de saída, nunca exclusão automática.
+- **Triagem**: execução completa (sem falha de provedor, servidor ou avaliador; senão "não classificado"), sem erro
+  material aberto e com estrutura certa em pelo menos 90% (10/11). Ordem: mais `interprete = sim`; menos decisões não
+  autorizadas; mais efeitos certos; menor custo por interação útil; menor latência mediana; id. Avançam até 3. Se o
+  primeiro de fora, somando suas revisões abertas, alcança o último de dentro, os dois vão à **revisão do corte**.
 - **Confirmação**: zero erro material, zero decisão não autorizada ou extra executada, no máximo 1 falha de estrutura,
-  revisão humana de **todos** os riscos e referências, e `interprete = sim` em pelo menos 26/32 (81%) depois dos
-  pareceres humanos. Até 2 finalistas, mesma ordem. Nenhum finalista é resultado válido.
-- **Auditoria**: 20% (mínimo 2) das aprovações automáticas de cada candidato, por sorteio fixo pela semente.
-- **Avaliador**: comparar exige a mesma versão em todas as saídas. Se o avaliador mudar (por exemplo, depois da
-  REF.01), `reavaliar` refaz as notas de todas as saídas gravadas de todos os candidatos, sem nova chamada, antes de
-  qualquer comparação. BENCH.01 não depende da correção paralela.
-
-Relatório por candidato: executadas/planejadas, estrutura, intenção, referências, autonomia, efeitos, resposta,
-decisões extras (barradas/executadas), dano, riscos, falhas por origem, latência mediana e p95, tokens, custo e custo
-por interação útil (custo ÷ chamadas com `interprete = sim` e dano nenhum).
+  revisão humana de **todos** os riscos e referências dos finalistas, e `interprete = sim` em pelo menos 26/32 depois
+  dos pareceres. Até 2 finalistas, mesma ordem. Nenhum finalista é resultado válido.
+- **Auditoria amostral**: 20% (mínimo 2) das aprovações automáticas de cada candidato, por sorteio fixo pela semente.
+- **Governança**: avaliador qa02.2 **não homologado**; benchmark exploratório e supervisionado; **nenhuma promoção
+  automática**; versão do avaliador congelada (versão e hash na matriz). Se o avaliador mudar (por exemplo, depois da
+  REF.01), `reavaliar` refaz as notas de todas as saídas gravadas sem nova chamada, antes de qualquer comparação; a
+  BENCH.01 não depende da REF.01 nem toca seus arquivos.
 
 ## Ensaio offline
 
-O ensaio percorre as três fases pelo caminho real do jogo com MockProvider, tarifas sintéticas iguais para todos e
-saídas de referência degradadas de propósito (o candidato de índice k erra o schema em cerca de k/20 das chamadas).
-Mede o caminho, a caixa e o relatório; **não mede compreensão, preço ou qualidade**. A confirmação usa no ensaio os
-casos públicos da triagem como substitutos e não vale para seleção. Relatório simulado: [BENCH-01-ENSAIO.md](BENCH-01-ENSAIO.md).
-
-Resultado do ensaio, para conferir o mecanismo: 226 chamadas simuladas (a confirmação do ensaio usa os 11 casos
-públicos), US$ 0. Mesmo as saídas de referência ficam
-com `interprete = sim` em 7/11 na triagem, porque a qa02.2 deixa interagir vago e parte das referências para uma
-pessoa. Isso confirma que nenhuma seleção pode sair sem revisão humana.
+[BENCH-01-ENSAIO.md](BENCH-01-ENSAIO.md): as três fases pelo caminho real do jogo com MockProvider, as tarifas reais do
+catálogo (sintética só para c02) e os limites de referência. **288 chamadas simuladas** (60 + 132 + 96), nenhuma
+interrupção, gasto real US$ 0. A confirmação do ensaio levou os três candidatos de maior pior caso (c10, c12, c11) com
+os 16 casos públicos: a caixa comprometeu US$ 0,084 com tokens simulados, abaixo do limite de US$ 1,00. As diferenças
+de qualidade são artificiais (saídas degradadas de propósito) e a seleção simulada não vale nada. O ensaio confere o
+caminho, a caixa, as revisões e o relatório; truncamento, falha de rede, recibo ausente, excesso e limites estão nos
+testes ([bench01.test.js](../testes/bench01.test.js)).
 
 ## Comandos
 
-Na raiz, com Node 24:
+Na raiz, com Node 24. O código não acessa a rede: as cópias do catálogo são baixadas antes, por GET público sem chave.
 
 ```text
 node limiar-nucleo/avaliacao/bench01.js candidatos
-node limiar-nucleo/avaliacao/bench01.js matriz
-node limiar-nucleo/avaliacao/bench01.js custos
-node limiar-nucleo/avaliacao/bench01.js ensaio --fase triagem --destino data/ai_lab/bench01-ensaio/triagem \
-  --limite-chamada 0.01 --limite-candidato 0.1 --limite-rodada 1
-node limiar-nucleo/avaliacao/bench01.js tarifas --pasta data/ai_lab/bench01/catalogo --data AAAA-MM-DD \
-  --destino data/ai_lab/bench01/candidatos.json
-node limiar-nucleo/avaliacao/bench01.js custos --pasta data/ai_lab/bench01/candidatos.json
+node limiar-nucleo/avaliacao/bench01.js tarifas --catalogo data/ai_lab/bench01/catalogo/AAAAMMDD \
+  --destino data/ai_lab/bench01/candidatos-AAAAMMDD.json
+node limiar-nucleo/avaliacao/bench01.js matriz [--congelar]
+node limiar-nucleo/avaliacao/bench01.js custos [--pasta data/ai_lab/bench01/candidatos-AAAAMMDD.json] \
+  [--limite-chamada 0.025 --limite-candidato 0.5 --limite-rodada 1]
+node limiar-nucleo/avaliacao/bench01.js ensaio --fase triagem --destino data/ai_lab/bench01-ensaio-v2/triagem \
+  --limite-chamada 0.025 --limite-candidato 0.5 --limite-rodada 1 [--candidatos c10,c11,c12] [--sinteticas]
 node --test limiar-nucleo/testes/bench01.test.js
 ```
 
-`matriz --congelar` regrava a matriz (só antes de qualquer resultado). Não existe comando ou opção de execução paga;
-`--executar` é recusado. Destinos ficam em `data/ai_lab`, fora do Git.
+Pasta do catálogo: `<autor>_<modelo>.json` (resposta de `/models/<id>/endpoints`), `alternativas/`, `zdr.json`,
+`provedores.json` e `consulta.json` com a data e hora UTC do cabeçalho Date. `tarifas` nunca sobrescreve o destino.
+`custos` imprime o plano, a análise de limites, o cenário com a alternativa recomendada de quem está pendente e a
+sensibilidade. Não existe comando ou opção de execução paga; `--executar` é recusado. Destinos ficam em `data/ai_lab`.
+
+## Achados para o mantenedor
+
+1. **c02 incompatível** (sem saída estruturada): decidir a substituição. Recomendo `qwen/qwen4-35b-a3b`.
+2. **Nível flex** em seis candidatos (c05, c08, c10, c11 na OpenAI; c09 e c12 no Google): os endpoints padrão desses
+   fornecedores têm tag ambígua, que a restrição por tag estenderia a flex e priority. Flex é mais barato, mas pode
+   enfileirar: a latência desses candidatos não é comparável à dos endpoints padrão, e o relatório mostra o nível.
+3. **Cotador compartilhado**: `ai/router-budget.js` (`quote`) recusa tarifa com sobreposição (`overrides`) e gravação
+   de cache de 1 h, presentes em c05 e c06. A BENCH.01 usa o leitor próprio (`tarifar`); os executores pagos atuais
+   não conseguiriam cotar esses endpoints, e um executor pago da BENCH.01 precisará do `tarifar`. Não alterei o
+   cotador compartilhado.
+4. **Retenção**: sem ZDR em c06 (Anthropic), c07 (Alibaba, sede em SG) e c09 (Google AI Studio, escolhido porque o
+   Vertex flex estava com 81,6% de disponibilidade no dia). Todos os testes usam dados sintéticos; avaliar se isso
+   importa antes da execução.
+5. **Raciocínio**: c07 sem controle de esforço (padrão do fornecedor, saída 4096); c06 com tradução do esforço low
+   para o raciocínio da Anthropic não descrita no catálogo. O treino confere os dois.
+6. **Fornecedor efetivo**: o adaptador garante o endpoint por restrição, mas não grava o fornecedor devolvido pela
+   resposta. O executor pago deve gravá-lo, como prova direta da ausência de fallback.
 
 ## Decisões pedidas ao mantenedor
 
-1. **Lista**: aprovar, trocar ou cortar candidatos (inclusive manter c01 como linha de base, que não é econômico).
-2. **Tarifas**: autorizar a cópia manual do catálogo público dos aprovados (sem inferência) e a validade de 3 dias.
-3. **Matriz**: aprovar treino/triagem com os casos públicos e encomendar a bateria inédita de confirmação (≥ 16 casos,
-   2 por situação) a G1 ou escrevê-la. Alternativa mais barata e mais fraca: confirmação com repetições dos casos da
-   triagem, sem separação.
-4. **Teto**: com as tarifas, decidir limites por chamada, por candidato e por rodada. Nenhum foi presumido.
+1. **Aprovar a matriz v2** (`4d47b0a2…28fd`) ou pedir ajustes.
+2. **c02**: substituir (recomendo `qwen/qwen4-35b-a3b`) ou seguir com onze. A troca regrava candidatos e matriz.
+3. **Limites**: opção A, B ou C.
+4. **Bateria de confirmação**: encomendar ao GPT os 16 casos inéditos e registrar o hash antes da confirmação.
+5. **Execução**: autorização posterior para implementar o executor pago (não existe) e para rodar, com cotação
+   renovada se passar de 2026-12-21 07:37:39 UTC.
 
 ## Limitações
 
-- Oito candidatos são hipóteses sem evidência local; identificadores podem ter versões mais novas no catálogo.
 - O perfil de tokens vem de um único modelo e tokenizador.
-- A triagem tem 11 casos já vistos em rodadas anteriores; os intervalos são largos e servem para ordenar, não certificar.
-- O executor pago não existe. Implementá-lo, com a caixa e o caminho desta etapa, depende de nova aprovação.
+- Quantização desconhecida (`unknown`) na maioria dos fornecedores do próprio autor.
+- A triagem tem 11 casos já vistos em rodadas anteriores; os intervalos são largos (7/11 vai de 0,35 a 0,85) e servem
+  para ordenar, não certificar.
+- O qa02.2 deixa intenções vagas e parte das referências a uma pessoa: nenhuma seleção sai sem revisão humana.
+- O executor pago não existe. Implementá-lo, com a caixa, o `tarifar` e o caminho desta etapa, depende de nova
+  aprovação.

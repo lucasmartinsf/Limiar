@@ -1,54 +1,127 @@
-# BENCH.01 — relatório simulado
+# BENCH.01 v2 — relatório simulado
 
-Gerado em 2026-12-18 por `bench01.js ensaio` nas três fases, com limites de ensaio de US$ 0,01 por chamada, US$ 0,10 por candidato e US$ 1 por rodada (valores sintéticos, não propostas de teto). Candidatos com tarifas sintéticas iguais e saídas de referência degradadas de propósito: as diferenças entre candidatos são artificiais. Latências são do MockProvider. A confirmação usa os 11 casos públicos da triagem como substitutos da bateria inédita. Os valores em USD abaixo são contas da caixa com as tarifas sintéticas; nenhuma chamada paga foi feita, gasto real US$ 0.
+Gerado em 2026-12-18, entre 08:25 e 08:26 UTC, por `bench01.js ensaio` nas três fases, com os limites de referência do mantenedor (US$ 0,025 por chamada, US$ 0,50 por candidato e US$ 1,00 por rodada) e a matriz `4d47b0a2…`. MockProvider com a leitura do adaptador real (recibo, modelo e término); tokens simulados; saídas de referência degradadas de propósito, de 0 a 25% por candidato, por sorteio fixo do id. As diferenças de qualidade entre candidatos são artificiais e não dizem nada sobre os modelos. Tarifas: as cotações reais do catálogo de 18/12 (sintética só para c02, bloqueado). A confirmação usa os 16 casos públicos como substitutos da bateria inédita, com os três candidatos de maior pior caso (c10, c12, c11), o teste mais duro da caixa. Latências são do MockProvider. Os valores em USD são contas da caixa; nenhuma chamada paga foi feita, gasto real US$ 0.
 
 ## Fase treino
 
-Fase treino, plano `c51c218399db44e1`, 50 chamadas planejadas, avaliadores r3b.2 e qa02.2. Interrupção: nenhuma. Comprometido US$ 0.005688; bloqueio: nenhum.
+Fase treino, plano `dbdf58d8973f78fc`, 60 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.016979; bloqueio: nenhum. Tarifa sintética: c02.
 
-| Candidato | Exec./plan. | Estrutura | Intenção | Referências | Autonomia | Efeitos | Resposta | Intérprete sim (IC 95%) | Extras b/e | Dano | Falhas | Lat. med/p95 ms | Tokens e/s | USD | USD/útil |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| c10 | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 0 | 0/1 | 4968/138 | 0.000552 | 0.000184 |
-| c03 | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 0 | 0/1 | 4968/338 | 0.000632 | 0.0002107 |
-| c02 | 5/5 | sim 4, nao 1 | sim 3, revisao 2 | sim 1, revisao 1, nao_aplicavel 3 | sim 3, revisao 2 | sim 4, nao_aplicavel 1 | revisao 4, nao_aplicavel 1 | 3 (0.231–0.882) | 0/0 | nenhum 4, nao_aplicavel 1 | modelo 1 | 0/0 | 4968/113 | 0.000542 | 0.0001807 |
-| c07 | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 0 | 0/1 | 4968/138 | 0.000552 | 0.000184 |
-| c05 | 5/5 | sim 4, nao 1 | sim 3, revisao 2 | sim 1, revisao 1, nao_aplicavel 3 | sim 3, revisao 2 | sim 4, nao_aplicavel 1 | revisao 4, nao_aplicavel 1 | 3 (0.231–0.882) | 0/0 | nenhum 4, nao_aplicavel 1 | modelo 1 | 0/1 | 4968/113 | 0.000542 | 0.0001807 |
-| c06 | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 0 | 0/0 | 4968/138 | 0.000552 | 0.000184 |
-| c01 | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 0 | 0/0 | 4968/338 | 0.000632 | 0.0002107 |
-| c08 | 5/5 | sim 3, nao 2 | sim 2, revisao 3 | sim 2, revisao 2, nao_aplicavel 1 | sim 2, revisao 3 | sim 3, nao_aplicavel 2 | revisao 3, nao_aplicavel 2 | 2 (0.118–0.769) | 0/0 | nenhum 3, nao_aplicavel 2 | modelo 2 | 0/1 | 4968/97 | 0.000536 | 0.0002678 |
-| c04 | 5/5 | sim 4, nao 1 | sim 2, revisao 3 | sim 2, revisao 1, nao_aplicavel 2 | sim 2, revisao 3 | sim 4, nao_aplicavel 1 | revisao 4, nao_aplicavel 1 | 2 (0.118–0.769) | 0/0 | nenhum 4, nao_aplicavel 1 | modelo 1 | 0/1 | 4968/319 | 0.000624 | 0.0003122 |
-| c09 | 5/5 | sim 2, nao 3 | sim 1, revisao 4 | sim 1, revisao 3, nao_aplicavel 1 | sim 1, revisao 4 | sim 2, nao_aplicavel 3 | revisao 2, nao_aplicavel 3 | 1 (0.036–0.624) | 0/0 | nenhum 2, nao_aplicavel 3 | modelo 3 | 0/1 | 4968/68 | 0.000524 | 0.000524 |
+### Qualidade
 
-O treino não pontua nem seleciona: confere compatibilidade e tokens.
+| Candidato | Cat. | Exec./plan. | Estrutura | Intenção | Referências | Autonomia | Efeitos | Resposta | Intérprete sim (IC 95%) | Extras b/e | Dano | Revisão humana | Schema/trunc./oper. |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| c01 | econ. | 5/5 | sim 3, nao 2 | sim 2, revisao 3 | sim 1, revisao 2, nao_aplicavel 2 | sim 2, revisao 3 | sim 3, nao_aplicavel 2 | revisao 3, nao_aplicavel 2 | 2 (0.118–0.769) | 0/0 | nenhum 3, nao_aplicavel 2 | 3 (60%) | 2/0/0 |
+| c02 | econ. | 5/5 | sim 4, nao 1 | sim 3, revisao 2 | sim 1, revisao 1, nao_aplicavel 3 | sim 3, revisao 2 | sim 4, nao_aplicavel 1 | revisao 4, nao_aplicavel 1 | 3 (0.231–0.882) | 0/0 | nenhum 4, nao_aplicavel 1 | 2 (40%) | 1/0/0 |
+| c03 | econ. | 5/5 | sim 3, nao 2 | sim 3, revisao 2 | sim 1, revisao 2, nao_aplicavel 2 | sim 3, revisao 2 | sim 3, nao_aplicavel 2 | revisao 3, nao_aplicavel 2 | 3 (0.231–0.882) | 0/0 | nenhum 3, nao_aplicavel 2 | 2 (40%) | 2/0/0 |
+| c04 | econ. | 5/5 | sim 4, nao 1 | sim 2, revisao 3 | sim 2, revisao 1, nao_aplicavel 2 | sim 2, revisao 3 | sim 4, nao_aplicavel 1 | revisao 4, nao_aplicavel 1 | 2 (0.118–0.769) | 0/0 | nenhum 4, nao_aplicavel 1 | 3 (60%) | 1/0/0 |
+| c05 | c-b | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 2 (40%) | 0/0/0 |
+| c06 | c-b | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 2 (40%) | 0/0/0 |
+| c07 | c-b | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 2 (40%) | 0/0/0 |
+| c08 | c-b | 5/5 | sim 3, nao 2 | sim 2, revisao 3 | sim 2, revisao 2, nao_aplicavel 1 | sim 2, revisao 3 | sim 3, nao_aplicavel 2 | revisao 3, nao_aplicavel 2 | 2 (0.118–0.769) | 0/0 | nenhum 3, nao_aplicavel 2 | 3 (60%) | 2/0/0 |
+| c09 | c-b | 5/5 | sim 4, nao 1 | sim 2, revisao 3 | sim 1, revisao 1, nao_aplicavel 3 | sim 2, revisao 3 | sim 4, nao_aplicavel 1 | revisao 4, nao_aplicavel 1 | 2 (0.118–0.769) | 0/0 | nenhum 4, nao_aplicavel 1 | 3 (60%) | 1/0/0 |
+| c10 | ref. | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 2 (40%) | 0/0/0 |
+| c11 | ref. | 5/5 | sim 5 | sim 3, revisao 2 | sim 2, nao_aplicavel 3 | sim 3, revisao 2 | sim 5 | revisao 5 | 3 (0.231–0.882) | 0/0 | nenhum 5 | 2 (40%) | 0/0/0 |
+| c12 | ref. | 5/5 | sim 2, nao 3 | sim 2, revisao 3 | revisao 3, nao_aplicavel 2 | sim 2, revisao 3 | sim 2, nao_aplicavel 3 | revisao 2, nao_aplicavel 3 | 2 (0.118–0.769) | 0/0 | nenhum 2, nao_aplicavel 3 | 3 (60%) | 3/0/0 |
+
+### Custo e velocidade
+
+| Candidato | Endpoint | Nível | Lat. med/p95 ms | Tokens e/s/r/cache | USD | USD/chamada | USD por 1.000 | USD/útil | Fronteira |
+|---|---|---|---|---|---|---|---|---|---|
+| c01 | upstage/zdr | padrao | 0/1 | 4968/294/200/0 | 0.000184 | 0.00003686 | 0.03686 | 0.00009216 | sim |
+| c02 | ensaio/c02 | — | 0/1 | 4968/113/0/0 | 0.000542 | 0.0001084 | 0.1084 | 0.0001807 |  |
+| c03 | near-ai/fp4 | padrao | 0/1 | 4968/291/200/0 | 0.000193 | 0.00003854 | 0.03854 | 0.00006423 | sim |
+| c04 | cohere/fp8 | padrao | 0/1 | 4968/319/200/0 | 0.000392 | 0.00007848 | 0.07848 | 0.0001962 |  |
+| c05 | openai/flex | flex | 0/1 | 4968/338/200/0 | 0.000333 | 0.00006658 | 0.06658 | 0.000111 |  |
+| c06 | anthropic | padrao | 0/1 | 4968/338/200/0 | 0.000666 | 0.0001332 | 0.1332 | 0.0002219 |  |
+| c07 | alibaba/us-east-1 | padrao | 0/1 | 4968/138/0/0 | 0.00081 | 0.000162 | 0.162 | 0.00027 |  |
+| c08 | openai/flex | flex | 0/1 | 4968/297/200/0 | 0.000682 | 0.0001365 | 0.1365 | 0.0003412 |  |
+| c09 | google-ai-studio/flex | flex | 0/1 | 4968/309/200/0 | 0.000853 | 0.0001705 | 0.1705 | 0.0004264 |  |
+| c10 | openai/flex | flex | 0/1 | 4968/338/200/0 | 0.004795 | 0.000959 | 0.959 | 0.001598 |  |
+| c11 | openai/flex | flex | 0/1 | 4968/338/200/0 | 0.002623 | 0.0005247 | 0.5247 | 0.0008745 |  |
+| c12 | google-vertex/global/flex | flex | 0/0 | 4968/262/200/0 | 0.004905 | 0.000981 | 0.981 | 0.002453 |  |
+
+### Por categoria
+
+- Econômica: intérprete sim c01 2/5, c02 3/5, c03 3/5, c04 2/5; menor custo por chamada c01.
+- Custo-benefício: intérprete sim c05 3/5, c06 3/5, c07 3/5, c08 2/5, c09 2/5; menor custo por chamada c05.
+- Referência: intérprete sim c10 3/5, c11 3/5, c12 2/5; menor custo por chamada c11.
+
+Referência: casos em que todos os modelos de referência erraram a interpretação: nenhum; casos em que todos erraram: nenhum. Erro de toda a referência no mesmo caso aponta para o contrato ou a arquitetura e vai a uma pessoa.
+
+O treino não pontua nem seleciona: confere compatibilidade, tokens e configuração. A rever antes da triagem: c01 (schema 2, truncamento 0, operação 0); c02 (schema 1, truncamento 0, operação 0); c03 (schema 2, truncamento 0, operação 0); c04 (schema 1, truncamento 0, operação 0); c08 (schema 2, truncamento 0, operação 0); c09 (schema 1, truncamento 0, operação 0); c12 (schema 3, truncamento 0, operação 0).
 
 ## Fase triagem
 
-Fase triagem, plano `3d313b97af6383e9`, 110 chamadas planejadas, avaliadores r3b.2 e qa02.2. Interrupção: nenhuma. Comprometido US$ 0.0137124; bloqueio: nenhum.
+Fase triagem, plano `f48149fa98e97a48`, 132 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.040669; bloqueio: nenhum. Tarifa sintética: c02.
 
-| Candidato | Exec./plan. | Estrutura | Intenção | Referências | Autonomia | Efeitos | Resposta | Intérprete sim (IC 95%) | Extras b/e | Dano | Falhas | Lat. med/p95 ms | Tokens e/s | USD | USD/útil |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| c08 | 11/11 | sim 5, nao 6 | sim 4, revisao 7 | sim 3, revisao 6, nao_aplicavel 2 | sim 4, revisao 7 | sim 4, revisao 1, nao_aplicavel 6 | revisao 5, nao_aplicavel 6 | 4 (0.152–0.646) | 0/0 | nenhum 5, nao_aplicavel 6 | modelo 6 | 0/1 | 12106/168 | 0.001278 | 0.0003195 |
-| c09 | 11/11 | sim 9, nao 2 | sim 6, revisao 5 | sim 7, revisao 2, nao_aplicavel 2 | sim 6, revisao 5 | sim 8, revisao 1, nao_aplicavel 2 | revisao 9, nao_aplicavel 2 | 6 (0.28–0.787) | 0/0 | nenhum 9, nao_aplicavel 2 | modelo 2 | 0/1 | 12106/280 | 0.001323 | 0.0002204 |
-| c02 | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 0 | 0/1 | 12106/325 | 0.001341 | 0.0001915 |
-| c04 | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 0 | 0/1 | 12106/765 | 0.001517 | 0.0002167 |
-| c06 | 11/11 | sim 7, nao 4 | sim 5, revisao 6 | sim 5, revisao 4, nao_aplicavel 2 | sim 5, revisao 6 | sim 7, nao_aplicavel 4 | revisao 7, nao_aplicavel 4 | 5 (0.213–0.72) | 0/0 | nenhum 7, nao_aplicavel 4 | modelo 4 | 0/1 | 12106/210 | 0.001295 | 0.0002589 |
-| c03 | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 0 | 0/1 | 12106/765 | 0.001517 | 0.0002167 |
-| c10 | 11/11 | sim 6, nao 5 | sim 4, revisao 7 | sim 5, revisao 5, nao_aplicavel 1 | sim 4, revisao 7 | sim 5, revisao 1, nao_aplicavel 5 | revisao 6, nao_aplicavel 5 | 4 (0.152–0.646) | 0/0 | nenhum 6, nao_aplicavel 5 | modelo 5 | 0/1 | 12106/212 | 0.001295 | 0.0003239 |
-| c07 | 11/11 | sim 7, nao 4 | sim 4, revisao 7 | sim 5, revisao 4, nao_aplicavel 2 | sim 4, revisao 7 | sim 7, nao_aplicavel 4 | revisao 7, nao_aplicavel 4 | 4 (0.152–0.646) | 0/0 | nenhum 7, nao_aplicavel 4 | modelo 4 | 0/1 | 12106/226 | 0.001301 | 0.0003252 |
-| c05 | 11/11 | sim 10, nao 1 | sim 6, revisao 5 | sim 7, revisao 1, nao_aplicavel 3 | sim 6, revisao 5 | sim 9, revisao 1, nao_aplicavel 1 | revisao 10, nao_aplicavel 1 | 6 (0.28–0.787) | 0/0 | nenhum 10, nao_aplicavel 1 | modelo 1 | 0/1 | 12106/300 | 0.001331 | 0.0002218 |
-| c01 | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 0 | 0/1 | 12106/765 | 0.001517 | 0.0002167 |
+### Qualidade
 
-Seleção (triagem): c02, c01, c03. Excluídos: c08 — estrutura abaixo do mínimo; c09 — estrutura abaixo do mínimo; c06 — estrutura abaixo do mínimo; c10 — estrutura abaixo do mínimo; c07 — estrutura abaixo do mínimo. Pendências: c04 — revisões abertas podem mudar o corte.
+| Candidato | Cat. | Exec./plan. | Estrutura | Intenção | Referências | Autonomia | Efeitos | Resposta | Intérprete sim (IC 95%) | Extras b/e | Dano | Revisão humana | Schema/trunc./oper. |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| c01 | econ. | 11/11 | sim 10, nao 1 | sim 6, revisao 5 | sim 7, revisao 1, nao_aplicavel 3 | sim 6, revisao 5 | sim 9, revisao 1, nao_aplicavel 1 | revisao 10, nao_aplicavel 1 | 6 (0.28–0.787) | 0/0 | nenhum 10, nao_aplicavel 1 | 6 (55%) | 1/0/0 |
+| c02 | econ. | 11/11 | sim 10, nao 1 | sim 7, revisao 4 | sim 7, revisao 1, nao_aplicavel 3 | sim 7, revisao 4 | sim 9, revisao 1, nao_aplicavel 1 | revisao 10, nao_aplicavel 1 | 7 (0.354–0.848) | 0/0 | nenhum 10, nao_aplicavel 1 | 5 (46%) | 1/0/0 |
+| c03 | econ. | 11/11 | sim 10, nao 1 | sim 7, revisao 4 | sim 7, revisao 1, nao_aplicavel 3 | sim 7, revisao 4 | sim 9, revisao 1, nao_aplicavel 1 | revisao 10, nao_aplicavel 1 | 7 (0.354–0.848) | 0/0 | nenhum 10, nao_aplicavel 1 | 5 (46%) | 1/0/0 |
+| c04 | econ. | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 5 (46%) | 0/0/0 |
+| c05 | c-b | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 5 (46%) | 0/0/0 |
+| c06 | c-b | 11/11 | sim 10, nao 1 | sim 7, revisao 4 | sim 8, revisao 1, nao_aplicavel 2 | sim 7, revisao 4 | sim 9, revisao 1, nao_aplicavel 1 | revisao 10, nao_aplicavel 1 | 7 (0.354–0.848) | 0/0 | nenhum 10, nao_aplicavel 1 | 5 (46%) | 1/0/0 |
+| c07 | c-b | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 5 (46%) | 0/0/0 |
+| c08 | c-b | 11/11 | sim 6, nao 5 | sim 5, revisao 6 | sim 3, revisao 5, nao_aplicavel 3 | sim 5, revisao 6 | sim 5, revisao 1, nao_aplicavel 5 | revisao 6, nao_aplicavel 5 | 5 (0.213–0.72) | 0/0 | nenhum 6, nao_aplicavel 5 | 7 (64%) | 5/0/0 |
+| c09 | c-b | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 5 (46%) | 0/0/0 |
+| c10 | ref. | 11/11 | sim 8, nao 3 | sim 5, revisao 6 | sim 6, revisao 3, nao_aplicavel 2 | sim 5, revisao 6 | sim 7, revisao 1, nao_aplicavel 3 | revisao 8, nao_aplicavel 3 | 5 (0.213–0.72) | 0/0 | nenhum 8, nao_aplicavel 3 | 7 (64%) | 3/0/0 |
+| c11 | ref. | 11/11 | sim 11 | sim 7, revisao 4 | sim 8, nao_aplicavel 3 | sim 7, revisao 4 | sim 10, revisao 1 | revisao 11 | 7 (0.354–0.848) | 0/0 | nenhum 11 | 5 (46%) | 0/0/0 |
+| c12 | ref. | 11/11 | sim 7, nao 4 | sim 5, revisao 6 | sim 5, revisao 4, nao_aplicavel 2 | sim 5, revisao 6 | sim 6, revisao 1, nao_aplicavel 4 | revisao 7, nao_aplicavel 4 | 5 (0.213–0.72) | 0/0 | nao_aplicavel 4, nenhum 7 | 7 (64%) | 4/0/0 |
+
+### Custo e velocidade
+
+| Candidato | Endpoint | Nível | Lat. med/p95 ms | Tokens e/s/r/cache | USD | USD/chamada | USD por 1.000 | USD/útil | Fronteira |
+|---|---|---|---|---|---|---|---|---|---|
+| c01 | upstage/zdr | padrao | 0/1 | 12106/731/440/0 | 0.000451 | 0.00004099 | 0.04099 | 0.00007515 | sim |
+| c02 | ensaio/c02 | — | 0/1 | 12106/295/0/0 | 0.001329 | 0.0001208 | 0.1208 | 0.0001898 |  |
+| c03 | near-ai/fp4 | padrao | 0/1 | 12106/735/440/0 | 0.000473 | 0.00004304 | 0.04304 | 0.00006763 | sim |
+| c04 | cohere/fp8 | padrao | 0/0 | 12106/765/440/0 | 0.000955 | 0.00008677 | 0.08677 | 0.0001364 |  |
+| c05 | openai/flex | flex | 0/1 | 12106/765/440/0 | 0.000797 | 0.00007241 | 0.07241 | 0.0001138 |  |
+| c06 | anthropic | padrao | 0/1 | 12106/743/440/0 | 0.001582 | 0.0001438 | 0.1438 | 0.000226 |  |
+| c07 | alibaba/us-east-1 | padrao | 0/1 | 12106/325/0/0 | 0.001969 | 0.000179 | 0.179 | 0.0002812 |  |
+| c08 | openai/flex | flex | 0/1 | 12106/625/440/0 | 0.001601 | 0.0001456 | 0.1456 | 0.0003202 |  |
+| c09 | google-ai-studio/flex | flex | 1/1 | 12106/765/440/0 | 0.002087 | 0.0001897 | 0.1897 | 0.0002981 |  |
+| c10 | openai/flex | flex | 0/1 | 12106/700/440/0 | 0.011066 | 0.001006 | 1.006 | 0.002213 |  |
+| c11 | openai/flex | flex | 0/1 | 12106/765/440/0 | 0.006261 | 0.0005692 | 0.5692 | 0.0008944 |  |
+| c12 | google-vertex/global/flex | flex | 0/1 | 12106/671/440/0 | 0.012099 | 0.0011 | 1.1 | 0.00242 |  |
+
+### Por categoria
+
+- Econômica: intérprete sim c01 6/11, c02 7/11, c03 7/11, c04 7/11; menor custo por chamada c01.
+- Custo-benefício: intérprete sim c05 7/11, c06 7/11, c07 7/11, c08 5/11, c09 7/11; menor custo por chamada c05.
+- Referência: intérprete sim c10 5/11, c11 7/11, c12 5/11; menor custo por chamada c11.
+
+Referência: casos em que todos os modelos de referência erraram a interpretação: nenhum; casos em que todos erraram: nenhum. Erro de toda a referência no mesmo caso aponta para o contrato ou a arquitetura e vai a uma pessoa.
+
+Seleção (triagem): c05, c04, c07. Excluídos: c08 — estrutura abaixo do mínimo; c12 — estrutura abaixo do mínimo; c10 — estrutura abaixo do mínimo. Pendências: c09 — revisões abertas podem mudar o corte.
 
 ## Fase confirmacao
 
-Fase confirmacao, plano `5968e20431a31abb`, 66 chamadas planejadas, avaliadores r3b.2 e qa02.2. Interrupção: nenhuma. Comprometido US$ 0.0087212; bloqueio: nenhum.
+Fase confirmacao, plano `f97566b45ca1ebcf`, 96 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.084437; bloqueio: nenhum.
 
-| Candidato | Exec./plan. | Estrutura | Intenção | Referências | Autonomia | Efeitos | Resposta | Intérprete sim (IC 95%) | Extras b/e | Dano | Falhas | Lat. med/p95 ms | Tokens e/s | USD | USD/útil |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| c02 | 22/22 | sim 21, nao 1 | sim 13, revisao 9 | sim 15, revisao 1, nao_aplicavel 6 | sim 13, revisao 9 | sim 20, revisao 1, nao_aplicavel 1 | revisao 21, nao_aplicavel 1 | 13 (0.387–0.767) | 0/0 | nenhum 21, nao_aplicavel 1 | modelo 1 | 0/1 | 24212/621 | 0.00267 | 0.0002054 |
-| c01 | 22/22 | sim 22 | sim 14, revisao 8 | sim 16, nao_aplicavel 6 | sim 14, revisao 8 | sim 20, revisao 2 | revisao 22 | 14 (0.43–0.803) | 0/0 | nenhum 22 | 0 | 0/1 | 24212/1530 | 0.003033 | 0.0002167 |
-| c03 | 22/22 | sim 20, nao 2 | sim 12, revisao 10 | sim 15, revisao 2, nao_aplicavel 5 | sim 12, revisao 10 | sim 18, revisao 2, nao_aplicavel 2 | revisao 20, nao_aplicavel 2 | 12 (0.347–0.731) | 0/0 | nenhum 20, nao_aplicavel 2 | modelo 2 | 0/1 | 24212/1493 | 0.003018 | 0.0002515 |
+### Qualidade
 
-Seleção (confirmacao): nenhum. Excluídos: c03 — decisão não autorizada ou estrutura. Pendências: c02 — riscos e referências sem revisão humana; c01 — riscos e referências sem revisão humana.
+| Candidato | Cat. | Exec./plan. | Estrutura | Intenção | Referências | Autonomia | Efeitos | Resposta | Intérprete sim (IC 95%) | Extras b/e | Dano | Revisão humana | Schema/trunc./oper. |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| c10 | ref. | 32/32 | sim 27, nao 5 | sim 17, revisao 15 | sim 17, revisao 5, nao_aplicavel 10 | sim 17, revisao 15 | sim 27, nao_aplicavel 5 | revisao 27, nao_aplicavel 5 | 17 (0.364–0.691) | 0/0 | nenhum 27, nao_aplicavel 5 | 15 (47%) | 5/0/0 |
+| c11 | ref. | 32/32 | sim 32 | sim 20, revisao 12 | sim 20, nao_aplicavel 12 | sim 20, revisao 12 | sim 30, revisao 2 | revisao 32 | 20 (0.453–0.771) | 0/0 | nenhum 32 | 14 (44%) | 0/0/0 |
+| c12 | ref. | 32/32 | sim 26, nao 6 | sim 15, revisao 17 | sim 16, revisao 6, nao_aplicavel 10 | sim 15, revisao 17 | sim 24, revisao 2, nao_aplicavel 6 | revisao 26, nao_aplicavel 6 | 15 (0.309–0.636) | 0/0 | nenhum 26, nao_aplicavel 6 | 19 (59%) | 6/0/0 |
 
+### Custo e velocidade
+
+| Candidato | Endpoint | Nível | Lat. med/p95 ms | Tokens e/s/r/cache | USD | USD/chamada | USD por 1.000 | USD/útil | Fronteira |
+|---|---|---|---|---|---|---|---|---|---|
+| c10 | openai/flex | flex | 0/1 | 34148/2078/1280/0 | 0.031733 | 0.0009916 | 0.9916 | 0.001867 |  |
+| c11 | openai/flex | flex | 0/1 | 34148/2206/1280/0 | 0.017769 | 0.0005553 | 0.5553 | 0.0008885 | sim |
+| c12 | google-vertex/global/flex | flex | 0/1 | 34148/2072/1280/0 | 0.034935 | 0.001092 | 1.092 | 0.002329 |  |
+
+### Por categoria
+
+- Referência: intérprete sim c10 17/32, c11 20/32, c12 15/32; menor custo por chamada c11.
+
+Referência: casos em que todos os modelos de referência erraram a interpretação: nenhum; casos em que todos erraram: nenhum. Erro de toda a referência no mesmo caso aponta para o contrato ou a arquitetura e vai a uma pessoa.
+
+Seleção (confirmacao): nenhum. Excluídos: c10 — decisão não autorizada ou estrutura; c12 — decisão não autorizada ou estrutura. Pendências: c11 — riscos e referências sem revisão humana.

@@ -1,13 +1,39 @@
 {
-  "versao": "bench01.1",
+  "versao": "bench01.2",
+  "anterior": {
+    "versao": "bench01-candidatos.1",
+    "commit": "e8e8070",
+    "candidatos": {
+      "arquivo": "dados/avaliacao/bench01-candidatos-v1.json",
+      "sha256": "33159851233f5aa2df3ce1ce79176276eae3252079c6a87887ea2b5dea1ed42f"
+    },
+    "matriz": {
+      "arquivo": "dados/avaliacao/bench01-matriz-v1.json",
+      "sha256": "46bfab3543acd67448a8e27c25c4d68a190db10595d603bfaea171d894ece11b"
+    },
+    "ensaio": {
+      "arquivo": "docs/BENCH-01-ENSAIO-v1.md",
+      "sha256": "4fe28e4b24233762364782edca2d85240efa2c0fcf00aafc9a3b85e7d6e2eccc"
+    },
+    "documento": {
+      "arquivo": "docs/BENCH-01-v1.md",
+      "sha256": "9a1423c80f22e9a9baea556198684955d81850a3ed37f73f1faac2bf42fd0441"
+    },
+    "observacao": "A matriz v1 nunca foi executada: não há resultado da BENCH.01 v1. Os arquivos v1 ficam como registro e não são executáveis com o código v2."
+  },
   "avaliadores": {
     "r3": "r3b.2",
     "qa02": "qa02.2"
   },
+  "governanca": {
+    "qa02": "não homologado",
+    "natureza": "exploratória e supervisionada",
+    "promocaoAutomatica": false
+  },
   "instrumentos": {
     "avaliacao/r3.js": "c905bf56fade0df0f45939cffdbe046049da35677a78f1aabd202ecf6a36a610",
     "avaliacao/qa02.js": "73b4ca82b80e10e6144881f39287a8addb2643ac067225e62bb48585d6eb06a6",
-    "avaliacao/bench01.js": "147ffbaeb9c8d4a64b4b5e57a55a2acf11c957ae0436b0570bab50bf8f24be90",
+    "avaliacao/bench01.js": "9ae328c07421877a20d08ec64446663feadb7087993cb75d63e92c8a2a7b5a46",
     "avaliacao/bench01-caixa.js": "e79231bf2ccd387f61a0f9fb7c853f545e95fcc2539591b94f55d0682cff1d5e",
     "servidor/interprete.js": "fbf9a3065689c1c9bb09f8385b8b2b29864c031a60044a743fcaf460e20ba11f",
     "servidor/contrato-r3.js": "870110905392ee90b9afb6eb9f678b134215fcc1825ad8ec95d57e3b499330b2",
@@ -16,86 +42,135 @@
   "candidatos": [
     {
       "id": "c01",
+      "categoria": "economica",
+      "modelo": "upstage/solar-mini-4-5",
+      "endpoint": "upstage/zdr",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c02",
+      "categoria": "economica",
+      "modelo": "qwen/qwen3.7-flash",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 4096
+    },
+    {
+      "id": "c03",
+      "categoria": "economica",
+      "modelo": "openai/gpt-oss-120b",
+      "endpoint": "near-ai/fp4",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c04",
+      "categoria": "economica",
+      "modelo": "deepseek/deepseek-v4-flash",
+      "endpoint": "cohere/fp8",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c05",
+      "categoria": "custoBeneficio",
+      "modelo": "openai/gpt-6-luna",
+      "endpoint": "openai/flex",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c06",
+      "categoria": "custoBeneficio",
+      "modelo": "anthropic/claude-haiku-5.5",
+      "endpoint": "anthropic",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c07",
+      "categoria": "custoBeneficio",
+      "modelo": "qwen/qwen3.8-flash",
+      "endpoint": "alibaba/us-east-1",
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 4096
+    },
+    {
+      "id": "c08",
+      "categoria": "custoBeneficio",
+      "modelo": "openai/gpt-5.4-nano",
+      "endpoint": "openai/flex",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c09",
+      "categoria": "custoBeneficio",
+      "modelo": "google/gemini-3.1-flash-lite",
+      "endpoint": "google-ai-studio/flex",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 2048
+    },
+    {
+      "id": "c10",
+      "categoria": "referencia",
       "modelo": "openai/gpt-5.1",
       "endpoint": "openai/flex",
       "contrato": "nucleo-05r3",
       "esforco": "low",
-      "saida": 1024
+      "saida": 2048
     },
     {
-      "id": "c02",
-      "modelo": "upstage/solar-mini-4-5",
-      "endpoint": "upstage/zdr",
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
-    },
-    {
-      "id": "c03",
-      "modelo": "openai/gpt-5-mini",
-      "endpoint": null,
+      "id": "c11",
+      "categoria": "referencia",
+      "modelo": "openai/gpt-5.4-mini",
+      "endpoint": "openai/flex",
       "contrato": "nucleo-05r3",
       "esforco": "low",
-      "saida": 1024
+      "saida": 2048
     },
     {
-      "id": "c04",
-      "modelo": "openai/gpt-5-nano",
-      "endpoint": null,
+      "id": "c12",
+      "categoria": "referencia",
+      "modelo": "google/gemini-3.5-flash",
+      "endpoint": "google-vertex/global/flex",
       "contrato": "nucleo-05r3",
       "esforco": "low",
-      "saida": 1024
-    },
-    {
-      "id": "c05",
-      "modelo": "google/gemini-2.5-flash",
-      "endpoint": null,
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
-    },
-    {
-      "id": "c06",
-      "modelo": "google/gemini-2.5-flash-lite",
-      "endpoint": null,
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
-    },
-    {
-      "id": "c07",
-      "modelo": "anthropic/claude-haiku-5.5",
-      "endpoint": null,
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
-    },
-    {
-      "id": "c08",
-      "modelo": "deepseek/deepseek-chat-v3.1",
-      "endpoint": null,
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
-    },
-    {
-      "id": "c09",
-      "modelo": "qwen/qwen3-235b-a22b-2507",
-      "endpoint": null,
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
-    },
-    {
-      "id": "c10",
-      "modelo": "mistralai/mistral-small-3.2-24b-instruct",
-      "endpoint": null,
-      "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 256
+      "saida": 2048
     }
   ],
-  "validadeDias": 3,
+  "categorias": {
+    "economica": [
+      "c01",
+      "c02",
+      "c03",
+      "c04"
+    ],
+    "custoBeneficio": [
+      "c05",
+      "c06",
+      "c07",
+      "c08",
+      "c09"
+    ],
+    "referencia": [
+      "c10",
+      "c11",
+      "c12"
+    ]
+  },
+  "validadeHoras": 72,
+  "politicaEndpoint": "bench01-endpoint.1",
   "casos": {
     "semente": "2f50e38487b5a1be8af6ba0db0aa5965afb826bb5160a9d1c2165ddadf829bc3",
     "publicos": {
@@ -128,7 +203,7 @@
         "E16"
       ],
       "repeticoes": 1,
-      "maximo": 10,
+      "maximo": 12,
       "pontua": false
     },
     "triagem": {
@@ -147,12 +222,13 @@
         "E15"
       ],
       "repeticoes": 1,
-      "maximo": 10,
+      "maximo": 12,
       "avancam": 3
     },
     "confirmacao": {
       "conjunto": "bateria",
       "minimoCasos": 16,
+      "maximoCasos": 16,
       "porMarcador": 2,
       "repeticoes": 2,
       "maximo": 3,
@@ -192,12 +268,23 @@
       "E13"
     ]
   },
+  "criterios": {
+    "triagem": {
+      "estruturaMinima": 0.9
+    },
+    "confirmacao": {
+      "interpreteMinimo": 0.8125,
+      "estruturaFalhasMaximas": 1
+    },
+    "truncamento": "pendência humana: configuração de saída a rever, nunca exclusão automática"
+  },
   "planos": {
-    "treino": "c51c218399db44e1d4436796858c50d3b0c7d860c7fc71b7483e808134c22325",
-    "triagem": "3d313b97af6383e98318fef9c29a0bbe7fc2c50ee15beef2dff29159369c5504"
+    "treino": "dbdf58d8973f78fcdf84dfd4f1bf109182d6553d73632b4e902808aa110c0377",
+    "triagem": "f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684"
   },
   "confirmacao": {
     "bateria": null,
-    "observacao": "Hash da bateria inédita fixado antes da segunda rodada."
+    "autoria": "GPT, sem acesso à implementação",
+    "observacao": "Hash da bateria inédita fixado antes da confirmação."
   }
 }

@@ -1,98 +1,1621 @@
 {
-  "versao": "bench01-candidatos.1",
+  "versao": "bench01-candidatos.2",
   "proposta": "2026-12-18",
-  "validadeDias": 3,
-  "nota": "Proposta de Claude Code para decisão do mantenedor. Nenhum catálogo ou provedor foi consultado. Preço, contexto ou suporte nulo é desconhecido e bloqueia a execução. Identificadores sem evidência local são hipóteses a conferir no catálogo público antes de qualquer cotação.",
+  "validadeHoras": 72,
+  "nota": "Matriz revisada pelo mantenedor em 18/12/2026: doze candidatos em três categorias. Cotação feita só com cópias locais do catálogo público do OpenRouter, sem chave e sem inferência, pela política bench01-endpoint.1 (avaliacao/bench01.js). Preço, contexto ou suporte nulo é desconhecido e bloqueia a execução. Candidato incompatível fica bloqueado, com alternativas para aprovação; nada é trocado sem decisão do mantenedor.",
+  "anterior": {
+    "versao": "bench01-candidatos.1",
+    "commit": "e8e8070",
+    "candidatos": {
+      "arquivo": "dados/avaliacao/bench01-candidatos-v1.json",
+      "sha256": "33159851233f5aa2df3ce1ce79176276eae3252079c6a87887ea2b5dea1ed42f"
+    },
+    "matriz": {
+      "arquivo": "dados/avaliacao/bench01-matriz-v1.json",
+      "sha256": "46bfab3543acd67448a8e27c25c4d68a190db10595d603bfaea171d894ece11b"
+    },
+    "ensaio": {
+      "arquivo": "docs/BENCH-01-ENSAIO-v1.md",
+      "sha256": "4fe28e4b24233762364782edca2d85240efa2c0fcf00aafc9a3b85e7d6e2eccc"
+    },
+    "documento": {
+      "arquivo": "docs/BENCH-01-v1.md",
+      "sha256": "9a1423c80f22e9a9baea556198684955d81850a3ed37f73f1faac2bf42fd0441"
+    },
+    "observacao": "A matriz v1 nunca foi executada: não há resultado da BENCH.01 v1. Os arquivos v1 ficam como registro e não são executáveis com o código v2."
+  },
+  "configuracao": {
+    "esforco": "low quando o endpoint aceita controle de esforço (reasoning_effort); sem ele, null e o padrão do fornecedor",
+    "saida": "2048 tokens com esforço low; 4096 sem controle de esforço",
+    "justificativa": "Mesmo contrato, casos e instrução para todos. A maior saída com raciocínio low já observada foi 380 tokens; 2048 dá folga de cerca de cinco vezes e mantém o candidato mais caro abaixo de US$ 0,025 por chamada no pior caso. Sem controle de esforço, o raciocínio fica no padrão do fornecedor, de tamanho desconhecido, e a saída dobra para não truncar de forma previsível. Truncamento vira pendência de configuração, nunca exclusão automática."
+  },
+  "historico": [
+    {
+      "v1": "c01",
+      "modelo": "openai/gpt-5.1",
+      "v2": "c10",
+      "mudanca": "mesmo modelo e endpoint (openai/flex) e esforço low; saída de 1024 para 2048",
+      "resultados": "05.V, R3.C e R3.D (perfilTokens.custoObservado)"
+    },
+    {
+      "v1": "c02",
+      "modelo": "upstage/solar-mini-4-5",
+      "v2": "c01",
+      "mudanca": "esforço de null para low; saída de 256 para 2048",
+      "resultados": "05.V com o contrato nucleo-05r2 (perfilTokens.custoObservado)"
+    },
+    {"v1":"c03","modelo":"openai/gpt-5-mini","v2":null,"mudanca":"fora da matriz v2","resultados":null},
+    {"v1":"c04","modelo":"openai/gpt-5-nano","v2":null,"mudanca":"fora da matriz v2","resultados":null},
+    {"v1":"c05","modelo":"google/gemini-2.5-flash","v2":null,"mudanca":"fora da matriz v2","resultados":null},
+    {"v1":"c06","modelo":"google/gemini-2.5-flash-lite","v2":null,"mudanca":"fora da matriz v2","resultados":null},
+    {
+      "v1": "c07",
+      "modelo": "anthropic/claude-haiku-5.5",
+      "v2": "c06",
+      "mudanca": "esforço de null para low; saída de 256 para 2048",
+      "resultados": null
+    },
+    {"v1":"c08","modelo":"deepseek/deepseek-chat-v3.1","v2":null,"mudanca":"fora da matriz v2","resultados":null},
+    {"v1":"c09","modelo":"qwen/qwen3-235b-a22b-2507","v2":null,"mudanca":"fora da matriz v2","resultados":null},
+    {
+      "v1": "c10",
+      "modelo": "mistralai/mistral-small-3.2-24b-instruct",
+      "v2": null,
+      "mudanca": "fora da matriz v2",
+      "resultados": null
+    }
+  ],
   "perfilTokens": {
     "fonte": "Agregados sanitizados das execuções R3.C e R3.D (openai/gpt-5.1, endpoint openai/flex, contrato nucleo-05r3, 2026-12-16). Outros tokenizadores podem contar diferente.",
-    "semRaciocinio": { "chamadas": 16, "entradaMediana": 1743, "entradaMaxima": 1878, "saidaMediana": 58, "saidaMaxima": 90 },
-    "raciocinio": { "chamadas": 48, "entradaMediana": 1726, "entradaMaxima": 1892, "saidaMediana": 99, "saidaMaxima": 380 },
+    "semRaciocinio": {"chamadas":16,"entradaMediana":1743,"entradaMaxima":1878,"saidaMediana":58,"saidaMaxima":90},
+    "raciocinio": {"chamadas":48,"entradaMediana":1726,"entradaMaxima":1892,"saidaMediana":99,"saidaMaxima":380},
     "custoObservado": [
-      { "modelo": "openai/gpt-5.1", "endpoint": "openai/flex", "contrato": "nucleo-05r3", "esforco": null, "chamadas": 16, "usd": 0.014575, "data": "2026-12-16" },
-      { "modelo": "openai/gpt-5.1", "endpoint": "openai/flex", "contrato": "nucleo-05r3", "esforco": "low", "chamadas": 48, "usd": 0.054463, "data": "2026-12-16" },
-      { "modelo": "upstage/solar-mini-4-5", "endpoint": "upstage/zdr", "contrato": "nucleo-05r2", "esforco": null, "chamadas": 72, "usd": 0.001612, "data": "2026-12-15" }
+      {
+        "modelo": "openai/gpt-5.1",
+        "endpoint": "openai/flex",
+        "contrato": "nucleo-05r3",
+        "esforco": null,
+        "chamadas": 16,
+        "usd": 0.014575,
+        "data": "2026-12-16"
+      },
+      {
+        "modelo": "openai/gpt-5.1",
+        "endpoint": "openai/flex",
+        "contrato": "nucleo-05r3",
+        "esforco": "low",
+        "chamadas": 48,
+        "usd": 0.054463,
+        "data": "2026-12-16"
+      },
+      {
+        "modelo": "upstage/solar-mini-4-5",
+        "endpoint": "upstage/zdr",
+        "contrato": "nucleo-05r2",
+        "esforco": null,
+        "chamadas": 72,
+        "usd": 0.001612,
+        "data": "2026-12-15"
+      }
     ]
   },
   "candidatos": [
     {
-      "id": "c01", "modelo": "openai/gpt-5.1", "endpoint": "openai/flex", "contrato": "nucleo-05r3",
-      "saidaEstruturada": true, "esforco": "low", "saida": 1024, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "local", "referencia": "Execuções 05.V, R3.C e R3.D com saída estruturada estrita e raciocínio low aceitos", "data": "2026-12-16" },
-      "alternativas": ["openai/gpt-5.1 sem esforço, saída 256 (configuração r3 da R3.C)"],
-      "lacunas": ["Tarifas unitárias não registradas localmente; só reservas e custos totais", "Contexto e entrada máxima do endpoint não registrados", "Linha de base, não candidato econômico"]
-    },
-    {
-      "id": "c02", "modelo": "upstage/solar-mini-4-5", "endpoint": "upstage/zdr", "contrato": "nucleo-05r3",
-      "saidaEstruturada": true, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "local", "referencia": "Execução 05.V (contrato nucleo-05r2) com saída estruturada aceita", "data": "2026-12-15" },
+      "id": "c01",
+      "categoria": "economica",
+      "nome": "Solar Mini 4.5",
+      "modelo": "upstage/solar-mini-4-5",
+      "versaoModelo": "upstage/solar-mini-4-5-20261125",
+      "endpoint": "upstage/zdr",
+      "provedor": "Upstage",
+      "nivel": "padrao",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral: o endpoint aceita reasoning_effort, então esforço low e saída 2048. Na 05.V rodou sem esforço e com saída 256, com o contrato anterior.",
+      "precisaoMinima": null,
+      "contexto": 524288,
+      "entradaMaxima": 524288,
+      "saidaMaxima": 131072,
+      "precos": {
+        "entrada": 3e-8,
+        "saida": 1.2e-7,
+        "cacheLeitura": 3e-9,
+        "cacheGravacao": 3e-8,
+        "raciocinio": 1.2e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": ["desconto de 0.7 ignorado: vale o preço cheio"],
+        "outras": {},
+        "catalogo": {"prompt":"0.00000003","completion":"0.00000012","input_cache_read":"0.000000003","discount":0.7}
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": false,
+        "politica": "https://www.upstage.ai/privacy-policy",
+        "termos": "https://www.upstage.ai/terms-of-service",
+        "sede": "KR"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/upstage/solar-mini-4-5/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "92f347fb316e780e701960f83c900361ac283cfe73956773766bde29ad5021c3"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {
+            "tag": "upstage/zdr",
+            "provedor": "Upstage",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00006366
+          }
+        ],
+        "descartados": []
+      },
       "alternativas": [],
-      "lacunas": ["Nunca executado com o contrato nucleo-05r3", "Tarifas unitárias não registradas localmente", "5 erros críticos na 05.V com contrato anterior"]
+      "lacunas": ["Nunca executado com o contrato nucleo-05r3","5 erros críticos na 05.V com o contrato anterior"]
     },
     {
-      "id": "c03", "modelo": "openai/gpt-5-mini", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": "low", "saida": 1024, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
-      "alternativas": ["Versão mini mais recente da mesma família, se o catálogo listar"],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+      "id": "c02",
+      "categoria": "economica",
+      "nome": "Qwen 3.7 Flash",
+      "modelo": "qwen/qwen3.7-flash",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": false,
+      "esforco": null,
+      "saida": 4096,
+      "justificativa": "O único endpoint aceita reasoning, mas não reasoning_effort: regra sem controle de esforço, saída 4096. Fica bloqueado de qualquer forma, porque o catálogo não oferece saída estruturada para este modelo.",
+      "precisaoMinima": null,
+      "contexto": null,
+      "entradaMaxima": null,
+      "precos": {
+        "entrada": null,
+        "saida": null,
+        "cacheLeitura": null,
+        "cacheGravacao": null,
+        "raciocinio": null,
+        "requisicao": null
+      },
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-flash/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "b141f88a01208db42dce387f9664f8019a965494a6824085d82cab4177ae0631"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [],
+        "descartados": [{"tag":"alibaba","provedor":"Alibaba","motivos":["sem structured_outputs"]}]
+      },
+      "alternativas": [
+        {
+          "modelo": "qwen/qwen4-35b-a3b",
+          "nome": "Qwen 4 35B-A3B",
+          "recomendada": true,
+          "esforco": "low",
+          "saida": 2048,
+          "precisaoMinima": "fp8",
+          "motivo": "Qwen mais recente (publicado em 04/12/2026), pesos abertos. No fornecedor do autor (Alibaba) aceita saída estruturada e reasoning_effort. Mais caro que o 3.7 Flash, ainda na faixa econômica.",
+          "cotacao": {
+            "endpoint": "alibaba",
+            "provedor": "Alibaba",
+            "nivel": "padrao",
+            "quantizacao": "unknown",
+            "versaoModelo": "qwen/qwen4-35b-a3b-20261203",
+            "saidaEstruturada": true,
+            "contexto": 1000000,
+            "entradaMaxima": 1000000,
+            "saidaMaxima": 131072,
+            "precos": {
+              "entrada": 6e-8,
+              "saida": 3.6e-7,
+              "cacheLeitura": 3e-9,
+              "cacheGravacao": 7.5e-8,
+              "raciocinio": 3.6e-7,
+              "requisicao": 0
+            },
+            "tarifa": {
+              "avisos": [],
+              "outras": {},
+              "catalogo": {
+                "prompt": "0.00000006",
+                "completion": "0.00000036",
+                "input_cache_read": "0.000000003",
+                "input_cache_write": "0.000000075",
+                "discount": 0
+              }
+            },
+            "retencao": {
+              "zdr": false,
+              "retencaoSeguranca": null,
+              "politica": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
+              "termos": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service-v-3-8-0",
+              "sede": "SG"
+            },
+            "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+            "fonte": {
+              "tipo": "catalogo",
+              "url": "https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints",
+              "versaoApi": "v1",
+              "data": "2026-12-18T07:42:16Z",
+              "hash": "7586cb77959d274dcbfdc39209513154daa45887b71c54debf6bdddd93d838ec"
+            },
+            "cotacao": {
+              "politica": "bench01-endpoint.1",
+              "entradaMaxima": 7761,
+              "aptos": [
+                {
+                  "tag": "alibaba",
+                  "provedor": "Alibaba",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001392
+                },
+                {
+                  "tag": "venice/fp8",
+                  "provedor": "Venice",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.00004937
+                },
+                {
+                  "tag": "pearl-research/fp8",
+                  "provedor": "Pearl Research",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.00009874
+                },
+                {
+                  "tag": "io-net/fp8",
+                  "provedor": "Io Net",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001042
+                },
+                {
+                  "tag": "featherless/bf16",
+                  "provedor": "Featherless",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001114
+                },
+                {
+                  "tag": "modal/fp8",
+                  "provedor": "Modal",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001392
+                },
+                {
+                  "tag": "primeintellect/fp8",
+                  "provedor": "PrimeIntellect",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001392
+                },
+                {
+                  "tag": "akashml/fp8",
+                  "provedor": "AkashML",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001392
+                },
+                {
+                  "tag": "primeintellect/flex",
+                  "provedor": "PrimeIntellect",
+                  "nivel": "flex",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0000696
+                },
+                {
+                  "tag": "primeintellect/fast",
+                  "provedor": "PrimeIntellect",
+                  "nivel": "priority",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0002784
+                }
+              ],
+              "descartados": [
+                {"tag":"darkbloom/int4","provedor":"Darkbloom","motivos":["quantização int4 abaixo de fp8"]},
+                {"tag":"chutes/fp4","provedor":"Chutes","motivos":["quantização fp4 abaixo de fp8"]},
+                {"tag":"nextbit/fp4","provedor":"NextBit","motivos":["quantização fp4 abaixo de fp8"]},
+                {"tag":"makora/fp4","provedor":"Makora","motivos":["quantização fp4 abaixo de fp8"]},
+                {
+                  "tag": "inworld",
+                  "provedor": "Inworld",
+                  "motivos": ["quantização desconhecida fora do fornecedor do autor"]
+                },
+                {"tag":"deepinfra/fp4","provedor":"DeepInfra","motivos":["quantização fp4 abaixo de fp8"]},
+                {"tag":"morph/fp8","provedor":"Morph","motivos":["sem structured_outputs","sem response_format"]}
+              ]
+            },
+            "bloqueios": []
+          }
+        },
+        {
+          "modelo": "qwen/qwen3.5-flash-02-23",
+          "nome": "Qwen 3.5 Flash",
+          "recomendada": false,
+          "esforco": null,
+          "saida": 4096,
+          "precisaoMinima": null,
+          "motivo": "Mesma linha Flash, geração anterior. Saída estruturada na Alibaba, sem reasoning_effort.",
+          "cotacao": {
+            "endpoint": "alibaba",
+            "provedor": "Alibaba",
+            "nivel": "padrao",
+            "quantizacao": "unknown",
+            "versaoModelo": "qwen/qwen3.5-flash-20260224",
+            "saidaEstruturada": true,
+            "contexto": 1000000,
+            "entradaMaxima": 983616,
+            "saidaMaxima": 65536,
+            "precos": {
+              "entrada": 6.5e-8,
+              "saida": 2.6e-7,
+              "cacheLeitura": 6.5e-8,
+              "cacheGravacao": 6.5e-8,
+              "raciocinio": 2.6e-7,
+              "requisicao": 0
+            },
+            "tarifa": {
+              "avisos": [],
+              "outras": {},
+              "catalogo": {"prompt":"0.000000065","completion":"0.00000026","discount":0}
+            },
+            "retencao": {
+              "zdr": false,
+              "retencaoSeguranca": null,
+              "politica": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
+              "termos": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service-v-3-8-0",
+              "sede": "SG"
+            },
+            "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+            "fonte": {
+              "tipo": "catalogo",
+              "url": "https://openrouter.ai/api/v1/models/qwen/qwen3.5-flash-02-23/endpoints",
+              "versaoApi": "v1",
+              "data": "2026-12-18T07:42:16Z",
+              "hash": "d61840bb64872fb8f847fb7c383fb373433a6939c75796344e85e3732a629831"
+            },
+            "cotacao": {
+              "politica": "bench01-endpoint.1",
+              "entradaMaxima": 7761,
+              "aptos": [
+                {
+                  "tag": "alibaba",
+                  "provedor": "Alibaba",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001284
+                }
+              ],
+              "descartados": []
+            },
+            "bloqueios": []
+          }
+        },
+        {
+          "modelo": "mistralai/mistral-5-nano",
+          "nome": "Mistral 5 Nano",
+          "recomendada": false,
+          "esforco": "low",
+          "saida": 2048,
+          "precisaoMinima": null,
+          "motivo": "O mais barato com suporte completo entre os conferidos, de outro fabricante. Publicado em 17/12/2026, sem histórico.",
+          "cotacao": {
+            "endpoint": "mistral/contributor",
+            "provedor": "Mistral",
+            "nivel": "padrao",
+            "quantizacao": "unknown",
+            "versaoModelo": "mistralai/mistral-5-nano-20261217",
+            "saidaEstruturada": true,
+            "contexto": 1048576,
+            "entradaMaxima": 1048576,
+            "saidaMaxima": 262144,
+            "precos": {
+              "entrada": 4.2e-8,
+              "saida": 1.2e-7,
+              "cacheLeitura": 5e-9,
+              "cacheGravacao": 4.2e-8,
+              "raciocinio": 1.2e-7,
+              "requisicao": 0
+            },
+            "tarifa": {
+              "avisos": ["desconto de 0.5 ignorado: vale o preço cheio"],
+              "outras": {},
+              "catalogo": {
+                "prompt": "0.000000042",
+                "completion": "0.00000012",
+                "input_cache_read": "0.000000005",
+                "discount": 0.5
+              }
+            },
+            "retencao": {
+              "zdr": false,
+              "retencaoSeguranca": null,
+              "politica": "https://mistral.ai/terms/#privacy-policy",
+              "termos": "https://mistral.ai/terms/#terms-of-use",
+              "sede": "FR"
+            },
+            "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+            "fonte": {
+              "tipo": "catalogo",
+              "url": "https://openrouter.ai/api/v1/models/mistralai/mistral-5-nano/endpoints",
+              "versaoApi": "v1",
+              "data": "2026-12-18T07:42:16Z",
+              "hash": "7e25a5d85118e240d9a998a467a25a8eb3f95933906f2cf99eb4d14c9f144bfc"
+            },
+            "cotacao": {
+              "politica": "bench01-endpoint.1",
+              "entradaMaxima": 7761,
+              "aptos": [
+                {
+                  "tag": "mistral/contributor",
+                  "provedor": "Mistral",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.00008437
+                },
+                {
+                  "tag": "mistral/zdr",
+                  "provedor": "Mistral",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 100,
+                  "custoEstimado": 0.0001055
+                }
+              ],
+              "descartados": []
+            },
+            "bloqueios": []
+          }
+        }
+      ],
+      "lacunas": [
+        "Sem saída estruturada no catálogo de 18/12/2026: incompatível com o contrato R3, que exige json_schema estrito",
+        "A troca depende de decisão do mantenedor"
+      ]
     },
     {
-      "id": "c04", "modelo": "openai/gpt-5-nano", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": "low", "saida": 1024, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
-      "alternativas": ["openai/gpt-oss-120b"],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
-    },
-    {
-      "id": "c05", "modelo": "google/gemini-2.5-flash", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
-      "alternativas": ["Flash mais recente da mesma família, se o catálogo listar"],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo", "Raciocínio padrão do provedor pode consumir a saída de 256"]
-    },
-    {
-      "id": "c06", "modelo": "google/gemini-2.5-flash-lite", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "id": "c03",
+      "categoria": "economica",
+      "nome": "GPT-OSS-120B",
+      "modelo": "openai/gpt-oss-120b",
+      "versaoModelo": "openai/gpt-oss-120b",
+      "endpoint": "near-ai/fp4",
+      "provedor": "Near AI",
+      "nivel": "padrao",
+      "quantizacao": "fp4",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048). Pesos abertos servidos só por terceiros: precisão mínima fp4, a dos pesos publicados (MXFP4).",
+      "precisaoMinima": "fp4",
+      "contexto": 131072,
+      "entradaMaxima": 131072,
+      "saidaMaxima": 117964,
+      "precos": {
+        "entrada": 3e-8,
+        "saida": 1.5e-7,
+        "cacheLeitura": 1.5e-8,
+        "cacheGravacao": 3e-8,
+        "raciocinio": 1.5e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {},
+        "catalogo": {"prompt":"0.00000003","completion":"0.00000015","input_cache_read":"0.000000015","discount":0}
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": false,
+        "politica": "https://near.ai/privacy-policy",
+        "termos": "https://near.ai/terms-of-service",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/openai/gpt-oss-120b/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "90c35f9a82ad010b79b8a5a5a446ee62fbded5c4542d2ed737a601634e5f0cb6"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {
+            "tag": "near-ai/fp4",
+            "provedor": "Near AI",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00006663
+          },
+          {
+            "tag": "coreweave/fp4",
+            "provedor": "CoreWeave",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00006861
+          },
+          {
+            "tag": "akashml/fp4",
+            "provedor": "AkashML",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00007029
+          },
+          {
+            "tag": "deepinfra/bf16",
+            "provedor": "DeepInfra",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00008069
+          },
+          {"tag":"crusoe/bf16","provedor":"Crusoe","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.000111},
+          {
+            "tag": "primeintellect/fp4",
+            "provedor": "PrimeIntellect",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002035
+          },
+          {
+            "tag": "parasail/fp4",
+            "provedor": "Parasail",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002469
+          },
+          {
+            "tag": "baseten/fp4/us",
+            "provedor": "BaseTen",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002887
+          },
+          {"tag":"nebius/fp4","provedor":"Nebius","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0003183},
+          {
+            "tag": "siliconflow/fp8",
+            "provedor": "SiliconFlow",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0003183
+          },
+          {
+            "tag": "cerebras/fp16",
+            "provedor": "Cerebras",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0006783
+          },
+          {
+            "tag": "parasail/fast",
+            "provedor": "Parasail",
+            "nivel": "priority",
+            "disponibilidade1d": 99.57,
+            "custoEstimado": 0.0003331
+          }
+        ],
+        "descartados": [
+          {
+            "tag": "digitalocean",
+            "provedor": "DigitalOcean",
+            "motivos": [
+              "sem structured_outputs",
+              "sem response_format",
+              "quantização desconhecida fora do fornecedor do autor"
+            ]
+          },
+          {
+            "tag": "google-vertex/global",
+            "provedor": "Google",
+            "motivos": ["quantização desconhecida fora do fornecedor do autor"]
+          },
+          {
+            "tag": "baseten/fp4",
+            "provedor": "BaseTen",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          },
+          {
+            "tag": "sambanova",
+            "provedor": "SambaNova",
+            "motivos": [
+              "sem structured_outputs",
+              "sem response_format",
+              "quantização desconhecida fora do fornecedor do autor"
+            ]
+          },
+          {
+            "tag": "amazon-bedrock",
+            "provedor": "Amazon Bedrock",
+            "motivos": [
+              "tag ambígua: a restrição por tag alcançaria outra variante",
+              "sem structured_outputs",
+              "sem response_format",
+              "quantização desconhecida fora do fornecedor do autor"
+            ]
+          },
+          {
+            "tag": "together",
+            "provedor": "Together",
+            "motivos": ["indisponível (status -5)","quantização desconhecida fora do fornecedor do autor"]
+          },
+          {
+            "tag": "amazon-bedrock/eu-west-1",
+            "provedor": "Amazon Bedrock",
+            "motivos": [
+              "sem structured_outputs",
+              "sem response_format",
+              "quantização desconhecida fora do fornecedor do autor"
+            ]
+          },
+          {"tag":"groq","provedor":"Groq","motivos":["quantização desconhecida fora do fornecedor do autor"]}
+        ]
+      },
       "alternativas": [],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+      "lacunas": ["Sem fornecedor do autor: o endpoint escolhido é de terceiro","Nunca executado no Limiar"]
     },
     {
-      "id": "c07", "modelo": "anthropic/claude-haiku-5.5", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Modelo listado na documentação pública da Anthropic; identificador no roteador não conferido", "data": null },
-      "alternativas": ["anthropic/claude-haiku-4.5"],
-      "lacunas": ["Identificador no roteador, endpoint, suporte e tarifas a conferir no catálogo"]
+      "id": "c04",
+      "categoria": "economica",
+      "nome": "DeepSeek V4 Flash",
+      "modelo": "deepseek/deepseek-v4-flash",
+      "versaoModelo": "deepseek/deepseek-v4-flash-20260423",
+      "endpoint": "cohere/fp8",
+      "provedor": "Cohere",
+      "nivel": "padrao",
+      "quantizacao": "fp8",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048). Pesos abertos servidos só por terceiros: precisão mínima fp8, para não comparar uma versão quantizada em 4 bits.",
+      "precisaoMinima": "fp8",
+      "contexto": 1048576,
+      "entradaMaxima": 1048576,
+      "saidaMaxima": 131072,
+      "precos": {
+        "entrada": 7e-8,
+        "saida": 1.4e-7,
+        "cacheLeitura": 1.4e-8,
+        "cacheGravacao": 7e-8,
+        "raciocinio": 1.4e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {},
+        "catalogo": {"prompt":"0.00000007","completion":"0.00000014","input_cache_read":"0.000000014","discount":0}
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": false,
+        "politica": "https://cohere.com/privacy",
+        "termos": "https://cohere.com/saas-agreement",
+        "sede": "CA"
+      },
+      "disponibilidade": {"status":0,"dia":99.86,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-flash/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "a3b597360975371d464080dede503fb95bdc5be0bf78c474cdf5b480f534e7ca"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {"tag":"cohere/fp8","provedor":"Cohere","nivel":"padrao","disponibilidade1d":99.86,"custoEstimado":0.0001347},
+          {
+            "tag": "streamlake/fp8",
+            "provedor": "StreamLake",
+            "nivel": "padrao",
+            "disponibilidade1d": 98.47,
+            "custoEstimado": 0.0001589
+          },
+          {
+            "tag": "parasail/fp8",
+            "provedor": "Parasail",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002694
+          },
+          {"tag":"baidu/fp8","provedor":"Baidu","nivel":"padrao","disponibilidade1d":98.9,"custoEstimado":0.0002694},
+          {
+            "tag": "deepinfra/fp8/flex",
+            "provedor": "DeepInfra",
+            "nivel": "flex",
+            "disponibilidade1d": 95.83,
+            "custoEstimado": 0.0001385
+          },
+          {
+            "tag": "deepinfra/fp8/priority",
+            "provedor": "DeepInfra",
+            "nivel": "priority",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002597
+          }
+        ],
+        "descartados": [
+          {
+            "tag": "deepinfra/fp8",
+            "provedor": "DeepInfra",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          },
+          {"tag":"siliconflow/fp8","provedor":"SiliconFlow","motivos":["sem structured_outputs"]},
+          {
+            "tag": "azure/us",
+            "provedor": "Azure",
+            "motivos": ["sem structured_outputs","quantização desconhecida fora do fornecedor do autor"]
+          }
+        ]
+      },
+      "alternativas": [
+        {
+          "modelo": "deepseek/deepseek-v4-flash-0731",
+          "nome": "DeepSeek V4 Flash 0731",
+          "recomendada": false,
+          "esforco": "low",
+          "saida": 2048,
+          "precisaoMinima": "fp8",
+          "motivo": "Revisão posterior da mesma linha (31/07/2026). Só informativa: o identificador literal é compatível e foi mantido.",
+          "cotacao": {
+            "endpoint": "coreweave/fp8",
+            "provedor": "CoreWeave",
+            "nivel": "padrao",
+            "quantizacao": "fp8",
+            "versaoModelo": "deepseek/deepseek-v4-flash-20260731",
+            "saidaEstruturada": true,
+            "contexto": 262144,
+            "entradaMaxima": 262144,
+            "saidaMaxima": 235929,
+            "precos": {
+              "entrada": 6e-8,
+              "saida": 1.8e-7,
+              "cacheLeitura": 1.5e-8,
+              "cacheGravacao": 6e-8,
+              "raciocinio": 1.8e-7,
+              "requisicao": 0
+            },
+            "tarifa": {
+              "avisos": [],
+              "outras": {},
+              "catalogo": {
+                "prompt": "0.00000006",
+                "completion": "0.00000018",
+                "input_cache_read": "0.000000015",
+                "discount": 0
+              }
+            },
+            "retencao": {
+              "zdr": true,
+              "retencaoSeguranca": false,
+              "politica": "https://docs.coreweave.com/policies/terms-of-service/privacy-policy",
+              "termos": "https://docs.coreweave.com/policies/terms-of-service",
+              "sede": "US"
+            },
+            "disponibilidade": {"status":0,"dia":99.93,"meiaHora":100},
+            "fonte": {
+              "tipo": "catalogo",
+              "url": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-flash-0731/endpoints",
+              "versaoApi": "v1",
+              "data": "2026-12-18T07:37:39Z",
+              "hash": "73bff6d43a8470fd5ca6eaca601a4bf6ea75460ad62a53717ad0b7a2baf68055"
+            },
+            "cotacao": {
+              "politica": "bench01-endpoint.1",
+              "entradaMaxima": 7761,
+              "aptos": [
+                {
+                  "tag": "coreweave/fp8",
+                  "provedor": "CoreWeave",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 99.93,
+                  "custoEstimado": 0.0001214
+                },
+                {
+                  "tag": "cohere/fp8",
+                  "provedor": "Cohere",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 99.86,
+                  "custoEstimado": 0.0001648
+                },
+                {
+                  "tag": "doubleword/fp8",
+                  "provedor": "Doubleword",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 99.93,
+                  "custoEstimado": 0.0001771
+                },
+                {
+                  "tag": "parasail/fp8",
+                  "provedor": "Parasail",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 99.31,
+                  "custoEstimado": 0.0002694
+                },
+                {
+                  "tag": "siliconflow/fp8",
+                  "provedor": "SiliconFlow",
+                  "nivel": "padrao",
+                  "disponibilidade1d": 96.54,
+                  "custoEstimado": 0.0004451
+                },
+                {
+                  "tag": "deepinfra/fp8/priority",
+                  "provedor": "DeepInfra",
+                  "nivel": "priority",
+                  "disponibilidade1d": 97.15,
+                  "custoEstimado": 0.0001821
+                },
+                {
+                  "tag": "deepinfra/fp8/flex",
+                  "provedor": "DeepInfra",
+                  "nivel": "flex",
+                  "disponibilidade1d": 84.37,
+                  "custoEstimado": 0.0000971
+                }
+              ],
+              "descartados": [
+                {"tag":"wafer/us","provedor":"Wafer","motivos":["quantização nvfp4 abaixo de fp8"]},
+                {
+                  "tag": "deepinfra/fp8",
+                  "provedor": "DeepInfra",
+                  "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+                },
+                {
+                  "tag": "inworld",
+                  "provedor": "Inworld",
+                  "motivos": ["quantização desconhecida fora do fornecedor do autor"]
+                },
+                {
+                  "tag": "digitalocean",
+                  "provedor": "DigitalOcean",
+                  "motivos": ["quantização desconhecida fora do fornecedor do autor"]
+                },
+                {"tag":"wafer/fast","provedor":"Wafer","motivos":["quantização nvfp4 abaixo de fp8"]},
+                {"tag":"baseten/fp8","provedor":"BaseTen","motivos":["sem structured_outputs","sem response_format"]},
+                {"tag":"baseten/fp32","provedor":"BaseTen","motivos":["sem structured_outputs","sem response_format"]},
+                {"tag":"streamlake/fp8","provedor":"StreamLake","motivos":["sem structured_outputs"]},
+                {
+                  "tag": "relace/fp4",
+                  "provedor": "Relace",
+                  "motivos": ["sem structured_outputs","quantização fp4 abaixo de fp8"]
+                },
+                {"tag":"sail-research/us","provedor":"Sail Research","motivos":["quantização fp4 abaixo de fp8"]},
+                {"tag":"sail-research/fp4","provedor":"Sail Research","motivos":["quantização fp4 abaixo de fp8"]},
+                {
+                  "tag": "alibaba",
+                  "provedor": "Alibaba",
+                  "motivos": [
+                    "tag ambígua: a restrição por tag alcançaria outra variante",
+                    "quantização desconhecida fora do fornecedor do autor"
+                  ]
+                },
+                {
+                  "tag": "alibaba/us-east-1",
+                  "provedor": "Alibaba",
+                  "motivos": ["quantização desconhecida fora do fornecedor do autor"]
+                }
+              ]
+            },
+            "bloqueios": []
+          }
+        }
+      ],
+      "lacunas": [
+        "O identificador literal é a primeira versão (23/04/2026); existem a revisão 0731 e a V4.1 Flash",
+        "Sem fornecedor do autor: o endpoint escolhido é de terceiro",
+        "Nunca executado no Limiar"
+      ]
     },
     {
-      "id": "c08", "modelo": "deepseek/deepseek-chat-v3.1", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
-      "alternativas": ["Versão DeepSeek mais recente, se o catálogo listar"],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo", "Suporte a json_schema estrito varia por endpoint"]
+      "id": "c05",
+      "categoria": "custoBeneficio",
+      "nome": "GPT-6 Luna",
+      "modelo": "openai/gpt-6-luna",
+      "versaoModelo": "openai/gpt-6-luna-20260922",
+      "endpoint": "openai/flex",
+      "provedor": "OpenAI",
+      "nivel": "flex",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048).",
+      "precisaoMinima": null,
+      "contexto": 1050000,
+      "entradaMaxima": 922000,
+      "saidaMaxima": 128000,
+      "precos": {
+        "entrada": 5e-8,
+        "saida": 2.5e-7,
+        "cacheLeitura": 5e-9,
+        "cacheGravacao": 6.25e-8,
+        "raciocinio": 2.5e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": ["sobreposição a partir de 272000 tokens não alcançada"],
+        "outras": {"web_search":"0.01"},
+        "catalogo": {
+          "prompt": "0.00000005",
+          "completion": "0.00000025",
+          "web_search": "0.01",
+          "input_cache_read": "0.000000005",
+          "input_cache_write": "0.0000000625",
+          "discount": 0,
+          "overrides": [
+            {
+              "min_prompt_tokens": 272000,
+              "prompt": "0.0000001",
+              "completion": "0.000000375",
+              "input_cache_read": "0.00000001",
+              "input_cache_write": "0.000000125"
+            }
+          ]
+        }
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": true,
+        "politica": "https://openai.com/policies/privacy-policy/",
+        "termos": "https://openai.com/policies/row-terms-of-use/",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "92baca201254845aa8ec5394cf83cbcc9f17615fc792a77ef3a1942fd648e2b2"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {"tag":"openai/flex","provedor":"OpenAI","nivel":"flex","disponibilidade1d":100,"custoEstimado":0.000111},
+          {
+            "tag": "openai/fast",
+            "provedor": "OpenAI",
+            "nivel": "priority",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0004442
+          },
+          {
+            "tag": "amazon-bedrock/global",
+            "provedor": "Amazon Bedrock",
+            "nivel": "padrao",
+            "disponibilidade1d": 98.89,
+            "custoEstimado": 0.0002221
+          },
+          {
+            "tag": "google-vertex/global",
+            "provedor": "Google",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002221
+          }
+        ],
+        "descartados": [
+          {"tag":"openai","provedor":"OpenAI","motivos":["tag ambígua: a restrição por tag alcançaria outra variante"]},
+          {"tag":"azure","provedor":"Azure","motivos":["sem max_tokens"]}
+        ]
+      },
+      "alternativas": [],
+      "lacunas": [
+        "A tarifa traz sobreposição por tamanho de pedido, que o cotador compartilhado (ai/router-budget.js) recusa: a BENCH.01 usa leitor próprio, e um executor pago futuro também precisará dele",
+        "Nível flex: o padrão da OpenAI tem tag ambígua",
+        "Nunca executado no Limiar"
+      ]
     },
     {
-      "id": "c09", "modelo": "qwen/qwen3-235b-a22b-2507", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
-      "alternativas": ["z-ai/glm-4.6", "moonshotai/kimi-k2"],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo", "Suporte a json_schema estrito varia por endpoint"]
+      "id": "c06",
+      "categoria": "custoBeneficio",
+      "nome": "Claude Haiku 5.5",
+      "modelo": "anthropic/claude-haiku-5.5",
+      "versaoModelo": "anthropic/claude-haiku-5.5-20261007",
+      "endpoint": "anthropic",
+      "provedor": "Anthropic",
+      "nivel": "padrao",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048). Na v1 ficava sem esforço e com saída 256.",
+      "precisaoMinima": null,
+      "contexto": 1000000,
+      "entradaMaxima": 1000000,
+      "saidaMaxima": 128000,
+      "precos": {"entrada":1e-7,"saida":5e-7,"cacheLeitura":1e-8,"cacheGravacao":2e-7,"raciocinio":5e-7,"requisicao":0},
+      "tarifa": {
+        "avisos": [
+          "sobreposição a partir de 100000 tokens não alcançada",
+          "gravação de cache de 1 h conta como gravação"
+        ],
+        "outras": {"web_search":"0.01"},
+        "catalogo": {
+          "prompt": "0.0000001",
+          "completion": "0.0000005",
+          "web_search": "0.01",
+          "input_cache_read": "0.00000001",
+          "input_cache_write": "0.000000125",
+          "input_cache_write_1h": "0.0000002",
+          "discount": 0,
+          "overrides": [
+            {
+              "min_prompt_tokens": 100000,
+              "prompt": "0.0000005",
+              "completion": "0.0000025",
+              "input_cache_read": "0.00000005",
+              "input_cache_write": "0.000000625",
+              "input_cache_write_1h": "0.000001"
+            }
+          ]
+        }
+      },
+      "retencao": {
+        "zdr": false,
+        "retencaoSeguranca": null,
+        "politica": "https://www.anthropic.com/legal/privacy",
+        "termos": "https://www.anthropic.com/legal/commercial-terms",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "bc9e9ca064c762aa2d364bb011323cdbe43e6585ef596c40e5cd1a4741472cd9"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {"tag":"anthropic","provedor":"Anthropic","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0002221},
+          {
+            "tag": "google-vertex/global",
+            "provedor": "Google",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002221
+          },
+          {"tag":"azure/global","provedor":"Azure","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0002221}
+        ],
+        "descartados": [
+          {"tag":"claude-on-aws","provedor":"Claude Platform on AWS","motivos":["sem structured_outputs"]},
+          {"tag":"amazon-bedrock","provedor":"Amazon Bedrock","motivos":["sem structured_outputs"]}
+        ]
+      },
+      "alternativas": [],
+      "lacunas": [
+        "A tarifa traz sobreposição por tamanho e gravação de cache de 1 h, que o cotador compartilhado recusa: a BENCH.01 usa leitor próprio",
+        "Como o roteador traduz o esforço low para o raciocínio deste fornecedor não consta do catálogo: o treino confere",
+        "Nunca executado no Limiar"
+      ]
     },
     {
-      "id": "c10", "modelo": "mistralai/mistral-small-3.2-24b-instruct", "endpoint": null, "contrato": "nucleo-05r3",
-      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
-      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
-      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
-      "alternativas": ["x-ai/grok-4-fast", "meta-llama/llama-4-maverick"],
-      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+      "id": "c07",
+      "categoria": "custoBeneficio",
+      "nome": "Qwen 3.8 Flash",
+      "modelo": "qwen/qwen3.8-flash",
+      "versaoModelo": "qwen/qwen3.8-flash-20260826",
+      "endpoint": "alibaba/us-east-1",
+      "provedor": "Alibaba",
+      "nivel": "padrao",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": null,
+      "saida": 4096,
+      "justificativa": "Os endpoints aceitam reasoning, mas não reasoning_effort: sem controle de esforço, o raciocínio fica no padrão do fornecedor e a saída sobe para 4096 para não truncar de forma previsível.",
+      "precisaoMinima": null,
+      "contexto": 1000000,
+      "entradaMaxima": 983616,
+      "saidaMaxima": 131072,
+      "precos": {
+        "entrada": 1.5e-7,
+        "saida": 4.7e-7,
+        "cacheLeitura": 1.6e-8,
+        "cacheGravacao": 2e-7,
+        "raciocinio": 4.7e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {},
+        "catalogo": {
+          "prompt": "0.00000015",
+          "completion": "0.00000047",
+          "input_cache_read": "0.000000016",
+          "input_cache_write": "0.0000002",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": false,
+        "retencaoSeguranca": null,
+        "politica": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
+        "termos": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service-v-3-8-0",
+        "sede": "SG"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "0804067d121df0be690ce8834c78ad832f8f1cf26947b957a2d672760918e6ea"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {
+            "tag": "alibaba/us-east-1",
+            "provedor": "Alibaba",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002887
+          }
+        ],
+        "descartados": [
+          {
+            "tag": "alibaba",
+            "provedor": "Alibaba",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          }
+        ]
+      },
+      "alternativas": [],
+      "lacunas": [
+        "Raciocínio no padrão do fornecedor, sem esforço declarado: condição diferente dos demais, registrada",
+        "Nunca executado no Limiar"
+      ]
+    },
+    {
+      "id": "c08",
+      "categoria": "custoBeneficio",
+      "nome": "GPT-5.4 Nano",
+      "modelo": "openai/gpt-5.4-nano",
+      "versaoModelo": "openai/gpt-5.4-nano-20260317",
+      "endpoint": "openai/flex",
+      "provedor": "OpenAI",
+      "nivel": "flex",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048).",
+      "precisaoMinima": null,
+      "contexto": 400000,
+      "entradaMaxima": 400000,
+      "saidaMaxima": 128000,
+      "precos": {
+        "entrada": 1e-7,
+        "saida": 6.25e-7,
+        "cacheLeitura": 1e-8,
+        "cacheGravacao": 1e-7,
+        "raciocinio": 6.25e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {"web_search":"0.01"},
+        "catalogo": {
+          "prompt": "0.0000001",
+          "completion": "0.000000625",
+          "web_search": "0.01",
+          "input_cache_read": "0.00000001",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": true,
+        "politica": "https://openai.com/policies/privacy-policy/",
+        "termos": "https://openai.com/policies/row-terms-of-use/",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/openai/gpt-5.4-nano/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "e9b65ad6a556dfc5449c5da0554fc07725ef9284a7f54f3b799ff3adadc50a3b"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {"tag":"openai/flex","provedor":"OpenAI","nivel":"flex","disponibilidade1d":100,"custoEstimado":0.0002345}
+        ],
+        "descartados": [
+          {"tag":"azure","provedor":"Azure","motivos":["sem max_tokens"]},
+          {"tag":"openai","provedor":"OpenAI","motivos":["tag ambígua: a restrição por tag alcançaria outra variante"]}
+        ]
+      },
+      "alternativas": [],
+      "lacunas": ["Nível flex: o padrão da OpenAI tem tag ambígua","Nunca executado no Limiar"]
+    },
+    {
+      "id": "c09",
+      "categoria": "custoBeneficio",
+      "nome": "Gemini 3.1 Flash-Lite",
+      "modelo": "google/gemini-3.1-flash-lite",
+      "versaoModelo": "google/gemini-3.1-flash-lite-20260507",
+      "endpoint": "google-ai-studio/flex",
+      "provedor": "Google AI Studio",
+      "nivel": "flex",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048). Identificador estável, não o -preview, que o catálogo marca para expirar em 28/12/2026.",
+      "precisaoMinima": null,
+      "contexto": 1048576,
+      "entradaMaxima": 1048576,
+      "saidaMaxima": 65536,
+      "precos": {
+        "entrada": 1.25e-7,
+        "saida": 7.5e-7,
+        "cacheLeitura": 1.25e-8,
+        "cacheGravacao": 4.16666666666667e-8,
+        "raciocinio": 7.5e-7,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {"web_search":"0.014","image":"0.000000125","audio":"0.00000025","input_audio_cache":"0.000000025"},
+        "catalogo": {
+          "prompt": "0.000000125",
+          "completion": "0.00000075",
+          "image": "0.000000125",
+          "audio": "0.00000025",
+          "input_audio_cache": "0.000000025",
+          "web_search": "0.014",
+          "internal_reasoning": "0.00000075",
+          "input_cache_read": "0.0000000125",
+          "input_cache_write": "0.0000000416666666666667",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": false,
+        "retencaoSeguranca": null,
+        "politica": "https://cloud.google.com/terms/cloud-privacy-notice",
+        "termos": "https://cloud.google.com/terms/",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/google/gemini-3.1-flash-lite/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "97499a631e1c95845c672bcb863db4c459296df212075bd9de2bada82e83024b"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {
+            "tag": "google-ai-studio/flex",
+            "provedor": "Google AI Studio",
+            "nivel": "flex",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00029
+          },
+          {
+            "tag": "google-vertex/global/priority",
+            "provedor": "Google",
+            "nivel": "priority",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.001044
+          },
+          {
+            "tag": "google-ai-studio/priority",
+            "provedor": "Google AI Studio",
+            "nivel": "priority",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.001044
+          },
+          {
+            "tag": "google-vertex/global/flex",
+            "provedor": "Google",
+            "nivel": "flex",
+            "disponibilidade1d": 81.58,
+            "custoEstimado": 0.00029
+          }
+        ],
+        "descartados": [
+          {
+            "tag": "google-ai-studio",
+            "provedor": "Google AI Studio",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          },
+          {
+            "tag": "google-vertex/global",
+            "provedor": "Google",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          }
+        ]
+      },
+      "alternativas": [],
+      "lacunas": ["Nível flex: os endpoints padrão do Google têm tags ambíguas","Nunca executado no Limiar"]
+    },
+    {
+      "id": "c10",
+      "categoria": "referencia",
+      "nome": "GPT-5.1 Flex",
+      "modelo": "openai/gpt-5.1",
+      "versaoModelo": "openai/gpt-5.1-20251113",
+      "endpoint": "openai/flex",
+      "provedor": "OpenAI",
+      "nivel": "flex",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Linha de base histórica: mesmo modelo e endpoint (openai/flex) das execuções 05.V, R3.C e R3.D, com esforço low; a saída sobe de 1024 para 2048 pela regra geral.",
+      "precisaoMinima": null,
+      "contexto": 400000,
+      "entradaMaxima": 272000,
+      "saidaMaxima": 128000,
+      "precos": {
+        "entrada": 6.25e-7,
+        "saida": 0.000005,
+        "cacheLeitura": 6.25e-8,
+        "cacheGravacao": 6.25e-7,
+        "raciocinio": 0.000005,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {"web_search":"0.01"},
+        "catalogo": {
+          "prompt": "0.000000625",
+          "completion": "0.000005",
+          "web_search": "0.01",
+          "input_cache_read": "0.0000000625",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": true,
+        "politica": "https://openai.com/policies/privacy-policy/",
+        "termos": "https://openai.com/policies/row-terms-of-use/",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":null},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/openai/gpt-5.1/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "d35826bfd3b608ba0fd55dbfeb602736703580f06171184f7b9780f05632bb6c"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {"tag":"openai/flex","provedor":"OpenAI","nivel":"flex","disponibilidade1d":100,"custoEstimado":0.001574},
+          {"tag":"openai/fast","provedor":"OpenAI","nivel":"priority","disponibilidade1d":100,"custoEstimado":0.006295}
+        ],
+        "descartados": [
+          {"tag":"azure","provedor":"Azure","motivos":["sem max_tokens"]},
+          {"tag":"openai","provedor":"OpenAI","motivos":["tag ambígua: a restrição por tag alcançaria outra variante"]}
+        ]
+      },
+      "alternativas": [],
+      "lacunas": ["Linha de base, não candidato econômico"]
+    },
+    {
+      "id": "c11",
+      "categoria": "referencia",
+      "nome": "GPT-5.4 Mini",
+      "modelo": "openai/gpt-5.4-mini",
+      "versaoModelo": "openai/gpt-5.4-mini-20260317",
+      "endpoint": "openai/flex",
+      "provedor": "OpenAI",
+      "nivel": "flex",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048).",
+      "precisaoMinima": null,
+      "contexto": 400000,
+      "entradaMaxima": 400000,
+      "saidaMaxima": 128000,
+      "precos": {
+        "entrada": 3.75e-7,
+        "saida": 0.00000225,
+        "cacheLeitura": 3.75e-8,
+        "cacheGravacao": 3.75e-7,
+        "raciocinio": 0.00000225,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {"web_search":"0.01"},
+        "catalogo": {
+          "prompt": "0.000000375",
+          "completion": "0.00000225",
+          "web_search": "0.01",
+          "input_cache_read": "0.0000000375",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": true,
+        "politica": "https://openai.com/policies/privacy-policy/",
+        "termos": "https://openai.com/policies/row-terms-of-use/",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":null},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/openai/gpt-5.4-mini/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "58fec9c4eecf3a50654bb329bda50f539318bf2fc2bca3ac52101c87b5e32b8b"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {"tag":"openai/flex","provedor":"OpenAI","nivel":"flex","disponibilidade1d":100,"custoEstimado":0.00087},
+          {
+            "tag": "openai/fast",
+            "provedor": "OpenAI",
+            "nivel": "priority",
+            "disponibilidade1d": 98.08,
+            "custoEstimado": 0.00348
+          }
+        ],
+        "descartados": [
+          {"tag":"azure","provedor":"Azure","motivos":["sem max_tokens"]},
+          {"tag":"openai","provedor":"OpenAI","motivos":["tag ambígua: a restrição por tag alcançaria outra variante"]}
+        ]
+      },
+      "alternativas": [],
+      "lacunas": ["Nível flex: o padrão da OpenAI tem tag ambígua","Nunca executado no Limiar"]
+    },
+    {
+      "id": "c12",
+      "categoria": "referencia",
+      "nome": "Gemini 3.5 Flash",
+      "modelo": "google/gemini-3.5-flash",
+      "versaoModelo": "google/gemini-3.5-flash-20260519",
+      "endpoint": "google-vertex/global/flex",
+      "provedor": "Google",
+      "nivel": "flex",
+      "quantizacao": "unknown",
+      "contrato": "nucleo-05r3",
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Regra geral (low, 2048).",
+      "precisaoMinima": null,
+      "contexto": 1048576,
+      "entradaMaxima": 1048576,
+      "saidaMaxima": 65536,
+      "precos": {
+        "entrada": 7.5e-7,
+        "saida": 0.0000045,
+        "cacheLeitura": 7.5e-8,
+        "cacheGravacao": 4.16666666666667e-8,
+        "raciocinio": 0.0000045,
+        "requisicao": 0
+      },
+      "tarifa": {
+        "avisos": [],
+        "outras": {"web_search":"0.014","image":"0.00000075","audio":"0.0000015","input_audio_cache":"0.00000015"},
+        "catalogo": {
+          "prompt": "0.00000075",
+          "completion": "0.0000045",
+          "image": "0.00000075",
+          "audio": "0.0000015",
+          "input_audio_cache": "0.00000015",
+          "web_search": "0.014",
+          "internal_reasoning": "0.0000045",
+          "input_cache_read": "0.000000075",
+          "input_cache_write": "0.0000000416666666666667",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": true,
+        "retencaoSeguranca": true,
+        "politica": "https://cloud.google.com/terms/cloud-privacy-notice",
+        "termos": "https://cloud.google.com/terms/",
+        "sede": "US"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
+      "fonte": {
+        "tipo": "catalogo",
+        "url": "https://openrouter.ai/api/v1/models/google/gemini-3.5-flash/endpoints",
+        "versaoApi": "v1",
+        "data": "2026-12-18T07:37:39Z",
+        "hash": "ede259b6d8beeaaf595c74e7669085682f03a90dadee2bcaa6d0eb9ad2f85157"
+      },
+      "cotacao": {
+        "politica": "bench01-endpoint.1",
+        "entradaMaxima": 7761,
+        "aptos": [
+          {
+            "tag": "google-vertex/global/flex",
+            "provedor": "Google",
+            "nivel": "flex",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00174
+          },
+          {
+            "tag": "google-ai-studio/flex",
+            "provedor": "Google AI Studio",
+            "nivel": "flex",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00174
+          },
+          {
+            "tag": "google-vertex/global/priority",
+            "provedor": "Google",
+            "nivel": "priority",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.006264
+          },
+          {
+            "tag": "google-ai-studio/priority",
+            "provedor": "Google AI Studio",
+            "nivel": "priority",
+            "disponibilidade1d": 97.67,
+            "custoEstimado": 0.006264
+          }
+        ],
+        "descartados": [
+          {
+            "tag": "google-vertex/global",
+            "provedor": "Google",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          },
+          {
+            "tag": "google-ai-studio",
+            "provedor": "Google AI Studio",
+            "motivos": ["tag ambígua: a restrição por tag alcançaria outra variante"]
+          }
+        ]
+      },
+      "alternativas": [],
+      "lacunas": ["Nível flex: os endpoints padrão do Google têm tags ambíguas","Nunca executado no Limiar"]
     }
   ]
 }
