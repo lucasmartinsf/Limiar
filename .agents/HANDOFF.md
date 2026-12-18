@@ -127,7 +127,7 @@ Tarefa: [NÚCLEO.05.QA.02.2c](tasks/NUCLEO.05.QA.02.2c.md) | autor Claude Code |
 
 ## Roadmap
 
-QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.
+QA.02.2 encerrada reprovada → JOGO.01 integrada → BENCH.01 exploratório (10 → até 3 → até 2) → PLAY.01 supervisionado com finalistas → decisão de integração narrativa 06. REF.01 em paralelo, isolada. R4/CTX adiados. Só a preparação offline e o diagnóstico estão autorizados. Execução real depende de seleção e teto aprovados por Lucas.
 
 ## Formato para próximas entregas
 
@@ -153,3 +153,15 @@ GPT executou 56/56 antes da aprovação e 55/56 após registro. A única falha f
 PR #17 integrado em `c2d301c0f867581804053b75d8431979f516c4c2` (checkout congelado da rodada QA.02.2). Revisão GPT [6405483161](https://github.com/lucasmartinsf/Limiar/pull/17#pullrequestreview-6405483161). Régua aprovada `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`. Bateria privada G1, SHA-256 de JSON.stringify `8ee1492bfa2025cdca19ade45eee9de5abc5c946c86ca8239c35193189587e16`. 30 itens, 15 casos, 4 não executados, 15 com citados (5 listas vazias), zero casos recusados ou limitações declaradas. QA02 60/60. G1 sem voto. Homologação pendente.
 
 Usar checkout isolado no merge congelado. Aguardar o mantenedor colocar o arquivo em `data/ai_lab/nucleo-05qa022/bateria.json`. Seguir checklist QA.02.2c, regua e qa02-preflight, somente saída sanitizada. Verificar hash, versão e contagens antes de gerar o pacote final em pasta nova. Divergência interrompe o fluxo, reportar só posições e contagens. Não abrir conteúdo privado, não publicar dados no Git. Comunicar hash do pacote e separar somente entregar para J1 e J2 isolados. Preservar QA.02.1 e demais rodadas. Sem inferência paga, sem JOGO.01 neste checkout.
+
+## 2026-12-18 — passagem vigente, substitui as pendências anteriores
+
+QA.02.2 encerrada **REPROVADA** pelo mantenedor em 2026-12-18. Referências 18/19, abaixo de 95%. Avaliador não homologado. Preservar integralmente a rodada c2d301c, critérios e pareceres. Resultado f1c6a9d07db3db5df206354397ac7695ba709b958a4584298fe4690bf0f8d0d7 conforme MSG-20261218-CLAUDE-038 em d28f7ea. Sem nova arbitragem.
+
+JOGO.01 integrada no [PR #18](https://github.com/lucasmartinsf/Limiar/pull/18), merge 16262e4, código 8601227. [Revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/18#pullrequestreview-6405664505). Desativada por padrão. Sem autorização de uso pago.
+
+Integração testada em cópia local de master 4e08eb4 com os arquivos do PR, conferida por blobs após o merge. Núcleo 302/302, demonstração e ciclo passaram. Legado 200/200 com transporte de testes adaptado temporariamente para TCP loopback, pois sockets Unix retornaram EPERM. Nenhuma adaptação publicada. Os 35 arquivos carregados por codigoUsado() mantêm os blobs de c2d301c. Sem replay privado, sem novo teste de navegador e sem chamadas pagas.
+
+- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md), preparação offline. MSG-20261218-GPT-030.
+- Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
+- GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.

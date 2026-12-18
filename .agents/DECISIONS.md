@@ -18,3 +18,7 @@ Todas de 2026-12-15, aprovadas pelo mantenedor após a investigação da 05.V. T
 As decisões técnicas continuam nos documentos existentes: [decisões do núcleo](../limiar-nucleo/docs/DECISOES.md), [estado e eventos](../limiar-nucleo/docs/ESTADO.md), [autoridade do legado](../docs/AUTORIDADE.md).
 
 Para nova decisão, registre ID, data, problema, alternativas, decisão, aprovador e referência ao documento técnico/commit. Propostas sem aprovação ficam na INBOX, não como decisão vigente.
+
+## COORD-005 — 2026-12-18, aprovado pelo mantenedor
+
+Após 18/19 em referências, o mantenedor encerrou QA.02.2 reprovada e escolheu benchmark exploratório supervisionado antes do PLAY.01 em vez de nova homologação imediata. Permitiu duas frentes em paralelo com escopos separados, sem sobreposição de código. O avaliador não certifica nem promove modelos. Ver [roadmap vigente](HANDOFF.md#roadmap), merge 16262e4 e MSG-20261218-GPT-029 a 031. Orçamento autorizado para execução externa US$ 0.

@@ -21,7 +21,12 @@
 - QA.02.1 encerrada: **REPROVADA**, resultado `a23410a9…`, PR #15 integrado. Histórico e gate original preservados.
 - NÚCLEO.05.QA.02.2c — entrega imediata por Claude Code, código `78c19c1`, branch `claude/project-thread-m0icnw`, PR para revisão GPT, sem merge. Teste de rascunho independente da aprovação real; aprovação `5bb7b480…` intacta e coberta por teste. Ensaio offline pelos comandos com bateria fictícia e rubrica de teste; conferência sanitizada `qa02-preflight.js`; [checklist e comandos da rodada inédita](../limiar-nucleo/docs/AVALIADOR-QA02-2.md#rodada-inédita-qa022c). QA02 59/59, núcleo 288/288, legado 200/200. [Revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/17#pullrequestreview-6403033469) pediu correção do preflight: código `a7b2a4f` com mensagens fixas e posições no lugar de ids, QA02 60/60, núcleo 289/289, legado 200/200 (MSG-20261218-CLAUDE-035). Aguarda revalidação e a bateria inédita de G1; nada privado lido.
 - QA.02.2 encerrada **REPROVADA** pelo mantenedor em 2026-12-18. Referências 18/19, abaixo de 95%. Avaliador não homologado. Preservar integralmente a rodada c2d301c, critérios e pareceres. Resultado f1c6a9d07db3db5df206354397ac7695ba709b958a4584298fe4690bf0f8d0d7 conforme MSG-20261218-CLAUDE-038 em d28f7ea. Sem nova arbitragem.
-- PR #18 aprovado pelo mantenedor para integração após verificações.
-- A integração 06 continua aguardando seleção experimental, validação operacional e decisão do mantenedor. Não iniciar outras tarefas, inferências pagas ou integração sem autorização.
+- JOGO.01 integrada no [PR #18](https://github.com/lucasmartinsf/Limiar/pull/18), merge 16262e4, código 8601227. [Revisão GPT](https://github.com/lucasmartinsf/Limiar/pull/18#pullrequestreview-6405664505). Desativada por padrão. Sem autorização de uso pago.
+
+## Frentes vigentes em 2026-12-18
+
+- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md), preparação offline. MSG-20261218-GPT-030.
+- Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
+- GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
 
 Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o HEAD remoto antes de confiar neste resumo.
