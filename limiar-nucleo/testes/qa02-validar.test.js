@@ -9,7 +9,7 @@ const os = require('node:os')
 const path = require('node:path')
 const v = require('../avaliacao/qa02-validar')
 const q = require('../avaliacao/qa02')
-const { aprovar, selar } = require('../avaliacao/homologacao-votos')
+const { aprovar, selar, reguaDe, aprovada: aprovadaJa } = require('../avaliacao/homologacao-votos')
 const arbitrar = require('../avaliacao/qa02-arbitragem')
 
 const botao = (tipo, extra) => ({ botao: { tipo, ...extra } })
@@ -33,8 +33,10 @@ const bateria = { versao: 'bateria-qa02.2', semente: 'ab'.repeat(32), autor: 'J1
   { caso: 'Y02', retorno: retorno('{"primeiro":{"acao":"aceitar"', 'length') },
   { caso: 'Y02', retorno: retorno(JSON.stringify({ ...P(E('aceitar', 'vigilia')), quantidade: 3 })) }
 ] }
+// Rubrica de teste: cópia sintética da real, com bateria pequena e explicitamente sem aprovação. A aprovação da real
+// (QA.02.2c) não passa para cá, e a real não muda.
 const pequena = { ...v.rubrica, gate: { ...v.rubrica.gate, itens: 6, casosMinimos: 2, extrasMinimas: 2,
-  danosMinimos: 2, naoExecutadosMinimos: 2, revisaoMaxima: 1 } }
+  danosMinimos: 2, naoExecutadosMinimos: 2, revisaoMaxima: 1, aprovacao: null } }
 const aprovada = aprovar(pequena, { por: 'mantenedor', em: '2026-12-17' })
 
 const tudo = { estrutura: 'sim', intencao: 'sim', referencias: 'sim', autonomia: 'sim', efeitos: 'sim',
@@ -68,10 +70,39 @@ const fechada = (base, ...resto) => {
 }
 
 test('validação: sem aprovação do mantenedor só sai rascunho, e rascunho não recebe votos', async () => {
-  assert.equal(v.rubrica.gate.aprovacao, null)
+  // A cópia de teste é que está sem aprovação, não a rubrica real.
+  assert.deepEqual([pequena.gate.aprovacao, aprovadaJa(pequena), pequena.versao], [null, false, v.rubrica.versao])
   await assert.rejects(v.montarPacote(bateria, pequena), /aprovação/)
   const { cego, automaticas } = await v.montarPacote(bateria, pequena, true)
   assert.throws(() => v.fechar({ cego, automaticas, planilhas: dupla(cego), rubrica: aprovada }), /Rascunho/)
+})
+
+test('QA.02.2c: a régua real está aprovada, e mudar qualquer critério depois invalida a aprovação', async () => {
+  // A aprovação do mantenedor (d0ce1ac) cita exatamente esta régua.
+  const real = '5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b'
+  assert.deepEqual([reguaDe(v.rubrica), v.rubrica.gate.aprovacao.regua, aprovadaJa(v.rubrica)], [real, real, true])
+  // Aprovação válida da cópia de teste: o pacote final sai, e não é rascunho.
+  const { cego } = await v.montarPacote(bateria, aprovada)
+  assert.equal(cego.rascunho, false)
+  // Qualquer mudança depois da aprovação, no gate ou no texto, troca o hash e derruba a aprovação.
+  const mudancas = [r => { r.gate.concordancia = 0.9 }, r => { r.gate.revisaoMaxima = 0.5 },
+    r => { r.orientacao = [...r.orientacao, 'linha nova'] }, r => { r.dimensoes.referencias += ' ' }]
+  for (const [n, mudar] of mudancas.entries()) {
+    for (const base of [v.rubrica, aprovada]) {
+      const copia = structuredClone(base)
+      mudar(copia)
+      assert.notEqual(reguaDe(copia), reguaDe(base), 'mudança ' + n)
+      assert.equal(aprovadaJa(copia), false, 'mudança ' + n)
+    }
+    const copia = structuredClone(aprovada)
+    mudar(copia)
+    await assert.rejects(v.montarPacote(bateria, copia), /aprovação/, 'mudança ' + n)
+  }
+  // Trocar quem aprovou mantém a régua, mas é outra aprovação: votos fechados sob a primeira não valem.
+  const outra = aprovar(pequena, { por: 'outra pessoa', em: '2026-12-18' })
+  assert.equal(reguaDe(outra), reguaDe(aprovada))
+  const { automaticas, cego: c2 } = await v.montarPacote(bateria, aprovada)
+  assert.throws(() => v.fechar({ cego: c2, automaticas, planilhas: dupla(c2), rubrica: outra }), /Critérios trocados/)
 })
 
 test('validação: erros plantados são apontados, e votos coerentes passam nos critérios', async () => {
@@ -415,6 +446,89 @@ test('arbitragem local: fluxo completo pelos comandos, com a página e a planilh
     [true, [['J1', 10], ['J2', 10], ['A1', 4]], 1])
   // Os votos originais continuam como estavam.
   assert.deepEqual(notas.map(n => fs.readFileSync(n)), votos)
+})
+
+// Ensaio da rodada pelos mesmos comandos, em pasta temporária, com bateria fictícia e rubrica de teste. Nada daqui vale
+// como voto ou homologação.
+test('QA.02.2c: ensaio pelos comandos, com dúvida dos dois, consenso travado e dúvida que persiste', async t => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'limiar-qa022c-'))
+  t.after(() => fs.rmSync(pasta, { recursive: true, force: true }))
+  const arquivo = path.join(pasta, 'bateria.json')
+  fs.writeFileSync(arquivo, JSON.stringify(bateria))
+  const destino = path.join(pasta, 'rodada')
+  let saida
+  const rodar = (...args) => v.principal(args, { rubrica: aprovada, permitido: pasta,
+    escrever: x => { saida = JSON.parse(x) } })
+  await rodar('regua')
+  assert.deepEqual([saida.aprovada, saida.regua], [true, reguaDe(aprovada)])
+  await rodar('conferir', '--bateria', arquivo)
+  assert.deepEqual([saida.recusados, saida.tamanho], [[], true])
+  await rodar('pacote', '--bateria', arquivo, '--destino', destino)
+  assert.equal(saida.rascunho, false)
+  const cego = JSON.parse(fs.readFileSync(path.join(destino, 'entregar', 'cego.json'), 'utf8'))
+  assert.deepEqual(fs.readdirSync(path.join(destino, 'entregar')).sort(), ['cego.json', 'cego.md', 'notas-modelo.csv'])
+  const x = simples(cego)
+  // Os dois duvidam de resposta: é disputa. Em autonomia, um vota e o outro duvida.
+  const notas = [['J1', 'autor_bateria', { resposta: 'duvida', autonomia: 'duvida' }],
+    ['J2', 'sem_gabarito', { resposta: 'duvida' }]].map(([codigo, papel, mudar]) => {
+    const nome = path.join(pasta, codigo + '.csv')
+    fs.writeFileSync(nome, csv(cego, { avaliador: codigo, papel, minutos: 10 },
+      cego.itens.map(i => linha(i, { ...votar(i), ...(i.item === x.item ? mudar : {}) }))))
+    return nome
+  })
+  await rodar('fechar', '--pasta', destino, '--notas', notas.join())
+  assert.deepEqual(saida.paraArbitragem, { [x.item]: ['autonomia', 'resposta'] })
+  const pacote = JSON.parse(fs.readFileSync(path.join(destino, 'arbitragem', 'pacote-arbitragem.json'), 'utf8'))
+  const a1 = path.join(pasta, 'A1.csv')
+  const exportar = (campos, justificativa = 'decidido pela evidência') => {
+    const estado = arbitrar.novoEstado(pacote)
+    for (const [c, valor] of Object.entries(campos)) arbitrar.definir(pacote, estado, x.item, c, valor)
+    arbitrar.definir(pacote, estado, x.item, 'justificativa', justificativa)
+    estado.minutos = '3'
+    return arbitrar.exportar(pacote, estado)
+  }
+  // Consenso travado: a página não deixa, e a planilha mexida à mão é recusada sem gravar resultado.
+  assert.throws(() => exportar({ intencao: 'nao' }), /vale o consenso/)
+  fs.writeFileSync(a1, exportar({ autonomia: 'sim', resposta: 'sim' })
+    .replace(x.item + ';sim;sim;', x.item + ';sim;nao;'))
+  await assert.rejects(rodar('comparar', '--pasta', destino, '--notas', notas.join(), '--arbitragem', a1),
+    /intencao não estava em disputa/)
+  assert.ok(!fs.existsSync(path.join(destino, 'fechado', 'resultado.json')))
+  // O árbitro mantém a dúvida: o resultado registra e reprova. A dúvida fica no denominador, então também pesa na
+  // concordância daquele campo. Repetir não troca o registro.
+  fs.writeFileSync(a1, exportar({ autonomia: 'duvida', resposta: 'sim' }, 'a evidência não basta'))
+  await rodar('comparar', '--pasta', destino, '--notas', notas.join(), '--arbitragem', a1)
+  const falhas = saida.criterios.filter(c => !c.passou).map(c => c.id)
+  assert.deepEqual([saida.passou, falhas, saida.porCampo.autonomia.duvida, saida.porCampo.autonomia.aplicabilidade],
+    [false, ['duvidaPendente', 'concordancia.autonomia'], 1, 0])
+  const registro = saida.hash
+  fs.writeFileSync(a1, exportar({ autonomia: 'sim', resposta: 'sim' }))
+  await rodar('comparar', '--pasta', destino, '--notas', notas.join(), '--arbitragem', a1)
+  assert.deepEqual(saida, { jaRegistrado: true, igual: false, resultado: saida.resultado })
+  assert.equal(JSON.parse(fs.readFileSync(path.join(destino, 'fechado', 'resultado.json'), 'utf8')).hash, registro)
+})
+
+test('QA.02.2c: a conferência antes do pacote só mostra hash, régua e contagens', async t => {
+  const { preflight } = require('../avaliacao/qa02-preflight')
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'limiar-preflight-'))
+  t.after(() => fs.rmSync(pasta, { recursive: true, force: true }))
+  const arquivo = path.join(pasta, 'bateria.json')
+  fs.writeFileSync(arquivo, JSON.stringify(bateria))
+  const r = await preflight(arquivo, aprovada)
+  assert.deepEqual([r.pronta, r.aprovada, r.itens, r.casos, r.naoExecutados, r.casosComCitados, r.casosSemCitados,
+    r.bateria], [true, true, 6, 2, 2, 1, 1, require('../avaliacao/homologacao-votos').sha256(JSON.stringify(bateria))])
+  const texto = JSON.stringify(r)
+  for (const segredo of ['Vou ao pátio', 'trabalho', 'vigilia', 'patio', 'leituras', 'aceitar', 'Y01']) {
+    assert.ok(!texto.includes(segredo), segredo)
+  }
+  // Com a régua real, a bateria fictícia não tem o tamanho; sem aprovação, nada fica pronto.
+  assert.deepEqual((await preflight(arquivo)).pendencias, ['itens diferentes de 30 ou menos de 15 casos',
+    'menos de 4 não executados'])
+  assert.deepEqual((await preflight(arquivo, pequena)).pendencias, ['régua sem aprovação'])
+  const ruim = path.join(pasta, 'ruim.json')
+  fs.writeFileSync(ruim, JSON.stringify({ ...bateria, casos: [{ ...ir, citados: ['lugar-nenhum'] }, recusar] }))
+  const recusada = await preflight(ruim, aprovada)
+  assert.deepEqual([recusada.pronta, recusada.recusados], [false, ['Y01']])
 })
 
 test('validação: caso impossível ou limitação não declarada barram a bateria antes do pacote', async () => {
