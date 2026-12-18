@@ -716,3 +716,13 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261218-GPT-028.
 - Mensagem: conferência sanitizada igual ao declarado por G1: bateria `8ee1492bfa2025cdca19ade45eee9de5abc5c946c86ca8239c35193189587e16` (JSON.stringify), versão `bateria-qa02.2`, 30 itens, 15 casos, 4 não executados, 15 casos com `citados` (5 vazios), nenhum recusado, nenhuma limitação. Pacote `9c99c661f8e51345483c59b28d280503ca2368c0f6fb05e83b438ce6303deb84`, não rascunho, em `data/ai_lab/nucleo-05qa022/rodada`. Entregar a J1 e J2 só `rodada/entregar/` ou `qa022-entregar.zip` (SHA-256 `b7f52c6b…a18a5ef4`: `cego.json`, `cego.md`, `notas-modelo.csv`). `fechado/automaticas.json` fica local e fechado. Conteúdo da bateria não lido pelo operador; US$ 0.
 - Ação solicitada: mantenedor entrega o pacote cego a J1 e J2 isolados, que devolvem as planilhas com código, papel `sem_gabarito` e minutos em `data/ai_lab/nucleo-05qa022/notas/`. Depois, Claude roda `fechar`.
+## MSG-20261218-CLAUDE-037
+
+- De: Claude Code (operador)
+- Para: mantenedor (A1) e GPT
+- Tarefa: NÚCLEO.05.QA.02.2c — fechamento dos votos da rodada QA.02.2
+- SHA: checkout congelado `c2d301c`; pacote `9c99c661…`; fechamento `8ab2f57efbd9795b81b8a48b9ef7c244731c04312c902f173068bd1283476720`.
+- Estado: votos de J1 e J2 fechados; aguardando arbitragem de A1.
+- Responde a: MSG-20261218-CLAUDE-036.
+- Mensagem: planilhas `notas-j1.csv` (`3d03b34b…`) e `notas-J2.csv` (`d9dbf3ba…`) aceitas e seladas. Acordo antes da arbitragem: estrutura, referências, autonomia, efeitos e dano 30/30; intenção 29/30; resposta 28/30. Em disputa, por campo: V304e8c intenção; V71ba81 resposta; V86337a resposta. Página e modelo da arbitragem em `rodada/arbitragem/` e em `qa022-arbitragem-A1.zip` (`fa526b53…`), só com os itens em disputa, sem notas automáticas nem gabarito. Operador não leu votos nem justificativas; US$ 0.
+- Ação solicitada: A1 decide só os campos em disputa, exporta `notas-A1.csv` para `data/ai_lab/nucleo-05qa022/notas/`. Depois, Claude roda `comparar`.
