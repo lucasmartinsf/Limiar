@@ -72,7 +72,12 @@
   ],
   "gate": {
     "versao": "gate-qa02.2",
-    "aprovacao": null,
+    "aprovacao": {
+      "por": "mantenedor",
+      "em": "2026-12-17",
+      "referencia": "Aprovação explícita do mantenedor para merge do PR #16 e régua qa02.2 após revisão GPT",
+      "regua": "5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b"
+    },
     "itens": 30,
     "casosMinimos": 15,
     "extrasMinimas": 10,
