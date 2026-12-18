@@ -3,15 +3,16 @@
 Entrega da NÚCLEO.05.QA.02.2b, de 2026-12-17, conforme a [tarefa](../../.agents/tasks/NUCLEO.05.QA.02.2b.md) e o
 [diagnóstico](DIAGNOSTICO-QA02-2a.md). Offline, US$ 0. Base master `76a70f3`.
 
-**Entrega técnica, não homologação.** A nova régua precisa da aprovação do mantenedor antes de qualquer rodada:
+**Entrega técnica, não homologação.** Integrada no PR #16 (`cec0829`). O mantenedor aprovou a régua em `d0ce1ac`:
 
 ```text
-rubrica-qa02.2 · gate-qa02.2 · régua 5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b · sem aprovação
+rubrica-qa02.2 · gate-qa02.2 · régua 5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b · aprovada
 ```
 
 Os limites e mínimos são os da qa02.1: 30 itens, 15 casos, 10 decisões extras, 8 danos, 4 não executados, 2 julgadores
 com 1 sem gabarito, 95% de concordância, até 20% de revisão, zero erro crítico perdido e zero dúvida final. Mudaram só o
-texto da rubrica, os exemplos e a seção de arbitragem. Aprovar este PR não aprova esse hash.
+texto da rubrica, os exemplos e a seção de arbitragem. A homologação depende da rodada inédita, descrita em
+[Rodada inédita](#rodada-inédita-qa022c).
 
 A qa02.1 continua como estava: rubrica `qa02-rubrica.json` e aprovação intactas, rodada, votos, pareceres e hashes em
 `data/ai_lab/`, e o código congelado em `9e3b789`. O código novo recusa artefatos da qa02.1 pela versão; o histórico
@@ -158,7 +159,8 @@ regua    → rubrica-qa02.1, gate-qa02.1, régua 81550ade…, aprovada: true
 | `avaliacao/qa02-validar.js` | validação: arbitragem por campo, consulta, dúvida e glossário |
 | `avaliacao/qa02-glossario.js` | glossário tirado do contrato R3 efetivo, com hash da fonte |
 | `avaliacao/qa02-arbitragem.js` | página local e funções de estado da arbitragem |
-| `dados/avaliacao/qa02.2-rubrica.json` | rubrica e gate novos, sem aprovação |
+| `avaliacao/qa02-preflight.js` | conferência sanitizada da bateria antes do pacote (QA.02.2c); roda em processo à parte e não entra no código congelado do pacote. Caso recusado sai pela posição na bateria, nunca pelo id; erro sai com mensagem fixa e código 1, sem trecho da entrada, caminho ou pilha |
+| `dados/avaliacao/qa02.2-rubrica.json` | rubrica e gate novos, aprovados em `d0ce1ac` |
 | `testes/qa02.test.js`, `testes/qa02-validar.test.js` | regressões novas e ajustes de fixture |
 
 ## Limites
@@ -171,3 +173,76 @@ regua    → rubrica-qa02.1, gate-qa02.1, régua 81550ade…, aprovada: true
 - A página foi testada em Node e conferida no navegador do aplicativo. O download por `Blob` não tem teste automático,
   e cada navegador trata `file://` a seu modo; a planilha `modelo.csv` continua como alternativa.
 - O código qa02.1 só existe no histórico do Git; o replay usa checkout separado.
+
+## Rodada inédita (QA.02.2c)
+
+Preparação da [NÚCLEO.05.QA.02.2c](../../.agents/tasks/NUCLEO.05.QA.02.2c.md). Papéis da MSG-024: GPT G1 escreve a
+bateria e não vota; J1 e J2 isolados recebem só o pacote cego e declaram exposição; o mantenedor, A1, decide só os campos
+em disputa; Claude opera os comandos, sem autoria, julgamento ou leitura do conteúdo privado. A rodada QA.02.1 fica
+como está, e nenhum item ou variante dela volta.
+
+### Checklist
+
+| Antes de cada passo | Exigido | Se falhar |
+|---|---|---|
+| Checkout | master com a régua aprovada, separado de JOGO.01, sem mudança local em `limiar-nucleo/`; SHA anotado | parar |
+| `regua` | `aprovada: true`, régua `5bb7b480…` | parar e relatar |
+| Bateria | arquivo novo de G1 em pasta nova de `data/ai_lab/`; versão `bateria-qa02.2`; hash igual ao declarado por G1 | parar e relatar |
+| Conferência sanitizada | `pronta: true`: 30 itens, 15 casos ou mais, 4 não executados ou mais, nenhum caso recusado | devolver a G1 as posições recusadas ou a mensagem fixa, sem ajuste do operador |
+| `citados` | `casosSemCitados` informado a G1, que confirma que nesses casos a frase não identifica entidade; lista vazia e ausência são coisas diferentes | devolver a G1 |
+| Extras e danos | 10 e 8 ou mais, pelo voto; só se confirmam no resultado | o resultado reprova |
+| Depois das notas | nenhum ajuste em caso, critério ou voto | — |
+
+O operador só vê o que estes comandos imprimem: hashes, versões, contagens e ids; a conferência sanitizada mostra
+posições em vez de ids. Pacote cego vai para J1 e J2; a pasta
+`fechado/`, as planilhas e a arbitragem ficam locais.
+
+### Comandos
+
+Na raiz do repositório, com `PASTA` = `data/ai_lab/nucleo-05qa022` (pasta nova, fora do Git):
+
+```powershell
+git rev-parse HEAD
+```
+
+```powershell
+node limiar-nucleo/avaliacao/qa02-validar.js regua
+```
+
+```powershell
+node limiar-nucleo/avaliacao/qa02-preflight.js --bateria data/ai_lab/nucleo-05qa022/bateria.json
+```
+
+```powershell
+node limiar-nucleo/avaliacao/qa02-validar.js pacote --bateria data/ai_lab/nucleo-05qa022/bateria.json --destino data/ai_lab/nucleo-05qa022/rodada
+```
+
+Entregar a J1 e a J2 só `rodada/entregar/` (`cego.json`, `cego.md`, `notas-modelo.csv`). Cada um devolve a planilha
+preenchida, com código, papel `sem_gabarito` e minutos, que fica em `data/ai_lab/nucleo-05qa022/notas/`.
+
+```powershell
+node limiar-nucleo/avaliacao/qa02-validar.js fechar --pasta data/ai_lab/nucleo-05qa022/rodada --notas "data/ai_lab/nucleo-05qa022/notas/J1.csv,data/ai_lab/nucleo-05qa022/notas/J2.csv"
+```
+
+Se `paraArbitragem` não vier vazio, entregar a A1 só `rodada/arbitragem/arbitrar.html` (ou `modelo.csv`). A planilha
+exportada fica em `data/ai_lab/nucleo-05qa022/notas/A1.csv`.
+
+```powershell
+node limiar-nucleo/avaliacao/qa02-validar.js comparar --pasta data/ai_lab/nucleo-05qa022/rodada --notas "data/ai_lab/nucleo-05qa022/notas/J1.csv,data/ai_lab/nucleo-05qa022/notas/J2.csv" --arbitragem data/ai_lab/nucleo-05qa022/notas/A1.csv
+```
+
+Sem disputa, o mesmo comando sem `--arbitragem`. Relatar só hashes, critérios e contagens. Passar não homologa: a
+leitura é do GPT e a decisão do mantenedor.
+
+### O que foi testado e o que não foi
+
+- Testado, com bateria fictícia e rubrica de teste: os mesmos comandos (`regua`, `conferir`, `pacote`, `fechar`,
+  `comparar`) em pasta temporária, a página e a planilha da arbitragem, consenso travado na página e no backend,
+  dúvida dos dois julgadores, dúvida que persiste e reprova, e registro que não é trocado.
+- Testado com a régua real: `regua` e a conferência sanitizada, que recusa a bateria fictícia pelo tamanho; `pacote`
+  fora de `data/ai_lab` é recusado.
+- Testado em subprocesso, após a revisão GPT do PR 17: JSON inválido, argumento desconhecido, arquivo ausente, bateria
+  inválida e id fora do formato saem com mensagem fixa e código 1; caso recusado com id em texto livre sai pela
+  posição. Marcadores fictícios da entrada, do id e do caminho não aparecem em stdout nem em stderr.
+- Não testado: a rodada com a régua real de ponta a ponta, que exige uma bateria de 30 itens, e o clique de download
+  da página, que não tem teste automático. Nenhum artefato do ensaio vale como voto ou homologação.
