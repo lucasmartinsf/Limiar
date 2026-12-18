@@ -89,3 +89,7 @@ Tarefa / autor / base / checkpoint de código / alterações / decisões aprovad
 
 Mantenedor aprovou encerramento da QA.02.1 como REPROVADA e implementação QA.02.2b; PR #15 merge `8c69cada`. Diagnóstico D1–D6 revisado estaticamente pelo GPT; sem reexecução independente. [Especificação aprovada](tasks/NUCLEO.05.QA.02.2b.md), commit `c7a2fd6`. Claude executor, GPT revisor. Nova versão e arbitragem por campo em interface offline; preservar histórico, critérios numéricos e dúvidas. Nova régua requer aprovação do hash antes de homologar. US$ 0; não iniciar JOGO.01.
 Diagnóstico em `claude/project-thread-m0icnw`, integrar documento preservando trabalho local. Próxima entrega: PR de implementação, testes e regressão; não homologação.
+
+## JOGO.01 — frente paralela autorizada
+
+Mantenedor autorizou antecipar em paralelo a implementação offline de [NÚCLEO.JOGO.01](tasks/NUCLEO.JOGO.01.md), especificação `b4afb2f`, executor Codex, revisor GPT. Claude continua QA.02.2b. Branches e checkouts separados; preservar congelamento e hashes da QA. Implementar orçamento durável, sessão descartável, seleção e telemetria, confirmação explícita por ação mutável (ou sombra), mock offline. US$ 0; nenhum runtime pago, PLAY.01, merge ou integração 06 autorizado. Esta autorização substitui apenas o bloqueio de implementação JOGO.01, não os demais bloqueios.
