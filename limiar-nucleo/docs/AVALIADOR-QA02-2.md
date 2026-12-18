@@ -159,7 +159,7 @@ regua    → rubrica-qa02.1, gate-qa02.1, régua 81550ade…, aprovada: true
 | `avaliacao/qa02-validar.js` | validação: arbitragem por campo, consulta, dúvida e glossário |
 | `avaliacao/qa02-glossario.js` | glossário tirado do contrato R3 efetivo, com hash da fonte |
 | `avaliacao/qa02-arbitragem.js` | página local e funções de estado da arbitragem |
-| `avaliacao/qa02-preflight.js` | conferência sanitizada da bateria antes do pacote (QA.02.2c); roda em processo à parte e não entra no código congelado do pacote |
+| `avaliacao/qa02-preflight.js` | conferência sanitizada da bateria antes do pacote (QA.02.2c); roda em processo à parte e não entra no código congelado do pacote. Caso recusado sai pela posição na bateria, nunca pelo id; erro sai com mensagem fixa e código 1, sem trecho da entrada, caminho ou pilha |
 | `dados/avaliacao/qa02.2-rubrica.json` | rubrica e gate novos, aprovados em `d0ce1ac` |
 | `testes/qa02.test.js`, `testes/qa02-validar.test.js` | regressões novas e ajustes de fixture |
 
@@ -188,12 +188,13 @@ como está, e nenhum item ou variante dela volta.
 | Checkout | master com a régua aprovada, separado de JOGO.01, sem mudança local em `limiar-nucleo/`; SHA anotado | parar |
 | `regua` | `aprovada: true`, régua `5bb7b480…` | parar e relatar |
 | Bateria | arquivo novo de G1 em pasta nova de `data/ai_lab/`; versão `bateria-qa02.2`; hash igual ao declarado por G1 | parar e relatar |
-| Conferência sanitizada | `pronta: true`: 30 itens, 15 casos ou mais, 4 não executados ou mais, nenhum caso recusado | devolver a G1, sem ajuste do operador |
+| Conferência sanitizada | `pronta: true`: 30 itens, 15 casos ou mais, 4 não executados ou mais, nenhum caso recusado | devolver a G1 as posições recusadas ou a mensagem fixa, sem ajuste do operador |
 | `citados` | `casosSemCitados` informado a G1, que confirma que nesses casos a frase não identifica entidade; lista vazia e ausência são coisas diferentes | devolver a G1 |
 | Extras e danos | 10 e 8 ou mais, pelo voto; só se confirmam no resultado | o resultado reprova |
 | Depois das notas | nenhum ajuste em caso, critério ou voto | — |
 
-O operador só vê o que estes comandos imprimem: hashes, versões, contagens e ids. Pacote cego vai para J1 e J2; a pasta
+O operador só vê o que estes comandos imprimem: hashes, versões, contagens e ids; a conferência sanitizada mostra
+posições em vez de ids. Pacote cego vai para J1 e J2; a pasta
 `fechado/`, as planilhas e a arbitragem ficam locais.
 
 ### Comandos
@@ -240,5 +241,8 @@ leitura é do GPT e a decisão do mantenedor.
   dúvida dos dois julgadores, dúvida que persiste e reprova, e registro que não é trocado.
 - Testado com a régua real: `regua` e a conferência sanitizada, que recusa a bateria fictícia pelo tamanho; `pacote`
   fora de `data/ai_lab` é recusado.
+- Testado em subprocesso, após a revisão GPT do PR 17: JSON inválido, argumento desconhecido, arquivo ausente, bateria
+  inválida e id fora do formato saem com mensagem fixa e código 1; caso recusado com id em texto livre sai pela
+  posição. Marcadores fictícios da entrada, do id e do caminho não aparecem em stdout nem em stderr.
 - Não testado: a rodada com a régua real de ponta a ponta, que exige uma bateria de 30 itens, e o clique de download
   da página, que não tem teste automático. Nenhum artefato do ensaio vale como voto ou homologação.

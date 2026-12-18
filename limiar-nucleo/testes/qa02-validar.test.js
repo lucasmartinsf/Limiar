@@ -528,7 +528,63 @@ test('QA.02.2c: a conferência antes do pacote só mostra hash, régua e contage
   const ruim = path.join(pasta, 'ruim.json')
   fs.writeFileSync(ruim, JSON.stringify({ ...bateria, casos: [{ ...ir, citados: ['lugar-nenhum'] }, recusar] }))
   const recusada = await preflight(ruim, aprovada)
-  assert.deepEqual([recusada.pronta, recusada.recusados], [false, ['Y01']])
+  assert.deepEqual([recusada.pronta, recusada.recusados], [false, [1]])
+})
+
+test('QA.02.2c: a conferência pela linha de comando não ecoa entrada, id nem caminho em stdout ou stderr', t => {
+  const { spawnSync } = require('node:child_process')
+  const script = path.join(__dirname, '..', 'avaliacao', 'qa02-preflight.js')
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'limiar-preflight-cli-'))
+  t.after(() => fs.rmSync(pasta, { recursive: true, force: true }))
+  const rodar = (...args) => {
+    const r = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
+    return { status: r.status, texto: r.stdout + r.stderr, stdout: r.stdout }
+  }
+  const semMarcas = (r, ...marcas) => { for (const m of marcas) assert.ok(!r.texto.includes(m), m) }
+  // Apontamento 1: JSON inválido, que o parser cita na mensagem bruta.
+  const quebrada = path.join(pasta, 'quebrada.json')
+  fs.writeFileSync(quebrada, '{"versao":"bateria-qa02.2","casos":[{"frase":SEGREDO_X}]}')
+  let r = rodar('--bateria', quebrada)
+  assert.equal(r.status, 1)
+  assert.equal(r.texto.trim(), 'A bateria não é um JSON válido')
+  semMarcas(r, 'SEGREDO_X', pasta)
+  // Argumentos, leitura e validação também saem com mensagem fixa e código diferente de zero.
+  r = rodar('--SEGREDO_ARG')
+  assert.equal(r.status, 1)
+  semMarcas(r, 'SEGREDO_ARG')
+  r = rodar('--bateria', path.join(pasta, 'SEGREDO_CAMINHO', 'b.json'))
+  assert.equal(r.status, 1)
+  semMarcas(r, 'SEGREDO_CAMINHO', pasta)
+  const invalida = path.join(pasta, 'invalida.json')
+  fs.writeFileSync(invalida, JSON.stringify({ ...bateria, itens: 'SEGREDO_ITENS' }))
+  r = rodar('--bateria', invalida)
+  assert.equal(r.status, 1)
+  semMarcas(r, 'SEGREDO_ITENS', 'at ', pasta)
+  // Apontamento 2: o id de um caso recusado é texto livre e não aparece; só a posição na bateria.
+  const id = 'FRASE_PRIVADA_LONGA COM ESPAÇOS'
+  const comId = caso => JSON.stringify({ ...bateria, casos: [recusar, caso],
+    itens: bateria.itens.map(i => i.caso === 'Y01' ? { ...i, caso: id } : i) })
+  // Um id fora do formato derruba o ensaio com o id na mensagem bruta: sai a mensagem fixa.
+  const derrubado = path.join(pasta, 'derrubado.json')
+  fs.writeFileSync(derrubado, comId({ ...ir, id }))
+  r = rodar('--bateria', derrubado)
+  assert.deepEqual([r.status, r.texto.trim()], [1, 'A bateria não passou na conferência'])
+  semMarcas(r, 'FRASE_PRIVADA', 'ESPAÇOS')
+  const recusado = path.join(pasta, 'recusado.json')
+  fs.writeFileSync(recusado, comId({ ...ir, id, efeitos: [] }))
+  r = rodar('--bateria', recusado)
+  assert.equal(r.status, 0)
+  semMarcas(r, 'FRASE_PRIVADA', 'ESPAÇOS', 'Y01', 'Y02', 'lugar-nenhum', 'Vou ao pátio')
+  const saida = JSON.parse(r.stdout)
+  assert.deepEqual([saida.recusados, saida.pronta, saida.pendencias.at(-1)],
+    [[2], false, 'casos recusados no ensaio, por posição na bateria: 2'])
+  // O caminho válido continua igual e também não mostra conteúdo.
+  const valida = path.join(pasta, 'valida.json')
+  fs.writeFileSync(valida, JSON.stringify(bateria))
+  r = rodar('--bateria', valida)
+  assert.equal(r.status, 0)
+  semMarcas(r, 'Vou ao pátio', 'trabalho', 'Y01', 'Y02')
+  assert.deepEqual(JSON.parse(r.stdout).recusados, [])
 })
 
 test('validação: caso impossível ou limitação não declarada barram a bateria antes do pacote', async () => {
