@@ -1,0 +1,399 @@
+'use strict'
+
+// Executor real da NÚCLEO.BENCH.01, autorizado pelo mantenedor em 18/12/2026 (14:11 UTC) para implementação e testes
+// offline. Usa sem mudança o caminho congelado na matriz aprovada: plano, caixa, chamada pelo caminho do jogo, dois
+// avaliadores, relatório e seleção de bench01.js. Só acrescenta três coisas: a conferência do catálogo público antes
+// de cada rodada, a ponte para o adaptador real (bench01-ponte.js) e o registro de cada envio e retorno.
+//
+// Antes de enviar qualquer pedido: matriz idêntica à aprovada; árvore limpa e módulos iguais ao commit; candidatos,
+// plano, limites e bateria conferidos; catálogo consultado de novo, com o mesmo endpoint, as mesmas tarifas, a mesma
+// versão do modelo e o mesmo fornecedor da cotação aprovada; teto da rodada confirmado na linha de comando; chave
+// presente. Sem retry, sem fallback e sem gasto fora da caixa.
+const fs = require('node:fs')
+const path = require('node:path')
+const { createHash } = require('node:crypto')
+const { parseArgs } = require('node:util')
+const { Worker, MessageChannel, receiveMessageOnPort } = require('node:worker_threads')
+// Carregados aqui para entrarem na conferência de módulos: a ponte os usa em outra thread.
+require('../../ai/openrouter')
+require('../../ai/router-error')
+const { exigir } = require('../nucleo/integridade')
+const { verificarCodigo } = require('./experimento-r3')
+const { Caixa } = require('./bench01-caixa')
+const b = require('./bench01')
+const r3 = require('./r3')
+const padrao = require('../dados/avaliacao/bench01-candidatos.json')
+
+const raiz = path.join(__dirname, '..', '..')
+const privado = path.join(raiz, 'data', 'ai_lab')
+const arquivoMatriz = path.join(__dirname, '..', 'dados', 'avaliacao', 'bench01-matriz.json')
+// Aprovada pelo mantenedor em 18/12/2026, 14:11 UTC (commit 26aa721). Outra matriz exige nova aprovação.
+const matrizAprovada = '8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe'
+const origemCatalogo = 'https://openrouter.ai/api/v1/models/'
+// O mesmo tempo do intérprete no jogo (servidor/interprete.js). A thread principal fica parada durante a espera, então
+// é a ponte quem corta a chamada.
+const tempoChamada = 45000
+const precos = ['entrada', 'saida', 'cacheLeitura', 'cacheGravacao', 'raciocinio', 'requisicao']
+const sha256 = dados => createHash('sha256').update(dados).digest('hex')
+const lerJson = arquivo => JSON.parse(fs.readFileSync(arquivo, 'utf8'))
+const nomeArquivo = modelo => modelo.replace(/[^a-z0-9.-]+/gi, '_') + '.json'
+const semMs = d => d.toISOString().replace(/\.\d{3}Z$/, 'Z')
+
+function conferirDestino(destino, permitido = privado) {
+  exigir(typeof destino === 'string' && destino.trim(), 'Informe --destino')
+  const alvo = path.resolve(destino)
+  const dentro = path.relative(permitido, alvo)
+  exigir(dentro && !dentro.startsWith('..') && !path.isAbsolute(dentro),
+    'O destino deve ficar em data/ai_lab, fora do Git')
+  return alvo
+}
+
+// ---------- catálogo antes de cada rodada ----------
+
+// GET público, sem chave e sem cabeçalho de autorização. Devolve os bytes exatos e a hora do cabeçalho Date.
+async function obterCatalogo(modelo) {
+  const url = origemCatalogo + modelo.split('/').map(encodeURIComponent).join('/') + '/endpoints'
+  const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) })
+  exigir(r.ok, 'Catálogo indisponível para ' + modelo + ' (HTTP ' + r.status + ')')
+  const data = new Date(r.headers.get('date') ?? NaN)
+  exigir(Number.isFinite(data.getTime()), 'Catálogo sem cabeçalho Date: ' + modelo)
+  return { bytes: Buffer.from(await r.arrayBuffer()), data: semMs(data) }
+}
+
+// Confere um candidato aprovado contra uma cópia nova do catálogo. Divergência bloqueia: endpoint ausente ou fora das
+// eliminatórias da política, tarifa diferente da aprovada, outra versão do modelo ou outro fornecedor. As preferências
+// da política não são refeitas (dependem da lista ZDR do dia): o endpoint aprovado é mantido, e disponibilidade baixa
+// vira aviso.
+function conferirCandidato(c, { bytes, data }, entrada) {
+  const divergencias = []
+  const avisos = []
+  const hash = sha256(bytes)
+  let catalogo
+  try {
+    catalogo = JSON.parse(bytes.toString('utf8')).data
+  } catch {
+    return { id: c.id, data, hash, divergencias: ['catálogo ilegível'], avisos }
+  }
+  let r = null
+  try {
+    r = b.cotar(c, catalogo, { data, hash, entrada })
+  } catch (e) {
+    divergencias.push(e.message)
+  }
+  const e = r && catalogo.endpoints.find(x => x.tag === c.endpoint)
+  if (r && !e) divergencias.push('endpoint aprovado ausente: ' + c.endpoint)
+  if (e) {
+    for (const d of r.cotacao.descartados.filter(x => x.tag === c.endpoint)) divergencias.push(...d.motivos)
+    const t = b.tarifar(e.pricing, entrada)
+    if (t.motivo) divergencias.push(t.motivo)
+    else {
+      for (const k of precos) {
+        if (t.precos[k] === c.precos[k]) continue
+        divergencias.push('tarifa ' + k + ': ' + c.precos[k] + ' aprovada, ' + t.precos[k])
+      }
+    }
+    const versao = String(e.name ?? '').split(' | ')[1] ?? null
+    if (versao !== c.versaoModelo) divergencias.push('versão do modelo: ' + c.versaoModelo + ' aprovada, ' + versao)
+    if ((e.provider_name ?? null) !== c.provedor) {
+      divergencias.push('fornecedor: ' + c.provedor + ' aprovado, ' + e.provider_name)
+    }
+    if (typeof e.uptime_last_1d === 'number' && e.uptime_last_1d < 95) {
+      avisos.push('disponibilidade de ' + e.uptime_last_1d + '% no último dia')
+    }
+  }
+  return { id: c.id, endpoint: c.endpoint, data, hash, divergencias, avisos }
+}
+
+// Consulta cada candidato da rodada, guarda as cópias (com hash e hora) e devolve os candidatos com a fonte renovada.
+// Só a data e o hash da fonte mudam; endpoint, tarifas e configuração são os aprovados.
+async function verificarCatalogo(candidatos, { obter = obterCatalogo, entrada, pasta } = {}) {
+  const itens = []
+  const renovados = []
+  for (const c of candidatos) {
+    const copia = await obter(c.modelo)
+    const item = conferirCandidato(c, copia, entrada)
+    if (pasta) {
+      fs.mkdirSync(pasta, { recursive: true })
+      fs.writeFileSync(path.join(pasta, nomeArquivo(c.modelo)), copia.bytes)
+    }
+    itens.push(item)
+    renovados.push({ ...c, fonte: { ...c.fonte, data: copia.data, hash: item.hash } })
+  }
+  if (pasta) {
+    fs.writeFileSync(path.join(pasta, 'consulta.json'),
+      JSON.stringify({ origem: origemCatalogo, metodo: 'GET sem chave', itens }, null, 2) + '\n')
+  }
+  return { ok: itens.every(i => !i.divergencias.length), itens, renovados }
+}
+
+// ---------- ponte síncrona para o adaptador real ----------
+
+// Uma thread com o adaptador real. `chamar` bloqueia a thread principal até a resposta, que chega por uma porta
+// própria.
+// Resposta de chamada antiga (depois de um corte por tempo) é descartada pelo número.
+function criarPonte({ env = process.env, preparar, cenario, tempo = tempoChamada } = {}) {
+  const sinal = new SharedArrayBuffer(4)
+  const marca = new Int32Array(sinal)
+  const { port1, port2 } = new MessageChannel()
+  const worker = new Worker(path.join(__dirname, 'bench01-ponte.js'), {
+    env, workerData: { sinal, porta: port2, preparar, cenario }, transferList: [port2] })
+  worker.unref()
+  let ultimo = 0
+  return {
+    chamar(pedido) {
+      const id = ++ultimo
+      worker.postMessage({ id, pedido, tempo })
+      const limite = Date.now() + tempo + 5000
+      while (Atomics.load(marca, 0) < id) {
+        const resta = limite - Date.now()
+        if (resta <= 0) return { ok: false, mensagem: 'TIMEOUT', infos: [], eventos: [], semResposta: true }
+        Atomics.wait(marca, 0, Atomics.load(marca, 0), resta)
+      }
+      for (let m = receiveMessageOnPort(port1); m; m = receiveMessageOnPort(port1)) {
+        if (m.message.id === id) return m.message
+      }
+      return { ok: false, mensagem: 'PROVIDER', infos: [], eventos: [], semResposta: true }
+    },
+    fechar() {
+      port1.close()
+      return worker.terminate()
+    }
+  }
+}
+
+// Provedor no formato que bench01.js espera: síncrono, entrega o recibo por `inspect` e devolve saída, tokens e custo.
+// Um retorno de outro fornecedor (fallback) é registrado, e nenhum pedido sai depois dele: a chamada seguinte fica sem
+// recibo e a caixa encerra a rodada.
+function criarProvedor(ponte, registrar) {
+  let fallback = null
+  let semFornecedor = 0
+  const provedor = (candidato, chamada, req) => {
+    const base = { operacao: chamada.operacao, candidato: candidato.id }
+    if (fallback) {
+      registrar({ ...base, tipo: 'recusa_local', motivo: 'fallback detectado em ' + fallback + '; nada enviado' })
+      throw new Error('PROVIDER')
+    }
+    const pedido = { model: candidato.modelo, system: req.system, prompt: req.prompt, schema: req.schema,
+      limit: req.limit, effort: req.effort,
+      pricing: { tag: candidato.endpoint, input: candidato.precos.entrada, output: candidato.precos.saida,
+        fee: candidato.precos.requisicao } }
+    const r = ponte.chamar(pedido)
+    for (const evento of r.eventos) registrar({ ...base, ...evento })
+    if (r.semResposta) registrar({ ...base, tipo: 'sem_resposta', motivo: r.mensagem })
+    const retorno = r.eventos.findLast(e => e.tipo === 'retorno')
+    if (retorno && !retorno.provedor) semFornecedor++
+    if (retorno?.provedor && retorno.provedor !== candidato.provedor) {
+      fallback = chamada.operacao
+      registrar({ ...base, tipo: 'fallback', esperado: candidato.provedor, recebido: retorno.provedor })
+    }
+    for (const info of r.infos) req.inspect?.(info)
+    if (!r.ok) throw r.sintaxe ? new SyntaxError(r.mensagem) : new Error(r.mensagem)
+    return { output: r.output, usage: r.usage, cost: r.cost }
+  }
+  provedor.fallback = () => fallback
+  // Retornos sem o campo provider: a ausência de fallback fica sem prova direta nessas chamadas.
+  provedor.semFornecedor = () => semFornecedor
+  return provedor
+}
+
+// ---------- rodada ----------
+
+const manifestoCampos = ['fase', 'candidatos', 'plano', 'matriz', 'limites', 'teto', 'bateria']
+
+// Prepara tudo o que não gasta: matriz, candidatos, plano, limites, bateria, destino e código.
+async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, teto, limiteRodada, retomar = false,
+  dados = padrao, permitido = privado, codigo = verificarCodigo, matriz = arquivoMatriz }) {
+  const f = b.fases[fase]
+  exigir(f, 'Fase desconhecida: use treino, triagem ou confirmacao')
+  const hashMatriz = b.conferirMatriz(dados, matriz)
+  exigir(hashMatriz === matrizAprovada, 'Matriz diferente da aprovada: ' + hashMatriz)
+  const lista = b.validarCandidatos(dados)
+  const congelada = lerJson(matriz)
+
+  let escolhidos = lista
+  let casos
+  let semente = r3.acervo.semente
+  let hashBateriaUsada = null
+  if (fase === 'confirmacao') {
+    exigir(Array.isArray(ids) && ids.length >= 1 && ids.length <= f.maximo &&
+      ids.every(id => lista.some(c => c.id === id)),
+      'Informe de 1 a 3 finalistas com --candidatos, escolhidos por uma pessoa depois da triagem')
+    exigir(bateria, 'A confirmação exige --bateria e --hash da bateria inédita registrada')
+    const carregada = await b.carregarBateria(bateria, hashBateria)
+    escolhidos = lista.filter(c => ids.includes(c.id))
+    casos = carregada.casos
+    semente = carregada.semente
+    hashBateriaUsada = carregada.hash
+  } else {
+    exigir(!ids, 'Treino e triagem levam os doze candidatos da matriz')
+    exigir(!bateria, 'A bateria só entra na confirmação')
+    casos = f.casos.map(id => r3.acervo.casos.find(c => c.id === id))
+  }
+  const plano = b.planejar(fase, escolhidos.map(c => c.id), casos.map(c => c.id), semente)
+  if (fase !== 'confirmacao') exigir(plano.hash === congelada.planos[fase], 'Plano diferente do congelado na matriz')
+
+  const aprovados = dados.limites
+  exigir(aprovados && Number.isFinite(aprovados.porRodada?.[fase]), 'Limites aprovados ausentes')
+  let porRodada = aprovados.porRodada[fase]
+  if (limiteRodada !== undefined) {
+    exigir(Number.isFinite(limiteRodada) && limiteRodada > 0 && limiteRodada <= porRodada,
+      'O limite da rodada só pode baixar: o aprovado é ' + porRodada)
+    porRodada = limiteRodada
+  }
+  const limites = { porChamada: aprovados.porChamada, porCandidato: aprovados.porCandidato, porRodada }
+  exigir(teto === porRodada, 'Confirme o teto desta rodada com --teto ' + porRodada)
+
+  const pasta = conferirDestino(destino, permitido)
+  const arquivoManifesto = path.join(pasta, 'execucao.json')
+  const manifesto = { fase, candidatos: plano.candidatos, plano: plano.hash, matriz: hashMatriz, limites, teto,
+    bateria: hashBateriaUsada }
+  if (fs.existsSync(arquivoManifesto)) {
+    exigir(retomar, 'Pasta já usada: para continuar a mesma rodada, use --retomar')
+    const anterior = lerJson(arquivoManifesto)
+    exigir(manifestoCampos.every(k => JSON.stringify(anterior[k]) === JSON.stringify(manifesto[k])),
+      'A retomada precisa da mesma fase, candidatos, plano, matriz, limites, teto e bateria')
+  } else {
+    exigir(!retomar, 'Nada a retomar nesta pasta')
+    // Só cópias do catálogo de uma conferência recusada podem estar na pasta.
+    exigir(!fs.existsSync(pasta) || fs.readdirSync(pasta).every(n => n.startsWith('catalogo-')),
+      'Use uma pasta nova para cada rodada')
+  }
+
+  const versao = codigo([matriz])
+  exigir(!versao.sujos.length, 'Há alterações rastreadas sem commit')
+  exigir(!versao.divergentes.length, 'Módulos diferentes do commit: ' + versao.divergentes.join(', '))
+
+  const contrato = escolhidos[0].contrato
+  const bytes = await b.envelope(casos, contrato, semente)
+  // A cotação aprovada mediu o maior pedido dos dezesseis casos públicos; a bateria pode ter pedido maior.
+  const publicos = await b.envelope([...b.treino, ...b.triagem].map(id => r3.acervo.casos.find(c => c.id === id)),
+    contrato)
+  return { fase, pasta, arquivoManifesto, manifesto, plano, escolhidos, casos, semente, limites, bytes,
+    entrada: Math.max(bytes, publicos) + b.moldura, versao }
+}
+
+async function executar(opcoes = {}) {
+  const { obter = obterCatalogo, env = process.env, ponte: fabricar = criarPonte, hoje: relogio = () => new Date(),
+    codigo = verificarCodigo, matriz = arquivoMatriz } = opcoes
+  const p = await preparar(opcoes)
+  exigir(env.LIMIAR_OPENROUTER_KEY, 'Chave ausente: defina LIMIAR_OPENROUTER_KEY')
+  const quando = semMs(relogio()).replace(/[-:]/g, '')
+  const verificacao = await verificarCatalogo(p.escolhidos, { obter, entrada: p.entrada,
+    pasta: path.join(p.pasta, 'catalogo-' + quando) })
+  if (!verificacao.ok) {
+    const lista = verificacao.itens.filter(i => i.divergencias.length)
+      .map(i => i.id + ': ' + i.divergencias.join('; ')).join(' | ')
+    throw new Error('Catálogo diferente da cotação aprovada. Nada foi enviado. ' + lista)
+  }
+  // A hora do servidor do catálogo pode estar segundos à frente do relógio local.
+  const hoje = new Date(Math.max(relogio().getTime(), ...verificacao.renovados.map(c => Date.parse(c.fonte.data))))
+  for (const c of verificacao.renovados) {
+    const motivos = b.bloqueios(c, hoje)
+    exigir(!motivos.length, 'Candidato bloqueado ' + c.id + ': ' + motivos.join(', '))
+  }
+
+  if (!fs.existsSync(p.arquivoManifesto)) {
+    fs.writeFileSync(p.arquivoManifesto, JSON.stringify({ ...p.manifesto, commit: p.versao.commit,
+      node: p.versao.node, inicio: relogio().toISOString() }, null, 2) + '\n', { flag: 'wx' })
+  }
+  const eventos = path.join(p.pasta, 'eventos.jsonl')
+  const registrar = e => fs.appendFileSync(eventos, JSON.stringify({ em: new Date().toISOString(), ...e }) + '\n')
+  registrar({ tipo: 'inicio', ...p.manifesto, commit: p.versao.commit, catalogo: 'catalogo-' + quando,
+    avisos: verificacao.itens.filter(i => i.avisos.length).map(i => ({ id: i.id, avisos: i.avisos })) })
+
+  const caixa = new Caixa(p.pasta, p.limites).abrir()
+  const ponte = fabricar({ env })
+  const provedor = criarProvedor(ponte, registrar)
+  const plano = { ...p.plano, hoje }
+  let fim = { interrupcao: 'exceção', suspensos: {} }
+  try {
+    fim = await b.percorrer(plano, { casos: new Map(p.casos.map(c => [c.id, c])), candidatos: verificacao.renovados,
+      semente: p.semente, caixa, provedor, pasta: p.pasta, bytes: p.bytes })
+  } finally {
+    await ponte.fechar()
+    caixa.fechar()
+  }
+  const arquivo = path.join(p.pasta, 'resultados.jsonl')
+  const linhas = fs.existsSync(arquivo)
+    ? fs.readFileSync(arquivo, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
+  const resumos = b.resumir(plano, linhas, { ...fim, candidatos: verificacao.renovados })
+  const completo = !fim.interrupcao && !Object.keys(fim.suspensos).length && !provedor.fallback() &&
+    linhas.length === plano.chamadas.length
+  // Seleção é só proposta: avaliador não homologado, nenhuma promoção automática; uma pessoa decide quem avança.
+  const selecao = p.fase === 'treino' ? null : b.selecionar(p.fase, resumos)
+  const depois = codigo([matriz])
+  const codigoMudou = JSON.stringify(depois.modulos) !== JSON.stringify(p.versao.modulos)
+  const relatorio = { titulo: 'BENCH.01 — execução real (' + p.fase + ')', plano, resumos, selecao,
+    caixa: caixa.resumo(), interrupcao: fim.interrupcao ?? (provedor.fallback() ? 'fallback detectado' : null),
+    contrato: b.limitesContrato(linhas, verificacao.renovados), eficientes: b.fronteira(resumos), sinteticas: [],
+    observacao: 'Execução real, exploratória e supervisionada. Avaliador qa02.2 não homologado; a seleção é uma ' +
+      'proposta para revisão humana e nenhum modelo é promovido automaticamente. Matriz ' + matrizAprovada + '.' }
+  fs.writeFileSync(path.join(p.pasta, 'relatorio.md'), b.markdown(relatorio))
+  const revisoes = b.revisoes(linhas, p.semente, selecao?.escolhidos, selecao?.corte)
+  const resumo = { fase: p.fase, completo: completo && !codigoMudou, codigoMudou, interrupcao: relatorio.interrupcao,
+    suspensos: fim.suspensos, fallback: provedor.fallback(), semFornecedor: provedor.semFornecedor(),
+    chamadas: { planejadas: plano.chamadas.length, registradas: linhas.length }, caixa: relatorio.caixa,
+    selecaoProposta: selecao, revisoes }
+  fs.writeFileSync(path.join(p.pasta, 'resumo.json'), JSON.stringify(resumo, null, 2) + '\n')
+  registrar({ tipo: 'fim', completo: resumo.completo, interrupcao: resumo.interrupcao,
+    comprometido: relatorio.caixa.comprometido })
+  return { ...resumo, pasta: p.pasta, relatorio }
+}
+
+// ---------- linha de comando ----------
+
+async function main(argv = process.argv.slice(2)) {
+  const { values: v, positionals: [comando] } = parseArgs({ args: argv, allowPositionals: true, options: {
+    fase: { type: 'string' }, destino: { type: 'string' }, candidatos: { type: 'string' }, bateria: { type: 'string' },
+    hash: { type: 'string' }, teto: { type: 'string' }, 'limite-rodada': { type: 'string' },
+    retomar: { type: 'boolean' }, catalogo: { type: 'string' }
+  } })
+  const ids = v.candidatos?.split(',')
+  switch (comando) {
+    case 'verificar': {
+      // Só o catálogo público (ou uma cópia local com --catalogo). Nenhum pedido ao modelo, nenhuma chave.
+      const lista = b.validarCandidatos()
+      const escolhidos = ids ? lista.filter(c => ids.includes(c.id)) : lista
+      const publicos = [...b.treino, ...b.triagem].map(id => r3.acervo.casos.find(c => c.id === id))
+      const entrada = await b.envelope(publicos, lista[0].contrato) + b.moldura
+      const pasta = v.catalogo ? conferirDestino(v.catalogo) : null
+      const obter = pasta ? async modelo => {
+        const arquivo = ['', 'alternativas'].map(d => path.join(pasta, d, nomeArquivo(modelo))).find(fs.existsSync)
+        exigir(arquivo, 'Sem cópia para ' + modelo)
+        const consulta = lerJson(path.join(path.dirname(arquivo), 'consulta.json'))
+        return { bytes: fs.readFileSync(arquivo), data: consulta.data }
+      } : obterCatalogo
+      const r = await verificarCatalogo(escolhidos, { obter, entrada })
+      for (const i of r.itens) {
+        const vence = new Date(Date.parse(i.data) + padrao.validadeHoras * 3600000).toISOString()
+        console.log(i.id, i.endpoint, i.data, 'vale até', vence, '|',
+          i.divergencias.join('; ') || 'igual à cotação aprovada',
+          i.avisos.length ? '| avisos: ' + i.avisos.join('; ') : '')
+      }
+      if (!r.ok) process.exitCode = 1
+      return r
+    }
+    case 'executar': {
+      const r = await executar({ fase: v.fase, destino: v.destino, candidatos: ids, bateria: v.bateria,
+        hashBateria: v.hash, teto: v.teto === undefined ? undefined : Number(v.teto),
+        limiteRodada: v['limite-rodada'] === undefined ? undefined : Number(v['limite-rodada']), retomar: v.retomar })
+      console.log(b.markdown(r.relatorio))
+      console.log(JSON.stringify({ completo: r.completo, interrupcao: r.interrupcao, suspensos: r.suspensos,
+        comprometido: r.caixa.comprometido, pasta: path.relative(raiz, r.pasta) }, null, 2))
+      if (!r.completo) process.exitCode = 1
+      return r
+    }
+    default:
+      throw new Error('Comandos: verificar, executar')
+  }
+}
+
+if (require.main === module) {
+  main().catch(e => {
+    console.error(e.message)
+    process.exitCode = 1
+  })
+}
+
+module.exports = { matrizAprovada, tempoChamada, conferirCandidato, verificarCatalogo, obterCatalogo, criarPonte,
+  criarProvedor, preparar, executar, main }

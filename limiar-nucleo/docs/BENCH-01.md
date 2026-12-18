@@ -365,7 +365,9 @@ sensibilidade. Não existe comando ou opção de execução paga; `--executar` �
 
 ## Decisões pedidas ao mantenedor
 
-Decididos em 18/12/2026, 08:51 UTC: c02 substituído por `qwen/qwen4-35b-a3b` e limites da opção A. Faltam:
+Matriz aprovada em 18/12/2026, 14:11 UTC, com a implementação do executor real (só testes offline): ver
+[BENCH-01-EXECUTOR.md](BENCH-01-EXECUTOR.md). Decididos antes, às 08:51 UTC: c02 substituído por `qwen/qwen4-35b-a3b` e
+limites da opção A. Faltavam:
 
 1. **Aprovar a matriz v2** (`8a51af2b…2ffe`) ou pedir ajustes.
 2. **Bateria de confirmação**: encomendar ao GPT os 16 casos inéditos e registrar o hash antes da confirmação.
