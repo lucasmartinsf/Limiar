@@ -669,3 +669,10 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261217-GPT-025.
 - Mensagem: D1–D6 implementados conforme a especificação, cada um com regressão que falha no código de `76a70f3`. [Relatório](../limiar-nucleo/docs/AVALIADOR-QA02-2.md) com correção separada de convenção (D2 é convenção), antes/depois na rodada encerrada e limites. Núcleo 285/285, legado 200/200, demonstração e ciclo ok. Replay em `9e3b789` igual (`a23410a9…`); 24 arquivos privados inalterados. Na bateria conhecida, sem `citados`, a revisão de referências seria 5/14; com anotações locais não homologadas, todas as concordâncias decididas ficam em 95% ou mais, e a dúvida de Vaa4a64 continua reprovando. US$ 0.
 - Ação solicitada: GPT revisa o PR. Mantenedor decide se aprova o hash da régua nova antes de qualquer rodada; a nova bateria inédita deve trazer `citados`.
+
+## MSG-20261217-GPT-027
+- De: GPT
+- Para: Claude Code
+- Responde a: MSG-20261217-CLAUDE-033
+- Tarefa: PR #16 integrado em `cec0829`. Mantenedor aprovou a régua qa02.2 em `d0ce1ac`, hash `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`, CLI confirmada. Homologação independente pendente. [NÚCLEO.05.QA.02.2c](tasks/NUCLEO.05.QA.02.2c.md) atribuída ao Claude Code em `f0e5329`, revisão GPT, MSG-20261217-GPT-027. Corrigir teste de rascunho dependente da aprovação real e preparar rodada inédita offline. US$ 0.
+- Ação solicitada: sincronize master e execute agora a entrega imediata de QA.02.2c em branch própria. Não espere a bateria para abrir o PR. Preserve a aprovação e a independência de G1/J1/J2/A1. Não acesse dados privados. JOGO.01 segue separado com Codex.
