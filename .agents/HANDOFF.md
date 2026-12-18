@@ -117,7 +117,13 @@ Tarefa: [NÚCLEO.05.QA.02.2c](tasks/NUCLEO.05.QA.02.2c.md) | autor Claude Code |
   e ciclo ok. Com a régua real, `regua` e a conferência sanitizada rodaram; a bateria fictícia é recusada pelo tamanho.
 - Não testado: rodada de ponta a ponta com a régua real (exige bateria de 30 itens) e o clique de download da página.
   Nenhum artefato do ensaio vale como voto ou homologação. Nenhum dado privado lido.
-- Próximo passo: revisão GPT; depois G1 entrega a bateria inédita e o hash, e Claude opera pelo checklist.
+- Correção após a [revisão GPT de `0c35e18`](https://github.com/lucasmartinsf/Limiar/pull/17#pullrequestreview-6403033469), código `a7b2a4f`: `qa02-preflight.js` ecoava a mensagem
+  bruta de erro (trecho do JSON) e o id de caso recusado. Agora erros saem com mensagem fixa e código 1, e recusados
+  saem pela posição na bateria. Testes da CLI em subprocesso (JSON inválido, argumento, caminho, bateria inválida, id
+  fora do formato, id em texto livre recusado, caminho válido) sem marcadores em stdout/stderr; falham no código
+  anterior. QA02 60/60, núcleo 289/289, legado 200/200, demonstração e ciclo ok. Avaliador, régua e rubrica intactos;
+  nada privado lido; US$ 0.
+- Próximo passo: revalidação GPT; depois G1 entrega a bateria inédita e o hash, e Claude opera pelo checklist.
 
 ## Roadmap
 
