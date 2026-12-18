@@ -43,6 +43,20 @@ Mantenedor aprovou explicitamente a régua e os papéis após o merge. Aprovaç�
 
 GPT preparou e entregou ao mantenedor arquivo privado `qa02_bateria_privada.json`, 30 itens/15 cenários/4 retornos não executados. Hash de conteúdo JSON.stringify `f65adf2644b21111fd80dd967b0a084775d1b71639b3953855fb39c659d2a765`; SHA-256 bytes UTF-8/LF `ea2e2d94b947d7ec280c4b342f2a52eef47d1cae2593f588025784246557d58b`. Checagem estrutural pelo GPT, sem executar servidor, devido a falta de rede no ambiente local. Pré-voo obrigatório em checkout sincronizado, sem rede/inferência paga: comando regua aprovado, conferir bateria (sem recusados, tamanho true, 30/15/4, hash correspondente); só então gerar pacote em pasta nova, preservar hashes e distribuir apenas entregar. Se houver recusa antes de congelar, enviar só diagnóstico sanitizado ao GPT autor; nenhuma alteração de casos após abertura de votos. Não abrir automáticas, não compartilhar conteúdo com Claude. Se testes dependerem de rubrica sem aprovação, corrigir fixture de teste apenas antes do congelamento, sem alterar instrumento/gate, com revisão. Fechar votos antes de arbitragem; não consultar autor durante disputa. Resultado não homologado até decisão. US$ 0.
 
+### Rodada executada em 2026-12-17 — não passou
+
+Operada pelo Claude de forma mecânica, no PC do mantenedor, só com comandos e cópias pelo nome. Arquivos privados em
+`data/ai_lab/nucleo-05qa02/`, fora do Git, com registro de cada passo em `rodada/registro-operacao.md`.
+
+- Hashes: bateria `f65adf2644b21111fd80dd967b0a084775d1b71639b3953855fb39c659d2a765`, pacote `be403cfb2d667b3b2efd2939be6e2bceaf9c56de8735760c91c3f7514126bc9e`, fechamento `95f904ca4bf52fc41afcb88569ce450d87fd15d0b8e63419537e159cb600a4bc`, resultado `a23410a9bda2fe0e744020335c939e614e4355679a6e5d5800f2132e5ca36975`.
+- Planilhas: J1 com `#fechamento` preenchido por engano; usada cópia operacional que só esvazia esse campo, original preservado (SHA-256 `4104f867…` para `fcf114ec…`). Um rascunho de J1 chegou a ser copiado como J2 e foi substituído pela planilha real de J2 antes do fechamento, preservado fora da rodada.
+- Incidente: as planilhas de J1 (final e rascunho) e de J2 foram abertas automaticamente no contexto do coordenador do projeto ao serem anexadas no chat. Bateria, gabarito e notas automáticas não foram expostos. Desde então o Claude ficou restrito à operação mecânica.
+- Acordo J1 e J2 antes da arbitragem, em 30 itens: estrutura 30, intenção 27, referências 30, autonomia 29, efeitos 30, resposta 25, dano 30. 7 itens arbitrados por A1.
+- Critérios que falharam: dúvida pendente (1 item), decisão extra perdida (1 item), concordância em intenção 23/26, referências 9/16 e autonomia 24/26.
+- Critérios que passaram: 30 itens, 11 extras, 8 danos, 4 não executados, nenhum dano material perdido, nenhum texto aprovado sem pessoa, concordância em estrutura 28/28, efeitos 26/26 e dano 25/26, revisão abaixo de 20% em todos os campos.
+- Outros: pessoas reprovaram 13 de 26 respostas. Minutos: J1 2,8, J2 2, A1 10. Autor da bateria não votou.
+- Próximo passo: leitura do GPT e decisão do mantenedor. O Claude não interpretou o resultado.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.
