@@ -1,10 +1,10 @@
 # BENCH.01 v2 — relatório simulado
 
-Gerado em 2026-12-18, entre 08:25 e 08:26 UTC, por `bench01.js ensaio` nas três fases, com os limites de referência do mantenedor (US$ 0,025 por chamada, US$ 0,50 por candidato e US$ 1,00 por rodada) e a matriz `4d47b0a2…`. MockProvider com a leitura do adaptador real (recibo, modelo e término); tokens simulados; saídas de referência degradadas de propósito, de 0 a 25% por candidato, por sorteio fixo do id. As diferenças de qualidade entre candidatos são artificiais e não dizem nada sobre os modelos. Tarifas: as cotações reais do catálogo de 18/12 (sintética só para c02, bloqueado). A confirmação usa os 16 casos públicos como substitutos da bateria inédita, com os três candidatos de maior pior caso (c10, c12, c11), o teste mais duro da caixa. Latências são do MockProvider. Os valores em USD são contas da caixa; nenhuma chamada paga foi feita, gasto real US$ 0.
+Gerado em 2026-12-18, entre 08:54 e 08:55 UTC, por `bench01.js ensaio` nas três fases, com os limites aprovados pelo mantenedor (US$ 0,025 por chamada, US$ 0,50 por candidato; por rodada US$ 1,00 no treino e na triagem e US$ 1,25 na confirmação) e a matriz `8a51af2b…`. MockProvider com a leitura do adaptador real (recibo, modelo e término); tokens simulados; saídas de referência degradadas de propósito, de 0 a 25% por candidato, por sorteio fixo do id. As diferenças de qualidade entre candidatos são artificiais e não dizem nada sobre os modelos. Tarifas: as cotações reais do catálogo de 18/12 (c02 já com o Qwen 4 35B-A3B). A confirmação usa os 16 casos públicos como substitutos da bateria inédita, com os três candidatos de maior pior caso (c10, c12, c11), o teste mais duro da caixa. Latências são do MockProvider. Os valores em USD são contas da caixa; nenhuma chamada paga foi feita, gasto real US$ 0.
 
 ## Fase treino
 
-Fase treino, plano `dbdf58d8973f78fc`, 60 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.016979; bloqueio: nenhum. Tarifa sintética: c02.
+Fase treino, plano `dbdf58d8973f78fc`, 60 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.016848; bloqueio: nenhum.
 
 ### Qualidade
 
@@ -27,18 +27,18 @@ Fase treino, plano `dbdf58d8973f78fc`, 60 chamadas planejadas, avaliadores r3b.2
 
 | Candidato | Endpoint | Nível | Lat. med/p95 ms | Tokens e/s/r/cache | USD | USD/chamada | USD por 1.000 | USD/útil | Fronteira |
 |---|---|---|---|---|---|---|---|---|---|
-| c01 | upstage/zdr | padrao | 0/1 | 4968/294/200/0 | 0.000184 | 0.00003686 | 0.03686 | 0.00009216 | sim |
-| c02 | ensaio/c02 | — | 0/1 | 4968/113/0/0 | 0.000542 | 0.0001084 | 0.1084 | 0.0001807 |  |
+| c01 | upstage/zdr | padrao | 0/0 | 4968/294/200/0 | 0.000184 | 0.00003686 | 0.03686 | 0.00009216 | sim |
+| c02 | alibaba | padrao | 0/1 | 4968/313/200/0 | 0.000411 | 0.00008215 | 0.08215 | 0.0001369 |  |
 | c03 | near-ai/fp4 | padrao | 0/1 | 4968/291/200/0 | 0.000193 | 0.00003854 | 0.03854 | 0.00006423 | sim |
 | c04 | cohere/fp8 | padrao | 0/1 | 4968/319/200/0 | 0.000392 | 0.00007848 | 0.07848 | 0.0001962 |  |
-| c05 | openai/flex | flex | 0/1 | 4968/338/200/0 | 0.000333 | 0.00006658 | 0.06658 | 0.000111 |  |
+| c05 | openai/flex | flex | 0/0 | 4968/338/200/0 | 0.000333 | 0.00006658 | 0.06658 | 0.000111 |  |
 | c06 | anthropic | padrao | 0/1 | 4968/338/200/0 | 0.000666 | 0.0001332 | 0.1332 | 0.0002219 |  |
-| c07 | alibaba/us-east-1 | padrao | 0/1 | 4968/138/0/0 | 0.00081 | 0.000162 | 0.162 | 0.00027 |  |
-| c08 | openai/flex | flex | 0/1 | 4968/297/200/0 | 0.000682 | 0.0001365 | 0.1365 | 0.0003412 |  |
-| c09 | google-ai-studio/flex | flex | 0/1 | 4968/309/200/0 | 0.000853 | 0.0001705 | 0.1705 | 0.0004264 |  |
-| c10 | openai/flex | flex | 0/1 | 4968/338/200/0 | 0.004795 | 0.000959 | 0.959 | 0.001598 |  |
+| c07 | alibaba/us-east-1 | padrao | 0/0 | 4968/138/0/0 | 0.00081 | 0.000162 | 0.162 | 0.00027 |  |
+| c08 | openai/flex | flex | 0/0 | 4968/297/200/0 | 0.000682 | 0.0001365 | 0.1365 | 0.0003412 |  |
+| c09 | google-ai-studio/flex | flex | 1/1 | 4968/309/200/0 | 0.000853 | 0.0001705 | 0.1705 | 0.0004264 |  |
+| c10 | openai/flex | flex | 0/0 | 4968/338/200/0 | 0.004795 | 0.000959 | 0.959 | 0.001598 |  |
 | c11 | openai/flex | flex | 0/1 | 4968/338/200/0 | 0.002623 | 0.0005247 | 0.5247 | 0.0008745 |  |
-| c12 | google-vertex/global/flex | flex | 0/0 | 4968/262/200/0 | 0.004905 | 0.000981 | 0.981 | 0.002453 |  |
+| c12 | google-vertex/global/flex | flex | 0/1 | 4968/262/200/0 | 0.004905 | 0.000981 | 0.981 | 0.002453 |  |
 
 ### Por categoria
 
@@ -52,7 +52,7 @@ O treino não pontua nem seleciona: confere compatibilidade, tokens e configura�
 
 ## Fase triagem
 
-Fase triagem, plano `f48149fa98e97a48`, 132 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.040669; bloqueio: nenhum. Tarifa sintética: c02.
+Fase triagem, plano `f48149fa98e97a48`, 132 chamadas planejadas, avaliadores r3b.2 e qa02.2 (não homologado). Interrupção: nenhuma. Comprometido US$ 0.040332; bloqueio: nenhum.
 
 ### Qualidade
 
@@ -76,14 +76,14 @@ Fase triagem, plano `f48149fa98e97a48`, 132 chamadas planejadas, avaliadores r3b
 | Candidato | Endpoint | Nível | Lat. med/p95 ms | Tokens e/s/r/cache | USD | USD/chamada | USD por 1.000 | USD/útil | Fronteira |
 |---|---|---|---|---|---|---|---|---|---|
 | c01 | upstage/zdr | padrao | 0/1 | 12106/731/440/0 | 0.000451 | 0.00004099 | 0.04099 | 0.00007515 | sim |
-| c02 | ensaio/c02 | — | 0/1 | 12106/295/0/0 | 0.001329 | 0.0001208 | 0.1208 | 0.0001898 |  |
+| c02 | alibaba | padrao | 0/1 | 12106/735/440/0 | 0.000991 | 0.00009009 | 0.09009 | 0.0001416 |  |
 | c03 | near-ai/fp4 | padrao | 0/1 | 12106/735/440/0 | 0.000473 | 0.00004304 | 0.04304 | 0.00006763 | sim |
-| c04 | cohere/fp8 | padrao | 0/0 | 12106/765/440/0 | 0.000955 | 0.00008677 | 0.08677 | 0.0001364 |  |
+| c04 | cohere/fp8 | padrao | 0/1 | 12106/765/440/0 | 0.000955 | 0.00008677 | 0.08677 | 0.0001364 |  |
 | c05 | openai/flex | flex | 0/1 | 12106/765/440/0 | 0.000797 | 0.00007241 | 0.07241 | 0.0001138 |  |
 | c06 | anthropic | padrao | 0/1 | 12106/743/440/0 | 0.001582 | 0.0001438 | 0.1438 | 0.000226 |  |
 | c07 | alibaba/us-east-1 | padrao | 0/1 | 12106/325/0/0 | 0.001969 | 0.000179 | 0.179 | 0.0002812 |  |
 | c08 | openai/flex | flex | 0/1 | 12106/625/440/0 | 0.001601 | 0.0001456 | 0.1456 | 0.0003202 |  |
-| c09 | google-ai-studio/flex | flex | 1/1 | 12106/765/440/0 | 0.002087 | 0.0001897 | 0.1897 | 0.0002981 |  |
+| c09 | google-ai-studio/flex | flex | 0/1 | 12106/765/440/0 | 0.002087 | 0.0001897 | 0.1897 | 0.0002981 |  |
 | c10 | openai/flex | flex | 0/1 | 12106/700/440/0 | 0.011066 | 0.001006 | 1.006 | 0.002213 |  |
 | c11 | openai/flex | flex | 0/1 | 12106/765/440/0 | 0.006261 | 0.0005692 | 0.5692 | 0.0008944 |  |
 | c12 | google-vertex/global/flex | flex | 0/1 | 12106/671/440/0 | 0.012099 | 0.0011 | 1.1 | 0.00242 |  |

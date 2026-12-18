@@ -48,23 +48,20 @@ async function rodar(t, { ids = ['c01', 'c02'], casos = ['E10', 'E14'], falhas =
 
 // ---------- candidatos e cotação ----------
 
-test('lista v2: doze candidatos em três categorias; c02 incompatível; cotação vale 72 horas', () => {
+test('lista v2: doze candidatos em três categorias, todos liberados; c02 substituído com registro; 72 horas', () => {
   const l = b.validarCandidatos()
   assert.equal(l.length, 12)
   const grupos = Object.fromEntries(Object.keys(b.categorias)
     .map(k => [k, l.filter(c => c.categoria === k).map(c => c.id)]))
   assert.deepEqual(grupos, { economica: ['c01', 'c02', 'c03', 'c04'],
     custoBeneficio: ['c05', 'c06', 'c07', 'c08', 'c09'], referencia: ['c10', 'c11', 'c12'] })
-  for (const c of l) {
-    const m = b.bloqueios(c, hoje)
-    if (c.id !== 'c02') assert.deepEqual(m, [], c.id)
-    else {
-      assert.ok(m.includes('nenhum endpoint compatível no catálogo') && m.includes('sem saída estruturada no catálogo'))
-    }
-  }
-  const cotados = l.filter(c => c.id !== 'c02')
-  assert.ok(cotados.every(c => !b.bloqueios(c, new Date('2026-12-21T07:37:39Z')).length))
-  assert.ok(cotados.every(c => b.bloqueios(c, new Date('2026-12-21T07:37:40Z')).includes('cotação vencida')))
+  for (const c of l) assert.deepEqual(b.bloqueios(c, hoje), [], c.id)
+  const c02 = l[1]
+  assert.deepEqual([c02.modelo, c02.endpoint, c02.substituido.modelo, c02.substituido.descartados[0].motivos],
+    ['qwen/qwen4-35b-a3b', 'alibaba', 'qwen/qwen3.7-flash', ['sem structured_outputs']])
+  const depois = (c, ms) => new Date(Date.parse(c.fonte.data) + 72 * 3600000 + ms)
+  assert.ok(l.every(c => !b.bloqueios(c, depois(c, 0)).length))
+  assert.ok(l.every(c => b.bloqueios(c, depois(c, 1000)).includes('cotação vencida')))
   assert.throws(() => b.validarCandidatos({ ...dados, candidatos: dados.candidatos.slice(1) }), /doze/)
   const trocar = (campo, valor) => dados.candidatos.map((c, i) => i ? c : { ...c, [campo]: valor })
   assert.throws(() => b.validarCandidatos({ ...dados, candidatos: trocar('contrato', 'nucleo-05r2') }),
@@ -184,21 +181,24 @@ test('tarifas: cópia local do catálogo cota candidato e alternativa, com hora 
     assert.deepEqual([c01.endpoint, c01.fonte.data, c01.fonte.hash, c01.retencao.zdr, c01.retencao.sede,
       c01.retencao.politica, c01.versaoModelo], ['upstage/zdr', '2026-12-18T10:00:00Z', h1, true, 'KR',
       'https://exemplo.test/privacidade', 'upstage/solar-mini-4-5-20261201'])
-    const alt = c02.alternativas.find(a => a.modelo === 'qwen/qwen4-35b-a3b')
-    assert.deepEqual([alt.cotacao.endpoint, alt.cotacao.fonte.data, alt.cotacao.bloqueios],
-      ['alibaba', '2026-12-18T10:05:00Z', []])
+    // Cópia em alternativas/ vale com a hora da própria pasta; o registro da substituição atravessa a cotação.
+    assert.deepEqual([c02.endpoint, c02.fonte.data, c02.substituido], ['alibaba', '2026-12-18T10:05:00Z',
+      dados.candidatos[1].substituido])
     assert.deepEqual(c03, dados.candidatos[2]) // sem cópia do catálogo, fica como estava
     fs.rmSync(path.join(diretorio, 'consulta.json'))
     await assert.rejects(b.cotarPasta(diretorio), /data e hora/)
   })
 
-test('cenário: a alternativa recomendada de c02 entra só no orçamento, sem mudar a lista oficial', () => {
+test('cenário: alternativa recomendada e cotada entra só no orçamento, sem mudar a lista oficial', () => {
   const l = b.validarCandidatos()
-  const cen = b.cenario(l, 'c02')
-  assert.deepEqual([cen[1].modelo, cen[1].endpoint, l[1].modelo, l[1].endpoint],
-    ['qwen/qwen4-35b-a3b', 'alibaba', 'qwen/qwen3.7-flash', null])
-  assert.deepEqual(b.bloqueios(cen[1], hoje), [])
-  assert.deepEqual(cen.filter((c, i) => c !== l[i]).map(c => c.id), ['c02'])
+  const cotacao = Object.fromEntries(Object.entries(l[1]).filter(([k]) => ['endpoint', 'nivel', 'saidaEstruturada',
+    'contexto', 'entradaMaxima', 'precos', 'fonte'].includes(k)))
+  const comAlt = l.map(c => c.id === 'c03' ? { ...c, alternativas: [{ modelo: 'x/y', nome: 'Y', recomendada: true,
+    esforco: 'low', saida: 2048, cotacao }] } : c)
+  const cen = b.cenario(comAlt, 'c03')
+  assert.deepEqual([cen[2].modelo, cen[2].endpoint, comAlt[2].modelo], ['x/y', 'alibaba', 'openai/gpt-oss-120b'])
+  assert.deepEqual(b.bloqueios(cen[2], hoje), [])
+  assert.deepEqual(cen.filter((c, i) => c !== comAlt[i]).map(c => c.id), ['c03'])
   assert.throws(() => b.cenario(l, 'c01'), /alternativa/)
 })
 
@@ -217,6 +217,9 @@ test('matriz: doze candidatos, critérios e avaliador congelados; versão anteri
   assert.deepEqual([congelada.governanca.qa02, congelada.governanca.promocaoAutomatica], ['não homologado', false])
   assert.deepEqual(congelada.criterios, JSON.parse(JSON.stringify(b.criterios)))
   assert.deepEqual(Object.values(congelada.categorias).map(x => x.length), [4, 5, 3])
+  assert.deepEqual(congelada.limites, dados.limites)
+  assert.deepEqual([dados.limites.porChamada, dados.limites.porCandidato, dados.limites.porRodada],
+    [0.025, 0.5, { treino: 1, triagem: 1, confirmacao: 1.25 }])
   const mudou = dados.candidatos.map((c, i) => i ? c : { ...c, esforco: null })
   assert.throws(() => b.conferirMatriz({ ...dados, candidatos: mudou }), /divergente/)
   for (const k of ['candidatos', 'matriz', 'ensaio', 'documento']) {
@@ -253,9 +256,12 @@ test('custos: 288 chamadas, valores por candidato, fase e total, e pendência no
   assert.deepEqual(plano.chamadasPorCandidato, { treino: 5, triagem: 11, confirmacao: 32 })
   assert.deepEqual(Object.values(plano.fases).map(f => f.chamadas), [60, 132, 96])
   assert.equal(plano.total.chamadas, 288)
-  assert.deepEqual([plano.parcial, plano.pendentes], [true, ['c02']])
-  assert.equal(plano.candidatos.find(c => c.id === 'c02').porChamada, null)
-  for (const c of plano.candidatos.filter(x => x.porChamada)) {
+  assert.deepEqual([plano.parcial, plano.pendentes], [false, []])
+  const sem = b.validarCandidatos().map(c => c.id === 'c02' ? { ...c, precos: { ...c.precos, saida: null } } : c)
+  const parcial = b.planoCustos(sem, 7249, { hoje })
+  assert.deepEqual([parcial.parcial, parcial.pendentes, parcial.candidatos[1].porChamada], [true, ['c02'], null])
+  assert.ok(parcial.total.estimativa < plano.total.estimativa)
+  for (const c of plano.candidatos) {
     const { estimativa, conservadora, piorCaso } = c.porChamada
     assert.ok(estimativa < conservadora && conservadora < piorCaso, c.id)
     assert.ok(Math.abs(c.porMilChamadas - estimativa * 1000) <= 0.001 * c.porMilChamadas, c.id)
@@ -282,12 +288,15 @@ test('limites de referência: cabem por chamada e por candidato; a confirmação
       treino: { porChamada: true, porCandidato: true, porRodada: true },
       triagem: { porChamada: true, porCandidato: true, porRodada: true },
       confirmacao: { porChamada: true, porCandidato: true, porRodada: false } })
-    assert.deepEqual([r.compativel, r.pendentes], [false, ['c02']])
+    assert.deepEqual([r.compativel, r.pendentes], [false, []])
     assert.deepEqual(r.sugestao, { porChamada: 0.025, porCandidato: 0.5,
       porRodada: { treino: 1, triagem: 1, confirmacao: 1.25 } })
+    // Os limites aprovados são a sugestão e cobrem o pior caso de cada rodada.
+    assert.deepEqual(r.sugestao, (({ porChamada, porCandidato, porRodada }) => ({ porChamada, porCandidato,
+      porRodada }))(dados.limites))
     // Limite menor que o pior caso por chamada sugere o degrau seguinte, sem excluir ninguém.
     const apertado = b.analisarLimites(l, 7249, { porChamada: 0.01, porCandidato: 0.1, porRodada: 0.2 }, { hoje })
-    assert.deepEqual([apertado.sugestao.porChamada, apertado.fases.treino.candidatos.length], [0.02, 11])
+    assert.deepEqual([apertado.sugestao.porChamada, apertado.fases.treino.candidatos.length], [0.02, 12])
   })
 
 // ---------- caixa ----------
@@ -392,25 +401,26 @@ test('falha de rede: sem retry, sem recibo, reserva retida e rodada interrompida
 })
 
 test('recibo ausente e custo acima da reserva interrompem; limite do candidato encerra só ele', async t => {
-  const plano = b.planejar('triagem', ['c01', 'c02'], ['E10', 'E14'], semente)
+  const ids = ['c01', 'c07']
+  const plano = b.planejar('triagem', ids, ['E10', 'E14'], semente)
   const [primeira] = plano.chamadas
-  const sem = await rodar(t, { falhas: { [primeira.operacao]: 'semRecibo' } })
+  const sem = await rodar(t, { ids, falhas: { [primeira.operacao]: 'semRecibo' } })
   assert.deepEqual([sem.linhas.length, sem.linhas[0].liquidacao], [1, 'sem_recibo'])
-  const excesso = await rodar(t, { falhas: { [primeira.operacao]: 'excesso' } })
+  const excesso = await rodar(t, { ids, falhas: { [primeira.operacao]: 'excesso' } })
   assert.deepEqual([excesso.linhas.length, excesso.linhas[0].liquidacao], [1, 'excesso'])
   assert.match(excesso.interrupcao, /acima da reserva/)
-  // Pior caso por chamada com tarifa sintética: c01, low e saída 2048, 0,0015704; c02, sem esforço e saída 4096,
-  // 0,0023896. Com 0,0024 por candidato, c02 cabe uma chamada só, e c01 as duas.
-  const limite = await rodar(t, { caixaLimites: { porChamada: 0.0024, porCandidato: 0.0024, porRodada: 1 } })
+  // Pior caso por chamada com tarifa sintética: c01, low e saída 2048, 0,0015704; c07, sem esforço e saída 4096,
+  // 0,0023896. Com 0,0024 por candidato, c07 cabe uma chamada só, e c01 as duas.
+  const limite = await rodar(t, { ids, caixaLimites: { porChamada: 0.0024, porCandidato: 0.0024, porRodada: 1 } })
   assert.equal(limite.interrupcao, null)
-  assert.deepEqual(limite.suspensos, { c02: 'limite do candidato' })
+  assert.deepEqual(limite.suspensos, { c07: 'limite do candidato' })
   assert.equal(limite.linhas.length, 3)
-  const [c01, c02] = b.resumir(limite.plano, limite.linhas, limite)
+  const [c01, c07] = b.resumir(limite.plano, limite.linhas, limite)
     .sort((x, y) => x.candidato.localeCompare(y.candidato))
-  assert.deepEqual([c02.completo, c02.naoExecutadas, c02.motivoNaoExecutadas], [false, 1, 'limite do candidato'])
+  assert.deepEqual([c07.completo, c07.naoExecutadas, c07.motivoNaoExecutadas], [false, 1, 'limite do candidato'])
   assert.deepEqual([c01.completo, c01.naoExecutadas], [true, 0])
-  const porChamada = await rodar(t, { caixaLimites: { porChamada: 0.002, porCandidato: 1, porRodada: 1 } })
-  assert.deepEqual(porChamada.suspensos, { c02: 'limite por chamada' })
+  const porChamada = await rodar(t, { ids, caixaLimites: { porChamada: 0.002, porCandidato: 1, porRodada: 1 } })
+  assert.deepEqual(porChamada.suspensos, { c07: 'limite por chamada' })
 })
 
 test('truncamento: término por limite tem origem própria, é cobrado e vira pendência, nunca exclusão', async t => {

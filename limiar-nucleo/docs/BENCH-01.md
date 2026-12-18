@@ -12,9 +12,9 @@ quando autorizada, será exploratória e supervisionada, sem promoção automát
 ## Matriz para aprovação
 
 - Matriz congelada: [bench01-matriz.json](../dados/avaliacao/bench01-matriz.json), SHA-256
-  `4d47b0a24a494424d375c41da579e1da3ebecc5e8d723c48d159e53c448928fd`.
+  `8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe`.
 - Candidatos cotados: [bench01-candidatos.json](../dados/avaliacao/bench01-candidatos.json) (`bench01-candidatos.2`),
-  SHA-256 `e3ec26571d5d95863454f9c181ffd50d9b7255aed72e2e371b1122857f325d3e`.
+  SHA-256 `6fc4370fcbc4343ef7c61a287c455a1507fb3bd2744e2cfe518bc39eb5b25759`.
 - Planos: treino `dbdf58d8973f78fcdf84dfd4f1bf109182d6553d73632b4e902808aa110c0377`, triagem
   `f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684`. Semente `2f50e384…829bc3` (a do acervo r3b.2).
 - A matriz guarda: versões dos avaliadores (`r3b.2`, `qa02.2`), hashes de sete instrumentos (avaliadores, bench01,
@@ -90,7 +90,7 @@ c05–c09, **referência** c10–c12 (c10 é a linha de base histórica).
 | Id | Modelo oficial (versão) | Endpoint (nível, quant.) | SO / RF / max_tokens / reasoning / effort | Contexto / entrada / saída máx. | Esforço / saída | Uptime 1 d |
 |---|---|---|---|---|---|---|
 | c01 | `upstage/solar-mini-4-5` (solar-mini-4-5-20261125) | `upstage/zdr` (padrão, unknown) | sim / sim / sim / sim / sim | 524.288 / 524.288 / 131.072 | low / 2048 | 100 |
-| c02 | `qwen/qwen3.7-flash` (—) | **nenhum**: `alibaba` descartado | **não** / sim / sim / sim / não | 1.000.000 / — / 65.536 | — / 4096 | 100 |
+| c02 | `qwen/qwen4-35b-a3b` (qwen4-35b-a3b-20261203) | `alibaba` (padrão, unknown) | sim / sim / sim / sim / sim | 1.000.000 / 1.000.000 / 131.072 | low / 2048 | 100 |
 | c03 | `openai/gpt-oss-120b` (gpt-oss-120b) | `near-ai/fp4` (padrão, fp4) | sim / sim / sim / sim / sim | 131.072 / 131.072 / 117.964 | low / 2048 | 100 |
 | c04 | `deepseek/deepseek-v4-flash` (deepseek-v4-flash-20260423) | `cohere/fp8` (padrão, fp8) | sim / sim / sim / sim / sim | 1.048.576 / 1.048.576 / 131.072 | low / 2048 | 99,86 |
 | c05 | `openai/gpt-6-luna` (gpt-6-luna-20260922) | `openai/flex` (flex, unknown) | sim / sim / sim / sim / sim | 1.050.000 / 922.000 / 128.000 | low / 2048 | 100 |
@@ -110,7 +110,7 @@ catálogo lista os esforços aceitos por endpoint; o treino confere a tradução
 | Id | Entrada | Saída | Cache leitura | Cache gravação | Raciocínio | Por requisição | Outras (inativas) | Avisos | ZDR / retenção de segurança | Sede |
 |---|---|---|---|---|---|---|---|---|---|---|
 | c01 | 0,03 | 0,12 | 0,003 | 0,03 | 0,12 | 0 | — | desconto de 0,7 ignorado: vale o preço cheio | sim / não | KR |
-| c02 | — | — | — | — | — | — | — | sem endpoint compatível | — | — |
+| c02 | 0,06 | 0,36 | 0,003 | 0,075 | 0,36 | 0 | — | — | não / — | SG |
 | c03 | 0,03 | 0,15 | 0,015 | 0,03 | 0,15 | 0 | — | — | sim / não | US |
 | c04 | 0,07 | 0,14 | 0,014 | 0,07 | 0,14 | 0 | — | — | sim / não | CA |
 | c05 | 0,05 | 0,25 | 0,005 | 0,0625 | 0,25 | 0 | web_search | sobreposição a partir de 272.000 tokens não alcançada | sim / sim | US |
@@ -133,16 +133,16 @@ Definida antes, igual para todos onde o endpoint permite, para não penalizar ni
 - Com controle de esforço (`reasoning_effort`): **low e saída 2048**. A maior saída já observada com raciocínio low
   foi 380 tokens (gpt-5.1); 2048 dá folga de cerca de cinco vezes e mantém o candidato mais caro abaixo de
   US$ 0,025 por chamada no pior caso.
-- Sem controle de esforço (c02 e c07): **esforço null (padrão do fornecedor) e saída 4096**, porque o raciocínio
+- Sem controle de esforço (c07): **esforço null (padrão do fornecedor) e saída 4096**, porque o raciocínio
   padrão tem tamanho desconhecido. É uma condição diferente dos demais e fica registrada.
 - Mesmo contrato, casos, instrução e schema para todos; nenhuma instrução por modelo.
 - Truncamento (`finish_reason = length`) não é falha de compreensão: tem origem própria (`truncamento`), é cobrado,
   aparece no relatório e vira **pendência humana de configuração, nunca exclusão automática**.
 
-### Incompatibilidade e alternativas para aprovação
+### Incompatibilidade e substituição de c02
 
-**c02 Qwen 3.7 Flash está bloqueado**: o único endpoint (`alibaba`) não oferece `structured_outputs`, e o contrato R3
-exige JSON Schema estrito. Nada foi trocado. Alternativas cotadas pela mesma política, às 07:42:16 UTC:
+**c02 Qwen 3.7 Flash era incompatível**: o único endpoint (`alibaba`) não oferece `structured_outputs`, e o contrato
+R3 exige JSON Schema estrito. Alternativas cotadas pela mesma política, às 07:42:16 UTC, apresentadas ao mantenedor:
 
 | Alternativa | Endpoint | Entrada / saída (US$/M) | Esforço / saída | ZDR | Observação |
 |---|---|---|---|---|---|
@@ -150,8 +150,9 @@ exige JSON Schema estrito. Nada foi trocado. Alternativas cotadas pela mesma pol
 | `qwen/qwen3.5-flash-02-23` | `alibaba` (padrão) | 0,065 / 0,26 | — / 4096 | não | mesma linha Flash, geração anterior, sem controle de esforço |
 | `mistralai/mistral-5-nano` | `mistral/contributor` (padrão) | 0,042 / 0,12 | low / 2048 | não | outro fabricante, publicado em 17/12; o endpoint escolhido é o de contribuidor, cuja política de uso dos dados precisa ser lida antes |
 
-Com a recomendada no lugar de c02, só para orçamento (`cenario`, sem mudar a lista oficial): US$ 0,0001392 /
-0,0009076 / 0,001319 por chamada (estimativa / conservadora / pior caso) e total de US$ 0,2256 / 1,5515 / 2,0435.
+**Decisão do mantenedor (18/12/2026, 08:51 UTC): c02 passa a ser `qwen/qwen4-35b-a3b`.** O registro do Qwen 3.7
+Flash (fonte, hash e motivo do descarte) fica em `substituido` no próprio c02, e a troca, em `historico`; as outras duas
+alternativas continuam listadas. O id c02 e a categoria econômica não mudam; os planos (sorteados por id) também não.
 
 **c04 DeepSeek V4 Flash**: o identificador literal é compatível e foi mantido; resolve para a versão de 23/04/2026.
 Existem a revisão `deepseek/deepseek-v4-flash-0731` (`coreweave/fp8`, 0,06 / 0,18, ZDR) e a V4.1 Flash, só como
@@ -192,7 +193,7 @@ com raciocínio 1726 e 99; maior entrada 1892; maior saída com raciocínio 380.
 | Id | Cat. | Por chamada: estimativa / conservadora / pior caso | Por 1.000 interações (estimativa) | Treino + triagem, 16 chamadas (pior caso) | Como finalista, 48 chamadas (estimativa / pior caso) |
 |---|---|---|---|---|---|
 | c01 | econ. | 0,00006366 / 0,0003309 / 0,0004786 | 0,064 | 0,0077 | 0,0031 / 0,0230 |
-| c02 | econ. | pendente | — | — | pendente |
+| c02 | econ. | 0,0001392 / 0,0009076 / 0,001319 | 0,139 | 0,0211 | 0,0067 / 0,0633 |
 | c03 | econ. | 0,00006663 / 0,0003923 / 0,00054 | 0,067 | 0,0086 | 0,0032 / 0,0259 |
 | c04 | econ. | 0,0001347 / 0,0004854 / 0,00083 | 0,135 | 0,0133 | 0,0065 / 0,0398 |
 | c05 | c-b | 0,000111 / 0,0006539 / 0,0009971 | 0,111 | 0,0160 | 0,0053 / 0,0479 |
@@ -210,17 +211,16 @@ A projeção por 1.000 interações cobre só a chamada do intérprete, não a n
 
 | Fase | Chamadas | Estimativa | Conservadora | Pior caso |
 |---|---|---|---|---|
-| treino | 60 | 0,0280 | 0,1900 | 0,2555 |
-| triagem | 132 | 0,0615 | 0,4180 | 0,5622 |
+| treino | 60 | 0,0287 | 0,1946 | 0,2621 |
+| triagem | 132 | 0,0631 | 0,4280 | 0,5767 |
 | confirmação (os 3 mais caros: c10, c12, c11) | 96 | 0,1339 | 0,9290 | 1,2047 |
-| **total** | **288** | **0,2234** | **1,5370** | **2,0224** |
+| **total** | **288** | **0,2256** | **1,5515** | **2,0435** |
 
-O total é **parcial**: c02 está pendente (nunca contado como zero); com a alternativa recomendada, 0,2256 / 1,5515 /
-2,0435. A confirmação está contada pelos três mais caros, porque quem avança só se conhece depois da triagem; com os
-três mais baratos (c01, c03, c04) ela custaria cerca de US$ 0,06 no pior caso.
+Os doze candidatos estão cotados (antes da troca de c02, o total era parcial: 0,2234 / 1,5370 / 2,0224). A
+confirmação está contada pelos três mais caros, porque quem avança só se conhece depois da triagem; com os três mais
+baratos (c01, c03, c04) ela custaria cerca de US$ 0,06 no pior caso.
 
-- Estimativa total: **US$ 0,22**. Reserva conservadora: **US$ 1,54**. Pior caso financeiro: **US$ 2,02** (US$ 2,04
-  com a alternativa de c02).
+- Estimativa total: **US$ 0,23**. Reserva conservadora: **US$ 1,55**. Pior caso financeiro: **US$ 2,04**.
 - Faixas hipotéticas para dimensionar o teto, com as 288 chamadas no perfil de raciocínio e saída 2048: muito baixa
   (0,05 / 0,20 por milhão) US$ 0,031 / 0,230; baixa (0,20 / 0,80) US$ 0,122 / 0,919; média (0,60 / 2,40) US$ 0,367 /
   2,757; alta (1,25 / 10,00) US$ 0,906 / 8,692 (estimativa / pior caso).
@@ -236,8 +236,8 @@ candidato; limite da rodada encerra tudo; ausência de recibo ou custo acima da 
 
 | Fase | Pior caso por chamada (maior) | Pior caso por candidato | Pior caso da rodada | Cabe? |
 |---|---|---|---|---|
-| treino | 0,0151 (c10) | 0,0755 | 0,2555 | sim / sim / sim |
-| triagem | 0,0151 | 0,1660 | 0,5622 | sim / sim / sim |
+| treino | 0,0151 (c10) | 0,0755 | 0,2621 | sim / sim / sim |
+| triagem | 0,0151 | 0,1660 | 0,5767 | sim / sim / sim |
 | confirmação | 0,0151 | 0,4829 | **1,2047** | sim / sim / **não** |
 
 Os limites por chamada e por candidato cabem em todas as fases. O limite da rodada **não cabe na confirmação** se os
@@ -251,6 +251,10 @@ maior pior caso), **US$ 0,50 por candidato** (cobre as 32 chamadas de confirmaç
 US$ 1,00 no treino, US$ 1,00 na triagem e US$ 1,25 na confirmação**, este recalculado depois da triagem com os
 finalistas reais (32 × a soma do pior caso por chamada dos três, tabela acima) e nunca acima de 1,25. Teto absoluto
 da caixa nas três rodadas: US$ 3,25.
+
+**Decisão do mantenedor (18/12/2026, 08:51 UTC): opção A aprovada.** Os limites ficam em `limites` no arquivo de
+candidatos e na matriz congelada; cada rodada abre sua pasta de caixa com eles (`--limite-rodada 1` no treino e na
+triagem, `1.25` na confirmação, ou menos se o pior caso dos finalistas reais couber).
 
 | Opção | Por chamada | Por candidato | Por rodada (treino / triagem / confirmação) | Teto absoluto | Efeito |
 |---|---|---|---|---|---|
@@ -313,9 +317,9 @@ Fixados antes da execução e congelados na matriz; nenhuma alteração retroati
 ## Ensaio offline
 
 [BENCH-01-ENSAIO.md](BENCH-01-ENSAIO.md): as três fases pelo caminho real do jogo com MockProvider, as tarifas reais do
-catálogo (sintética só para c02) e os limites de referência. **288 chamadas simuladas** (60 + 132 + 96), nenhuma
+catálogo (c02 já com o Qwen 4 35B-A3B) e os limites aprovados. **288 chamadas simuladas** (60 + 132 + 96), nenhuma
 interrupção, gasto real US$ 0. A confirmação do ensaio levou os três candidatos de maior pior caso (c10, c12, c11) com
-os 16 casos públicos: a caixa comprometeu US$ 0,084 com tokens simulados, abaixo do limite de US$ 1,00. As diferenças
+os 16 casos públicos: a caixa comprometeu US$ 0,084 com tokens simulados, abaixo do limite de US$ 1,25. As diferenças
 de qualidade são artificiais (saídas degradadas de propósito) e a seleção simulada não vale nada. O ensaio confere o
 caminho, a caixa, as revisões e o relatório; truncamento, falha de rede, recibo ausente, excesso e limites estão nos
 testes ([bench01.test.js](../testes/bench01.test.js)).
@@ -343,7 +347,7 @@ sensibilidade. Não existe comando ou opção de execução paga; `--executar` �
 
 ## Achados para o mantenedor
 
-1. **c02 incompatível** (sem saída estruturada): decidir a substituição. Recomendo `qwen/qwen4-35b-a3b`.
+1. **c02 incompatível** (sem saída estruturada): substituído por `qwen/qwen4-35b-a3b`, por decisão do mantenedor.
 2. **Nível flex** em seis candidatos (c05, c08, c10, c11 na OpenAI; c09 e c12 no Google): os endpoints padrão desses
    fornecedores têm tag ambígua, que a restrição por tag estenderia a flex e priority. Flex é mais barato, mas pode
    enfileirar: a latência desses candidatos não é comparável à dos endpoints padrão, e o relatório mostra o nível.
@@ -351,7 +355,7 @@ sensibilidade. Não existe comando ou opção de execução paga; `--executar` �
    de cache de 1 h, presentes em c05 e c06. A BENCH.01 usa o leitor próprio (`tarifar`); os executores pagos atuais
    não conseguiriam cotar esses endpoints, e um executor pago da BENCH.01 precisará do `tarifar`. Não alterei o
    cotador compartilhado.
-4. **Retenção**: sem ZDR em c06 (Anthropic), c07 (Alibaba, sede em SG) e c09 (Google AI Studio, escolhido porque o
+4. **Retenção**: sem ZDR em c02 e c07 (Alibaba, sede em SG), c06 (Anthropic) e c09 (Google AI Studio, escolhido porque o
    Vertex flex estava com 81,6% de disponibilidade no dia). Todos os testes usam dados sintéticos; avaliar se isso
    importa antes da execução.
 5. **Raciocínio**: c07 sem controle de esforço (padrão do fornecedor, saída 4096); c06 com tradução do esforço low
@@ -361,11 +365,11 @@ sensibilidade. Não existe comando ou opção de execução paga; `--executar` �
 
 ## Decisões pedidas ao mantenedor
 
-1. **Aprovar a matriz v2** (`4d47b0a2…28fd`) ou pedir ajustes.
-2. **c02**: substituir (recomendo `qwen/qwen4-35b-a3b`) ou seguir com onze. A troca regrava candidatos e matriz.
-3. **Limites**: opção A, B ou C.
-4. **Bateria de confirmação**: encomendar ao GPT os 16 casos inéditos e registrar o hash antes da confirmação.
-5. **Execução**: autorização posterior para implementar o executor pago (não existe) e para rodar, com cotação
+Decididos em 18/12/2026, 08:51 UTC: c02 substituído por `qwen/qwen4-35b-a3b` e limites da opção A. Faltam:
+
+1. **Aprovar a matriz v2** (`8a51af2b…2ffe`) ou pedir ajustes.
+2. **Bateria de confirmação**: encomendar ao GPT os 16 casos inéditos e registrar o hash antes da confirmação.
+3. **Execução**: autorização posterior para implementar o executor pago (não existe) e para rodar, com cotação
    renovada se passar de 2026-12-21 07:37:39 UTC.
 
 ## Limitações

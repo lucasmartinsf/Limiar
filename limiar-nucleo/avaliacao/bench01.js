@@ -324,7 +324,7 @@ function matriz(dados = padrao) {
     candidatos: lista.map(identidade),
     categorias: Object.fromEntries(Object.keys(categorias)
       .map(k => [k, ids.filter((_, i) => lista[i].categoria === k)])),
-    validadeHoras: dados.validadeHoras, politicaEndpoint: politica,
+    validadeHoras: dados.validadeHoras, politicaEndpoint: politica, limites: dados.limites ?? null,
     casos: { semente, publicos: Object.fromEntries([...treino, ...triagem].map(id => [id, resumo(publico(id))])) },
     fases, cobertura, criterios,
     planos: { treino: planejar('treino', ids, treino, semente).hash,

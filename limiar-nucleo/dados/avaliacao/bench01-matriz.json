@@ -33,7 +33,7 @@
   "instrumentos": {
     "avaliacao/r3.js": "c905bf56fade0df0f45939cffdbe046049da35677a78f1aabd202ecf6a36a610",
     "avaliacao/qa02.js": "73b4ca82b80e10e6144881f39287a8addb2643ac067225e62bb48585d6eb06a6",
-    "avaliacao/bench01.js": "9ae328c07421877a20d08ec64446663feadb7087993cb75d63e92c8a2a7b5a46",
+    "avaliacao/bench01.js": "9418fd432e3d1c862ad2bde837cd131e732af08f94287854851415ca17074d36",
     "avaliacao/bench01-caixa.js": "e79231bf2ccd387f61a0f9fb7c853f545e95fcc2539591b94f55d0682cff1d5e",
     "servidor/interprete.js": "fbf9a3065689c1c9bb09f8385b8b2b29864c031a60044a743fcaf460e20ba11f",
     "servidor/contrato-r3.js": "870110905392ee90b9afb6eb9f678b134215fcc1825ad8ec95d57e3b499330b2",
@@ -52,11 +52,11 @@
     {
       "id": "c02",
       "categoria": "economica",
-      "modelo": "qwen/qwen3.7-flash",
-      "endpoint": null,
+      "modelo": "qwen/qwen4-35b-a3b",
+      "endpoint": "alibaba",
       "contrato": "nucleo-05r3",
-      "esforco": null,
-      "saida": 4096
+      "esforco": "low",
+      "saida": 2048
     },
     {
       "id": "c03",
@@ -171,6 +171,17 @@
   },
   "validadeHoras": 72,
   "politicaEndpoint": "bench01-endpoint.1",
+  "limites": {
+    "porChamada": 0.025,
+    "porCandidato": 0.5,
+    "porRodada": {
+      "treino": 1,
+      "triagem": 1,
+      "confirmacao": 1.25
+    },
+    "decisao": "Lucas, 18/12/2026 08:51 UTC, aprovou a recomendação",
+    "observacao": "Opção A do docs/BENCH-01.md. O limite da confirmação é recalculado depois da triagem com o pior caso dos finalistas reais e nunca passa de 1,25. Uma pasta por rodada; mudar limite exige nova pasta."
+  },
   "casos": {
     "semente": "2f50e38487b5a1be8af6ba0db0aa5965afb826bb5160a9d1c2165ddadf829bc3",
     "publicos": {

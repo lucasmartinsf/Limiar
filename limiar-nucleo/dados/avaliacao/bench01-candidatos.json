@@ -63,6 +63,12 @@
       "v2": null,
       "mudanca": "fora da matriz v2",
       "resultados": null
+    },
+    {
+      "v2": "c02",
+      "modelo": "qwen/qwen3.7-flash",
+      "mudanca": "substituído por qwen/qwen4-35b-a3b (Lucas, 18/12/2026 08:51 UTC, aprovou a recomendação)",
+      "resultados": null
     }
   ],
   "perfilTokens": {
@@ -167,183 +173,112 @@
     {
       "id": "c02",
       "categoria": "economica",
-      "nome": "Qwen 3.7 Flash",
-      "modelo": "qwen/qwen3.7-flash",
-      "endpoint": null,
+      "nome": "Qwen 4 35B-A3B",
+      "modelo": "qwen/qwen4-35b-a3b",
+      "versaoModelo": "qwen/qwen4-35b-a3b-20261203",
+      "endpoint": "alibaba",
+      "provedor": "Alibaba",
+      "nivel": "padrao",
+      "quantizacao": "unknown",
       "contrato": "nucleo-05r3",
-      "saidaEstruturada": false,
-      "esforco": null,
-      "saida": 4096,
-      "justificativa": "O único endpoint aceita reasoning, mas não reasoning_effort: regra sem controle de esforço, saída 4096. Fica bloqueado de qualquer forma, porque o catálogo não oferece saída estruturada para este modelo.",
-      "precisaoMinima": null,
-      "contexto": null,
-      "entradaMaxima": null,
+      "saidaEstruturada": true,
+      "esforco": "low",
+      "saida": 2048,
+      "justificativa": "Substitui o Qwen 3.7 Flash, incompatível. Regra geral: o endpoint aceita reasoning_effort, então esforço low e saída 2048. Pesos abertos: precisão mínima fp8, aceita quantização desconhecida só no fornecedor do autor (Alibaba).",
+      "precisaoMinima": "fp8",
+      "contexto": 1000000,
+      "entradaMaxima": 1000000,
+      "saidaMaxima": 131072,
       "precos": {
-        "entrada": null,
-        "saida": null,
-        "cacheLeitura": null,
-        "cacheGravacao": null,
-        "raciocinio": null,
-        "requisicao": null
+        "entrada": 6e-8,
+        "saida": 3.6e-7,
+        "cacheLeitura": 3e-9,
+        "cacheGravacao": 7.5e-8,
+        "raciocinio": 3.6e-7,
+        "requisicao": 0
       },
+      "tarifa": {
+        "avisos": [],
+        "outras": {},
+        "catalogo": {
+          "prompt": "0.00000006",
+          "completion": "0.00000036",
+          "input_cache_read": "0.000000003",
+          "input_cache_write": "0.000000075",
+          "discount": 0
+        }
+      },
+      "retencao": {
+        "zdr": false,
+        "retencaoSeguranca": null,
+        "politica": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
+        "termos": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service-v-3-8-0",
+        "sede": "SG"
+      },
+      "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
       "fonte": {
         "tipo": "catalogo",
-        "url": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-flash/endpoints",
+        "url": "https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints",
         "versaoApi": "v1",
-        "data": "2026-12-18T07:37:39Z",
-        "hash": "b141f88a01208db42dce387f9664f8019a965494a6824085d82cab4177ae0631"
+        "data": "2026-12-18T07:42:16Z",
+        "hash": "7586cb77959d274dcbfdc39209513154daa45887b71c54debf6bdddd93d838ec"
       },
       "cotacao": {
         "politica": "bench01-endpoint.1",
         "entradaMaxima": 7761,
-        "aptos": [],
-        "descartados": [{"tag":"alibaba","provedor":"Alibaba","motivos":["sem structured_outputs"]}]
+        "aptos": [
+          {"tag":"alibaba","provedor":"Alibaba","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0001392},
+          {"tag":"venice/fp8","provedor":"Venice","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.00004937},
+          {
+            "tag": "pearl-research/fp8",
+            "provedor": "Pearl Research",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.00009874
+          },
+          {"tag":"io-net/fp8","provedor":"Io Net","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0001042},
+          {
+            "tag": "featherless/bf16",
+            "provedor": "Featherless",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0001114
+          },
+          {"tag":"modal/fp8","provedor":"Modal","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0001392},
+          {
+            "tag": "primeintellect/fp8",
+            "provedor": "PrimeIntellect",
+            "nivel": "padrao",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0001392
+          },
+          {"tag":"akashml/fp8","provedor":"AkashML","nivel":"padrao","disponibilidade1d":100,"custoEstimado":0.0001392},
+          {
+            "tag": "primeintellect/flex",
+            "provedor": "PrimeIntellect",
+            "nivel": "flex",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0000696
+          },
+          {
+            "tag": "primeintellect/fast",
+            "provedor": "PrimeIntellect",
+            "nivel": "priority",
+            "disponibilidade1d": 100,
+            "custoEstimado": 0.0002784
+          }
+        ],
+        "descartados": [
+          {"tag":"darkbloom/int4","provedor":"Darkbloom","motivos":["quantização int4 abaixo de fp8"]},
+          {"tag":"chutes/fp4","provedor":"Chutes","motivos":["quantização fp4 abaixo de fp8"]},
+          {"tag":"nextbit/fp4","provedor":"NextBit","motivos":["quantização fp4 abaixo de fp8"]},
+          {"tag":"makora/fp4","provedor":"Makora","motivos":["quantização fp4 abaixo de fp8"]},
+          {"tag":"inworld","provedor":"Inworld","motivos":["quantização desconhecida fora do fornecedor do autor"]},
+          {"tag":"deepinfra/fp4","provedor":"DeepInfra","motivos":["quantização fp4 abaixo de fp8"]},
+          {"tag":"morph/fp8","provedor":"Morph","motivos":["sem structured_outputs","sem response_format"]}
+        ]
       },
       "alternativas": [
-        {
-          "modelo": "qwen/qwen4-35b-a3b",
-          "nome": "Qwen 4 35B-A3B",
-          "recomendada": true,
-          "esforco": "low",
-          "saida": 2048,
-          "precisaoMinima": "fp8",
-          "motivo": "Qwen mais recente (publicado em 04/12/2026), pesos abertos. No fornecedor do autor (Alibaba) aceita saída estruturada e reasoning_effort. Mais caro que o 3.7 Flash, ainda na faixa econômica.",
-          "cotacao": {
-            "endpoint": "alibaba",
-            "provedor": "Alibaba",
-            "nivel": "padrao",
-            "quantizacao": "unknown",
-            "versaoModelo": "qwen/qwen4-35b-a3b-20261203",
-            "saidaEstruturada": true,
-            "contexto": 1000000,
-            "entradaMaxima": 1000000,
-            "saidaMaxima": 131072,
-            "precos": {
-              "entrada": 6e-8,
-              "saida": 3.6e-7,
-              "cacheLeitura": 3e-9,
-              "cacheGravacao": 7.5e-8,
-              "raciocinio": 3.6e-7,
-              "requisicao": 0
-            },
-            "tarifa": {
-              "avisos": [],
-              "outras": {},
-              "catalogo": {
-                "prompt": "0.00000006",
-                "completion": "0.00000036",
-                "input_cache_read": "0.000000003",
-                "input_cache_write": "0.000000075",
-                "discount": 0
-              }
-            },
-            "retencao": {
-              "zdr": false,
-              "retencaoSeguranca": null,
-              "politica": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
-              "termos": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service-v-3-8-0",
-              "sede": "SG"
-            },
-            "disponibilidade": {"status":0,"dia":100,"meiaHora":100},
-            "fonte": {
-              "tipo": "catalogo",
-              "url": "https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints",
-              "versaoApi": "v1",
-              "data": "2026-12-18T07:42:16Z",
-              "hash": "7586cb77959d274dcbfdc39209513154daa45887b71c54debf6bdddd93d838ec"
-            },
-            "cotacao": {
-              "politica": "bench01-endpoint.1",
-              "entradaMaxima": 7761,
-              "aptos": [
-                {
-                  "tag": "alibaba",
-                  "provedor": "Alibaba",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0001392
-                },
-                {
-                  "tag": "venice/fp8",
-                  "provedor": "Venice",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.00004937
-                },
-                {
-                  "tag": "pearl-research/fp8",
-                  "provedor": "Pearl Research",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.00009874
-                },
-                {
-                  "tag": "io-net/fp8",
-                  "provedor": "Io Net",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0001042
-                },
-                {
-                  "tag": "featherless/bf16",
-                  "provedor": "Featherless",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0001114
-                },
-                {
-                  "tag": "modal/fp8",
-                  "provedor": "Modal",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0001392
-                },
-                {
-                  "tag": "primeintellect/fp8",
-                  "provedor": "PrimeIntellect",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0001392
-                },
-                {
-                  "tag": "akashml/fp8",
-                  "provedor": "AkashML",
-                  "nivel": "padrao",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0001392
-                },
-                {
-                  "tag": "primeintellect/flex",
-                  "provedor": "PrimeIntellect",
-                  "nivel": "flex",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0000696
-                },
-                {
-                  "tag": "primeintellect/fast",
-                  "provedor": "PrimeIntellect",
-                  "nivel": "priority",
-                  "disponibilidade1d": 100,
-                  "custoEstimado": 0.0002784
-                }
-              ],
-              "descartados": [
-                {"tag":"darkbloom/int4","provedor":"Darkbloom","motivos":["quantização int4 abaixo de fp8"]},
-                {"tag":"chutes/fp4","provedor":"Chutes","motivos":["quantização fp4 abaixo de fp8"]},
-                {"tag":"nextbit/fp4","provedor":"NextBit","motivos":["quantização fp4 abaixo de fp8"]},
-                {"tag":"makora/fp4","provedor":"Makora","motivos":["quantização fp4 abaixo de fp8"]},
-                {
-                  "tag": "inworld",
-                  "provedor": "Inworld",
-                  "motivos": ["quantização desconhecida fora do fornecedor do autor"]
-                },
-                {"tag":"deepinfra/fp4","provedor":"DeepInfra","motivos":["quantização fp4 abaixo de fp8"]},
-                {"tag":"morph/fp8","provedor":"Morph","motivos":["sem structured_outputs","sem response_format"]}
-              ]
-            },
-            "bloqueios": []
-          }
-        },
         {
           "modelo": "qwen/qwen3.5-flash-02-23",
           "nome": "Qwen 3.5 Flash",
@@ -484,9 +419,25 @@
         }
       ],
       "lacunas": [
-        "Sem saída estruturada no catálogo de 18/12/2026: incompatível com o contrato R3, que exige json_schema estrito",
-        "A troca depende de decisão do mantenedor"
-      ]
+        "Sem ZDR no endpoint escolhido (alibaba)",
+        "Nunca executado no Limiar",
+        "Mais caro que o Qwen 3.7 Flash por chamada; continua na faixa econômica"
+      ],
+      "substituido": {
+        "modelo": "qwen/qwen3.7-flash",
+        "nome": "Qwen 3.7 Flash",
+        "motivo": "sem saída estruturada no catálogo de 18/12/2026",
+        "decisao": "Lucas, 18/12/2026 08:51 UTC, aprovou a recomendação",
+        "fonte": {
+          "tipo": "catalogo",
+          "url": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-flash/endpoints",
+          "versaoApi": "v1",
+          "data": "2026-12-18T07:37:39Z",
+          "hash": "b141f88a01208db42dce387f9664f8019a965494a6824085d82cab4177ae0631"
+        },
+        "descartados": [{"tag":"alibaba","provedor":"Alibaba","motivos":["sem structured_outputs"]}],
+        "recomendacao": "Qwen mais recente (publicado em 04/12/2026), pesos abertos. No fornecedor do autor (Alibaba) aceita saída estruturada e reasoning_effort. Mais caro que o 3.7 Flash, ainda na faixa econômica."
+      }
     },
     {
       "id": "c03",
@@ -1617,5 +1568,12 @@
       "alternativas": [],
       "lacunas": ["Nível flex: os endpoints padrão do Google têm tags ambíguas","Nunca executado no Limiar"]
     }
-  ]
+  ],
+  "limites": {
+    "porChamada": 0.025,
+    "porCandidato": 0.5,
+    "porRodada": {"treino":1,"triagem":1,"confirmacao":1.25},
+    "decisao": "Lucas, 18/12/2026 08:51 UTC, aprovou a recomendação",
+    "observacao": "Opção A do docs/BENCH-01.md. O limite da confirmação é recalculado depois da triagem com o pior caso dos finalistas reais e nunca passa de 1,25. Uma pasta por rodada; mudar limite exige nova pasta."
+  }
 }
