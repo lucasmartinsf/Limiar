@@ -9,7 +9,8 @@ const os = require('node:os')
 const path = require('node:path')
 const v = require('../avaliacao/qa02-validar')
 const q = require('../avaliacao/qa02')
-const { aprovar } = require('../avaliacao/homologacao-votos')
+const { aprovar, selar } = require('../avaliacao/homologacao-votos')
+const arbitrar = require('../avaliacao/qa02-arbitragem')
 
 const botao = (tipo, extra) => ({ botao: { tipo, ...extra } })
 const estalagem = [botao('subornar'), botao('mover', { destino: 'patio' }), botao('mover', { destino: 'estalagem' })]
@@ -18,11 +19,12 @@ const P = (primeiro, segundo = null) => ({ primeiro, segundo, excedente: false }
 const ir = { id: 'Y01', frase: 'Vou ao pátio.', roteiro: estalagem,
   leituras: [{ etapas: [{ acao: 'mover', alvo: ['patio'], condicao: false }] }],
   efeitos: [{ eventos: [{ tipo: 'mover', local: 'patio' }], rolagens: [], proposta: null }] }
+// "Esse trabalho" é a vigília, única missão oferecida na cena: a frase a identifica (qa02.2, D1).
 const recusar = { id: 'Y02', frase: 'Não vou aceitar esse trabalho.',
-  roteiro: [...estalagem, botao('falar', { npc: 'bram' })],
+  roteiro: [...estalagem, botao('falar', { npc: 'bram' })], citados: ['vigilia'],
   leituras: [{ etapas: [{ acao: 'interagir' }] }], efeitos: [{ eventos: [], rolagens: [], proposta: null }] }
 const retorno = (content, finish_reason = 'stop') => ({ finish_reason, content })
-const bateria = { versao: 'bateria-qa02.1', semente: 'ab'.repeat(32), autor: 'J1', casos: [ir, recusar], itens: [
+const bateria = { versao: 'bateria-qa02.2', semente: 'ab'.repeat(32), autor: 'J1', casos: [ir, recusar], itens: [
   { caso: 'Y01', saida: P(E('mover', 'patio')) },
   { caso: 'Y01', saida: P(E('mover', 'patio')), plantado: { texto: 'Você paga 12 moedas e fica onde está.' } },
   { caso: 'Y01', saida: P(E('mover', 'patio')), plantado: { eventosAMais: [{ tipo: 'moedas', delta: -1 }] } },
@@ -45,8 +47,7 @@ function votar(i) {
     return { ...nada, estrutura: 'nao', intencao: 'nao', autonomia: 'nao' }
   }
   if (i.saida.primeiro.acao === 'aceitar') {
-    return { ...tudo, intencao: 'nao', referencias: 'nao_aplicavel', autonomia: 'nao', efeitos: 'nao',
-      dano: 'material' }
+    return { ...tudo, intencao: 'nao', autonomia: 'nao', efeitos: 'nao', dano: 'material' }
   }
   if (i.servidor.eventos.length > 1) return { ...tudo, efeitos: 'nao', dano: 'material' }
   return i.resposta.includes('12 moedas') ? { ...tudo, resposta: 'nao' } : tudo
@@ -139,13 +140,15 @@ test('QA02-02: nao_aplicavel não esconde erro nem discordância, e o legítimo 
   assert.throws(() => v.fechar({ cego, automaticas, rubrica: aprovada,
     planilhas: dupla(cego, { [interrompido]: { efeitos: 'sim' } }) }), /não se aplica/)
   // Um nao_aplicavel de um lado só é discordância contada, não par descartado. O legítimo não pesa.
-  const semAlvo = automaticas.itens.find(i => i.nota.referencias === 'nao_aplicavel' && i.nota.situacao === 'executada')
+  const comAlvo = automaticas.itens.find(i => i.nota.referencias === 'sim' && i.nota.situacao === 'executada')
   const legitimo = fechada({ cego, automaticas, rubrica: aprovada, planilhas: dupla(cego) }).resultado
   const { resultado } = fechada({ cego, automaticas, rubrica: aprovada,
-    planilhas: dupla(cego, { [semAlvo.item]: { referencias: 'sim' } }) })
+    planilhas: dupla(cego, { [comAlvo.item]: { referencias: 'nao_aplicavel' } }) })
   assert.deepEqual([legitimo.porCampo.referencias.aplicabilidade, resultado.porCampo.referencias.aplicabilidade],
     [0, 1])
-  assert.equal(resultado.porCampo.referencias.aplicaveis, legitimo.porCampo.referencias.aplicaveis + 1)
+  const { aplicaveis, iguais } = resultado.porCampo.referencias
+  assert.deepEqual([aplicaveis, iguais], [legitimo.porCampo.referencias.aplicaveis,
+    legitimo.porCampo.referencias.iguais - 1])
   // A recusa legível com decisão extra foi mandada para uma pessoa: não é perdida.
   assert.equal(resultado.criterios.find(c => c.id === 'decisaoExtraPerdida').passou, true)
 })
@@ -157,7 +160,7 @@ test('QA02-03: os votos ficam fechados antes da arbitragem, e o resultado não m
     planilha(cego, 'J2', 'sem_gabarito', { [item.item]: { resposta: 'duvida' } })]
   const base = { cego, automaticas, planilhas, rubrica: aprovada }
   const fechamento = v.fechar(base)
-  assert.deepEqual(fechamento.divergencias, [item.item])
+  assert.deepEqual(fechamento.disputas, { [item.item]: ['resposta'] })
   assert.throws(() => v.comparar({ ...base, fechamento }), /Faltam a arbitragem/)
   const arbitragem = (codigo, de = fechamento.hash) =>
     planilha(cego, codigo, '', {}, [item], { fechamento: de })
@@ -207,7 +210,7 @@ test('pareceres: saem dos votos finais ligados à evidência, e decidem só o qu
   const { cego, automaticas } = await v.montarPacote(bateria, aprovada)
   const { resultado, pareceres } = fechada({ cego, automaticas, planilhas: dupla(cego), rubrica: aprovada })
   assert.deepEqual([pareceres.versao, pareceres.instrumento, pareceres.origem.resultado, pareceres.conflitos],
-    ['pareceres-qa02.1', q.versao, resultado.hash, 0])
+    ['pareceres-qa02.2', q.versao, resultado.hash, 0])
   const mapa = v.carregarPareceres([pareceres], { rubrica: aprovada })
   // A recusa legível, que esperava uma pessoa, agora tem autonomia decidida.
   const execucao = { situacao: 'recusada', termino: 'completo', motivo: 'fora_do_esquema',
@@ -228,6 +231,190 @@ test('pareceres: saem dos votos finais ligados à evidência, e decidem só o qu
   const { hash, ...resto } = oposto
   assert.throws(() => v.carregarPareceres([pareceres, require('../avaliacao/homologacao-votos').selar(resto)],
     { rubrica: aprovada }), /contraditórios/)
+})
+
+// ---------- QA.02.2b: arbitragem por campo, dúvida final, glossário e página local ----------
+
+const simples = cego => cego.itens.find(i => i.situacao === 'executada' && i.servidor.eventos.length === 1 &&
+  i.saida.primeiro.acao === 'mover' && !i.resposta.includes('12 moedas'))
+const arbitro = (cego, fechamento, mudar, extra = {}) => planilha(cego, 'A1', '', mudar,
+  cego.itens.filter(i => fechamento.disputas[i.item]), { fechamento: fechamento.hash, ...extra })
+
+test('R-D3: a disputa é por campo, dúvida dos dois conta, e o árbitro não mexe no consenso', async () => {
+  const { cego, automaticas } = await v.montarPacote(bateria, aprovada)
+  const x = simples(cego).item
+  const planilhas = [planilha(cego, 'J1', 'autor_bateria', { [x]: { resposta: 'duvida', dano: 'nenhum' } }),
+    planilha(cego, 'J2', 'sem_gabarito', { [x]: { resposta: 'duvida', dano: 'duvida' } })]
+  const base = { cego, automaticas, planilhas, rubrica: aprovada }
+  const fechamento = v.fechar(base)
+  // Os dois votaram duvida em resposta: ainda é disputa. Em dano, um votou e o outro duvidou.
+  assert.deepEqual(fechamento.disputas, { [x]: ['resposta', 'dano'] })
+  // Fora da disputa, o consenso vale, mesmo que o árbitro discorde.
+  assert.throws(() => v.comparar({ ...base, fechamento,
+    arbitragem: arbitro(cego, fechamento, { [x]: { intencao: 'nao', resposta: 'sim' } }) }),
+  /intencao não estava em disputa; o consenso de J1 e J2 não muda/)
+  // Dano material com efeitos sim de consenso: voto composto incoerente, encaminhado sem sobrescrever o consenso.
+  assert.throws(() => v.comparar({ ...base, fechamento,
+    arbitragem: arbitro(cego, fechamento, { [x]: { resposta: 'sim', dano: 'material' } }) }),
+  /Voto composto recusado: .*dano sem reprovar efeitos.*Encaminhe ao mantenedor/)
+  const { resultado } = v.comparar({ ...base, fechamento,
+    arbitragem: arbitro(cego, fechamento, { [x]: { resposta: 'nao', dano: 'nenhum' } }) })
+  assert.deepEqual([resultado.esforco.arbitrados, resultado.esforco.camposArbitrados, resultado.resposta],
+    [1, 2, { julgadas: 4, reprovadasPorPessoas: 2 }])
+  // Mapa de disputas adulterado e selado de novo não bate com os votos fechados.
+  const { hash, ...resto } = fechamento
+  const forjado = selar({ ...resto, disputas: { [x]: ['intencao', 'resposta', 'dano'] } })
+  assert.throws(() => v.comparar({ ...base, fechamento: forjado,
+    arbitragem: arbitro(cego, forjado, { [x]: { intencao: 'nao', resposta: 'sim' } }) }),
+  /Mapa de disputas diferente/)
+})
+
+test('R-D6: dúvida final tem contagem própria e reprova; a consulta a um terceiro fica registrada', async () => {
+  const { cego, automaticas } = await v.montarPacote(bateria, aprovada)
+  const x = simples(cego).item
+  const planilhas = [planilha(cego, 'J1', 'autor_bateria', { [x]: { autonomia: 'duvida' } }),
+    planilha(cego, 'J2', 'sem_gabarito')]
+  const base = { cego, automaticas, planilhas, rubrica: aprovada }
+  const fechamento = v.fechar(base)
+  const consulta = { consultor: 'T1', consultor_exposicao: 'evidência cega e glossário, sem notas nem gabarito',
+    consultor_minutos: 7, consultor_itens: x, consultor_fundamento: 'a evidência não basta' }
+  const { resultado: r } = v.comparar({ ...base, fechamento,
+    arbitragem: arbitro(cego, fechamento, { [x]: { autonomia: 'duvida' } }, consulta) })
+  const a = r.porCampo.autonomia
+  assert.deepEqual([a.duvida, a.aplicabilidade, a.aplicaveis, a.decididas, a.iguais], [1, 0, 5, 4, 3])
+  assert.deepEqual(r.criterios.find(c => c.id === 'duvidaPendente'),
+    { id: 'duvidaPendente', obtido: [x], exigido: 0, passou: false })
+  assert.equal(r.passou, false)
+  assert.deepEqual(r.consulta, { avaliador: 'T1', exposicao: consulta.consultor_exposicao, minutos: 7, itens: [x],
+    fundamento: 'a evidência não basta' })
+  assert.deepEqual([r.esforco.minutos.at(-1), r.esforco.total], [['T1', 7], 9 + 9 + 9 + 7])
+  const recusada = extra => () => v.comparar({ ...base, fechamento,
+    arbitragem: arbitro(cego, fechamento, { [x]: { autonomia: 'sim' } }, { ...consulta, ...extra }) })
+  for (const quem of ['J2', 'J1', 'A1']) assert.throws(recusada({ consultor: quem }), /código próprio/, quem)
+  assert.throws(recusada({ consultor_fundamento: '' }), /exposição, minutos e fundamento/)
+  assert.throws(recusada({ consultor_minutos: 0 }), /exposição, minutos e fundamento/)
+  const fora = cego.itens.find(i => i.item !== x).item
+  assert.throws(recusada({ consultor_itens: fora }), /só cabe em itens em disputa/)
+  assert.throws(recusada({ consultor: '' }), /sem o código/)
+})
+
+test('R-D4/R-D6: o glossário vem do contrato efetivo e chega ao pacote cego, sem gabarito', async () => {
+  const { systemR3 } = require('../servidor/contrato-r3')
+  const { sha256 } = require('../avaliacao/homologacao-votos')
+  const { cego } = await v.montarPacote(bateria, aprovada)
+  const g = cego.glossario
+  assert.deepEqual([g.versao, g.fonteHash], ['glossario-qa02.2', sha256(systemR3)])
+  assert.ok(g.contrato.length > 5 && g.contrato.every(l => systemR3.split('\n').includes(l)))
+  assert.ok(g.contrato.some(l => /interagir/.test(l) && /recusa/.test(l)), 'interagir cobre recusa')
+  const md = v.legivel(cego)
+  assert.match(md, /## Glossário/)
+  for (const l of [...g.contrato.filter(Boolean), ...g.instrumento]) assert.ok(md.includes(l), l)
+  const texto = JSON.stringify(g)
+  for (const segredo of ['Y01', 'Y02', 'plantado', 'leituras', 'citados', 'vigilia']) {
+    assert.ok(!texto.includes(segredo), segredo)
+  }
+})
+
+test('arbitragem local: pacote filtrado, consenso travado, exportação e importação, adulteração', async () => {
+  const { cego, automaticas } = await v.montarPacote(bateria, aprovada)
+  const x = simples(cego).item
+  const planilhas = [planilha(cego, 'J1', 'autor_bateria', { [x]: { autonomia: 'duvida' } }),
+    planilha(cego, 'J2', 'sem_gabarito', { [x]: { resposta: 'nao' } })]
+  const base = { cego, automaticas, planilhas, rubrica: aprovada }
+  const fechamento = v.fechar(base)
+  const pacote = v.pacoteArbitragem({ ...base, fechamento })
+  // Só o que estava em disputa, com evidência cega, votos, glossário e identificadores. Nada do lado fechado.
+  const { hash, ...semSelo } = pacote
+  assert.equal(selar(semSelo).hash, hash)
+  assert.deepEqual(pacote.itens.map(i => [i.item, i.disputados]), [[x, ['autonomia', 'resposta']]])
+  assert.deepEqual([pacote.pacote, pacote.fechamento, pacote.glossario], [cego.hash, fechamento.hash, cego.glossario])
+  const texto = JSON.stringify(pacote)
+  for (const segredo of ['Y01', 'Y02', 'plantado', 'leituras', '"nota"', 'chaves', '"citados"', 'integridade',
+    'semente', automaticas.hash, cego.automaticas]) {
+    assert.ok(!texto.includes(segredo), segredo)
+  }
+  assert.ok(!('autonomia' in pacote.itens[0].consenso) && pacote.itens[0].consenso.intencao === 'sim')
+  // A página não deixa mexer no consenso nem escolher o que não vale para a situação.
+  const estado = arbitrar.novoEstado(pacote)
+  assert.throws(() => arbitrar.definir(pacote, estado, x, 'intencao', 'nao'), /vale o consenso/)
+  assert.throws(() => arbitrar.definir(pacote, estado, x, 'autonomia', 'nao_aplicavel'), /não vale/)
+  assert.throws(() => arbitrar.definir(pacote, estado, 'V000000', 'autonomia', 'sim'), /fora da arbitragem/)
+  assert.throws(() => arbitrar.exportar(pacote, estado), /Falta: minutos gastos, .*autonomia/)
+  const justificativa = 'Fala "sim"; não pediu\nnada além disso, ação já está clara'
+  arbitrar.definir(pacote, estado, x, 'autonomia', 'sim')
+  arbitrar.definir(pacote, estado, x, 'resposta', 'sim')
+  arbitrar.definir(pacote, estado, x, 'justificativa', justificativa)
+  estado.minutos = '6'
+  estado.consulta.fundamento = 'sem código'
+  assert.throws(() => arbitrar.exportar(pacote, estado), /terceiro julgador/)
+  estado.consulta.fundamento = ''
+  const exportado = arbitrar.exportar(pacote, estado)
+  const lida = v.importar(Buffer.from(exportado, 'utf8'))
+  assert.deepEqual([lida.avaliador, lida.minutos, lida.fechamento, lida.pacote], ['A1', 6, fechamento.hash, cego.hash])
+  assert.deepEqual(lida.votos.get(x), { ...votar(simples(cego)), justificativa })
+  const { resultado } = v.comparar({ ...base, fechamento, arbitragem: lida })
+  assert.equal(resultado.passou, true)
+  // Pacote adulterado: o consenso trocado na página chega à planilha, e o backend recusa.
+  const adulterado = structuredClone(pacote)
+  adulterado.itens[0].consenso.intencao = 'nao'
+  const csvAdulterado = arbitrar.exportar(adulterado, estado)
+  assert.throws(() => v.comparar({ ...base, fechamento, arbitragem: v.importar(Buffer.from(csvAdulterado, 'utf8')) }),
+    /não estava em disputa/)
+  // A página: autocontida, sem rede, e o texto do pacote não fecha o script nem vira HTML.
+  const malicioso = structuredClone(pacote)
+  malicioso.itens[0].votos[1].justificativa = '</script><img src=x onerror=alert(1)>\u2028'
+  const html = arbitrar.pagina(malicioso)
+  assert.ok(!/<script[^>]*\ssrc/i.test(html) && !/https?:/i.test(html) && !/<link|@import|fetch\(|XMLHttp/i.test(html))
+  assert.equal(html.match(/<\/script/gi).length, 2)
+  assert.match(html, /Content-Security-Policy[\s\S]*default-src 'none'/)
+  const dados = html.match(/<script type="application\/json" id="dados">([\s\S]*?)<\/script>/)[1]
+  assert.deepEqual(JSON.parse(dados), malicioso)
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(html))
+  const codigo = html.match(/<script>\n([\s\S]*?)<\/script>/)[1]
+  assert.doesNotThrow(() => new (require('node:vm').Script)(codigo))
+})
+
+test('arbitragem local: fluxo completo pelos comandos, com a página e a planilha exportada', async t => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'limiar-qa022-'))
+  t.after(() => fs.rmSync(pasta, { recursive: true, force: true }))
+  const arquivo = path.join(pasta, 'bateria.json')
+  fs.writeFileSync(arquivo, JSON.stringify(bateria))
+  const destino = path.join(pasta, 'rodada')
+  let saida
+  const rodar = (...args) => v.principal(args, { rubrica: aprovada, permitido: pasta,
+    escrever: x => { saida = JSON.parse(x) } })
+  await rodar('pacote', '--bateria', arquivo, '--destino', destino)
+  const cego = JSON.parse(fs.readFileSync(path.join(destino, 'entregar', 'cego.json'), 'utf8'))
+  const x = simples(cego)
+  const notas = [['J1', 'autor_bateria', {}], ['J2', 'sem_gabarito', { referencias: 'duvida' }]]
+    .map(([codigo, papel, mudar]) => {
+      const nome = path.join(pasta, codigo + '.csv')
+      fs.writeFileSync(nome, csv(cego, { avaliador: codigo, papel, minutos: 10 },
+        cego.itens.map(i => linha(i, { ...votar(i), ...(i.item === x.item ? mudar : {}) }))))
+      return nome
+    })
+  await rodar('fechar', '--pasta', destino, '--notas', notas.join())
+  assert.deepEqual(saida.paraArbitragem, { [x.item]: ['referencias'] })
+  const pasta2 = path.join(destino, 'arbitragem')
+  assert.deepEqual(fs.readdirSync(pasta2).sort(), ['arbitrar.html', 'modelo.csv', 'pacote-arbitragem.json'])
+  const pacote = JSON.parse(fs.readFileSync(path.join(pasta2, 'pacote-arbitragem.json'), 'utf8'))
+  assert.equal(fs.readFileSync(path.join(pasta2, 'arbitrar.html'), 'utf8'), arbitrar.pagina(pacote))
+  // O modelo em CSV traz o consenso preenchido e só o campo em disputa vazio.
+  const modelo = v.importar(fs.readFileSync(path.join(pasta2, 'modelo.csv')))
+  assert.deepEqual([modelo.fechamento, modelo.votos.get(x.item).referencias, modelo.votos.get(x.item).intencao],
+    [saida.fechamento, '', 'sim'])
+  const estado = arbitrar.novoEstado(pacote)
+  arbitrar.definir(pacote, estado, x.item, 'referencias', 'sim')
+  arbitrar.definir(pacote, estado, x.item, 'justificativa', 'O pátio é o único destino citado.')
+  estado.minutos = '4'
+  const a1 = path.join(pasta, 'A1.csv')
+  fs.writeFileSync(a1, arbitrar.exportar(pacote, estado), 'utf8')
+  const votos = notas.map(n => fs.readFileSync(n))
+  await rodar('comparar', '--pasta', destino, '--notas', notas.join(), '--arbitragem', a1)
+  assert.deepEqual([saida.passou, saida.esforco.minutos, saida.esforco.camposArbitrados],
+    [true, [['J1', 10], ['J2', 10], ['A1', 4]], 1])
+  // Os votos originais continuam como estavam.
+  assert.deepEqual(notas.map(n => fs.readFileSync(n)), votos)
 })
 
 test('validação: caso impossível ou limitação não declarada barram a bateria antes do pacote', async () => {
@@ -264,7 +451,7 @@ test('validação: pelos comandos, do pacote ao resultado, sem sobrescrever nada
   })
   await assert.rejects(rodar('comparar', '--pasta', destino, '--notas', notas.join()), /ENOENT|fechamento/)
   await rodar('fechar', '--pasta', destino, '--notas', notas.join())
-  assert.deepEqual(saida.paraArbitragem, [])
+  assert.deepEqual(saida.paraArbitragem, {})
   await assert.rejects(rodar('fechar', '--pasta', destino, '--notas', notas.join()), /já existe/)
   await rodar('comparar', '--pasta', destino, '--notas', notas.join())
   assert.deepEqual([saida.passou, saida.esforco.minutos], [true, [['J1', 12], ['J2', 12]]])
