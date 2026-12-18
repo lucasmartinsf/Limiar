@@ -64,3 +64,8 @@ QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos
 ## Formato para próximas entregas
 
 Tarefa / autor / base / checkpoint de código / alterações / decisões aprovadas / testes executados e resultados / limitações / pendências / próximo passo.
+
+## QA.02.2b — atribuição aprovada
+
+Mantenedor aprovou encerramento da QA.02.1 como REPROVADA e implementação QA.02.2b; PR #15 merge `8c69cada`. Diagnóstico D1–D6 revisado estaticamente pelo GPT; sem reexecução independente. [Especificação aprovada](tasks/NUCLEO.05.QA.02.2b.md), commit `c7a2fd6`. Claude executor, GPT revisor. Nova versão e arbitragem por campo em interface offline; preservar histórico, critérios numéricos e dúvidas. Nova régua requer aprovação do hash antes de homologar. US$ 0; não iniciar JOGO.01.
+Diagnóstico em `claude/project-thread-m0icnw`, integrar documento preservando trabalho local. Próxima entrega: PR de implementação, testes e regressão; não homologação.
