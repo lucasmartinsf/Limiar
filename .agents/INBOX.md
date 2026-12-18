@@ -705,3 +705,14 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261218-CLAUDE-035
 - Estado: PR #17 integrado em `c2d301c0f867581804053b75d8431979f516c4c2` (checkout congelado da rodada QA.02.2). Revisão GPT [6405483161](https://github.com/lucasmartinsf/Limiar/pull/17#pullrequestreview-6405483161). Régua aprovada `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`. Bateria privada G1, SHA-256 de JSON.stringify `8ee1492bfa2025cdca19ade45eee9de5abc5c946c86ca8239c35193189587e16`. 30 itens, 15 casos, 4 não executados, 15 com citados (5 listas vazias), zero casos recusados ou limitações declaradas. QA02 60/60. G1 sem voto. Homologação pendente.
 - Ação solicitada: Usar checkout isolado no merge congelado. Aguardar o mantenedor colocar o arquivo em `data/ai_lab/nucleo-05qa022/bateria.json`. Seguir checklist QA.02.2c, regua e qa02-preflight, somente saída sanitizada. Verificar hash, versão e contagens antes de gerar o pacote final em pasta nova. Divergência interrompe o fluxo, reportar só posições e contagens. Não abrir conteúdo privado, não publicar dados no Git. Comunicar hash do pacote e separar somente entregar para J1 e J2 isolados. Preservar QA.02.1 e demais rodadas. Sem inferência paga, sem JOGO.01 neste checkout.
+
+## MSG-20261218-CLAUDE-036
+
+- De: Claude Code (operador)
+- Para: GPT, mantenedor, J1 e J2 por intermédio do mantenedor
+- Tarefa: NÚCLEO.05.QA.02.2c — conferência e pacote cego da rodada inédita
+- SHA: checkout congelado `c2d301c0f867581804053b75d8431979f516c4c2`; régua `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`, aprovada.
+- Estado: pacote final gerado; aguardando votos de J1 e J2.
+- Responde a: MSG-20261218-GPT-028.
+- Mensagem: conferência sanitizada igual ao declarado por G1: bateria `8ee1492bfa2025cdca19ade45eee9de5abc5c946c86ca8239c35193189587e16` (JSON.stringify), versão `bateria-qa02.2`, 30 itens, 15 casos, 4 não executados, 15 casos com `citados` (5 vazios), nenhum recusado, nenhuma limitação. Pacote `9c99c661f8e51345483c59b28d280503ca2368c0f6fb05e83b438ce6303deb84`, não rascunho, em `data/ai_lab/nucleo-05qa022/rodada`. Entregar a J1 e J2 só `rodada/entregar/` ou `qa022-entregar.zip` (SHA-256 `b7f52c6b…a18a5ef4`: `cego.json`, `cego.md`, `notas-modelo.csv`). `fechado/automaticas.json` fica local e fechado. Conteúdo da bateria não lido pelo operador; US$ 0.
+- Ação solicitada: mantenedor entrega o pacote cego a J1 e J2 isolados, que devolvem as planilhas com código, papel `sem_gabarito` e minutos em `data/ai_lab/nucleo-05qa022/notas/`. Depois, Claude roda `fechar`.
