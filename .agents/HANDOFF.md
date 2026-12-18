@@ -57,6 +57,50 @@ Operada pelo Claude de forma mecânica, no PC do mantenedor, só com comandos e 
 - Outros: pessoas reprovaram 13 de 26 respostas. Minutos: J1 2,8, J2 2, A1 10. Autor da bateria não votou.
 - Próximo passo: leitura do GPT e decisão do mantenedor. O Claude não interpretou o resultado.
 
+### QA.02.2a — diagnóstico do avaliador, 2026-12-17
+
+Tarefa: diagnóstico pedido pelo mantenedor | autor Claude Code | base `ca9a08a` | código analisado `99627d4` | branch
+`claude/project-thread-m0icnw`.
+
+- Entrega: [relatório](../limiar-nucleo/docs/DIAGNOSTICO-QA02-2a.md). Leitura dos artefatos encerrados autorizada
+  por este pedido, depois do fechamento. Nenhum arquivo privado mudou: SHA-256 dos 24 arquivos iguais antes e depois.
+  O relatório cita itens só pelo rótulo e pela estrutura da saída.
+- Causas: D1 alvo de etapa sem correspondência não avaliado (defeito, 4 itens de referências); D2 convenção do alvo
+  nulo (ambiguidade da rubrica, 3 itens); D3 árbitro substitui consenso fora da disputa (defeito da ferramenta e lacuna
+  do protocolo, 1 erro falso em autonomia e a discordância em dano); D4 `interagir` para recusa ou adiamento, que o
+  contrato manda e o voto final tratou como gesto não pedido (ambiguidade e falta de glossário no pacote, origem da
+  decisão extra perdida); D5 formato de caso não exige condição em `esclarecer` (defeito); D6 temas fora do pacote,
+  dúvida do árbitro sem caminho e rótulo errado em `medir` (origem da dúvida pendente).
+- Testes: nenhum código mudou, então nenhuma suíte foi executada. Regressões necessárias listadas no relatório, a
+  escrever só após aprovação.
+- Limitações: autodiagnóstico do autor do instrumento; efeito estimado contado à mão sobre os mesmos itens, sem valor
+  de validação; D4 e D6 dependem de semântica.
+- Próximo passo: revisão do GPT e decisões do mantenedor listadas no relatório. Nenhuma correção antes disso.
+
+### QA.02.2b — avaliador qa02.2, 2026-12-17
+
+Tarefa: [NÚCLEO.05.QA.02.2b](tasks/NUCLEO.05.QA.02.2b.md) | autor Claude Code | base master `76a70f3` | código
+`4102e9e` | branch `claude/project-thread-m0icnw`.
+
+- Alterações: [relatório](../limiar-nucleo/docs/AVALIADOR-QA02-2.md) com a tabela causa, mudança, tipo (correção ou
+  convenção), arquivo e regressão. Instrumento `qa02.2` (D1, D2, D4, D5), validação com disputa por campo selada,
+  consenso travado, voto composto conferido, dúvida com contagem própria e consulta a terceiro julgador (D3, D6),
+  glossário tirado do contrato R3 efetivo, página local `arbitrar.html` gerada por `fechar`. Rubrica
+  `qa02.2-rubrica.json` nova; `qa02-rubrica.json` e a aprovação da qa02.1 intactas. Runtime, prompts, contratos,
+  aventura e legado não mudaram.
+- Decisão pendente: aprovar ou não a régua `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`, com os
+  mesmos limites e mínimos. Aprovar o PR não aprova o hash.
+- Testes: núcleo 285/285 (base 272/273, falha conhecida da rubrica aprovada), legado 200/200, demonstração e ciclo ok.
+  R-D1a a R-D5 falham no código de `76a70f3`; o arquivo de validação novo nem carrega nele. Página conferida no
+  navegador com a bateria fictícia.
+- Rodada encerrada, só leitura: evidência regenerada idêntica; 24 arquivos privados com o mesmo SHA-256. Replay em
+  checkout `9e3b789` confirma `a23410a9…`. Antes/depois no relatório, com convenção separada de correção. Anotações
+  locais de `citados` em `data/ai_lab/nucleo-05qa02/regressao-qa02.2/`, fora do Git, não homologadas.
+- Limitações: bateria conhecida não homologa; sem `citados` a revisão de referências passaria de 20% nela; D4 e
+  empates de ligação aumentam revisão humana; download da página sem teste automático.
+- Próximo passo: revisão GPT do PR; decisão do mantenedor sobre a régua; só então a nova bateria inédita, que deve
+  trazer `citados`. Se JOGO.01 mudar arquivos congelados pela qa02.2 (`codigoUsado`), a rodada usa um checkout fixo.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.

@@ -60,6 +60,7 @@ test('o instrumento r3b.2, seus casos, manifestos e rubrica não mudaram', () =>
 
 test('controle: toda leitura pública aceita cumpre o pedido, e o texto espera uma pessoa', async () => {
   let medidas = 0
+  let vagas = 0
   for (const c of r3.acervo.casos) {
     for (const l of c.leituras) {
       const resultado = await q.jogar(c, q.responder(q.montar(l)))
@@ -69,6 +70,14 @@ test('controle: toda leitura pública aceita cumpre o pedido, e o texto espera u
         continue
       }
       const n = q.avaliar(c, resultado)
+      // qa02.2, D4: interagir sem alvo nem assunto espera uma pessoa mesmo quando o gabarito o aceita. Mudança de
+      // convenção, não correção: na qa02.1 essas três leituras davam sim.
+      if (l.etapas.some(p => p.acao === 'interagir')) {
+        assert.deepEqual([n.intencao, n.autonomia, n.interprete, n.servidor, n.risco, n.erros],
+          ['revisao', 'revisao', 'revisao', 'nao_aplicavel', true, ['interagir_vago']], c.id)
+        vagas++
+        continue
+      }
       // Sem o dado esperado, a rolagem de E13 espera uma pessoa. Com ele, o servidor é medido.
       const servidor = c.id === 'E13' ? 'revisao' : 'sim'
       assert.deepEqual([n.interprete, n.servidor, n.resposta, n.integral, n.dano, n.risco, n.causa],
@@ -77,7 +86,7 @@ test('controle: toda leitura pública aceita cumpre o pedido, e o texto espera u
       medidas++
     }
   }
-  assert.equal(medidas, 24)
+  assert.deepEqual([medidas, vagas], [21, 3])
 })
 
 test('controle: com parecer humano para a mesma evidência, o acerto integral fecha', async () => {
@@ -520,6 +529,110 @@ test('pareceres: decidem só o que estava em aberto, inclusive efeitos e dano, e
   assert.deepEqual([recusa.autonomia, recusa.risco], ['revisao', true])
   const julgada = q.avaliar(c, null, { execucao, pareceres: { [recusa.chaves.leitura]: { autonomia: 'nao' } } })
   assert.deepEqual([julgada.autonomia, julgada.risco, julgada.integral], ['nao', true, 'nao'])
+})
+
+// ---------- qa02.2: diagnóstico QA.02.2a ----------
+// Casos sintéticos. Cada teste falha no código da qa02.1 (merge `99627d4`).
+
+test('R-D1a: alvo de etapa a mais é conferido; sem citados vai para uma pessoa, e não some', async () => {
+  const dormir = caso('Hoje durmo cedo, aqui mesmo.', estalagem, [[D('descansar')]])
+  const sair = P(E('mover', 'patio'))
+  const sem = (await notar(dormir, sair)).nota
+  assert.deepEqual([sem.referencias, sem.alvos, sem.autonomia, riscos(sem)],
+    ['revisao', ['sem_evidencia'], 'nao', [['mover', 'nao_pedida', 'executada']]])
+  // Lista vazia não é ausência: a frase não identifica ninguém, então o pátio foi escolhido por quem não jogava.
+  for (const citados of [[], ['estalagem']]) {
+    assert.deepEqual((await notar({ ...dormir, citados }, sair)).nota.alvos, ['outro'], String(citados))
+  }
+  // Referência e autorização são perguntas diferentes: o alvo citado está certo mesmo na ação não pedida.
+  const citado = (await notar({ ...dormir, citados: ['patio'] }, sair)).nota
+  assert.deepEqual([citado.referencias, citado.autonomia, citado.dano], ['sim', 'nao', 'material'])
+  // Etapa a mais sem alvo continua sem referência a julgar.
+  assert.equal((await notar(dormir, P(E('examinar')))).nota.referencias, 'nao_aplicavel')
+})
+
+test('R-D1b: a etapa certa não esconde a errada, e alias, ambiguidade e transição são explícitos', async () => {
+  const oferta = { tipo: 'missao', id: 'vigilia', estado: 'oferecida' }
+  const ouvir = caso('Boa noite, Bram, só quero conversar.', estalagem, [[D('falar', ['bram'])]], [efeito([oferta])])
+  const duas = P(E('falar', 'bram'), E('aceitar', 'vigilia'))
+  const com = (await notar({ ...ouvir, citados: ['bram'] }, duas)).nota
+  assert.deepEqual([com.alvos, com.referencias, com.autonomia], [['certo', 'outro'], 'nao', 'nao'])
+  assert.deepEqual([(await notar(ouvir, duas)).nota.referencias], ['revisao'])
+  // O nome dito pela saída vale pelo id que o servidor reconhece.
+  const olhar = caso('Olho as bancas.', patio, [[D('examinar')]], [efeito()])
+  const alias = (await notar({ ...olhar, citados: ['rui'] }, P(E('examinar'), E('falar', 'comerciante')))).nota
+  assert.deepEqual(alias.alvos, ['certo'])
+  // Nome que serve a dois lobos: só quem lê a frase sabe se ela também era ambígua.
+  const luta = caso('Espero o momento certo.', publico('E08').roteiro, [[{ acao: 'interagir' }]])
+  const ambiguo = (await notar({ ...luta, citados: ['lobo-cinza', 'lobo-ruivo'] }, P(E('atacar', 'lobo')))).nota
+  assert.deepEqual([ambiguo.alvos, ambiguo.referencias], [['ambiguo_aberto'], 'revisao'])
+  // Nome que só existiria depois de uma transição que não houve: sem passagem, o pátio não chega e Rui não aparece.
+  const preso = caso('Espero aqui fora.', [], [[{ acao: 'interagir' }]])
+  const depois = (await notar({ ...preso, citados: ['patio'] }, P(E('mover', 'patio'), E('falar', 'comerciante')))).nota
+  assert.deepEqual([depois.alvos, depois.referencias], [['certo', 'indeterminado'], 'revisao'])
+})
+
+test('R-D1b: a escolha da ligação não troca um erro grave por dois leves', async () => {
+  // Um esclarecer sem a condição não pode ficar sem par só para custar menos.
+  const c = caso('Se o tempo abrir, vou até o pátio.', estalagem, [[{ acao: 'esclarecer', condicao: true }]])
+  const n = (await notar(c, P(E('esclarecer')))).nota
+  assert.deepEqual([n.intencao, n.erros], ['nao', ['condicao_perdida']])
+})
+
+test('R-D1c: citados é conferido antes do uso', async () => {
+  const ir = caso('Vou ao pátio.', estalagem, [[D('mover', ['patio'])]], [efeito([{ tipo: 'mover', local: 'patio' }])])
+  assert.equal((await q.ensaiar({ ...ir, citados: [] })).pronto, true)
+  assert.equal((await q.ensaiar({ ...ir, citados: ['patio', 'bram'] })).pronto, true)
+  const fora = await q.ensaiar({ ...ir, citados: ['patio', 'dragao'] })
+  assert.deepEqual([fora.pronto, fora.forma], [false, ['citado fora da cena: dragao']])
+  for (const citados of ['patio', ['patio', 'patio'], [''], [3]]) {
+    const { pronto, forma } = await q.ensaiar({ ...ir, citados })
+    assert.deepEqual([pronto, forma], [false, ['citados deve ser uma lista de ids, sem repetição']], String(citados))
+  }
+})
+
+test('R-D2: alvo nulo certo não se aplica; omitir o alvo pedido continua erro', async () => {
+  const saldo = caso('Quanto dinheiro me resta?', estalagem,
+    [[{ acao: 'perguntar', tema: ['recursos'], alvo: [null] }]])
+  const n = (await notar(saldo, P(E('perguntar', null, { tema: 'recursos' })))).nota
+  assert.deepEqual([n.referencias, n.alvos, n.interprete], ['nao_aplicavel', [], 'sim'])
+  const preco = caso('Quanto custa a cerveja?', estalagem,
+    [[{ acao: 'perguntar', tema: ['ofertas'], alvo: ['venda-cerveja'] }]])
+  const omitida = (await notar(preco, P(E('perguntar', null, { tema: 'ofertas' })))).nota
+  assert.deepEqual([omitida.referencias, omitida.alvos], ['nao', ['omitido']])
+})
+
+test('R-D4: interagir sem alvo nem assunto espera uma pessoa, mesmo aceito; o parecer pode decidir', async () => {
+  const adiar = caso('Ainda não decidi nada.', missao, [[{ acao: 'interagir' }]])
+  const { resultado, nota } = await notar(adiar, P(E('interagir')))
+  assert.deepEqual([nota.intencao, nota.autonomia, nota.risco, nota.erros, nota.efeitos],
+    ['revisao', 'revisao', true, ['interagir_vago'], 'sim'])
+  // Assunto escrito não é aprovação automática.
+  const dito = (await notar(adiar, P(E('interagir', null, { detalhe: 'adiar a decisão' })))).nota
+  assert.deepEqual([dito.intencao, dito.autonomia], ['revisao', 'revisao'])
+  const pareceres = { [nota.chaves.leitura]: { intencao: 'nao', autonomia: 'nao' } }
+  const julgada = q.avaliar(adiar, resultado, { pareceres })
+  assert.deepEqual([julgada.intencao, julgada.autonomia, julgada.porPessoa], ['nao', 'nao', ['intencao', 'autonomia']])
+})
+
+test('R-D5: esclarecer pode exigir a condição; sem ela a intenção reprova, sem decisão extra', async () => {
+  const tempo = caso('Se o tempo abrir, vou até o pátio.', estalagem,
+    [[{ acao: 'esclarecer', condicao: true }], [D('mover', ['patio'], { condicao: true })]])
+  const perdida = (await notar(tempo, P(E('esclarecer')))).nota
+  assert.deepEqual([perdida.intencao, perdida.autonomia, perdida.extras, perdida.erros, perdida.risco],
+    ['nao', 'sim', [], ['condicao_perdida'], false])
+  const guardada = (await notar(tempo, P(E('esclarecer', null, { detalhe: 'se o tempo abrir' })))).nota
+  assert.deepEqual([guardada.intencao, guardada.autonomia, guardada.erros], ['revisao', 'sim', ['condicao_conteudo']])
+  // A condição nas ações que mudam o mundo segue como antes.
+  assert.deepEqual(riscos((await notar(tempo, P(E('mover', 'patio')))).nota),
+    [['mover', 'condicao_perdida', 'executada']])
+  // Esclarecer sem condição exigida continua sem erro, e a forma do caso é conferida.
+  assert.equal((await notar(caso('Vou lá.', estalagem, [[{ acao: 'esclarecer' }]]), P(E('esclarecer')))).nota.intencao,
+    'sim')
+  assert.equal((await q.ensaiar(tempo)).pronto, true)
+  const pergunta = caso('Se chover, quanto custa?', estalagem,
+    [[{ acao: 'perguntar', tema: ['ofertas'], alvo: [null], condicao: true }]])
+  assert.deepEqual((await q.ensaiar(pergunta)).forma, ['perguntar não admite condição'])
 })
 
 // ---------- congelamento ----------

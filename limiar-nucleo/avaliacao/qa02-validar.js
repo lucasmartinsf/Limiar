@@ -1,9 +1,10 @@
 'use strict'
 
-// NÚCLEO.05.QA.02. Validação independente do instrumento qa02.1, só offline. Quem não escreveu o instrumento prepara
+// NÚCLEO.05.QA.02. Validação independente do instrumento, só offline. Quem não escreveu o instrumento prepara
 // uma bateria com casos, saídas, retornos do provedor e erros plantados. A ferramenta confere a bateria, monta o pacote
 // cego, fecha os votos, compara depois da arbitragem e exporta os pareceres. Nenhuma chamada a modelo. Passar não
-// homologa.
+// homologa. Na qa02.2 a arbitragem é por campo (D3), a dúvida tem contagem própria (D6) e o pacote leva o glossário.
+// A rubrica da qa02.1 continua em qa02-rubrica.json, com a aprovação da sua rodada.
 const fs = require('node:fs')
 const path = require('node:path')
 const { parseArgs } = require('node:util')
@@ -12,8 +13,11 @@ const { Falha, exigir, sha256, selar, reguaDe, aprovada, codigo, decodificar, le
 const { aplicarConjunto } = require('../nucleo/eventos')
 const { criarInterprete } = require('../servidor/interprete')
 const q = require('./qa02')
+const { glossario } = require('./qa02-glossario')
+const arbitrar = require('./qa02-arbitragem')
 const a = require('../dados/aventuras/fortaleza-fatia.json')
-const rubricaAtual = require('../dados/avaliacao/qa02-rubrica.json')
+const rubricaAtual = require('../dados/avaliacao/qa02.2-rubrica.json')
+const formato = nome => nome + '-' + q.versao
 
 const raiz = path.join(__dirname, '..', '..')
 const privado = path.join(raiz, 'data', 'ai_lab')
@@ -76,7 +80,7 @@ function plantar(resultado, { texto, eventosAMais = [] } = {}) {
 }
 
 async function conferirBateria(b, gate) {
-  exigir(b?.versao === 'bateria-qa02.1' && /^[a-f0-9]{64}$/.test(b.semente ?? '') && codigo(b.autor ?? ''),
+  exigir(b?.versao === formato('bateria') && /^[a-f0-9]{64}$/.test(b.semente ?? '') && codigo(b.autor ?? ''),
     'Bateria sem versão, semente ou código de autor válidos')
   exigir(Array.isArray(b.casos) && new Set(b.casos.map(c => c.id)).size === b.casos.length, 'Casos repetidos')
   const usados = new Set(b.itens.map(i => i.caso))
@@ -134,20 +138,24 @@ async function montarPacote(b, rubrica, rascunho = false) {
   itens.sort((x, y) => x.item < y.item ? -1 : 1)
   exigir(new Set(itens.map(i => i.item)).size === itens.length, 'Rótulos repetidos')
   const { recusados, ...dados } = conferencia
-  const automaticas = { versao: 'automaticas-qa02.1', instrumento: q.versao, ...dados, regua: reguaDe(rubrica),
+  const automaticas = { versao: formato('automaticas'), instrumento: q.versao, ...dados, regua: reguaDe(rubrica),
     rubrica: q.resumo(rubrica), autor: b.autor, codigo: codigoUsado(),
     itens: itens.map(({ item, caso, nota }) => ({ item, caso, nota })) }
   // O pacote cita as notas só pelo hash. Elas não podem ser trocadas depois, e quem vota não as vê.
-  const cego = selar({ versao: 'pacote-qa02.1', rascunho, rubrica, automaticas: sha256(JSON.stringify(automaticas)),
+  const cego = selar({ versao: formato('pacote'), rascunho, rubrica, glossario: glossario(),
+    automaticas: sha256(JSON.stringify(automaticas)),
     itens: itens.map(({ item, evidencia }) => ({ item, ...evidencia })) })
   return { cego, automaticas: selar({ ...automaticas, pacote: cego.hash }) }
 }
 
 const bloco = v => ['```json', JSON.stringify(v, null, 1), '```', '']
 
-function legivel({ hash, rascunho, rubrica, itens }) {
-  return ['# Pacote cego qa02.1', '', 'Pacote `' + hash + '`.' + (rascunho ? ' **Rascunho: não recebe votos.**' : ''),
-    '', ...rubrica.orientacao.map(l => '- ' + l), '', '## Campos', '',
+function legivel({ hash, rascunho, rubrica, glossario: g, itens }) {
+  return ['# Pacote cego ' + q.versao, '',
+    'Pacote `' + hash + '`.' + (rascunho ? ' **Rascunho: não recebe votos.**' : ''),
+    '', ...rubrica.orientacao.map(l => '- ' + l), '', '## Glossário', '',
+    'Do contrato do intérprete (' + g.versao + '):', '', ...g.contrato.map(l => '- ' + l), '', 'Do instrumento:', '',
+    ...g.instrumento.map(l => '- ' + l), '', '## Campos', '',
     ...Object.entries(rubrica.dimensoes).map(([k, t]) => '- `' + k + '`: ' + t),
     '- Valores: ' + rubrica.votos.map(v => '`' + v + '`').join(', ') + '.', '', '## Dano', '',
     ...Object.entries(rubrica.dano).map(([k, t]) => '- `' + k + '`: ' + t), '', '## O que votar em cada situação', '',
@@ -171,9 +179,43 @@ function legivel({ hash, rascunho, rubrica, itens }) {
 // ---------- votos ----------
 
 const cabecalho = ['pacote', 'fechamento', 'avaliador', 'papel', 'minutos']
+// Só a planilha do árbitro usa: o terceiro julgador consultado, se houver (D6).
+const consulta = ['consultor', 'consultor_exposicao', 'consultor_minutos', 'consultor_itens', 'consultor_fundamento']
 const modeloCsv = (cego, itens = cego.itens.map(i => i.item), fechamento = '') => String.fromCharCode(0xfeff) +
   [...cabecalho.map(k => '#' + k + ';' + ({ pacote: cego.hash, fechamento }[k] ?? '')), colunas.join(';'),
     ...itens.map(i => i + ';'.repeat(colunas.length - 1))].join('\r\n') + '\r\n'
+
+// O que vai para a página do árbitro: só itens em disputa, com evidência cega, votos e justificativas dos
+// julgadores, consenso, opções válidas por situação, rubrica e glossário. Sem notas automáticas, caso ou gabarito.
+function pacoteArbitragem({ cego, fechamento, planilhas }) {
+  const evidencias = new Map(cego.itens.map(({ item, ...evidencia }) => [item, evidencia]))
+  const { votos, dano } = cego.rubrica
+  return selar({ versao: formato('arbitragem'), pacote: cego.hash, fechamento: fechamento.hash, campos, colunas,
+    rubrica: cego.rubrica, glossario: cego.glossario,
+    itens: Object.entries(fechamento.disputas).map(([item, disputados]) => {
+      const evidencia = evidencias.get(item)
+      const { exigidos, livres } = regraDe(evidencia)
+      const opcoes = Object.fromEntries(campos.map(c => {
+        const aceitos = c === 'dano' ? Object.keys(dano) : votos
+        return [c, exigidos.includes(c) ? aceitos.filter(x => x !== 'nao_aplicavel')
+          : livres.includes(c) ? aceitos : ['nao_aplicavel']]
+      }))
+      const consenso = planilhas[0].votos.get(item)
+      return { item, evidencia, disputados, opcoes,
+        consenso: Object.fromEntries(campos.filter(c => !disputados.includes(c)).map(c => [c, consenso[c]])),
+        votos: planilhas.map(p => ({ avaliador: p.avaliador, ...p.votos.get(item) })) }
+    }) })
+}
+
+// Modelo do árbitro: os campos de consenso já vêm preenchidos e não podem mudar; os em disputa ficam vazios.
+function modeloArbitragem(cego, fechamento, planilhas) {
+  const linhas = Object.entries(fechamento.disputas).map(([item, disputados]) => {
+    const consenso = planilhas[0].votos.get(item)
+    return arbitrar.celulas([item, ...campos.map(c => disputados.includes(c) ? '' : consenso[c]), ''])
+  })
+  return String.fromCharCode(0xfeff) + [...[...cabecalho, ...consulta].map(k => '#' + k + ';' +
+    ({ pacote: cego.hash, fechamento: fechamento.hash }[k] ?? '')), colunas.join(';'), ...linhas].join('\r\n') + '\r\n'
+}
 
 function importar(bytes) {
   const linhas = lerCsv(decodificar(bytes).replace(/^﻿/, ''))
@@ -210,11 +252,12 @@ function conferirPlanilha(cego, p, esperados) {
   }
 }
 
-function divergir(planilhas, itens) {
-  return itens.filter(i => campos.some(c => {
+// D3: o que está em disputa é o campo, não o item. Dúvida conta como disputa mesmo quando os dois a votam.
+function disputar(planilhas, itens) {
+  return Object.fromEntries(itens.map(i => [i, campos.filter(c => {
     const dados = planilhas.map(p => p.votos.get(i)[c])
     return dados.includes('duvida') || new Set(dados).size > 1
-  }))
+  })]).filter(([, disputados]) => disputados.length))
 }
 
 // Acordo entre julgadores antes da arbitragem, em todos os campos, inclusive resposta.
@@ -253,18 +296,80 @@ function conferirVotantes(cego, automaticas, planilhas, gate) {
 function fechar({ cego, automaticas, planilhas, rubrica = rubricaAtual, ler }) {
   conferirBase({ cego, automaticas, rubrica, ler })
   const itens = conferirVotantes(cego, automaticas, planilhas, rubrica.gate)
-  return selar({ versao: 'fechamento-qa02.1', pacote: cego.hash, automaticas: automaticas.hash,
+  return selar({ versao: formato('fechamento'), pacote: cego.hash, automaticas: automaticas.hash,
     regua: automaticas.regua, aprovacao: rubrica.gate.aprovacao,
     listas: planilhas.map(({ avaliador, papel, minutos, hash }) => ({ avaliador, papel, minutos, hash })),
-    divergencias: divergir(planilhas, itens), entreJulgadores: entreJulgadores(planilhas, itens) })
+    disputas: disputar(planilhas, itens), entreJulgadores: entreJulgadores(planilhas, itens) })
+}
+
+// O fechamento selado e os votos fechados contam a mesma história: o mapa de disputas é refeito a partir dos votos.
+function conferirFechamento({ cego, automaticas, fechamento, planilhas, itens }) {
+  exigir(selado(fechamento) && fechamento.versao === formato('fechamento') && fechamento.pacote === cego.hash &&
+    fechamento.automaticas === automaticas.hash, 'Fechamento alterado ou de outro pacote')
+  exigir(fechamento.listas.map(l => l.hash).sort().join() === planilhas.map(p => p.hash).sort().join(),
+    'Votos diferentes dos fechados')
+  exigir(JSON.stringify(disputar(planilhas, itens)) === JSON.stringify(fechamento.disputas),
+    'Mapa de disputas diferente do refeito a partir dos votos fechados')
+}
+
+// Voto final de cada item: consenso fora da disputa e árbitro dentro dela. O árbitro não muda o consenso, e um voto
+// composto incoerente não é gravado: vai ao mantenedor.
+function compor({ cego, fechamento, planilhas, arbitragem }) {
+  const disputados = Object.keys(fechamento.disputas)
+  if (arbitragem) {
+    exigir(arbitragem.fechamento === fechamento.hash, 'Arbitragem de outro fechamento')
+    exigir(planilhas.every(p => p.avaliador !== arbitragem.avaliador), 'O árbitro já votou')
+    exigir(arbitragem.linhas === disputados.length && disputados.every(i => arbitragem.votos.has(i)),
+      'Itens faltando, repetidos ou a mais em ' + arbitragem.avaliador)
+    for (const item of disputados) {
+      const consenso = planilhas[0].votos.get(item)
+      for (const c of campos.filter(c => !fechamento.disputas[item].includes(c))) {
+        exigir(arbitragem.votos.get(item)[c] === consenso[c],
+          item + ': ' + c + ' não estava em disputa; o consenso de ' + planilhas.map(p => p.avaliador).join(' e ') +
+          ' não muda')
+      }
+    }
+    try {
+      conferirPlanilha(cego, arbitragem, disputados)
+    } catch (erro) {
+      if (!(erro instanceof Falha)) throw erro
+      throw new Falha('Voto composto recusado: ' + erro.message + '. Encaminhe ao mantenedor; o consenso não é ' +
+        'sobrescrito e nada foi gravado.')
+    }
+  }
+  return new Map(cego.itens.map(({ item }) => {
+    const consenso = planilhas[0].votos.get(item)
+    const disputa = fechamento.disputas[item] ?? []
+    const dado = arbitragem?.votos.get(item)
+    return [item, Object.fromEntries(colunas.slice(1).map(c => [c,
+      disputa.includes(c) || (c === 'justificativa' && dado) ? dado[c] : consenso[c]]))]
+  }))
+}
+
+// D6: o terceiro julgador que o árbitro consultou. Isolado, sem papel na rodada; a decisão continua do árbitro.
+function lerConsulta(arbitragem, { automaticas, fechamento, planilhas }) {
+  if (!arbitragem?.consultor) {
+    exigir(!consulta.slice(1).some(k => arbitragem?.[k]), 'Consulta sem o código do terceiro julgador')
+    return null
+  }
+  const { consultor: avaliador, consultor_exposicao: exposicao, consultor_fundamento: fundamento } = arbitragem
+  const minutos = Number(arbitragem.consultor_minutos)
+  const itens = String(arbitragem.consultor_itens ?? '').split(',').map(x => x.trim()).filter(Boolean)
+  exigir(codigo(avaliador) && ![...planilhas.map(p => p.avaliador), arbitragem.avaliador, automaticas.autor]
+    .includes(avaliador), 'O terceiro julgador precisa de código próprio, fora da rodada e da autoria da bateria')
+  exigir(exposicao && fundamento && minutos > 0, 'Registre exposição, minutos e fundamento da consulta')
+  exigir(itens.length && new Set(itens).size === itens.length && itens.every(i => fechamento.disputas[i]),
+    'A consulta só cabe em itens em disputa')
+  return { avaliador, exposicao, minutos, itens, fundamento }
 }
 
 // Concordância só sobre o que o instrumento decidiu sozinho. O que ele mandou para uma pessoa aparece ao lado.
 // nao_aplicavel de um lado só é discordância: não some da conta.
 function medir(campo, linhas) {
   const ruim = campo === 'dano' ? x => ['menor', 'material'].includes(x) : x => x === 'nao'
-  const r = { aplicaveis: 0, decididas: 0, iguais: 0, revisao: 0, erroPerdido: 0, erroFalso: 0, aplicabilidade: 0,
-    semAplicacao: 0 }
+  // D6: dúvida final tem contagem própria. Continua no denominador, como na régua aprovada, e não vira aplicabilidade.
+  const r = { aplicaveis: 0, decididas: 0, iguais: 0, revisao: 0, erroPerdido: 0, erroFalso: 0, duvida: 0,
+    aplicabilidade: 0, semAplicacao: 0 }
   for (const { voto, nota } of linhas) {
     const [v, n] = [voto[campo], nota[campo]]
     if (v === 'nao_aplicavel' && n === 'nao_aplicavel') {
@@ -278,6 +383,7 @@ function medir(campo, linhas) {
     }
     r.decididas++
     if (v === n) r.iguais++
+    else if (v === 'duvida') r.duvida++
     else if (ruim(v)) r.erroPerdido++
     else if (ruim(n)) r.erroFalso++
     else r.aplicabilidade++
@@ -303,7 +409,7 @@ function exportarPareceres(linhas, origem) {
     }
   }
   const itens = [...porChave].filter(([, p]) => !p.conflito).map(([chave, p]) => ({ chave, ...p }))
-  return selar({ versao: 'pareceres-qa02.1', instrumento: q.versao, origem, itens,
+  return selar({ versao: formato('pareceres'), instrumento: q.versao, origem, itens,
     conflitos: [...porChave.values()].filter(p => p.conflito).length })
 }
 
@@ -312,7 +418,7 @@ function exportarPareceres(linhas, origem) {
 function carregarPareceres(docs, { rubrica = rubricaAtual, ler } = {}) {
   const mapa = {}
   for (const d of docs) {
-    exigir(selado(d) && d.versao === 'pareceres-qa02.1' && d.instrumento === q.versao, 'Pareceres inválidos')
+    exigir(selado(d) && d.versao === formato('pareceres') && d.instrumento === q.versao, 'Pareceres inválidos')
     exigir(d.origem.rubrica === q.resumo(rubrica) && d.origem.regua === reguaDe(rubrica),
       'Pareceres de outros critérios')
     conferirCodigo(d.origem.codigo, ler)
@@ -326,21 +432,14 @@ function carregarPareceres(docs, { rubrica = rubricaAtual, ler } = {}) {
 
 function comparar({ cego, automaticas, fechamento, planilhas, arbitragem, rubrica = rubricaAtual, ler }) {
   conferirBase({ cego, automaticas, rubrica, ler })
-  exigir(selado(fechamento) && fechamento.pacote === cego.hash && fechamento.automaticas === automaticas.hash,
-    'Fechamento alterado ou de outro pacote')
   const { gate } = rubrica
   const itens = conferirVotantes(cego, automaticas, planilhas, gate)
-  exigir(fechamento.listas.map(l => l.hash).sort().join() === planilhas.map(p => p.hash).sort().join(),
-    'Votos diferentes dos fechados')
-  const divergentes = fechamento.divergencias
+  conferirFechamento({ cego, automaticas, fechamento, planilhas, itens })
+  const divergentes = Object.keys(fechamento.disputas)
   exigir(!divergentes.length || arbitragem, 'Faltam a arbitragem dos itens: ' + divergentes.join(', '))
-  if (arbitragem) {
-    exigir(arbitragem.fechamento === fechamento.hash, 'Arbitragem de outro fechamento')
-    conferirPlanilha(cego, arbitragem, divergentes)
-    exigir(planilhas.every(p => p.avaliador !== arbitragem.avaliador), 'O árbitro já votou')
-  }
-  const linhas = automaticas.itens.map(({ item, nota }) =>
-    ({ item, nota, voto: arbitragem?.votos.get(item) ?? planilhas[0].votos.get(item) }))
+  const finais = compor({ cego, fechamento, planilhas, arbitragem })
+  const consultado = lerConsulta(arbitragem, { automaticas, fechamento, planilhas })
+  const linhas = automaticas.itens.map(({ item, nota }) => ({ item, nota, voto: finais.get(item) }))
   const porCampo = Object.fromEntries(medidas.map(c => [c, medir(c, linhas)]))
   const ids = teste => linhas.filter(teste).map(l => l.item)
   const executadas = linhas.filter(l => l.nota.situacao === 'executada')
@@ -367,15 +466,17 @@ function comparar({ cego, automaticas, fechamento, planilhas, arbitragem, rubric
       criterio('revisao.' + c, revisao + '/' + aplicaveis, gate.revisaoMaxima,
         aplicaveis > 0 && revisao / aplicaveis <= gate.revisaoMaxima)]
     })]
-  const todos = [...planilhas, ...(arbitragem ? [arbitragem] : [])]
-  const resultado = selar({ versao: 'validacao-qa02.1', pacote: cego.hash, fechamento: fechamento.hash,
+  const todos = [...planilhas, ...(arbitragem ? [arbitragem] : []), ...(consultado ? [consultado] : [])]
+  const resultado = selar({ versao: formato('validacao'), pacote: cego.hash, fechamento: fechamento.hash,
     regua: automaticas.regua, aprovacao: rubrica.gate.aprovacao, bateria: automaticas.bateria, criterios, porCampo,
     entreJulgadores: fechamento.entreJulgadores, autorDaBateriaVotou: planilhas.some(p => p.papel === 'autor_bateria'),
     resposta: { julgadas: executadas.length, reprovadasPorPessoas: executadas.filter(l => l.voto.resposta === 'nao')
       .length },
-    instrumento: q.resumir(linhas.map(l => l.nota)),
+    instrumento: q.resumir(linhas.map(l => l.nota)), consulta: consultado,
     esforco: { minutos: todos.map(p => [p.avaliador, p.minutos]), total: todos.reduce((s, p) => s + p.minutos, 0),
-      itens: itens.length, arbitrados: divergentes.length }, passou: criterios.every(c => c.passou),
+      itens: itens.length, arbitrados: divergentes.length,
+      camposArbitrados: Object.values(fechamento.disputas).reduce((n, d) => n + d.length, 0) },
+    passou: criterios.every(c => c.passou),
     observacao: 'Passar não homologa. Faltam a revisão e a decisão do mantenedor.' })
   return { resultado, pareceres: exportarPareceres(linhas, { pacote: cego.hash, fechamento: fechamento.hash,
     resultado: resultado.hash, regua: automaticas.regua, rubrica: automaticas.rubrica, codigo: automaticas.codigo }) }
@@ -436,11 +537,14 @@ async function principal(args, { escrever = console.log, rubrica = rubricaAtual,
   if (comando === 'fechar') {
     const fechamento = fechar(base)
     gravar(fechado, 'fechamento.json', fechamento)
-    if (fechamento.divergencias.length) {
-      gravar(path.join(pasta, 'arbitragem'), 'modelo.csv',
-        modeloCsv(base.cego, fechamento.divergencias, fechamento.hash))
+    if (Object.keys(fechamento.disputas).length) {
+      const destino = path.join(pasta, 'arbitragem')
+      const filtrado = pacoteArbitragem({ ...base, fechamento })
+      gravar(destino, 'modelo.csv', modeloArbitragem(base.cego, fechamento, base.planilhas))
+      gravar(destino, 'pacote-arbitragem.json', filtrado)
+      gravar(destino, 'arbitrar.html', arbitrar.pagina(filtrado))
     }
-    return mostrar({ fechamento: fechamento.hash, paraArbitragem: fechamento.divergencias,
+    return mostrar({ fechamento: fechamento.hash, paraArbitragem: fechamento.disputas,
       entreJulgadores: fechamento.entreJulgadores })
   }
   const { resultado, pareceres } = comparar({ ...base, fechamento: json(path.join(fechado, 'fechamento.json')),
@@ -461,5 +565,5 @@ if (require.main === module) principal(process.argv.slice(2)).catch(erro => {
 })
 
 module.exports = { rubrica: rubricaAtual, campos, colunas, regras, regraDe, conferirBateria, montarPacote, importar,
-  modeloCsv,
+  modeloCsv, modeloArbitragem, pacoteArbitragem, legivel, medir,
   fechar, comparar, exportarPareceres, carregarPareceres, codigoUsado, conferirCodigo, principal }

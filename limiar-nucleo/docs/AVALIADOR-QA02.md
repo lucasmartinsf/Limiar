@@ -1,5 +1,8 @@
 # Avaliador qa02.1
 
+> A rodada QA.02.1 foi encerrada reprovada. A versão seguinte, `qa02.2`, está em
+> [AVALIADOR-QA02-2.md](AVALIADOR-QA02-2.md). Este documento fica como registro da qa02.1.
+
 Entrega da NÚCLEO.05.QA.02, de 2026-12-17, conforme a [tarefa](../../.agents/tasks/NUCLEO.05.QA.02.md). Offline, US$ 0.
 Base `bec6613`.
 

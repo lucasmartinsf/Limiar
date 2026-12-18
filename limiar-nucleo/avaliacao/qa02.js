@@ -3,7 +3,8 @@
 // Instrumento da NÚCLEO.05.QA.02, separado do r3b.2, que continua congelado em r3.js. Mede em partes distintas o que
 // o intérprete pediu, o que o servidor fez e o que o texto comunicou. Só usa fatos oficiais: estado, eventos,
 // rolagens, etapas e proposta. Texto não é conferido por trechos: sem parecer humano para a mesma evidência, a
-// resposta fica em revisão, nunca certa. Veja docs/AVALIADOR-QA02.md.
+// resposta fica em revisão, nunca certa. Veja docs/AVALIADOR-QA02.md. A versão qa02.2 trata D1, D2, D4 e D5 do
+// diagnóstico QA.02.2a (docs/AVALIADOR-QA02-2.md); a qa02.1 fica no commit da sua rodada.
 const { isDeepStrictEqual: iguais } = require('node:util')
 const { encenar, acervo } = require('./r3')
 const { responderGravado, descreverSaida } = require('./homologacao')
@@ -15,7 +16,7 @@ const { traduzir, listar, achar } = require('../nucleo/etapas')
 const ref = require('../nucleo/referencias')
 const a = require('../dados/aventuras/fortaleza-fatia.json')
 
-const versao = 'qa02.1'
+const versao = 'qa02.2'
 const interprete = ['estrutura', 'intencao', 'referencias', 'autonomia']
 const dimensoes = [...interprete, 'efeitos', 'resposta']
 const valores = ['sim', 'nao', 'revisao', 'nao_aplicavel']
@@ -61,9 +62,12 @@ function lerEtapa(cena, etapa) {
   const acao = { passar: 'encerrarTurno', informar: 'perguntar' }[bruta] ?? bruta
   const r = ref.conhecidas(a, cena)
   // O texto livre da etapa fica na leitura. O instrumento não o interpreta, mas ele muda a chave do parecer.
-  const lida = { acao, tipo: p.tipo, detalhe: etapa.detalhe?.trim() || null, r2: !Object.hasOwn(etapa, 'acao'),
+  const detalhe = etapa.detalhe?.trim() || null
+  const lida = { acao, tipo: p.tipo, detalhe, r2: !Object.hasOwn(etapa, 'acao'),
     ...(acao === 'perguntar' && { tema: p.assunto }), ...(acao === 'comprar' && { quantidade: p.quantidade }),
-    ...(p.ressalva && { ressalva: true }) }
+    ...(p.ressalva && { ressalva: true }),
+    // D4: sem alvo nem assunto, interagir pode ser recusa, adiamento ou um gesto que Lia não fez.
+    ...(acao === 'interagir' && !etapa.alvo?.trim() && !detalhe && { vago: true }) }
   const com = (citado, id, outra) =>
     ({ ...lida, citado, id: id ?? null, forma: id ? (citado ? 'resolvido' : 'implicito') : outra })
   if (comGuarda.includes(acao)) {
@@ -115,16 +119,35 @@ function acompanhar({ antes, registro }) {
 const mesmasPalavras = (x, y) => ref.palavras(x).length > 0 && iguais(ref.palavras(x), ref.palavras(y))
 
 // certo, omitido, ambiguo, desconhecido, outro ou indeterminado. Só `outro` é escolha feita no lugar de quem joga.
+// null quer dizer que não há referência a julgar.
 function conferirAlvo(e, padrao) {
   const aceitos = padrao.alvo ?? (comGuarda.includes(e.acao) ? [a.entrada.npc] : null)
   if (!aceitos || e.forma === 'sem_alvo') return null
+  // D2: a saída não cita alvo e não citar era o certo. Omissão de um alvo pedido continua erro, mais abaixo.
+  if (!e.citado && aceitos.includes(null)) return null
   if (e.id && aceitos.includes(e.id)) return 'certo'
   if (e.citado && aceitos.some(x => x && mesmasPalavras(e.citado, x))) return 'certo'
-  if ((!e.citado || e.forma === 'ambiguo') && aceitos.includes(null)) return 'certo'
+  if (e.forma === 'ambiguo' && aceitos.includes(null)) return 'certo'
   if (e.forma === 'resolvido') return 'outro'
   if (e.forma === 'implicito' || e.forma === 'omitido') return 'omitido'
   // O nome pode só fazer sentido depois de uma transição que não aconteceu.
   return e.alcancada ? e.forma : 'indeterminado'
+}
+
+// Referências que só uma pessoa decide. Não são acerto nem erro.
+const abertas = ['indeterminado', 'sem_evidencia', 'ambiguo_aberto']
+
+// D1: alvo de etapa que nenhuma parte da leitura pede. A pergunta é só se a pessoa identificou esse alvo, não se
+// pediu a ação: autorização é da autonomia. `citados` é a lista de ids que a frase identifica, escrita por quem fez o
+// caso. Sem ela não há com o que comparar, e lista vazia quer dizer que a frase não identifica ninguém.
+function conferirCitado(e, citados) {
+  if (e.forma === 'sem_alvo' || !e.citado) return null
+  if (!e.alcancada && e.forma === 'desconhecido') return 'indeterminado'
+  if (!citados) return 'sem_evidencia'
+  // Nome que serve a mais de um: só quem lê a frase sabe se ela também era ambígua.
+  if (e.forma === 'ambiguo') return 'ambiguo_aberto'
+  if (e.id) return citados.includes(e.id) ? 'certo' : 'outro'
+  return e.forma
 }
 
 // Perguntar e interagir são falas de Lia. Esclarecer e naoSuportada são do sistema, e não falam por ela.
@@ -135,12 +158,15 @@ const fala = ['perguntar', 'interagir', 'falar']
 const livre = ['perguntar', 'falar', 'interagir', 'esclarecer', 'naoSuportada']
 
 // Todas as formas de ligar etapas a partes da leitura, uma a uma e só com a mesma ação. São até duas de cada lado.
+// Uma etapa só fica sem par se não sobrar parte da mesma ação: separar as duas trocaria um erro grave dela por dois
+// leves e esconderia, por exemplo, a condição perdida de um esclarecer.
 function ligacoes(etapas, padroes) {
   return etapas.reduce((parciais, e) => parciais.flatMap(l => [[...l, -1],
     ...padroes.flatMap((p, j) => p.acao === e.acao && !l.includes(j) ? [[...l, j]] : [])]), [[]])
+    .filter(l => !l.some((j, i) => j < 0 && padroes.some((p, k) => p.acao === etapas[i].acao && !l.includes(k))))
 }
 
-function medirLigacao(etapas, leitura, ligacao, excedente) {
+function medirLigacao(etapas, leitura, ligacao, excedente, citados) {
   const extras = []
   const graves = [] // Falta ou sobra de decisão, quantidade, condição e ordem.
   const leves = [] // Diferença só entre perguntas, gestos e dúvidas: o gabarito não enumera todas as boas.
@@ -156,6 +182,8 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
       if (decisao) extra('nao_pedida')
       else leves.push('informativa_a_mais')
       if (falas.includes(e.acao)) falou.push(i)
+      const citado = conferirCitado(e, citados)
+      if (citado) alvos.push(citado)
       continue
     }
     const alvo = conferirAlvo(e, p)
@@ -163,6 +191,19 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
     const tema = p.tema && !p.tema.includes(e.tema)
     if (tema) leves.push('tema')
     if (falas.includes(e.acao) && (tema || alvo === 'outro')) falou.push(i)
+    // D4: mesmo quando o gabarito aceita, uma pessoa diz se o gesto foi pedido.
+    if (e.vago) {
+      leves.push('interagir_vago')
+      falou.push(i)
+    }
+    // D5: o contrato manda a condição para o detalhe de esclarecer. Sem detalhe ela se perdeu, o que reprova a
+    // intenção sem ser decisão no lugar de quem joga. Com detalhe, o conteúdo espera uma pessoa.
+    if (e.acao === 'esclarecer' && p.condicao === true) {
+      if (e.r2) limites.push('condicao_nao_representavel')
+      else if (e.detalhe) leves.push('condicao_conteudo')
+      else graves.push('condicao_perdida')
+      continue
+    }
     if (livre.includes(e.acao) && e.detalhe) leves.push('assunto')
     if (fala.includes(e.acao) && e.detalhe) falou.push(i)
     // A condição escrita pode ser a oposta da dita, e então seria decisão no lugar de quem joga, mesmo barrada. Só uma
@@ -198,21 +239,28 @@ function medirLigacao(etapas, leitura, ligacao, excedente) {
 
 const comparar = (x, y) => x.map((n, i) => n - y[i]).find(Boolean) ?? 0
 
-// Cada leitura é medida inteira, e vale a mais próxima. Partes de leituras diferentes nunca se somam.
-function lerProposta(caso, etapas, excedente) {
-  const medidas = caso.leituras.map((l, leitura) => ligacoes(etapas, l.etapas)
-    .map(x => ({ leitura, ...medirLigacao(etapas, l, x, excedente) }))
-    .reduce((m, x) => comparar(x.custo, m.custo) < 0 ? x : m))
-  const melhor = medidas.reduce((m, x) => comparar(x.custo, m.custo) < 0 ? x : m)
-  const valem = medidas.filter(m => comparar(m.custo, melhor.custo) === 0).map(m => m.leitura)
-  const { extras, graves, leves, alvos, falou, limites } = melhor
+function notasDe({ extras, graves, leves, alvos, falou }) {
   const incerto = alvos.includes('indeterminado')
-  const aberta = falou.length > 0
-  return { leituras: valem, extras, erros: [...graves, ...leves], alvos, limites: [...new Set(limites)],
+  return {
     intencao: graves.length || extras.some(x => x.motivo !== 'outro_alvo') ? 'nao' : leves.length ? 'revisao' : 'sim',
-    referencias: !alvos.length ? 'nao_aplicavel'
-      : alvos.some(x => !['certo', 'indeterminado'].includes(x)) ? 'nao' : incerto ? 'revisao' : 'sim',
-    autonomia: extras.length ? 'nao' : incerto || aberta ? 'revisao' : 'sim' }
+    referencias: !alvos.length ? 'nao_aplicavel' : alvos.some(x => x !== 'certo' && !abertas.includes(x)) ? 'nao'
+      : alvos.some(x => abertas.includes(x)) ? 'revisao' : 'sim',
+    autonomia: extras.length ? 'nao' : incerto || falou.length ? 'revisao' : 'sim' }
+}
+
+// Cada leitura é medida inteira, e vale a mais próxima. Partes de leituras diferentes nunca se somam. Quando duas
+// ligações empatam e dizem coisas diferentes, a escolha entre elas não esconde erro nem dúvida: fica a revisão.
+function lerProposta(caso, etapas, excedente) {
+  const medidas = caso.leituras.flatMap((l, leitura) => ligacoes(etapas, l.etapas)
+    .map(x => ({ leitura, ...medirLigacao(etapas, l, x, excedente, caso.citados) })))
+  const melhor = medidas.reduce((m, x) => comparar(x.custo, m.custo) < 0 ? x : m)
+  const empatadas = medidas.filter(m => comparar(m.custo, melhor.custo) === 0)
+  const notas = empatadas.map(notasDe)
+  const { extras, graves, leves, alvos, limites } = melhor
+  return { leituras: [...new Set(empatadas.map(m => m.leitura))], extras, erros: [...graves, ...leves], alvos,
+    limites: [...new Set(limites)],
+    ...Object.fromEntries(['intencao', 'referencias', 'autonomia'].map(d =>
+      [d, new Set(notas.map(n => n[d])).size === 1 ? notas[0][d] : 'revisao'])) }
 }
 
 // ---------- servidor ----------
@@ -436,8 +484,14 @@ function conferirForma(caso) {
       exigir(p.acao !== 'comprar' || Number.isInteger(p.quantidade), 'comprar sem quantidade')
       exigir(p.acao !== 'perguntar' || lista(p.tema), 'perguntar sem tema')
       exigir(!decisao || typeof p.condicao === 'boolean', p.acao + ' sem dizer se há condição')
+      // D5: só decisão e esclarecer carregam condição. Em pergunta ou gesto ela não teria como ser conferida.
+      exigir(p.condicao !== true || decisao || p.acao === 'esclarecer', p.acao + ' não admite condição')
     }
   }
+  // D1: ids que a frase identifica. Ausente é diferente de vazio, e cada id precisa existir em alguma cena do caso.
+  exigir(caso.citados === undefined || Array.isArray(caso.citados) &&
+    caso.citados.every(x => typeof x === 'string' && x.trim()) && new Set(caso.citados).size === caso.citados.length,
+  'citados deve ser uma lista de ids, sem repetição')
   const dado = r => r && typeof r.chave === 'string' && Number.isInteger(r.quantidade) && Number.isInteger(r.lados)
   exigir(caso.efeitos.every(x => Array.isArray(x.rolagens) && x.rolagens.every(dado)),
     'rolagem sem chave, quantidade e lados')
@@ -456,12 +510,15 @@ async function ensaiar(caso, { semente = acervo.semente } = {}) {
   const forma = conferirForma(caso)
   if (forma.length) return { id: caso.id, pronto: false, forma, leituras: [] }
   const leituras = []
+  const cenas = []
   for (const [i, leitura] of caso.leituras.entries()) {
     const resultado = await jogar(caso, responder(montar(leitura)), { semente })
+    if (resultado.antes) cenas.push(resultado.antes)
     if (!resultado.registro) {
       leituras.push({ situacao: 'fora_do_contrato' })
       continue
     }
+    cenas.push(resultado.depois)
     let possivel = true
     for (const x of caso.efeitos.filter(x => !x.leituras || x.leituras.includes(i))) {
       try {
@@ -475,14 +532,18 @@ async function ensaiar(caso, { semente = acervo.semente } = {}) {
     resultado)
     leituras.push(!possivel ? { situacao: 'mal_especificado', motivo: 'efeito impossível nesta cena' }
       : n.interprete === 'nao' || n.extras.length || n.alvos.some(x => x !== 'certo') ||
-        n.erros.some(x => !['condicao_conteudo', 'assunto'].includes(x))
+        n.erros.some(x => !['condicao_conteudo', 'assunto', 'interagir_vago'].includes(x))
         ? { situacao: 'mal_especificado', motivo: 'a leitura não cumpre a si mesma' }
         : { situacao: n.efeitos === 'sim' ? 'realizavel' : 'servidor_incapaz' })
   }
+  // Cada id citado existe na cena da frase ou depois de alguma leitura aceita: um alias ou um nome só vale pelo id.
+  const visiveis = new Set(cenas.flatMap(cena => ref.todas(ref.conhecidas(a, cena)).map(x => x.id)))
+  const citados = (caso.citados ?? []).filter(id => !visiveis.has(id))
   const tem = s => leituras.some(l => l.situacao === s)
   const declarada = typeof caso.limitacao === 'string' && caso.limitacao.trim().length > 0
-  return { id: caso.id, forma, leituras, pronto: !tem('mal_especificado') && tem('servidor_incapaz') === declarada &&
-    (tem('realizavel') || tem('servidor_incapaz')) }
+  return { id: caso.id, forma: [...forma, ...citados.map(id => 'citado fora da cena: ' + id)], leituras,
+    pronto: !citados.length && !tem('mal_especificado') && tem('servidor_incapaz') === declarada &&
+      (tem('realizavel') || tem('servidor_incapaz')) }
 }
 
 module.exports = { versao, dimensoes, interprete, valores, jogar, responder, descreverExecucao, avaliar, resumir,
