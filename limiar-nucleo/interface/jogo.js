@@ -169,7 +169,7 @@ function enviar(rota, acao, texto) {
     const chave = JSON.stringify([rota, revisao, acao, texto])
     if (tentativa?.chave !== chave) tentativa = { chave, operacao: crypto.randomUUID() }
     const pedido = { operacao: tentativa.operacao, revisao, acao, texto }
-    const dados = await requisitar(rota, globalThis.alpha?.preparar(pedido, atual) ?? pedido)
+    const dados = globalThis.alpha ? await globalThis.alpha.enviar(rota, pedido, atual) : await requisitar(rota, pedido)
     tentativa = null
     // Apaga só o texto confirmado, nunca um rascunho diferente.
     if (texto && el('texto').value.trim() === texto) el('texto').value = ''

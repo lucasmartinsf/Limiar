@@ -65,20 +65,77 @@ async function testar() {
   const r = await post(rota, p)
   const retry = await post(rota, p)
   if (r.pendente.id !== retry.pendente.id || retry.orcamento.usadas !== 1) throw Error('Reenvio')
-  return 'sessão, proposta, cancelamento, confirmação, reabertura, bloqueio, parada e retry HTTP'
+  const lenta = await post('/campanhas', { ...nova, operacao: crypto.randomUUID() })
+  jogo.contentWindow.location.hash = lenta.id
+  jogo.contentWindow.location.reload()
+  await esperar('sessão lenta', () => livre() && barra().includes('0/3'))
+  await fetch('/medir')
+  el('#texto').value = 'Pedido lento'
+  el('#mensagem').requestSubmit()
+  await fetch('/iniciou', { signal: AbortSignal.timeout(5000) })
+  const parar = el('#atividade button')
+  if (!parar || parar.closest('[inert]') || !el('main').inert || !el('#campanhas').disabled) {
+    throw Error('Durante a espera só a parada deve estar acessível')
+  }
+  parar.focus()
+  const { x, y, width, height } = parar.getBoundingClientRect()
+  const alvo = jogo.contentDocument.elementFromPoint(x + width / 2, y + height / 2)
+  if (jogo.contentDocument.activeElement !== parar || !parar.contains(alvo)) throw Error('Parada inacessível')
+  if (!el('#atividade').textContent.includes('cobrança')) throw Error('Aviso de cobrança ausente')
+  parar.click()
+  parar.click()
+  const encerrada = () => livre() && barra().includes('Sessão encerrada') && barra().includes('1/3')
+  await esperar('parada antes do recibo', () => encerrada() && barra().includes('RESERVADA'))
+  await fetch('/liberar')
+  await esperar('recibo após parada', () => encerrada() && barra().includes('OK'))
+  const pagina = jogo.contentDocument
+  jogo.contentWindow.location.reload()
+  await esperar('parada persistente', () => jogo.contentDocument !== pagina && encerrada() && barra().includes('OK'))
+  const salva = await (await fetch('/campanhas/' + lenta.id)).json()
+  const contagem = await (await fetch('/contagem')).json()
+  if (!salva.parada || salva.pendente || salva.revisao !== 1 || salva.orcamento.saldo !== 0.002 ||
+    salva.ultima.custo !== 0.001 || contagem.paradas !== 1 || contagem.chamadas !== 1 || contagem.textos !== 1) {
+    throw Error('Proposta tardia, custo incorreto ou operação duplicada')
+  }
+  return 'sessão, revisão, bloqueio, retry HTTP, parada durante a espera, recibo tardio e recarga'
 }
 
 async function executar(binario) {
   if (!binario) throw Error('Informe o caminho do Chromium')
   const diretorio = mkdtempSync(path.join(tmpdir(), 'alpha-browser-'))
-  const app = servidor({ modo: 'mock', diretorio })
+  const iniciou = Promise.withResolvers()
+  const liberar = Promise.withResolvers()
+  const contagem = { chamadas: 0, paradas: 0, textos: 0 }
+  let lenta = false
+  const app = servidor({ modo: 'mock', diretorio, mock: async req => {
+    if (JSON.parse(req.prompt).texto === 'Pedido lento') {
+      contagem.chamadas++
+      iniciou.resolve()
+      await liberar.promise
+    }
+    return { output: req.fixture, usage: { input_tokens: 0, output_tokens: 0 } }
+  } })
   const [atender] = app.listeners('request')
   let terminar
   app.removeListener('request', atender)
   app.on('request', (req, res) => {
+    if (req.url === '/medir') {
+      lenta = true
+      return res.end()
+    }
+    if (req.url === '/iniciou') return iniciou.promise.then(() => res.end())
+    if (req.url === '/liberar') {
+      liberar.resolve()
+      return res.end()
+    }
+    if (req.url === '/contagem') return res.end(JSON.stringify(contagem))
+    if (lenta && req.method === 'POST') {
+      if (req.url.endsWith('/parar')) contagem.paradas++
+      if (req.url.endsWith('/texto')) contagem.textos++
+    }
     if (req.url === '/ensaio') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
-      return res.end(`<iframe src="/"></iframe><img src="/aguardar"><script>
+      return res.end(`<iframe width="960" height="700" src="/"></iframe><img src="/aguardar"><script>
         (${testar})().then(r => document.title = 'OK ' + r, e => document.title = 'ERRO ' + e.message)
           .finally(() => fetch('/fim'))
       </script>`)
@@ -108,6 +165,7 @@ async function executar(binario) {
     if (!resultado?.startsWith('OK ')) throw Error(resultado ?? 'Sem resultado')
     console.log(resultado)
   } finally {
+    liberar.resolve()
     app.close()
     app.closeAllConnections()
     await once(app, 'close')

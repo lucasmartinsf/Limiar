@@ -48,9 +48,45 @@ globalThis.alpha = (() => {
     escolha.onchange()
   }
 
-  function preparar(p, c) {
-    if (c) return { ...p, versao: c.versao }
-    return { ...p, versao: 0, perfil: escolha.value, autorizar: consentimento.checked }
+  function enviar(rota, p, c) {
+    if (!c) return requisitar(rota, { ...p, versao: 0, perfil: escolha.value, autorizar: consentimento.checked })
+    const pedido = { ...p, versao: c.versao }
+    if (!p.texto) return requisitar(rota, pedido)
+
+    // Só a parada fica fora de main. A espera termina quando a mesa confirma o encerramento.
+    const atividade = el('atividade')
+    const aviso = 'Parar não anula a cobrança de uma chamada já enviada.'
+    atividade.append(criar('span', aviso))
+    const fim = Promise.withResolvers()
+    let parando = false
+    let recibo
+    const parar = botao(atividade, 'Parar sessão', 'voltar', async () => {
+      if (parando) return
+      parando = true
+      parar.disabled = true
+      atividade.textContent = 'Encerrando a sessão…'
+      const url = api + '/' + c.id
+      const comando = { operacao: crypto.randomUUID(), revisao: c.revisao, versao: c.versao }
+      // Se a confirmação se perder, consultar a sessão sem repetir nenhum POST.
+      const estado = await requisitar(url + '/parar', comando).catch(() => requisitar(url)).catch(() => null)
+      if (recibo && (!estado || recibo.versao > estado.versao)) return fim.resolve(recibo)
+      if (estado?.parada) return fim.resolve(estado)
+      desatualizar(true)
+      fim.reject(new Error('parada_incerta'))
+    })
+    requisitar(rota, pedido).then(dados => {
+      if (!parando) return fim.resolve(dados)
+      // Um texto já resolvido no servidor pode chegar depois do clique com uma proposta obsoleta.
+      if (!dados.parada) return
+      recibo = dados
+      if (atual?.id === c.id && atual.parada && dados.versao > atual.versao) {
+        atual = dados
+        painel(dados)
+      }
+    }, erro => {
+      if (!parando) fim.reject(erro)
+    })
+    return fim.promise
   }
 
   function decidir(c, rota) {
@@ -131,5 +167,5 @@ globalThis.alpha = (() => {
     if (c.pendente) revisar(c)
   }
 
-  return { menu, preparar, mostrar: painel }
+  return { menu, enviar, mostrar: painel }
 })()

@@ -20,6 +20,8 @@ node limiar-nucleo/servidor/alpha/http.js --mock
 3. Em outra sessão, envie “Pago a Nara e atravesso.”. Confira os termos, aceite pelo botão ou com “sim” e
    autorize o débito. Lia continua no portão até você confirmar o deslocamento na revisão seguinte.
 4. “Campanhas” lista somente sessões descartáveis desse modo. “Parar sessão” encerra a sessão para escrita.
+   Durante a interpretação, somente “Parar sessão” fica disponível no aviso de progresso. A mesa encerra a sessão
+   sem esperar pelo intérprete. O recibo tardio atualiza o saldo sem reabrir a sessão ou criar uma proposta.
    Para desligar o servidor, use Ctrl+C no terminal. Encerrar não estorna uma chamada enviada.
    Não use conteúdo privado. O diário e o rascunho ficam em disco local sem criptografia.
 
@@ -92,6 +94,7 @@ O limite local não garante um teto absoluto na fatura externa.
 - `node limiar-nucleo/testes/alpha-navegador.js "C:\Program Files\Google\Chrome\Application\chrome.exe"`
   passou em Chrome headless com perfil temporário. A página de teste enquadra a interface na mesma origem apenas
   durante o ensaio. Verifica criação, cancelamento, confirmação, reabertura, bloqueio, parada e repetição HTTP.
+  Um mock com resposta retida verifica a parada antes do recibo, a contagem de envios e a recarga após a resposta.
 - Suíte do núcleo na base desta branch com a entrega teve 285/286. A asserção em
   `testes/qa02-validar.test.js:70` exige aprovação nula, mas a régua está aprovada. A correção pertence à
   QA.02.2c (MSG-20261217-GPT-027) na master mais recente. Legado 200/200,
