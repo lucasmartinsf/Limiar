@@ -1,0 +1,35 @@
+#atividade:has(button) {
+  display: grid; justify-items: center; gap: 6px; width: min(94vw, 480px); text-align: center;
+}
+#atividade button { pointer-events: auto }
+#atividade span { font-size: 13px }
+#alpha, .decisoes {
+  display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;
+}
+#alpha {
+  padding: 10px 16px; border: 1px solid #49504f; border-radius: 12px; background: #151f29;
+  font-size: 14px; color: var(--muted);
+}
+#alpha strong, #revisar .alvo { color: var(--ouro) }
+#alpha select {
+  font: inherit; max-width: 100%; border: 1px solid #596677; padding: 8px; border-radius: 6px;
+  background: #101923;
+}
+#alpha label { cursor: pointer }
+#alpha input { margin-right: 10px; accent-color: var(--ouro) }
+#alpha button { margin-left: auto; font-size: 14px; min-height: 34px; padding: 6px 12px }
+#revisar {
+  background: var(--painel); color: inherit; border: 1px solid #675c4c; width: min(94vw, 520px);
+  border-radius: 16px; padding: 26px; overflow-wrap: anywhere;
+}
+#revisar::backdrop { background: #050b12c9 }
+#revisar h2 { font: 28px Georgia, serif; margin: 6px 0 12px }
+#revisar p { margin: 10px 0 }
+#revisar .alvo { font-weight: 600 }
+#revisar .ressalva, #alpha .ressalva { color: var(--falha) }
+.decisoes { justify-content: space-between; margin-top: 20px }
+#mensagem[inert], #comandos[inert] { opacity: .65 }
+@media (max-width: 760px) {
+  #alpha { gap: 6px 12px }
+  #revisar { padding: 18px }
+}

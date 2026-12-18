@@ -1,0 +1,166 @@
+'use strict'
+
+const { hash, idValido } = require('../arquivos')
+const { ErroOperacao } = require('../campanhas')
+const { projetar } = require('../http')
+const { campos, inteiro, exigir } = require('../../nucleo/integridade')
+const { listar } = require('../../nucleo/etapas')
+const { aceiteTextual } = require('../../nucleo/jogada')
+const acoes = require('../../nucleo/acoes')
+const { motor } = require('./disco')
+const { extrato, reservar, consultar } = require('./orcamento')
+const { propor, confirmar } = require('./revisao')
+
+const extras = {
+  criar: ['perfil', 'autorizar'], texto: ['texto'], acao: ['acao'], pendencia: ['acao'],
+  aprovar: ['proposta'], cancelar: ['proposta'], parar: [], desfazer: []
+}
+
+function validar(rota, p) {
+  try {
+    exigir(Object.hasOwn(extras, rota))
+    campos(p, ['operacao', 'revisao', 'versao', ...extras[rota]])
+    exigir(typeof p.operacao === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(p.operacao))
+    inteiro(p.revisao)
+    inteiro(p.versao)
+    if (rota === 'criar') exigir(!p.versao && !p.revisao && p.autorizar === true)
+    if (rota === 'texto') exigir(typeof p.texto === 'string' && p.texto.trim() && p.texto.length <= 500)
+    if (['acao', 'pendencia'].includes(rota)) acoes.validar(p.acao, rota === 'pendencia')
+  } catch {
+    throw new ErroOperacao(400, 'pedido_invalido')
+  }
+}
+
+function verificar(condicao, motivo = 'revisao_divergente') {
+  if (!condicao) throw new ErroOperacao(409, motivo)
+}
+
+function contexto(a, c) {
+  const percurso = c.percurso
+  const id = percurso.length > 1 ? percurso[0] : a.inicio.local
+  const origem = percurso.length ? { id, nome: a.locais.find(l => l.id === id).nome } : null
+  return { ...projetar(a, { ...c, chat: c.chat.slice(-3) }), origem }
+}
+
+function servico(disco, politica, mock) {
+  function menu() {
+    const perfis = politica.opcoes.map(perfil => extrato({
+      perfil, assinatura: politica.assinatura, tentativas: []
+    }, politica))
+    return { campanhas: disco.listar(), perfis }
+  }
+
+  async function mostrar(s) {
+    const jogo = motor(s)
+    const c = await jogo.carregar(s.id)
+    const pendente = s.pendente && { id: s.pendente.id, ...s.pendente.resumo }
+    const ultima = s.tentativas.at(-1)
+    return {
+      ...projetar(jogo.aventura, c), versao: s.versao, parada: s.parada, pendente,
+      orcamento: extrato(s, politica), erroAlpha: s.erro,
+      ultima: ultima && { status: ultima.status, ms: ultima.ms, tokens: ultima.tokens,
+        custo: ultima.custo === null ? null : ultima.custo / 1e9 }
+    }
+  }
+
+  async function criar(p) {
+    validar('criar', p)
+    const perfil = politica.opcoes.find(x => x.contrato === p.perfil)
+    verificar(perfil && politica.vigente(), 'configuracao_invalida')
+    const s = {
+      autorizacao: politica.autorizacao, assinatura: politica.assinatura, perfil, tentativas: [],
+      operacoes: [], pendente: null, depois: null, parada: false, erro: null
+    }
+    const operacao = hash(JSON.stringify(['alpha', politica.assinatura, p.operacao]))
+    const c = await motor(s).criar({ operacao, revisao: 0 })
+    s.id = c.id
+    try {
+      disco.gravar(s)
+    } catch (erro) {
+      if (!(erro instanceof ErroOperacao) || !disco.listar().includes(s.id)) throw erro
+      const anterior = disco.ler(s.id)
+      verificar(anterior.perfil.contrato === p.perfil, 'identificador_incompativel')
+      return mostrar(anterior)
+    }
+    return mostrar(s)
+  }
+
+  async function preparar(s, jogo, c, p) {
+    const { acao, texto, operacao } = p
+    const a = jogo.aventura
+    let plano = { operacao, ordem: 1 }
+    if (acao?.tipo === 'confirmar' || (c.proposta && texto && aceiteTextual(texto))) {
+      verificar(c.proposta && (!acao || c.proposta.id === acao.proposta), 'proposta_vencida')
+      const depois = s.depois?.oferta === c.proposta.id ? s.depois.proxima : null
+      plano.aceite = c.proposta.id
+      plano.texto = depois?.texto ?? texto ?? 'Confirmar pagamento'
+      plano.passos = [{ tipo: 'confirmar' }, ...(depois?.passos ?? [])]
+    } else if (acao) {
+      plano = { ...plano, manual: true, texto: acao.tipo, passos: [acao] }
+    } else {
+      if (!reservar(s, politica, operacao)) {
+        s.erro = s.ultimoBloqueio.motivo
+        return
+      }
+      disco.gravar(s)
+      const resposta = await consultar(s, contexto(a, c), texto, mock)
+      // Parar durante a espera preserva o recibo, mas nunca oferece a resposta tardia.
+      const atual = disco.ler(c.id)
+      if (atual.parada) {
+        Object.assign(s, atual, { tentativas: s.tentativas })
+        return
+      }
+      if (!resposta) {
+        s.erro = 'Falha do intérprete. Confira o orçamento antes de um novo pedido.'
+        return
+      }
+      plano = { ...plano, texto, passos: listar(resposta), excedente: resposta.excedente }
+    }
+    s.pendente = propor(a, c, plano)
+  }
+
+  async function executar(id, rota, p) {
+    if (!idValido(id) || rota === 'criar') throw new ErroOperacao(400, 'pedido_invalido')
+    validar(rota, p)
+    // A trava cobre a leitura, a nova validação e o commit. O CAS cobre outros processos.
+    const aplicar = () => decidir(id, rota, p)
+    return rota === 'aprovar' ? disco.exclusivo(id, aplicar) : aplicar()
+  }
+
+  async function decidir(id, rota, p) {
+    const s = disco.ler(id)
+    const digest = hash(JSON.stringify([rota, p]))
+    const anterior = s.operacoes.find(o => o.id === p.operacao)
+    if (anterior) {
+      verificar(digest === anterior.digest, 'identificador_incompativel')
+      return mostrar(s)
+    }
+    verificar(!s.parada, 'sessao_encerrada')
+    const jogo = motor(s)
+    const c = await jogo.carregar(id)
+    verificar(c.revisao === p.revisao && (rota === 'parar' || s.versao === p.versao))
+    s.operacoes.push({ id: p.operacao, digest })
+    s.erro = null
+    if (rota === 'parar') {
+      s.parada = true
+      s.pendente = s.depois = null
+    } else if (rota === 'aprovar' || rota === 'cancelar') {
+      verificar(s.pendente && s.pendente.id === p.proposta, 'proposta_vencida')
+      if (rota === 'cancelar') s.pendente = null
+      else await confirmar(jogo, c, s, p)
+    } else {
+      verificar(!s.pendente, 'proposta_vencida')
+      verificar(s.tentativas.at(-1)?.status !== 'RESERVADA', 'reserva_pendente')
+      if (rota === 'desfazer') {
+        await jogo.desfazer(id, { operacao: p.operacao, revisao: c.revisao })
+        s.depois = null
+      } else await preparar(s, jogo, c, p)
+    }
+    disco.gravar(s)
+    return mostrar(s)
+  }
+
+  return { criar, executar, menu, carregar: async id => mostrar(disco.ler(id)) }
+}
+
+module.exports = { servico }

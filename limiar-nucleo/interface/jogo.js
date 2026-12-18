@@ -168,7 +168,8 @@ function enviar(rota, acao, texto) {
     const revisao = atual?.revisao ?? 0
     const chave = JSON.stringify([rota, revisao, acao, texto])
     if (tentativa?.chave !== chave) tentativa = { chave, operacao: crypto.randomUUID() }
-    const dados = await requisitar(rota, { operacao: tentativa.operacao, revisao, acao, texto })
+    const pedido = { operacao: tentativa.operacao, revisao, acao, texto }
+    const dados = globalThis.alpha ? await globalThis.alpha.enviar(rota, pedido, atual) : await requisitar(rota, pedido)
     tentativa = null
     // Apaga só o texto confirmado, nunca um rascunho diferente.
     if (texto && el('texto').value.trim() === texto) el('texto').value = ''
@@ -512,6 +513,7 @@ function mostrar(c, interacao) {
   el('desfazer').disabled = !c.podeDesfazer
   comandos(c)
   diario(c, nova, interacao)
+  globalThis.alpha?.mostrar(c)
 }
 
 function retomar(id) {
@@ -521,7 +523,7 @@ function retomar(id) {
 
 function menu() {
   carregar(async () => {
-    const { campanhas } = await requisitar(api)
+    const { campanhas, perfis } = await requisitar(api)
     el('texto').value = ''
     el('anuncio').textContent = ''
     atual = null
@@ -538,6 +540,7 @@ function menu() {
       botao(el('lista'), 'Lia · ' + id.slice(0, 8), 'livro', () => retomar(id))
     }
     el('salvas').hidden = !campanhas.length
+    globalThis.alpha?.menu(perfis)
   }, { progresso: 'Carregando campanhas…', repetir: menu })
 }
 
