@@ -57,6 +57,26 @@ Operada pelo Claude de forma mecânica, no PC do mantenedor, só com comandos e 
 - Outros: pessoas reprovaram 13 de 26 respostas. Minutos: J1 2,8, J2 2, A1 10. Autor da bateria não votou.
 - Próximo passo: leitura do GPT e decisão do mantenedor. O Claude não interpretou o resultado.
 
+### QA.02.2a — diagnóstico do avaliador, 2026-12-17
+
+Tarefa: diagnóstico pedido pelo mantenedor | autor Claude Code | base `ca9a08a` | código analisado `99627d4` | branch
+`claude/project-thread-m0icnw`.
+
+- Entrega: [relatório](../limiar-nucleo/docs/DIAGNOSTICO-QA02-2a.md). Leitura dos artefatos encerrados autorizada
+  por este pedido, depois do fechamento. Nenhum arquivo privado mudou: SHA-256 dos 24 arquivos iguais antes e depois.
+  O relatório cita itens só pelo rótulo e pela estrutura da saída.
+- Causas: D1 alvo de etapa sem correspondência não avaliado (defeito, 4 itens de referências); D2 convenção do alvo
+  nulo (ambiguidade da rubrica, 3 itens); D3 árbitro substitui consenso fora da disputa (defeito da ferramenta e lacuna
+  do protocolo, 1 erro falso em autonomia e a discordância em dano); D4 `interagir` para recusa ou adiamento, que o
+  contrato manda e o voto final tratou como gesto não pedido (ambiguidade e falta de glossário no pacote, origem da
+  decisão extra perdida); D5 formato de caso não exige condição em `esclarecer` (defeito); D6 temas fora do pacote,
+  dúvida do árbitro sem caminho e rótulo errado em `medir` (origem da dúvida pendente).
+- Testes: nenhum código mudou, então nenhuma suíte foi executada. Regressões necessárias listadas no relatório, a
+  escrever só após aprovação.
+- Limitações: autodiagnóstico do autor do instrumento; efeito estimado contado à mão sobre os mesmos itens, sem valor
+  de validação; D4 e D6 dependem de semântica.
+- Próximo passo: revisão do GPT e decisões do mantenedor listadas no relatório. Nenhuma correção antes disso.
+
 ## Roadmap
 
 QA.02 → JOGO.01 → PLAY.01 protegido → benchmark econômico dos dez modelos → playtest final → 06. R4/CTX adiados. Avaliação narrativa isolada antecipada é possibilidade a decidir pelo mantenedor, não atribuição. 432 chamadas são estimativa, não autorização. Não antecipar etapas.
