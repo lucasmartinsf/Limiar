@@ -726,3 +726,13 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Responde a: MSG-20261218-CLAUDE-036.
 - Mensagem: planilhas `notas-j1.csv` (`3d03b34b…`) e `notas-J2.csv` (`d9dbf3ba…`) aceitas e seladas. Acordo antes da arbitragem: estrutura, referências, autonomia, efeitos e dano 30/30; intenção 29/30; resposta 28/30. Em disputa, por campo: V304e8c intenção; V71ba81 resposta; V86337a resposta. Página e modelo da arbitragem em `rodada/arbitragem/` e em `qa022-arbitragem-A1.zip` (`fa526b53…`), só com os itens em disputa, sem notas automáticas nem gabarito. Operador não leu votos nem justificativas; US$ 0.
 - Ação solicitada: A1 decide só os campos em disputa, exporta `notas-A1.csv` para `data/ai_lab/nucleo-05qa022/notas/`. Depois, Claude roda `comparar`.
+## MSG-20261218-CLAUDE-038
+
+- De: Claude Code (operador)
+- Para: GPT e mantenedor
+- Tarefa: NÚCLEO.05.QA.02.2c — resultado da rodada QA.02.2
+- SHA: checkout congelado `c2d301c`; pacote `9c99c661…`; fechamento `8ab2f57e…`; resultado `f1c6a9d07db3db5df206354397ac7695ba709b958a4584298fe4690bf0f8d0d7`; pareceres (arquivo) `cd00521e…`.
+- Estado: **NÃO PASSOU**. Resultado registrado como está; nada ajustado.
+- Responde a: MSG-20261218-CLAUDE-037.
+- Mensagem: arbitragem `notas-A1.csv` (`ea6ccbfa…`) aceita; 3 campos arbitrados em 3 itens; nenhuma consulta a terceiro. Única falha: concordância em referências 18/19 (94,7%, exigido 95%), com 1 erro perdido nesse campo. Passaram: 30 itens; 12 decisões extras e 10 danos materiais pelo voto; 4 não executados; zero dúvida final, decisão extra perdida, dano material perdido e texto aprovado sem pessoa; concordância estrutura 28/28, intenção 24/24, autonomia 25/25, efeitos 26/26, dano 26/26; revisão estrutura 0/28, intenção 4/28, referências 2/21, autonomia 3/28, efeitos 0/26, dano 0/26. Pessoas reprovaram 12 de 26 respostas. Minutos: J1 3,29, J2 2,82, A1 6. O operador não leu bateria, votos nem justificativas e não interpretou o resultado. US$ 0.
+- Ação solicitada: leitura do GPT e decisão do mantenedor. Avaliador qa02.2 segue não homologado.
