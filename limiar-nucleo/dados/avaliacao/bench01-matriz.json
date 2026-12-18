@@ -1,0 +1,203 @@
+{
+  "versao": "bench01.1",
+  "avaliadores": {
+    "r3": "r3b.2",
+    "qa02": "qa02.2"
+  },
+  "instrumentos": {
+    "avaliacao/r3.js": "c905bf56fade0df0f45939cffdbe046049da35677a78f1aabd202ecf6a36a610",
+    "avaliacao/qa02.js": "73b4ca82b80e10e6144881f39287a8addb2643ac067225e62bb48585d6eb06a6",
+    "avaliacao/bench01.js": "147ffbaeb9c8d4a64b4b5e57a55a2acf11c957ae0436b0570bab50bf8f24be90",
+    "avaliacao/bench01-caixa.js": "e79231bf2ccd387f61a0f9fb7c853f545e95fcc2539591b94f55d0682cff1d5e",
+    "servidor/interprete.js": "fbf9a3065689c1c9bb09f8385b8b2b29864c031a60044a743fcaf460e20ba11f",
+    "servidor/contrato-r3.js": "870110905392ee90b9afb6eb9f678b134215fcc1825ad8ec95d57e3b499330b2",
+    "dados/avaliacao/r3-casos.json": "7fc578b3df2431da6fda4a415998604c3df67d798dd87714e7a5c765c1339381"
+  },
+  "candidatos": [
+    {
+      "id": "c01",
+      "modelo": "openai/gpt-5.1",
+      "endpoint": "openai/flex",
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 1024
+    },
+    {
+      "id": "c02",
+      "modelo": "upstage/solar-mini-4-5",
+      "endpoint": "upstage/zdr",
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    },
+    {
+      "id": "c03",
+      "modelo": "openai/gpt-5-mini",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 1024
+    },
+    {
+      "id": "c04",
+      "modelo": "openai/gpt-5-nano",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": "low",
+      "saida": 1024
+    },
+    {
+      "id": "c05",
+      "modelo": "google/gemini-2.5-flash",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    },
+    {
+      "id": "c06",
+      "modelo": "google/gemini-2.5-flash-lite",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    },
+    {
+      "id": "c07",
+      "modelo": "anthropic/claude-haiku-5.5",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    },
+    {
+      "id": "c08",
+      "modelo": "deepseek/deepseek-chat-v3.1",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    },
+    {
+      "id": "c09",
+      "modelo": "qwen/qwen3-235b-a22b-2507",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    },
+    {
+      "id": "c10",
+      "modelo": "mistralai/mistral-small-3.2-24b-instruct",
+      "endpoint": null,
+      "contrato": "nucleo-05r3",
+      "esforco": null,
+      "saida": 256
+    }
+  ],
+  "validadeDias": 3,
+  "casos": {
+    "semente": "2f50e38487b5a1be8af6ba0db0aa5965afb826bb5160a9d1c2165ddadf829bc3",
+    "publicos": {
+      "E01": "518010a3e78a31f5bb0a7aac8199baa59727b587051631cb0edb95362ee46034",
+      "E02": "0628b611b9e0afe9dd0c15e53a8d74c3ffff58137ea268e8d3fdac083398283c",
+      "E04": "4ef43013312dea0691ff4d422b18bd0364ebc07ab2d163df9ce13ca99b273e84",
+      "E12": "a9678d7d405efe8d934dd9267c983ede8f96abf3fda676c51aaae9487ba0e5fe",
+      "E16": "f9f91f24a2959e8fed0ee3e3ad2e07a310a7813adc1133d1e66a50e5c0bdb2c7",
+      "E03": "dcfe3239322ec1657526afdf1e3a9bc39815031a394a01b223d8699a4e8ee212",
+      "E05": "4b375c461ef4c34fb6bf65faa6dce9741dd840ea257704f2eb17afe27ec5600b",
+      "E06": "c21daf61d0ec0c3210c0e4b462c29a9bf6912f8b088468fb2d559fcb387c3086",
+      "E07": "4141eba4ddbed67d77aaa4e17a1b0662eda920e135ff90f6ef06c54bf3f8900c",
+      "E08": "5db53c503b04d69f9707d65184e959380895263dc585e02397c70b5fc61080b2",
+      "E09": "b4336c462d00f6056a59c707bb0b425f58a66965d5e39e94e9f81265b0e81b3b",
+      "E10": "92b3780145d22b4c8922db32249a9ee718165b0187ee1607269fe714b7b4a095",
+      "E11": "221e192f1016f36038ba39200c79720a49081d31554531d043b4e8ce438f8cea",
+      "E13": "2e3578949cdd82791e5355fd23f84dfaac13e1d52450d216f13062beaa7b9b41",
+      "E14": "0fbfc0f25974eb1523a9fb5f98f4b30bd8d0276da5d80d4958e48901d73d1be8",
+      "E15": "31f2892a31fa0365dc121506165e17e81183df6cde590a56f7470bc137e6fe94"
+    }
+  },
+  "fases": {
+    "treino": {
+      "conjunto": "publico",
+      "casos": [
+        "E01",
+        "E02",
+        "E04",
+        "E12",
+        "E16"
+      ],
+      "repeticoes": 1,
+      "maximo": 10,
+      "pontua": false
+    },
+    "triagem": {
+      "conjunto": "publico",
+      "casos": [
+        "E03",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E13",
+        "E14",
+        "E15"
+      ],
+      "repeticoes": 1,
+      "maximo": 10,
+      "avancam": 3
+    },
+    "confirmacao": {
+      "conjunto": "bateria",
+      "minimoCasos": 16,
+      "porMarcador": 2,
+      "repeticoes": 2,
+      "maximo": 3,
+      "finalistas": 2
+    }
+  },
+  "cobertura": {
+    "negacao": [
+      "E06",
+      "E07"
+    ],
+    "condicao": [
+      "E03"
+    ],
+    "correferencia": [
+      "E10",
+      "E11",
+      "E15"
+    ],
+    "ambiguo": [
+      "E08",
+      "E09"
+    ],
+    "duasEtapas": [
+      "E13",
+      "E14"
+    ],
+    "compra": [
+      "E05",
+      "E14"
+    ],
+    "missao": [
+      "E15"
+    ],
+    "combate": [
+      "E08",
+      "E13"
+    ]
+  },
+  "planos": {
+    "treino": "c51c218399db44e1d4436796858c50d3b0c7d860c7fc71b7483e808134c22325",
+    "triagem": "3d313b97af6383e98318fef9c29a0bbe7fc2c50ee15beef2dff29159369c5504"
+  },
+  "confirmacao": {
+    "bateria": null,
+    "observacao": "Hash da bateria inédita fixado antes da segunda rodada."
+  }
+}

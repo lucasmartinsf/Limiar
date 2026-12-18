@@ -1,0 +1,98 @@
+{
+  "versao": "bench01-candidatos.1",
+  "proposta": "2026-12-18",
+  "validadeDias": 3,
+  "nota": "Proposta de Claude Code para decisão do mantenedor. Nenhum catálogo ou provedor foi consultado. Preço, contexto ou suporte nulo é desconhecido e bloqueia a execução. Identificadores sem evidência local são hipóteses a conferir no catálogo público antes de qualquer cotação.",
+  "perfilTokens": {
+    "fonte": "Agregados sanitizados das execuções R3.C e R3.D (openai/gpt-5.1, endpoint openai/flex, contrato nucleo-05r3, 2026-12-16). Outros tokenizadores podem contar diferente.",
+    "semRaciocinio": { "chamadas": 16, "entradaMediana": 1743, "entradaMaxima": 1878, "saidaMediana": 58, "saidaMaxima": 90 },
+    "raciocinio": { "chamadas": 48, "entradaMediana": 1726, "entradaMaxima": 1892, "saidaMediana": 99, "saidaMaxima": 380 },
+    "custoObservado": [
+      { "modelo": "openai/gpt-5.1", "endpoint": "openai/flex", "contrato": "nucleo-05r3", "esforco": null, "chamadas": 16, "usd": 0.014575, "data": "2026-12-16" },
+      { "modelo": "openai/gpt-5.1", "endpoint": "openai/flex", "contrato": "nucleo-05r3", "esforco": "low", "chamadas": 48, "usd": 0.054463, "data": "2026-12-16" },
+      { "modelo": "upstage/solar-mini-4-5", "endpoint": "upstage/zdr", "contrato": "nucleo-05r2", "esforco": null, "chamadas": 72, "usd": 0.001612, "data": "2026-12-15" }
+    ]
+  },
+  "candidatos": [
+    {
+      "id": "c01", "modelo": "openai/gpt-5.1", "endpoint": "openai/flex", "contrato": "nucleo-05r3",
+      "saidaEstruturada": true, "esforco": "low", "saida": 1024, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "local", "referencia": "Execuções 05.V, R3.C e R3.D com saída estruturada estrita e raciocínio low aceitos", "data": "2026-12-16" },
+      "alternativas": ["openai/gpt-5.1 sem esforço, saída 256 (configuração r3 da R3.C)"],
+      "lacunas": ["Tarifas unitárias não registradas localmente; só reservas e custos totais", "Contexto e entrada máxima do endpoint não registrados", "Linha de base, não candidato econômico"]
+    },
+    {
+      "id": "c02", "modelo": "upstage/solar-mini-4-5", "endpoint": "upstage/zdr", "contrato": "nucleo-05r3",
+      "saidaEstruturada": true, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "local", "referencia": "Execução 05.V (contrato nucleo-05r2) com saída estruturada aceita", "data": "2026-12-15" },
+      "alternativas": [],
+      "lacunas": ["Nunca executado com o contrato nucleo-05r3", "Tarifas unitárias não registradas localmente", "5 erros críticos na 05.V com contrato anterior"]
+    },
+    {
+      "id": "c03", "modelo": "openai/gpt-5-mini", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": "low", "saida": 1024, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": ["Versão mini mais recente da mesma família, se o catálogo listar"],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+    },
+    {
+      "id": "c04", "modelo": "openai/gpt-5-nano", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": "low", "saida": 1024, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": ["openai/gpt-oss-120b"],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+    },
+    {
+      "id": "c05", "modelo": "google/gemini-2.5-flash", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": ["Flash mais recente da mesma família, se o catálogo listar"],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo", "Raciocínio padrão do provedor pode consumir a saída de 256"]
+    },
+    {
+      "id": "c06", "modelo": "google/gemini-2.5-flash-lite", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": [],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+    },
+    {
+      "id": "c07", "modelo": "anthropic/claude-haiku-5.5", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Modelo listado na documentação pública da Anthropic; identificador no roteador não conferido", "data": null },
+      "alternativas": ["anthropic/claude-haiku-4.5"],
+      "lacunas": ["Identificador no roteador, endpoint, suporte e tarifas a conferir no catálogo"]
+    },
+    {
+      "id": "c08", "modelo": "deepseek/deepseek-chat-v3.1", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": ["Versão DeepSeek mais recente, se o catálogo listar"],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo", "Suporte a json_schema estrito varia por endpoint"]
+    },
+    {
+      "id": "c09", "modelo": "qwen/qwen3-235b-a22b-2507", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": ["z-ai/glm-4.6", "moonshotai/kimi-k2"],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo", "Suporte a json_schema estrito varia por endpoint"]
+    },
+    {
+      "id": "c10", "modelo": "mistralai/mistral-small-3.2-24b-instruct", "endpoint": null, "contrato": "nucleo-05r3",
+      "saidaEstruturada": null, "esforco": null, "saida": 256, "contexto": null, "entradaMaxima": null,
+      "precos": { "entrada": null, "saida": null, "cacheLeitura": null, "cacheGravacao": null, "raciocinio": null, "requisicao": null },
+      "fonte": { "tipo": "proposta", "referencia": "Conhecimento geral do agente, sem conferência local", "data": null },
+      "alternativas": ["x-ai/grok-4-fast", "meta-llama/llama-4-maverick"],
+      "lacunas": ["Identificador, endpoint, suporte e tarifas a conferir no catálogo"]
+    }
+  ]
+}
