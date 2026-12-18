@@ -19,6 +19,11 @@ let eventos = []
 
 const enviar = globalThis.fetch
 globalThis.fetch = async (url, opcoes = {}) => {
+  // Só o destino aprovado. Outro endereço não sai: fica registrado e a chamada falha sem envio.
+  if (!String(url).startsWith(workerData.origem + '/')) {
+    eventos.push({ tipo: 'recusa_destino', motivo: 'endereço fora do aprovado; nada enviado' })
+    throw new Error('CONFIG')
+  }
   const corpo = typeof opcoes.body === 'string' ? opcoes.body : null
   eventos.push({ tipo: 'envio', url: String(url), metodo: opcoes.method ?? 'GET', hash: sha256(corpo ?? ''), corpo })
   const r = await enviar(url, opcoes)

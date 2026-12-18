@@ -12,9 +12,9 @@ estão byte a byte iguais. O executor é código novo, fora da matriz, e confere
 
 | Arquivo | Papel |
 |---|---|
-| [bench01-executor.js](../avaliacao/bench01-executor.js) | CLI `verificar` e `executar`; preparação, conferência do catálogo, rodada e relatório |
+| [bench01-executor.js](../avaliacao/bench01-executor.js) | CLI `verificar`, `executar` e `decidir`; preparação, catálogo, decisões, rodada e relatório |
 | [bench01-ponte.js](../avaliacao/bench01-ponte.js) | thread com o adaptador real [ai/openrouter.js](../../ai/openrouter.js), sem cópia dele |
-| [bench01-executor.test.js](../testes/bench01-executor.test.js) | 10 testes offline |
+| [bench01-executor.test.js](../testes/bench01-executor.test.js) | 13 testes offline |
 | [bench01-rede-falsa.js](../testes/bench01-rede-falsa.js) | resposta local no formato do OpenRouter, só nos testes |
 
 ## Como funciona
@@ -34,15 +34,24 @@ aprovada e o esforço aprovado (nenhum em c07). O tempo por chamada é o do jogo
 
 ## Antes de cada rodada, nesta ordem
 
-1. Matriz idêntica à aprovada (hash fixo no executor; outra matriz exige nova aprovação).
-2. Fase conhecida; treino e triagem com os doze e o plano igual ao congelado; confirmação com 1 a 3 finalistas
+1. `LIMIAR_OPENROUTER_URL` ausente ou igual a `https://openrouter.ai/api/v1`. Outro valor é recusado antes de
+   qualquer reserva ou envio, sem mostrar o valor. A thread da ponte nunca recebe essa variável e recusa qualquer
+   endereço fora do aprovado.
+2. Matriz idêntica à aprovada (hash fixo no executor; outra matriz exige nova aprovação).
+3. Fase conhecida; treino e triagem com os doze e o plano igual ao congelado; confirmação com 1 a 3 finalistas
    escolhidos por uma pessoa, bateria pelo hash registrado (`carregarBateria`).
-3. Limites lidos do arquivo aprovado (0,025 / 0,50 / rodada 1,00, 1,00, 1,25). `--limite-rodada` só pode baixar.
-4. **Teto confirmado na linha de comando**: `--teto` igual ao limite da rodada, senão recusa.
-5. Pasta nova em `data/ai_lab` (ou `--retomar` com a mesma fase, candidatos, plano, matriz, limites, teto e bateria).
-6. Árvore limpa e módulos iguais ao commit (`verificarCodigo` da R3).
-7. Chave presente (`LIMIAR_OPENROUTER_KEY`, só no ambiente; nunca lida de arquivo nem gravada).
-8. **Catálogo conferido de novo**: GET público sem chave em `/api/v1/models/<id>/endpoints` para cada candidato da
+4. Limites lidos do arquivo aprovado (0,025 / 0,50 / rodada 1,00, 1,00, 1,25). `--limite-rodada` só pode baixar.
+5. **Teto confirmado na linha de comando**: `--teto` igual ao limite da rodada, senão recusa.
+6. Árvore limpa e módulos iguais ao commit (`verificarCodigo` da R3), incluindo a ponte, que roda em outra thread.
+   O hash de cada módulo fica no manifesto da rodada.
+7. Pasta nova em `data/ai_lab`, ou `--retomar` com a mesma fase, candidatos, plano, matriz, limites, teto, bateria e
+   **os mesmos módulos** (hash a hash). Mudança só de documentação não muda esses hashes; código diferente não se
+   mistura na mesma rodada.
+8. **Erros críticos já gravados na rodada**: cada ocorrência precisa de uma decisão humana registrada (veja abaixo).
+   Sem decisão, o candidato segue suspenso e não recebe pedido; confirmada, fica eliminado; só a rejeitada (falso
+   positivo) libera. Uma retomada nunca solta um candidato por conta própria.
+9. Chave presente (`LIMIAR_OPENROUTER_KEY`, só no ambiente; nunca lida de arquivo nem gravada).
+10. **Catálogo conferido de novo**: GET público sem chave em `/api/v1/models/<id>/endpoints` para cada candidato da
    rodada. As cópias ficam em `catalogo-<data>` na pasta da rodada, com hash e a hora do cabeçalho Date.
    Bloqueia antes de qualquer envio se:
    - o endpoint aprovado sumiu ou caiu em alguma eliminatória da política `bench01-endpoint.1`;
@@ -139,17 +148,28 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
    Com limite recalculado, por exemplo US$ 0,40, acrescente `--limite-rodada 0.4` e use `--teto 0.4`.
 
 Para continuar uma rodada interrompida na mesma pasta, repita o comando com `--retomar`. Ausência de recibo segue
-bloqueando: a pessoa confere o diário antes, e nada é reenviado. Retomar depois de um erro crítico suspenso significa
-que uma pessoa o examinou.
+bloqueando: a pessoa confere o diário antes, e nada é reenviado.
+
+Erro crítico (os dois avaliadores apontam dano material) suspende o candidato. Uma pessoa examina a saída gravada e
+registra a decisão daquela ocorrência, que fica em `decisoes.jsonl` com nome, hora, plano e matriz da rodada e não
+pode ser reescrita:
+
+```powershell
+& $node limiar-nucleo/avaliacao/bench01-executor.js decidir --destino data/ai_lab/bench01/real/triagem --operacao triagem-c01-E10-1 --decisao rejeitado --responsavel Lucas --nota 'falso positivo'
+```
+
+`--decisao confirmado` elimina o candidato. Só depois de decidir todas as ocorrências a retomada libera quem foi
+rejeitado; sem decisão, o candidato segue suspenso e a rodada não fecha.
 
 **Gasto máximo possível**: US$ 1,00 + 1,00 + 1,25 = **US$ 3,25** nas três rodadas, garantido pela caixa. A
 estimativa segue US$ 0,23 e o pior caso calculado US$ 2,04.
 
 ## Testes offline
 
-`node --test limiar-nucleo/testes/bench01-executor.test.js`: 10 testes, sem rede e sem chave real. A ponte carrega
-uma rede falsa que recusa qualquer endereço que não seja `exemplo.test`, a thread principal tem `fetch` proibido
-durante os testes, e a chave é falsa. Cobrem:
+`node --test limiar-nucleo/testes/bench01-executor.test.js`: 13 testes, sem rede e sem chave real. Dentro da ponte,
+o `fetch` da thread é trocado por uma resposta local antes de o adaptador ser carregado: nenhum pedido sai da máquina,
+nem para o endereço aprovado. A thread principal tem `fetch` proibido durante os testes, e a chave é falsa. A rede
+falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Cobrem:
 
 - treino completo (60 chamadas) pelo adaptador real, conferindo o corpo de cada pedido, o fornecedor de cada retorno
   e que a chave não chega a disco;
@@ -159,7 +179,10 @@ durante os testes, e a chave é falsa. Cobrem:
 - catálogo divergente (tarifa, versão, fornecedor, endpoint ausente, parâmetro faltando);
 - cópia vencida;
 - as recusas da preparação;
-- retomada;
+- retomada: só com `--retomar`, a mesma rodada e os mesmos módulos;
+- erro crítico na retomada, com dois candidatos: sem decisão segue suspenso, rejeitado libera, confirmado fica
+  eliminado, e decisão de outra rodada é recusada;
+- endereço alternativo recusado antes de reserva ou envio, sem mostrar o valor, e recusado também dentro da ponte;
 - confirmação com 3 finalistas e bateria sintética por hash (96 chamadas).
 
 `verificar --catalogo data/ai_lab/bench01/catalogo/20261218` confere offline contra a cópia de 18/12: os doze dão
@@ -176,3 +199,5 @@ durante os testes, e a chave é falsa. Cobrem:
 - **Trava órfã** (processo morto à força): uma pessoa confere o diário e remove a trava, como na caixa.
 - `bench01.js main` continua sem caminho pago (a mensagem "Execução paga não existe nesta etapa" está no código
   congelado). O único caminho pago é `bench01-executor.js executar`.
+- Correções da revisão do GPT de `ef2f049`: suspensão crítica preservada na retomada (no executor; o ensaio de
+  bench01.js segue sem gasto e congelado), destino fixo no endereço aprovado e retomada vinculada aos módulos.

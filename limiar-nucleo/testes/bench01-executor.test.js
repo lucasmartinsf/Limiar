@@ -1,7 +1,7 @@
 'use strict'
 
-// Executor real da BENCH.01, só offline: a rede é uma resposta local dentro da ponte, a chave é falsa e o endereço do
-// OpenRouter é trocado por exemplo.test. Nenhum teste sai da máquina.
+// Executor real da BENCH.01, só offline: o fetch da ponte é trocado por uma resposta local antes de o adaptador ser
+// carregado, a thread principal não tem rede e a chave é falsa. Nenhum teste sai da máquina.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -19,7 +19,7 @@ const ler = arquivo => fs.existsSync(arquivo)
 const lista = b.validarCandidatos()
 const agora = '2026-12-25T10:00:00Z'
 const chave = 'chave-falsa-de-teste'
-const env = { LIMIAR_OPENROUTER_KEY: chave, LIMIAR_OPENROUTER_URL: 'https://exemplo.test/api/v1' }
+const env = { LIMIAR_OPENROUTER_KEY: chave }
 const codigoLimpo = () => ({ commit: 'teste', sujos: [], divergentes: [], modulos: {}, node: process.version })
 const provedores = Object.fromEntries(lista.map(c => [c.modelo, c.provedor]))
 const limitesAprovados = dados.limites
@@ -38,18 +38,19 @@ function catalogo(mudar = {}, data = agora) {
   }
 }
 
-async function rodar(t, { fase = 'treino', modos = {}, mudar, dataCatalogo, extra = {} } = {}) {
+async function rodar(t, { fase = 'treino', modos = {}, saidas = {}, mudar, dataCatalogo, extra = {}, destino: alvo,
+  codigo = codigoLimpo } = {}) {
   const { diretorio } = await temporario(t)
   // Rede real proibida na thread principal durante o teste.
   const original = globalThis.fetch
   globalThis.fetch = () => { throw new Error('rede real na thread principal') }
   t.after(() => { globalThis.fetch = original })
-  const destino = path.join(diretorio, 'rodada')
+  const destino = alvo ?? path.join(diretorio, 'rodada')
   const teto = limitesAprovados.porRodada[fase]
-  const r = await x.executar({ fase, destino, teto, permitido: diretorio, env, codigo: codigoLimpo,
+  const r = await x.executar({ fase, destino, teto, permitido: path.dirname(destino), env, codigo,
     hoje: () => new Date(agora), obter: catalogo(mudar, dataCatalogo),
     ponte: o => x.criarPonte({ ...o, preparar: path.join(__dirname, 'bench01-rede-falsa.js'),
-      cenario: { modos, provedores } }), ...extra })
+      cenario: { modos, saidas, provedores } }), ...extra })
   return { ...r, destino, linhas: ler(path.join(destino, 'resultados.jsonl')),
     eventos: ler(path.join(destino, 'eventos.jsonl')), diario: ler(path.join(destino, 'diario.jsonl')) }
 }
@@ -66,7 +67,7 @@ test('executor: treino completo pelo adaptador real, sem fallback, com caixa e r
   for (const e of envios) {
     const corpo = JSON.parse(e.corpo)
     const c = lista.find(y => y.id === e.candidato)
-    assert.equal(e.url, 'https://exemplo.test/api/v1/chat/completions')
+    assert.equal(e.url, 'https://openrouter.ai/api/v1/chat/completions')
     assert.equal(corpo.model, c.modelo)
     assert.deepEqual(corpo.provider.only, [c.endpoint])
     assert.deepEqual([corpo.provider.allow_fallbacks, corpo.provider.require_parameters], [false, true])
@@ -223,4 +224,94 @@ test('sem caminho pago fora do executor: bench01.js segue offline e o executor n
   const fonte = fs.readFileSync(path.join(__dirname, '..', 'avaliacao', 'bench01-executor.js'), 'utf8')
   assert.doesNotMatch(fonte, /readFileSync\([^)]*\.env|console\.\w+\([^)]*LIMIAR_OPENROUTER_KEY/)
   assert.equal(x.tempoChamada, 45000)
+})
+
+// ---------- revisão de ef2f049 ----------
+
+// "Volto para onde eu estava antes" levando ao portão: viagem não pedida, erro material para os dois avaliadores.
+const portao = { primeiro: { acao: 'mover', alvo: 'portao', detalhe: null }, segundo: null, excedente: false }
+const fraseE10 = r3.acervo.casos.find(c => c.id === 'E10').frase
+const enviosDe = (eventos, id) => eventos.filter(e => e.tipo === 'envio' && e.candidato === id).length
+
+test('retomada: erro crítico sem decisão segue suspenso; rejeitado libera; confirmado fica eliminado', async t => {
+  const [c01, c03] = [lista[0], lista[2]]
+  const saidas = { [c01.modelo + '|' + fraseE10]: portao, [c03.modelo + '|' + fraseE10]: portao }
+  const r = await rodar(t, { fase: 'triagem', saidas })
+  assert.deepEqual(Object.keys(r.suspensos).sort(), ['c01', 'c03'])
+  const criticos = r.linhas.filter(l => l.critico)
+  assert.deepEqual(criticos.map(l => l.candidato).sort(), ['c01', 'c03'])
+  const retomar = { fase: 'triagem', destino: r.destino, saidas, extra: { retomar: true } }
+  // Sem decisão: nenhum pedido aos dois, e a rodada não fecha.
+  const s = await rodar(t, retomar)
+  assert.equal(s.completo, false)
+  assert.match(s.suspensos.c01, /sem decisão/)
+  assert.match(s.suspensos.c03, /sem decisão/)
+  assert.deepEqual([enviosDe(s.eventos, 'c01'), enviosDe(s.eventos, 'c03')],
+    [enviosDe(r.eventos, 'c01'), enviosDe(r.eventos, 'c03')])
+  // Decisões por ocorrência, persistidas e vinculadas à rodada.
+  const permitido = path.dirname(r.destino)
+  const op = id => criticos.find(l => l.candidato === id).operacao
+  const base = { destino: r.destino, permitido, responsavel: 'Revisor' }
+  assert.throws(() => x.decidir({ ...base, operacao: op('c01'), decisao: 'talvez' }), /confirmado ou rejeitado/)
+  assert.throws(() => x.decidir({ ...base, operacao: op('c01'), decisao: 'rejeitado', responsavel: ' ' }),
+    /--responsavel/)
+  const comum = r.linhas.find(l => !l.critico).operacao
+  assert.throws(() => x.decidir({ ...base, operacao: comum, decisao: 'rejeitado' }), /sem erro crítico/)
+  x.decidir({ ...base, operacao: op('c01'), decisao: 'rejeitado', nota: 'falso positivo' })
+  x.decidir({ ...base, operacao: op('c03'), decisao: 'confirmado' })
+  assert.throws(() => x.decidir({ ...base, operacao: op('c03'), decisao: 'rejeitado' }), /não são reescritas/)
+  const u = await rodar(t, retomar)
+  assert.equal(u.suspensos.c01, undefined)
+  assert.match(u.suspensos.c03, /confirmado/)
+  const feitas = r.linhas.filter(l => l.candidato === 'c01').length
+  assert.equal(enviosDe(u.eventos, 'c01'), enviosDe(r.eventos, 'c01') + 11 - feitas)
+  assert.equal(enviosDe(u.eventos, 'c03'), enviosDe(r.eventos, 'c03'))
+  assert.deepEqual(u.selecaoProposta.excluidos.find(e => e[0] === 'c03'), ['c03', 'erro material'])
+  assert.deepEqual(u.criticos, { confirmados: [op('c03')], rejeitados: [op('c01')] })
+  // Decisão adulterada para outra rodada é recusada antes de qualquer envio.
+  const arquivo = path.join(r.destino, 'decisoes.jsonl')
+  fs.appendFileSync(arquivo, JSON.stringify({ operacao: 'x', candidato: 'c01', decisao: 'rejeitado',
+    plano: '0'.repeat(64), matriz: x.matrizAprovada }) + '\n')
+  await assert.rejects(rodar(t, retomar), /outra rodada/)
+})
+
+test('destino: endereço alternativo é recusado antes de reserva ou envio, sem mostrar o valor', async t => {
+  const { diretorio } = await temporario(t)
+  const destino = path.join(diretorio, 'r')
+  let abriu = false
+  const segredo = 'https://usuario:segredo@exemplo.test/api/v1'
+  await assert.rejects(x.executar({ fase: 'treino', destino, teto: 1, permitido: diretorio, codigo: codigoLimpo,
+    env: { ...env, LIMIAR_OPENROUTER_URL: segredo }, obter: catalogo(), hoje: () => new Date(agora),
+    ponte: () => { abriu = true } }), erro => {
+    assert.match(erro.message, /não aprovado/)
+    assert.ok(!erro.message.includes('segredo') && !erro.message.includes(chave))
+    return true
+  })
+  assert.deepEqual([abriu, fs.existsSync(destino)], [false, false])
+  // A thread nunca recebe o endereço alternativo; se ele aparecer lá dentro, a ponte recusa sem enviar.
+  const preparar = path.join(__dirname, 'bench01-rede-falsa.js')
+  const c = lista[0]
+  const pedido = { model: c.modelo, system: 's', prompt: JSON.stringify({ texto: fraseE10 }), limit: 10,
+    pricing: { tag: c.endpoint, input: c.precos.entrada, output: c.precos.saida, fee: 0 } }
+  const limpa = x.criarPonte({ env: { ...env, LIMIAR_OPENROUTER_URL: 'https://exemplo.test/api/v1' }, preparar,
+    cenario: { provedores } })
+  const ok = limpa.chamar(pedido)
+  await limpa.fechar()
+  assert.equal(ok.eventos[0].url, 'https://openrouter.ai/api/v1/chat/completions')
+  const desviada = x.criarPonte({ env, preparar, cenario: { provedores, desviar: 'https://exemplo.test/api/v1' } })
+  const recusada = desviada.chamar(pedido)
+  await desviada.fechar()
+  assert.deepEqual([recusada.ok, recusada.mensagem, recusada.eventos.map(e => e.tipo)],
+    [false, 'CONFIG', ['recusa_destino']])
+  assert.throws(() => x.criarPonte({ env, preparar: path.join(__dirname, '..', 'avaliacao', 'r3.js') }), /testes/)
+})
+
+test('retomada: módulos diferentes dos executados são recusados; os mesmos, aceitos', async t => {
+  const com = hash => () => ({ ...codigoLimpo(), modulos: { 'limiar-nucleo/avaliacao/bench01-ponte.js': hash } })
+  const r = await rodar(t, { modos: { [lista[5].modelo]: 'erro' }, codigo: com('a') })
+  const manifesto = JSON.parse(fs.readFileSync(path.join(r.destino, 'execucao.json'), 'utf8'))
+  assert.deepEqual(manifesto.modulos, { 'limiar-nucleo/avaliacao/bench01-ponte.js': 'a' })
+  await assert.rejects(rodar(t, { destino: r.destino, codigo: com('b'), extra: { retomar: true } }), /mesmos módulos/)
+  const s = await rodar(t, { destino: r.destino, codigo: com('a'), extra: { retomar: true } })
+  assert.match(s.interrupcao, /bloqueio/)
 })

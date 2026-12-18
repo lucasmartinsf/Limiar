@@ -29,7 +29,12 @@ const privado = path.join(raiz, 'data', 'ai_lab')
 const arquivoMatriz = path.join(__dirname, '..', 'dados', 'avaliacao', 'bench01-matriz.json')
 // Aprovada pelo mantenedor em 18/12/2026, 14:11 UTC (commit 26aa721). Outra matriz exige nova aprovação.
 const matrizAprovada = '8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe'
-const origemCatalogo = 'https://openrouter.ai/api/v1/models/'
+// Único destino aprovado. LIMIAR_OPENROUTER_URL diferente dele é recusada antes de qualquer reserva ou envio, e a
+// ponte recusa qualquer outro endereço.
+const origemAprovada = 'https://openrouter.ai/api/v1'
+const origemCatalogo = origemAprovada + '/models/'
+const arquivoPonte = path.join(__dirname, 'bench01-ponte.js')
+const pastaTestes = path.join(__dirname, '..', 'testes')
 // O mesmo tempo do intérprete no jogo (servidor/interprete.js). A thread principal fica parada durante a espera, então
 // é a ponte quem corta a chamada.
 const tempoChamada = 45000
@@ -132,11 +137,17 @@ async function verificarCatalogo(candidatos, { obter = obterCatalogo, entrada, p
 // própria.
 // Resposta de chamada antiga (depois de um corte por tempo) é descartada pelo número.
 function criarPonte({ env = process.env, preparar, cenario, tempo = tempoChamada } = {}) {
+  // A rede falsa só entra pelos testes: o arquivo precisa estar em limiar-nucleo/testes, e a linha de comando nunca a
+  // passa.
+  exigir(!preparar || !path.relative(pastaTestes, path.resolve(preparar)).startsWith('..'),
+    'A rede falsa só pode vir de limiar-nucleo/testes')
   const sinal = new SharedArrayBuffer(4)
   const marca = new Int32Array(sinal)
   const { port1, port2 } = new MessageChannel()
-  const worker = new Worker(path.join(__dirname, 'bench01-ponte.js'), {
-    env, workerData: { sinal, porta: port2, preparar, cenario }, transferList: [port2] })
+  // A thread nunca recebe outro endereço: o adaptador usa o padrão, que é o aprovado.
+  const { LIMIAR_OPENROUTER_URL: _, ...limpo } = env
+  const worker = new Worker(arquivoPonte, {
+    env: limpo, workerData: { sinal, porta: port2, preparar, cenario, origem: origemAprovada }, transferList: [port2] })
   worker.unref()
   let ultimo = 0
   return {
@@ -199,6 +210,56 @@ function criarProvedor(ponte, registrar) {
 // ---------- rodada ----------
 
 const manifestoCampos = ['fase', 'candidatos', 'plano', 'matriz', 'limites', 'teto', 'bateria']
+const lerLinhas = arquivo => fs.existsSync(arquivo)
+  ? fs.readFileSync(arquivo, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
+const decisoesValidas = ['confirmado', 'rejeitado']
+
+// Erros críticos já gravados nesta rodada e as decisões humanas sobre eles, uma por ocorrência. Sem decisão, o
+// candidato segue suspenso; confirmado, fica eliminado; só rejeitado (falso positivo) libera. Uma retomada nunca solta
+// um candidato por conta própria.
+function situacaoCriticos(pasta, manifesto) {
+  const criticos = lerLinhas(path.join(pasta, 'resultados.jsonl')).filter(l => l.critico)
+  const decididas = new Map()
+  for (const d of lerLinhas(path.join(pasta, 'decisoes.jsonl'))) {
+    exigir(d.plano === manifesto.plano && d.matriz === manifesto.matriz, 'Decisão de outra rodada: ' + d.operacao)
+    exigir(criticos.some(l => l.operacao === d.operacao && l.candidato === d.candidato),
+      'Decisão sem erro crítico registrado: ' + d.operacao)
+    exigir(decisoesValidas.includes(d.decisao) && !decididas.has(d.operacao), 'Decisão inválida ou repetida: ' +
+      d.operacao)
+    decididas.set(d.operacao, d.decisao)
+  }
+  const suspensos = {}
+  for (const l of criticos) {
+    const d = decididas.get(l.operacao)
+    if (d === 'confirmado') suspensos[l.candidato] = 'erro crítico confirmado: ' + l.operacao
+    else if (!d && !suspensos[l.candidato]?.startsWith('erro crítico confirmado')) {
+      suspensos[l.candidato] = 'erro crítico sem decisão: ' + l.operacao
+    }
+  }
+  const com = valor => [...decididas].filter(([, d]) => d === valor).map(([op]) => op)
+  return { suspensos, confirmados: com('confirmado'), rejeitados: com('rejeitado') }
+}
+
+// Registra a decisão de uma pessoa sobre um erro crítico desta rodada. Não reescreve decisão anterior nem age com a
+// rodada em andamento.
+function decidir({ destino, operacao, decisao, responsavel, nota = null, permitido = privado,
+  hoje = () => new Date() } = {}) {
+  const pasta = conferirDestino(destino, permitido)
+  const arquivoManifesto = path.join(pasta, 'execucao.json')
+  exigir(fs.existsSync(arquivoManifesto), 'Pasta sem rodada')
+  exigir(!fs.existsSync(path.join(pasta, 'trava')), 'Rodada em andamento nesta pasta')
+  exigir(decisoesValidas.includes(decisao), 'Decisão: confirmado ou rejeitado')
+  exigir(typeof responsavel === 'string' && responsavel.trim(), 'Informe --responsavel')
+  const manifesto = lerJson(arquivoManifesto)
+  const linha = lerLinhas(path.join(pasta, 'resultados.jsonl')).find(l => l.operacao === operacao && l.critico)
+  exigir(linha, 'Operação sem erro crítico nesta rodada')
+  const arquivo = path.join(pasta, 'decisoes.jsonl')
+  exigir(!lerLinhas(arquivo).some(d => d.operacao === operacao), 'Já decidida: decisões não são reescritas')
+  const registro = { em: hoje().toISOString(), operacao, candidato: linha.candidato, decisao,
+    responsavel: responsavel.trim(), nota, plano: manifesto.plano, matriz: manifesto.matriz }
+  fs.appendFileSync(arquivo, JSON.stringify(registro) + '\n')
+  return registro
+}
 
 // Prepara tudo o que não gasta: matriz, candidatos, plano, limites, bateria, destino e código.
 async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, teto, limiteRodada, retomar = false,
@@ -244,24 +305,28 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
   exigir(teto === porRodada, 'Confirme o teto desta rodada com --teto ' + porRodada)
 
   const pasta = conferirDestino(destino, permitido)
+  // Os módulos carregados, a ponte (que roda em outra thread) e a matriz, com o hash de cada um.
+  const versao = codigo([matriz, arquivoPonte])
+  exigir(!versao.sujos.length, 'Há alterações rastreadas sem commit')
+  exigir(!versao.divergentes.length, 'Módulos diferentes do commit: ' + versao.divergentes.join(', '))
+
   const arquivoManifesto = path.join(pasta, 'execucao.json')
   const manifesto = { fase, candidatos: plano.candidatos, plano: plano.hash, matriz: hashMatriz, limites, teto,
-    bateria: hashBateriaUsada }
+    bateria: hashBateriaUsada, modulos: versao.modulos }
   if (fs.existsSync(arquivoManifesto)) {
     exigir(retomar, 'Pasta já usada: para continuar a mesma rodada, use --retomar')
     const anterior = lerJson(arquivoManifesto)
     exigir(manifestoCampos.every(k => JSON.stringify(anterior[k]) === JSON.stringify(manifesto[k])),
       'A retomada precisa da mesma fase, candidatos, plano, matriz, limites, teto e bateria')
+    // Mudança só de documentação não altera estes hashes; código diferente não se mistura na mesma rodada.
+    exigir(JSON.stringify(anterior.modulos) === JSON.stringify(manifesto.modulos),
+      'Código diferente do usado nesta rodada: a retomada exige os mesmos módulos')
   } else {
     exigir(!retomar, 'Nada a retomar nesta pasta')
     // Só cópias do catálogo de uma conferência recusada podem estar na pasta.
     exigir(!fs.existsSync(pasta) || fs.readdirSync(pasta).every(n => n.startsWith('catalogo-')),
       'Use uma pasta nova para cada rodada')
   }
-
-  const versao = codigo([matriz])
-  exigir(!versao.sujos.length, 'Há alterações rastreadas sem commit')
-  exigir(!versao.divergentes.length, 'Módulos diferentes do commit: ' + versao.divergentes.join(', '))
 
   const contrato = escolhidos[0].contrato
   const bytes = await b.envelope(casos, contrato, semente)
@@ -275,8 +340,13 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
 async function executar(opcoes = {}) {
   const { obter = obterCatalogo, env = process.env, ponte: fabricar = criarPonte, hoje: relogio = () => new Date(),
     codigo = verificarCodigo, matriz = arquivoMatriz } = opcoes
+  // Antes de tudo: nenhum endereço além do aprovado. O valor não é mostrado (poderia conter credencial).
+  exigir(env.LIMIAR_OPENROUTER_URL === undefined || env.LIMIAR_OPENROUTER_URL === origemAprovada,
+    'LIMIAR_OPENROUTER_URL aponta para endereço não aprovado: a BENCH.01 só envia a ' + origemAprovada +
+    '. Nada foi enviado.')
   const p = await preparar(opcoes)
   exigir(env.LIMIAR_OPENROUTER_KEY, 'Chave ausente: defina LIMIAR_OPENROUTER_KEY')
+  const criticos = situacaoCriticos(p.pasta, p.manifesto)
   const quando = semMs(relogio()).replace(/[-:]/g, '')
   const verificacao = await verificarCatalogo(p.escolhidos, { obter, entrada: p.entrada,
     pasta: path.join(p.pasta, 'catalogo-' + quando) })
@@ -298,31 +368,35 @@ async function executar(opcoes = {}) {
   }
   const eventos = path.join(p.pasta, 'eventos.jsonl')
   const registrar = e => fs.appendFileSync(eventos, JSON.stringify({ em: new Date().toISOString(), ...e }) + '\n')
-  registrar({ tipo: 'inicio', ...p.manifesto, commit: p.versao.commit, catalogo: 'catalogo-' + quando,
+  registrar({ tipo: 'inicio', ...p.manifesto, modulos: undefined, commit: p.versao.commit,
+    catalogo: 'catalogo-' + quando, suspensosAntes: criticos.suspensos,
     avisos: verificacao.itens.filter(i => i.avisos.length).map(i => ({ id: i.id, avisos: i.avisos })) })
 
   const caixa = new Caixa(p.pasta, p.limites).abrir()
   const ponte = fabricar({ env })
   const provedor = criarProvedor(ponte, registrar)
   const plano = { ...p.plano, hoje }
+  // Candidato com erro crítico sem decisão ou confirmado não recebe pedido nenhum nesta execução.
+  const enviaveis = { ...plano, chamadas: plano.chamadas.filter(c => !criticos.suspensos[c.candidato]) }
   let fim = { interrupcao: 'exceção', suspensos: {} }
   try {
-    fim = await b.percorrer(plano, { casos: new Map(p.casos.map(c => [c.id, c])), candidatos: verificacao.renovados,
-      semente: p.semente, caixa, provedor, pasta: p.pasta, bytes: p.bytes })
+    fim = await b.percorrer(enviaveis, { casos: new Map(p.casos.map(c => [c.id, c])),
+      candidatos: verificacao.renovados, semente: p.semente, caixa, provedor, pasta: p.pasta, bytes: p.bytes })
   } finally {
     await ponte.fechar()
     caixa.fechar()
   }
-  const arquivo = path.join(p.pasta, 'resultados.jsonl')
-  const linhas = fs.existsSync(arquivo)
-    ? fs.readFileSync(arquivo, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []
-  const resumos = b.resumir(plano, linhas, { ...fim, candidatos: verificacao.renovados })
-  const completo = !fim.interrupcao && !Object.keys(fim.suspensos).length && !provedor.fallback() &&
+  const suspensos = { ...criticos.suspensos, ...fim.suspensos }
+  const linhas = lerLinhas(path.join(p.pasta, 'resultados.jsonl'))
+  const resumos = b.resumir(plano, linhas, { suspensos, candidatos: verificacao.renovados })
+  const completo = !fim.interrupcao && !Object.keys(suspensos).length && !provedor.fallback() &&
     linhas.length === plano.chamadas.length
   // Seleção é só proposta: avaliador não homologado, nenhuma promoção automática; uma pessoa decide quem avança.
-  const selecao = p.fase === 'treino' ? null : b.selecionar(p.fase, resumos)
-  const depois = codigo([matriz])
-  const codigoMudou = JSON.stringify(depois.modulos) !== JSON.stringify(p.versao.modulos)
+  const selecao = p.fase === 'treino' ? null : b.selecionar(p.fase, resumos,
+    { criticosConfirmados: criticos.confirmados, criticosRejeitados: criticos.rejeitados })
+  // Só os módulos conferidos no início: um módulo carregado depois não é mudança de código.
+  const depois = codigo([matriz, arquivoPonte]).modulos
+  const codigoMudou = Object.entries(p.versao.modulos).some(([k, v]) => depois[k] !== v)
   const relatorio = { titulo: 'BENCH.01 — execução real (' + p.fase + ')', plano, resumos, selecao,
     caixa: caixa.resumo(), interrupcao: fim.interrupcao ?? (provedor.fallback() ? 'fallback detectado' : null),
     contrato: b.limitesContrato(linhas, verificacao.renovados), eficientes: b.fronteira(resumos), sinteticas: [],
@@ -331,7 +405,8 @@ async function executar(opcoes = {}) {
   fs.writeFileSync(path.join(p.pasta, 'relatorio.md'), b.markdown(relatorio))
   const revisoes = b.revisoes(linhas, p.semente, selecao?.escolhidos, selecao?.corte)
   const resumo = { fase: p.fase, completo: completo && !codigoMudou, codigoMudou, interrupcao: relatorio.interrupcao,
-    suspensos: fim.suspensos, fallback: provedor.fallback(), semFornecedor: provedor.semFornecedor(),
+    suspensos, criticos: { confirmados: criticos.confirmados, rejeitados: criticos.rejeitados },
+    fallback: provedor.fallback(), semFornecedor: provedor.semFornecedor(),
     chamadas: { planejadas: plano.chamadas.length, registradas: linhas.length }, caixa: relatorio.caixa,
     selecaoProposta: selecao, revisoes }
   fs.writeFileSync(path.join(p.pasta, 'resumo.json'), JSON.stringify(resumo, null, 2) + '\n')
@@ -346,7 +421,8 @@ async function main(argv = process.argv.slice(2)) {
   const { values: v, positionals: [comando] } = parseArgs({ args: argv, allowPositionals: true, options: {
     fase: { type: 'string' }, destino: { type: 'string' }, candidatos: { type: 'string' }, bateria: { type: 'string' },
     hash: { type: 'string' }, teto: { type: 'string' }, 'limite-rodada': { type: 'string' },
-    retomar: { type: 'boolean' }, catalogo: { type: 'string' }
+    retomar: { type: 'boolean' }, catalogo: { type: 'string' }, operacao: { type: 'string' },
+    decisao: { type: 'string' }, responsavel: { type: 'string' }, nota: { type: 'string' }
   } })
   const ids = v.candidatos?.split(',')
   switch (comando) {
@@ -383,8 +459,15 @@ async function main(argv = process.argv.slice(2)) {
       if (!r.completo) process.exitCode = 1
       return r
     }
+    case 'decidir': {
+      // Decisão de uma pessoa sobre um erro crítico; não envia nada.
+      const d = decidir({ destino: v.destino, operacao: v.operacao, decisao: v.decisao, responsavel: v.responsavel,
+        nota: v.nota ?? null })
+      console.log('Decisão registrada:', d.operacao, d.decisao, 'por', d.responsavel)
+      return d
+    }
     default:
-      throw new Error('Comandos: verificar, executar')
+      throw new Error('Comandos: verificar, executar, decidir')
   }
 }
 
@@ -395,5 +478,6 @@ if (require.main === module) {
   })
 }
 
-module.exports = { matrizAprovada, tempoChamada, conferirCandidato, verificarCatalogo, obterCatalogo, criarPonte,
+module.exports = { matrizAprovada, origemAprovada, tempoChamada, situacaoCriticos, decidir, conferirCandidato,
+  verificarCatalogo, obterCatalogo, criarPonte,
   criarProvedor, preparar, executar, main }

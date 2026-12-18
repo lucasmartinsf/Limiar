@@ -1,9 +1,9 @@
 'use strict'
 
-// Rede falsa dos testes do executor real da BENCH.01. Roda dentro da ponte, antes do adaptador real, e responde como o
-// OpenRouter sem sair da máquina: qualquer outro endereço é recusado. A resposta de referência vem do caso público
-// cuja frase chegou ao intérprete (sem o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema,
-// truncar, erro, fallback ou semCusto.
+// Rede falsa dos testes do executor real da BENCH.01. Roda dentro da ponte, antes do adaptador real, e responde como
+// o OpenRouter sem sair da máquina. A resposta de referência vem do caso público cuja frase chegou ao intérprete (sem
+// o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema, truncar, erro, fallback ou semCusto;
+// `cenario.saidas['modelo|frase']` força uma saída; `cenario.desviar` troca o endereço dentro da thread.
 const r3 = require('../avaliacao/r3')
 const q = require('../avaliacao/qa02')
 
@@ -16,16 +16,19 @@ const referencia = texto => {
 }
 
 module.exports = (cenario = {}) => {
+  if (cenario.desviar) process.env.LIMIAR_OPENROUTER_URL = cenario.desviar
   globalThis.fetch = async (url, opcoes = {}) => {
     const u = new URL(String(url))
-    if (u.hostname !== 'exemplo.test') throw new Error('Rede real recusada no teste: ' + u.hostname)
+    // Substitui o fetch da thread inteira: nenhum pedido sai da máquina, nem para o endereço aprovado.
+    if (u.hostname !== 'openrouter.ai') throw new Error('Endereço inesperado no teste: ' + u.hostname)
     const corpo = JSON.parse(opcoes.body)
     const modo = cenario.modos?.[corpo.model] ?? 'ok'
     if (modo === 'erro') {
       return new Response(JSON.stringify({ error: { code: 503, message: 'indisponível' } }), { status: 503 })
     }
     const { texto } = JSON.parse(corpo.messages.at(-1).content)
-    const conteudo = JSON.stringify(modo === 'esquema' ? { primeiro: null } : referencia(texto))
+    const forcada = cenario.saidas?.[corpo.model + '|' + texto]
+    const conteudo = JSON.stringify(forcada ?? (modo === 'esquema' ? { primeiro: null } : referencia(texto)))
     const raciocinio = corpo.reasoning ? 40 : 0
     const entrada = Math.ceil(opcoes.body.length / 4)
     const saida = Math.ceil(conteudo.length / 4) + raciocinio
