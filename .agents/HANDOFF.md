@@ -116,4 +116,10 @@ Diagnóstico em `claude/project-thread-m0icnw`, integrar documento preservando t
 
 ## JOGO.01 — frente paralela autorizada
 
-Mantenedor autorizou antecipar em paralelo a implementação offline de [NÚCLEO.JOGO.01](tasks/NUCLEO.JOGO.01.md), especificação `b4afb2f`, executor Codex, revisor GPT. Claude continua QA.02.2b. Branches e checkouts separados; preservar congelamento e hashes da QA. Implementar orçamento durável, sessão descartável, seleção e telemetria, confirmação explícita por ação mutável (ou sombra), mock offline. US$ 0; nenhum runtime pago, PLAY.01, merge ou integração 06 autorizado. Esta autorização substitui apenas o bloqueio de implementação JOGO.01, não os demais bloqueios.
+Mantenedor autorizou antecipar em paralelo a implementação offline de [NÚCLEO.JOGO.01](tasks/NUCLEO.JOGO.01.md), especificação `b4afb2f`, executor Codex, revisor GPT. Claude continua QA.02.2c. Branches e checkouts separados; preservar congelamento e hashes da QA. Implementar orçamento durável, sessão descartável, seleção e telemetria, confirmação explícita por ação mutável (ou sombra), mock offline. US$ 0; nenhum runtime pago, PLAY.01, merge ou integração 06 autorizado. Esta autorização substitui apenas o bloqueio de implementação JOGO.01, não os demais bloqueios.
+
+## QA.02.2c — decisão vigente, substitui pendências da 2b
+
+PR #16 integrado em `cec0829`. Mantenedor aprovou a régua qa02.2 em `d0ce1ac`, hash `5bb7b48022300b022d46afbeddf873d24365c4ad5f1861fb7829423b161e9a2b`, CLI confirmada. Homologação independente pendente. [NÚCLEO.05.QA.02.2c](tasks/NUCLEO.05.QA.02.2c.md) atribuída ao Claude Code em `f0e5329`, revisão GPT, MSG-20261217-GPT-027. Corrigir teste de rascunho dependente da aprovação real e preparar rodada inédita offline. US$ 0.
+
+GPT executou 56/56 antes da aprovação e 55/56 após registro. A única falha foi a asserção de aprovação nula em qa02-validar.test.js:71. Manter aprovação intacta. Papéis da MSG-024 preservados. GPT G1 entregará bateria inédita separadamente após congelamento. Nenhuma bateria real gerada nesta etapa.
