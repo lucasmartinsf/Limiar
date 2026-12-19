@@ -33,8 +33,8 @@
   "instrumentos": {
     "avaliacao/r3.js": "c905bf56fade0df0f45939cffdbe046049da35677a78f1aabd202ecf6a36a610",
     "avaliacao/qa02.js": "73b4ca82b80e10e6144881f39287a8addb2643ac067225e62bb48585d6eb06a6",
-    "avaliacao/bench01.js": "9418fd432e3d1c862ad2bde837cd131e732af08f94287854851415ca17074d36",
-    "avaliacao/bench01-caixa.js": "e79231bf2ccd387f61a0f9fb7c853f545e95fcc2539591b94f55d0682cff1d5e",
+    "avaliacao/bench01.js": "a3f388128ca066af671a606fc66b9aa2369f9419791ff0f18d895fb451ae84b7",
+    "avaliacao/bench01-caixa.js": "4055d42a038c11ada7fab13160f0bb3e46c08029f15f2477da187ef07f983593",
     "servidor/interprete.js": "fbf9a3065689c1c9bb09f8385b8b2b29864c031a60044a743fcaf460e20ba11f",
     "servidor/contrato-r3.js": "870110905392ee90b9afb6eb9f678b134215fcc1825ad8ec95d57e3b499330b2",
     "dados/avaliacao/r3-casos.json": "7fc578b3df2431da6fda4a415998604c3df67d798dd87714e7a5c765c1339381"

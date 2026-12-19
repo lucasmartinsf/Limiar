@@ -16,6 +16,9 @@ const sha256 = dados => createHash('sha256').update(dados).digest('hex')
 const sinal = new Int32Array(workerData.sinal)
 const porta = workerData.porta
 let eventos = []
+// Captura (BENCH.01.1): o adaptador monta o corpo do pedido, que é registrado com hash e nunca enviado. Serve para
+// provar que uma rodada nova enviaria exatamente o que a rodada de origem enviou.
+let captura = false
 
 const enviar = globalThis.fetch
 globalThis.fetch = async (url, opcoes = {}) => {
@@ -25,6 +28,10 @@ globalThis.fetch = async (url, opcoes = {}) => {
     throw new Error('CONFIG')
   }
   const corpo = typeof opcoes.body === 'string' ? opcoes.body : null
+  if (captura) {
+    eventos.push({ tipo: 'captura', hash: sha256(corpo ?? '') })
+    throw new Error('CAPTURA')
+  }
   eventos.push({ tipo: 'envio', url: String(url), metodo: opcoes.method ?? 'GET', hash: sha256(corpo ?? ''), corpo })
   const r = await enviar(url, opcoes)
   const texto = await r.clone().text()
@@ -39,8 +46,9 @@ globalThis.fetch = async (url, opcoes = {}) => {
 
 const codigo = e => ['TimeoutError', 'AbortError'].includes(e?.name) ? 'TIMEOUT' : String(e?.message || 'PROVIDER')
 
-parentPort.on('message', async ({ id, pedido, tempo }) => {
+parentPort.on('message', async ({ id, pedido, tempo, captura: capturar = false }) => {
   eventos = []
+  captura = capturar === true
   const infos = []
   let resposta
   try {

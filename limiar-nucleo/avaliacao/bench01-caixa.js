@@ -4,6 +4,11 @@
 // gravada antes do envio e cada liquidação depois do recibo. Reabrir a mesma pasta refaz o estado pelo diário:
 // operação já registrada nunca é reenviada, e reserva sem liquidação vira ausência de recibo, que bloqueia. Não há
 // retry, fallback, aumento de limite nem gasto automático. Valores em picodólares inteiros.
+//
+// BENCH.01.1 (aprovada pelo mantenedor em 19/12/2026, 00:24 UTC): tempo esgotado sem recibo (status TIMEOUT) é falha
+// operacional do candidato. A reserva inteira fica comprometida, à parte do gasto confirmado, e o candidato não recebe
+// nova reserva na rodada. Qualquer outra ausência de recibo, custo acima da reserva e tempo esgotado em chamadas
+// seguidas (provável falha sistêmica) seguem bloqueando a rodada inteira.
 const fs = require('node:fs')
 const path = require('node:path')
 const { exigir } = require('../nucleo/integridade')
@@ -12,6 +17,9 @@ const escala = 1e12
 const pico = usd => Math.ceil(usd * escala)
 const usd = n => n / escala
 const limitesNomes = ['porChamada', 'porCandidato', 'porRodada']
+// Tempo esgotado em tantas chamadas seguidas, de candidatos diferentes ou não, aponta para rede ou provedor, não para
+// o modelo: bloqueia a rodada.
+const temposSeguidosMaximo = 3
 
 class Caixa {
   #pasta
@@ -24,6 +32,9 @@ class Caixa {
   #reservas = new Map()
   #liquidadas = new Map()
   #candidatos = new Map()
+  #suspensos = new Map()
+  #seguidos = 0
+  #importacao = null
 
   // Nenhum limite é presumido: os três são obrigatórios, positivos e fixos para a pasta inteira.
   constructor(pasta, limites) {
@@ -85,12 +96,19 @@ class Caixa {
   }
 
   #conta(candidato) {
-    if (!this.#candidatos.has(candidato)) this.#candidatos.set(candidato, { confirmado: 0, retido: 0, chamadas: 0 })
+    if (!this.#candidatos.has(candidato)) {
+      this.#candidatos.set(candidato, { confirmado: 0, retido: 0, semRecibo: 0, chamadas: 0 })
+    }
     return this.#candidatos.get(candidato)
   }
 
   // O mesmo cálculo na execução e na releitura do diário.
   #aplicar(e) {
+    if (e.tipo === 'importacao') {
+      exigir(!this.#importacao && !this.#reservas.size, 'Diário incoerente')
+      this.#importacao = { origem: e.origem, hash: e.hash }
+      return
+    }
     if (e.tipo === 'reserva') {
       this.#reservas.set(e.operacao, { candidato: e.candidato, reserva: e.reserva })
       const conta = this.#conta(e.candidato)
@@ -104,7 +122,16 @@ class Caixa {
     const conta = this.#conta(r.candidato)
     const valor = Number.isFinite(e.custo) && e.custo >= 0 ? pico(e.custo) : null
     let situacao = 'confirmada'
-    if (valor === null) {
+    if (valor === null && e.status === 'TIMEOUT') {
+      // A reserva segue inteira em `retido` e é contada também em `semRecibo`, separada do confirmado.
+      situacao = 'tempo_esgotado'
+      conta.semRecibo += r.reserva
+      this.#suspensos.set(r.candidato, e.operacao)
+      if (++this.#seguidos >= temposSeguidosMaximo) {
+        this.#bloqueio ??= 'Tempo esgotado em ' + this.#seguidos + ' chamadas seguidas (provável falha sistêmica) até ' +
+          e.operacao
+      }
+    } else if (valor === null) {
       situacao = 'sem_recibo'
       this.#bloqueio ??= 'Ausência de recibo em ' + e.operacao
     } else if (valor > r.reserva) {
@@ -115,7 +142,39 @@ class Caixa {
       conta.retido -= r.reserva
       conta.confirmado += valor
     }
+    if (situacao !== 'tempo_esgotado') this.#seguidos = 0
     this.#liquidadas.set(e.operacao, situacao)
+  }
+
+  // Leva para uma pasta nova o diário de uma rodada anterior da mesma fase e do mesmo plano: as reservas e liquidações
+  // entram como importadas e contam nos mesmos limites, sem novo envio. Só numa caixa recém-aberta e uma vez.
+  // `tempos` lista as operações cujo tempo esgotado o executor comprovou na origem, com a evidência; a liquidação delas
+  // é registrada como TIMEOUT, com o status original ao lado. Tudo o mais é copiado como está.
+  importar(linhas, { origem, hash, tempos = {} }) {
+    exigir(this.#aberta && !this.#ativa, 'Caixa fechada')
+    exigir(!this.#importacao && !this.#reservas.size, 'Importação só numa caixa nova e uma vez')
+    exigir(typeof origem === 'string' && /^[a-f0-9]{64}$/.test(hash ?? ''), 'Origem da importação incompleta')
+    const abertura = linhas.find(l => l.tipo === 'abertura')
+    exigir(abertura && limitesNomes.every(k => abertura.limites[k] === this.#limites[k]),
+      'Limites da origem diferentes dos desta pasta')
+    this.#registrar({ tipo: 'importacao', origem, hash })
+    for (const l of linhas) {
+      // Uma origem que já era continuação traz a própria importação: os eventos dela vêm logo depois, como estão.
+      if (['abertura', 'retomada', 'importacao'].includes(l.tipo)) continue
+      exigir(['reserva', 'liquidacao'].includes(l.tipo), 'Evento desconhecido no diário de origem')
+      const { em, ...evento } = l
+      if (l.tipo === 'liquidacao' && tempos[l.operacao]) {
+        exigir(l.custo === null, 'Tempo esgotado com recibo na origem: ' + l.operacao)
+        this.#registrar({ ...evento, status: 'TIMEOUT', importado: em, statusOriginal: l.status,
+          evidencia: tempos[l.operacao] })
+      } else this.#registrar({ ...evento, importado: em })
+    }
+    exigir(!this.#bloqueio, 'Diário de origem bloqueado: ' + this.#bloqueio)
+    return this.resumo()
+  }
+
+  importacao() {
+    return this.#importacao
   }
 
   #comprometido(candidato) {
@@ -134,6 +193,7 @@ class Caixa {
     const recusa = this.#bloqueio ? 'bloqueio'
       : this.#ativa ? 'pendente'
         : this.#reservas.has(operacao) ? 'duplicada'
+          : this.#suspensos.has(candidato) ? 'tempo'
           : !Number.isSafeInteger(reserva) || reserva <= 0 ? 'reserva'
             : reserva > this.#limites.porChamada ? 'chamada'
               : this.#comprometido() + reserva > this.#limites.porRodada ? 'rodada'
@@ -151,11 +211,19 @@ class Caixa {
     return { situacao: this.#liquidadas.get(operacao), ...this.resumo() }
   }
 
+  // Candidatos sem nova reserva nesta rodada por tempo esgotado, com a operação que os suspendeu.
+  suspensos() {
+    return Object.fromEntries(this.#suspensos)
+  }
+
+  // `retido` inclui as reservas sem recibo; `semRecibo` mostra só elas, separadas do gasto `confirmado`.
   resumo() {
     const porCandidato = Object.fromEntries([...this.#candidatos].map(([id, c]) =>
-      [id, { confirmado: usd(c.confirmado), retido: usd(c.retido), chamadas: c.chamadas }]))
+      [id, { confirmado: usd(c.confirmado), retido: usd(c.retido), semRecibo: usd(c.semRecibo), chamadas: c.chamadas }]))
+    const somar = k => usd([...this.#candidatos.values()].reduce((n, c) => n + c[k], 0))
     return { limites: Object.fromEntries(limitesNomes.map(k => [k, usd(this.#limites[k])])),
-      comprometido: usd(this.#comprometido()), bloqueio: this.#bloqueio, porCandidato,
+      comprometido: usd(this.#comprometido()), confirmado: somar('confirmado'), semRecibo: somar('semRecibo'),
+      bloqueio: this.#bloqueio, suspensos: this.suspensos(), importacao: this.#importacao, porCandidato,
       liquidacoes: Object.fromEntries(this.#liquidadas) }
   }
 }

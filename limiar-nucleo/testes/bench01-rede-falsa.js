@@ -2,7 +2,8 @@
 
 // Rede falsa dos testes do executor real da BENCH.01. Roda dentro da ponte, antes do adaptador real, e responde como
 // o OpenRouter sem sair da máquina. A resposta de referência vem do caso público cuja frase chegou ao intérprete (sem
-// o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema, truncar, erro, fallback ou semCusto;
+// o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema, truncar, erro, fallback, semCusto,
+// demora ou trava;
 // `cenario.saidas['modelo|frase']` força uma saída; `cenario.desviar` troca o endereço dentro da thread.
 const r3 = require('../avaliacao/r3')
 const q = require('../avaliacao/qa02')
@@ -23,6 +24,12 @@ module.exports = (cenario = {}) => {
     if (u.hostname !== 'openrouter.ai') throw new Error('Endereço inesperado no teste: ' + u.hostname)
     const corpo = JSON.parse(opcoes.body)
     const modo = cenario.modos?.[corpo.model] ?? 'ok'
+    // demora: nenhuma resposta até o corte da ponte (tempo esgotado). trava: ignora o corte, e a thread não responde.
+    if (modo === 'demora') {
+      return new Promise((_, rejeitar) => opcoes.signal.addEventListener('abort',
+        () => rejeitar(opcoes.signal.reason), { once: true }))
+    }
+    if (modo === 'trava') return new Promise(() => {})
     if (modo === 'erro') {
       return new Response(JSON.stringify({ error: { code: 503, message: 'indisponível' } }), { status: 503 })
     }

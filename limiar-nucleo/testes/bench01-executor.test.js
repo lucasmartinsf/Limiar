@@ -10,6 +10,7 @@ const { createHash } = require('node:crypto')
 const { temporario } = require('./temporario')
 const x = require('../avaliacao/bench01-executor')
 const b = require('../avaliacao/bench01')
+const { Caixa } = require('../avaliacao/bench01-caixa')
 const r3 = require('../avaliacao/r3')
 const dados = require('../dados/avaliacao/bench01-candidatos.json')
 
@@ -39,7 +40,7 @@ function catalogo(mudar = {}, data = agora) {
 }
 
 async function rodar(t, { fase = 'treino', modos = {}, saidas = {}, mudar, dataCatalogo, extra = {}, destino: alvo,
-  codigo = codigoLimpo } = {}) {
+  codigo = codigoLimpo, tempo } = {}) {
   const { diretorio } = await temporario(t)
   // Rede real proibida na thread principal durante o teste.
   const original = globalThis.fetch
@@ -50,7 +51,7 @@ async function rodar(t, { fase = 'treino', modos = {}, saidas = {}, mudar, dataC
   const r = await x.executar({ fase, destino, teto, permitido: path.dirname(destino), env, codigo,
     hoje: () => new Date(agora), obter: catalogo(mudar, dataCatalogo),
     ponte: o => x.criarPonte({ ...o, preparar: path.join(__dirname, 'bench01-rede-falsa.js'),
-      cenario: { modos, saidas, provedores } }), ...extra })
+      cenario: { modos, saidas, provedores }, ...(tempo && { tempo }) }), ...extra })
   return { ...r, destino, linhas: ler(path.join(destino, 'resultados.jsonl')),
     eventos: ler(path.join(destino, 'eventos.jsonl')), diario: ler(path.join(destino, 'diario.jsonl')) }
 }
@@ -314,4 +315,185 @@ test('retomada: módulos diferentes dos executados são recusados; os mesmos, ac
   await assert.rejects(rodar(t, { destino: r.destino, codigo: com('b'), extra: { retomar: true } }), /mesmos módulos/)
   const s = await rodar(t, { destino: r.destino, codigo: com('a'), extra: { retomar: true } })
   assert.match(s.interrupcao, /bloqueio/)
+})
+
+// ---------- BENCH.01.1: isolamento de falhas operacionais por candidato ----------
+
+const ordem = b.planejar('treino', lista.map(c => c.id), b.treino, r3.acervo.semente).chamadas
+const porId = id => lista.find(c => c.id === id)
+const tempoTeste = 1500
+const envios = eventos => eventos.filter(e => e.tipo === 'envio')
+const hashes = pasta => Object.fromEntries(fs.readdirSync(pasta).filter(n => /\.jsonl?$/.test(n))
+  .map(n => [n, sha256(fs.readFileSync(path.join(pasta, n)))]))
+const gravar = (arquivo, linhas) => fs.writeFileSync(arquivo, linhas.map(l => JSON.stringify(l) + '\n').join(''))
+
+test('isolamento: tempo esgotado suspende só o candidato, sem nota, com a reserva comprometida à parte', async t => {
+  const alvo = porId('c07')
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'demora' }, tempo: tempoTeste })
+  assert.equal(r.interrupcao, null)
+  assert.deepEqual([r.completo, r.concluida, Object.keys(r.suspensos)], [false, true, ['c07']])
+  assert.match(r.suspensos.c07, /tempo esgotado em treino-c07-/)
+  const c07 = r.linhas.filter(l => l.candidato === 'c07')
+  assert.equal(c07.length, 1)
+  assert.deepEqual([c07[0].origem, c07[0].liquidacao, c07[0].custo, c07[0].notas, c07[0].critico],
+    ['tempo_esgotado', 'tempo_esgotado', null, null, false])
+  assert.equal(r.linhas.length, 56)
+  assert.ok(r.linhas.filter(l => l.candidato !== 'c07').every(l => l.liquidacao === 'confirmada'))
+  assert.equal(enviosDe(r.eventos, 'c07'), 1)
+  assert.ok(r.eventos.some(e => e.tipo === 'tempo_esgotado' && e.candidato === 'c07'))
+  // A reserva inteira fica comprometida, à parte do gasto confirmado.
+  const reserva = r.diario.find(l => l.tipo === 'reserva' && l.candidato === 'c07').reserva
+  assert.equal(r.diario.find(l => l.tipo === 'liquidacao' && l.operacao === c07[0].operacao).status, 'TIMEOUT')
+  assert.deepEqual([r.caixa.porCandidato.c07.semRecibo, r.caixa.porCandidato.c07.confirmado], [reserva / 1e12, 0])
+  assert.equal(r.caixa.semRecibo, reserva / 1e12)
+  assert.ok(Math.abs(r.caixa.comprometido - r.caixa.confirmado - r.caixa.semRecibo) < 1e-12)
+  // Falha operacional: sem nota de nenhum avaliador e fora da latência.
+  const resumo = r.relatorio.resumos.find(s => s.candidato === 'c07')
+  assert.deepEqual([resumo.temposEsgotados, resumo.falhasOperacionais, resumo.latenciaMs.mediana, resumo.avaliador],
+    [1, 1, null, []])
+  assert.match(fs.readFileSync(path.join(r.destino, 'relatorio.md'), 'utf8'), /Tempo esgotado \(suspensos, sem nota\): c07/)
+  // Retomada: o suspenso segue sem pedido, e nada é reenviado.
+  const s = await rodar(t, { destino: r.destino, modos: { [alvo.modelo]: 'demora' }, tempo: tempoTeste,
+    extra: { retomar: true } })
+  assert.match(s.suspensos.c07, /tempo esgotado/)
+  assert.equal(envios(s.eventos).length, envios(r.eventos).length)
+  assert.equal(s.concluida, true)
+})
+
+test('isolamento: tempo esgotado em três chamadas seguidas é falha sistêmica e bloqueia a rodada', async t => {
+  const modos = Object.fromEntries(ordem.slice(0, 3).map(c => [porId(c.candidato).modelo, 'demora']))
+  const r = await rodar(t, { modos, tempo: tempoTeste })
+  assert.match(r.interrupcao, /3 chamadas seguidas/)
+  assert.equal(r.concluida, false)
+  assert.deepEqual([r.linhas.length, envios(r.eventos).length], [3, 3])
+})
+
+test('isolamento: thread sem resposta continua bloqueando a rodada inteira', async t => {
+  const alvo = porId(ordem[1].candidato)
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'trava' }, tempo: 300 })
+  assert.match(r.interrupcao, /Ausência de recibo/)
+  assert.ok(r.eventos.some(e => e.tipo === 'sem_resposta' && e.candidato === alvo.id))
+  assert.deepEqual([r.linhas.length, r.linhas.at(-1).liquidacao], [2, 'sem_recibo'])
+})
+
+// Rodada no formato da execução real de 18/12, anterior à BENCH.01.1: o tempo esgotado ficou como PROVIDER sem
+// recibo, com 45 s, sem retorno registrado, e bloqueou a rodada. A matriz é a anterior.
+async function origemAntiga(t, posicao = 5) {
+  const chamada = ordem[posicao]
+  const alvo = porId(chamada.candidato)
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'erro' } })
+  assert.match(r.interrupcao, /Ausência de recibo/)
+  const op = chamada.operacao
+  gravar(path.join(r.destino, 'resultados.jsonl'), r.linhas.map(l => l.operacao === op ? { ...l, ms: 45016 } : l))
+  const eventos = r.eventos.filter(e => !(e.tipo === 'retorno' && e.operacao === op))
+  gravar(path.join(r.destino, 'eventos.jsonl'), eventos)
+  const arquivo = path.join(r.destino, 'execucao.json')
+  fs.writeFileSync(arquivo, JSON.stringify({ ...JSON.parse(fs.readFileSync(arquivo, 'utf8')),
+    matriz: x.matrizAnterior }, null, 2) + '\n')
+  return { ...r, eventos, linhas: ler(path.join(r.destino, 'resultados.jsonl')), alvo, op }
+}
+
+test('continuação: rodada interrompida por tempo esgotado segue em pasta nova, sem reenvio e com o gasto descontado',
+  async t => {
+    const o = await origemAntiga(t)
+    const antes = hashes(o.destino)
+    const dir = path.dirname(o.destino)
+    // Pasta nova do mesmo plano sem --continuar-de: recusada antes de qualquer envio (cobrança duplicada).
+    await assert.rejects(rodar(t, { destino: path.join(dir, 'outra') }), /--continuar-de/)
+    const r = await rodar(t, { destino: path.join(dir, 'continuacao'), extra: { continuarDe: o.destino } })
+    assert.deepEqual(hashes(o.destino), antes)
+    assert.equal(r.interrupcao, null)
+    assert.equal(r.concluida, true)
+    assert.match(r.suspensos[o.alvo.id], new RegExp('tempo esgotado em ' + o.op))
+    // Nenhuma operação sai duas vezes entre as duas pastas; o suspenso não recebe as quatro restantes.
+    const enviadas = [...envios(o.eventos), ...envios(r.eventos)].map(e => e.operacao)
+    assert.equal(new Set(enviadas).size, enviadas.length)
+    assert.deepEqual([enviadas.length, r.linhas.length], [56, 56])
+    // As cinco respostas válidas entram como estão; o tempo esgotado, reclassificado e sem nota.
+    const importadas = r.linhas.filter(l => l.importado === 'rodada')
+    assert.equal(importadas.length, 6)
+    const esgotada = importadas.find(l => l.operacao === o.op)
+    assert.deepEqual([esgotada.origem, esgotada.liquidacao, esgotada.notas, esgotada.reclassificado.liquidacao,
+      esgotada.reclassificado.prova.ms], ['tempo_esgotado', 'tempo_esgotado', null, 'sem_recibo', 45016])
+    const validas = o.linhas.filter(l => l.operacao !== o.op)
+    assert.deepEqual(importadas.filter(l => l !== esgotada).map(({ importado, ...l }) => l), validas)
+    // Diário: importação com o hash da origem, reclassificação com prova, gasto anterior nos mesmos limites.
+    assert.equal(r.diario.find(l => l.tipo === 'importacao').hash, antes['diario.jsonl'])
+    const liq = r.diario.find(l => l.tipo === 'liquidacao' && l.operacao === o.op)
+    assert.deepEqual([liq.status, liq.statusOriginal, liq.evidencia.ms, liq.evidencia.retorno],
+      ['TIMEOUT', 'PROVIDER', 45016, false])
+    const novos = r.linhas.filter(l => !l.importado).reduce((n, l) => n + l.custo, 0)
+    assert.ok(Math.abs(r.caixa.comprometido - (o.caixa.comprometido + novos)) < 1e-9)
+    assert.ok(r.caixa.porCandidato[o.alvo.id].semRecibo > 0)
+    const manifesto = JSON.parse(fs.readFileSync(path.join(r.destino, 'execucao.json'), 'utf8'))
+    const { 'resumo.json': _, ...registros } = antes
+    assert.deepEqual([manifesto.continuacaoDe.pasta, manifesto.continuacaoDe.matriz, manifesto.continuacaoDe.hashes],
+      ['rodada', x.matrizAnterior, registros])
+    assert.equal(r.eventos.find(e => e.tipo === 'importacao').equivalencia.operacoes, 6)
+    // A mesma origem não é continuada duas vezes; a retomada da continuação não reenvia nada.
+    await assert.rejects(rodar(t, { destino: path.join(dir, 'de-novo'), extra: { continuarDe: o.destino } }),
+      /já foi continuada/)
+    const s = await rodar(t, { destino: r.destino, extra: { retomar: true } })
+    assert.equal(envios(s.eventos).length, envios(r.eventos).length)
+    // Encadeamento: continuar a continuação leva tudo, com o mesmo comprometido, e não envia nada.
+    const u = await rodar(t, { destino: path.join(dir, 'terceira'), extra: { continuarDe: r.destino } })
+    assert.deepEqual([envios(u.eventos).length, u.linhas.length, u.concluida], [0, 56, true])
+    assert.ok(Math.abs(u.caixa.comprometido - r.caixa.comprometido) < 1e-12)
+    assert.equal(u.eventos.find(e => e.tipo === 'importacao').equivalencia.operacoes, 56)
+  })
+
+test('continuação: recusada sem prova de tempo esgotado, com código ou pedido diferentes; nada é enviado', async t => {
+  // Ausência de recibo por erro do provedor (503) não é tempo esgotado.
+  const r = await rodar(t, { modos: { [porId(ordem[3].candidato).modelo]: 'erro' } })
+  await assert.rejects(rodar(t, { destino: path.join(path.dirname(r.destino), 'c'), extra: { continuarDe: r.destino } }),
+    /sem prova de tempo esgotado/)
+  const o = await origemAntiga(t)
+  const dir = path.dirname(o.destino)
+  // Módulo fora da lista da BENCH.01.1 diferente da origem.
+  const outro = () => ({ ...codigoLimpo(), modulos: { 'limiar-nucleo/avaliacao/r3.js': 'outro' } })
+  await assert.rejects(rodar(t, { destino: path.join(dir, 'c1'), codigo: outro, extra: { continuarDe: o.destino } }),
+    /Código diferente do usado na origem: limiar-nucleo\/avaliacao\/r3.js/)
+  // Pedido adulterado numa cópia da origem: a captura não bate, e nada é gravado além da cópia do catálogo.
+  const adulterada = path.join(dir, 'adulterada')
+  fs.cpSync(o.destino, adulterada, { recursive: true })
+  let trocado = false
+  gravar(path.join(adulterada, 'eventos.jsonl'), o.eventos.map(e => {
+    if (e.tipo !== 'envio' || trocado) return e
+    trocado = true
+    return { ...e, hash: '0'.repeat(64) }
+  }))
+  const destino = path.join(dir, 'c2')
+  await assert.rejects(rodar(t, { destino, extra: { continuarDe: adulterada } }), /Pedido diferente do enviado/)
+  assert.deepEqual(fs.readdirSync(destino).filter(n => !n.startsWith('catalogo-')), [])
+})
+
+test('caixa: importação só numa caixa nova, uma vez, com os mesmos limites; suspensão persiste na releitura', async t => {
+  const { diretorio } = await temporario(t)
+  const limites = { porChamada: 0.025, porCandidato: 0.5, porRodada: 1 }
+  const em = n => path.join(diretorio, n)
+  const origem = new Caixa(em('o'), limites).abrir()
+  origem.reservar('op1', 'c01', 0.01)
+  origem.liquidar('op1', { status: 'OK', custo: 0.002 })
+  origem.reservar('op2', 'c02', 0.01)
+  origem.liquidar('op2', { status: 'PROVIDER', custo: null })
+  origem.fechar()
+  const linhas = ler(em('o/diario.jsonl'))
+  const hash = sha256(fs.readFileSync(em('o/diario.jsonl')))
+  const sem = new Caixa(em('a'), limites).abrir()
+  assert.throws(() => sem.importar(linhas, { origem: 'o', hash }), /bloqueado/)
+  sem.fechar()
+  const outros = new Caixa(em('d'), { ...limites, porRodada: 0.5 }).abrir()
+  assert.throws(() => outros.importar(linhas, { origem: 'o', hash, tempos: { op2: {} } }), /Limites da origem/)
+  outros.fechar()
+  const c = new Caixa(em('c'), limites).abrir()
+  c.importar(linhas, { origem: 'o', hash, tempos: { op2: { ms: 45016 } } })
+  assert.throws(() => c.importar(linhas, { origem: 'o', hash }), /uma vez/)
+  assert.deepEqual(c.reservar('op3', 'c02', 0.01), { ok: false, recusa: 'tempo', bloqueio: null })
+  assert.equal(c.reservar('op1', 'c01', 0.01).recusa, 'duplicada')
+  assert.deepEqual([c.resumo().semRecibo, c.resumo().confirmado], [0.01, 0.002])
+  c.fechar()
+  const releitura = new Caixa(em('c'), limites).abrir()
+  assert.deepEqual([releitura.suspensos(), releitura.importacao()], [{ c02: 'op2' }, { origem: 'o', hash }])
+  assert.ok(Math.abs(releitura.resumo().comprometido - 0.012) < 1e-12)
+  releitura.fechar()
 })

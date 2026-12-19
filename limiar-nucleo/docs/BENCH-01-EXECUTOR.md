@@ -4,9 +4,68 @@ Autorizado pelo mantenedor em 18/12/2026, 14:11 UTC: implementar o executor real
 mecanismos financeiros e de segurança já definidos. **Nenhuma inferência paga foi feita.** Executar uma rodada
 depende de nova autorização do mantenedor. Sem merge automático.
 
-A matriz aprovada (`8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe`, commit `26aa721`) não mudou:
-candidatos, tarifas, limites, critérios e o código congelado (bench01.js, caixa, avaliadores, intérprete e contrato)
-estão byte a byte iguais. O executor é código novo, fora da matriz, e confere a matriz antes de qualquer envio.
+A matriz aprovada em 18/12 (`8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe`, commit `26aa721`)
+foi **recongelada pela BENCH.01.1** (abaixo) em
+`4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49`: só os hashes de `bench01.js` e `bench01-caixa.js`
+mudaram; candidatos, tarifas, limites, critérios, planos, casos, avaliadores, intérprete e contrato seguem iguais. A
+nova matriz vale depois da revisão do GPT e da aprovação do mantenedor. O executor fica fora da matriz e a confere
+antes de qualquer envio.
+
+## Primeira execução do treino (18/12/2026, 23:49 UTC)
+
+Autorizada pelo mantenedor, no commit `9d1cc01`, pasta `data/ai_lab/bench01/real/treino` (fora do Git). Matriz e
+catálogo conferidos (os doze iguais à cotação). Cinco chamadas confirmadas (c12, c10, c11, c03, c02, caso E16). A
+sexta, `treino-c07-E16-1`, não teve resposta em 45 s: ficou sem recibo, e a caixa bloqueou a rodada inteira. As outras
+54 não foram enviadas. Gasto liquidado US$ 0,004456; reserva da c07 retida, US$ 0,003402; comprometido US$ 0,007859.
+A pasta e o diário são preservados como estão.
+
+## BENCH.01.1 — isolamento de falhas operacionais por candidato
+
+Aprovada pelo mantenedor em 19/12/2026, 00:24 UTC.
+
+- **Tempo esgotado suspende só o candidato.** É o corte de 45 s da ponte antes de qualquer retorno. O executor o
+  reconhece (`tempo_esgotado` em `eventos.jsonl`), o caminho de chamada liquida a operação como `TIMEOUT`, e a caixa
+  deixa de reservar para aquele candidato na rodada (recusa `tempo`). Os outros seguem.
+- **A reserva fica inteira comprometida**, separada do gasto confirmado: `retido` e `semRecibo` por candidato, e
+  `confirmado` e `semRecibo` no total. O relatório mostra os dois.
+- **Sem nota de qualidade.** A linha do tempo esgotado tem `origem: tempo_esgotado` e `notas: null`. Conta como falha
+  operacional e fica fora da latência.
+- **Sem retry e sem fallback.** Nada é reenviado, nem na retomada; o suspenso continua suspenso, porque a caixa
+  reconstrói a suspensão pelo diário.
+- **Continuam bloqueando a rodada inteira:** ausência de recibo por qualquer outro motivo (erro do provedor, thread da
+  ponte sem resposta, interrupção do processo), custo acima da reserva, fallback, limite da rodada e **tempo esgotado
+  em 3 chamadas seguidas**, que aponta para rede ou provedor (falha sistêmica).
+- **`concluida`** no resumo: sem interrupção nem fallback, e cada chamada registrada ou de candidato suspenso.
+  `completo` segue exigindo todos os candidatos sem suspensão.
+
+### Continuação de uma rodada interrompida
+
+`--continuar-de <pasta>` abre uma rodada nova que leva a anterior, sem tocar nela e sem reenviar nada. Só é aceita se
+houver continuidade auditável e condições equivalentes:
+
+1. Mesma fase, candidatos, plano, limites, teto e bateria. Matriz da origem: a aprovada ou a anterior (`8a51af2b…`).
+2. Código igual ao da origem, exceto os módulos que a BENCH.01.1 mudou (bench01.js, caixa, executor, ponte e a
+   matriz). Qualquer outro diferente recusa.
+3. Diário, resultados e eventos coerentes: cada reserva liquidada uma vez, cada liquidação com uma linha e um envio,
+   recibo dentro da reserva, sem fallback, recusa, thread sem resposta ou erro crítico.
+4. Toda ausência de recibo precisa ser tempo esgotado: já registrada como `TIMEOUT`, ou, na rodada anterior à
+   BENCH.01.1, provada por envio registrado, nenhum retorno e pelo menos 45 s. Erro do provedor não passa.
+5. **Equivalência dos pedidos:** para cada operação da origem, o código novo monta o pedido pelo mesmo caminho
+   (intérprete, contrato e o adaptador real na ponte) e o corpo é comparado, por hash, ao enviado. A ponte só registra
+   o hash (`captura`) e não envia nada. Uma diferença recusa a continuação inteira, antes da caixa.
+
+Aceita, a caixa nova importa o diário de origem (registro `importacao` com o hash dele; o tempo esgotado provado vira
+`TIMEOUT`, com o status original e a prova ao lado). As respostas válidas entram em `resultados.jsonl` como estão, com
+`importado`; o tempo esgotado entra sem nota. O gasto já comprometido conta nos mesmos limites aprovados, de modo que o
+treino inteiro segue com teto US$ 1,00. O manifesto guarda `continuacaoDe` com os hashes dos arquivos da origem.
+
+**Prevenção de cobrança duplicada:** uma pasta nova com a mesma fase e o mesmo plano de uma rodada já gravada em
+`data/ai_lab` é recusada sem `--continuar-de`; uma origem só pode ser continuada uma vez (encadeamento continua a mais
+recente). A retomada de qualquer pasta segue sem reenviar o que o diário registra.
+
+Conferido offline contra a rodada real de 18/12 (sem rede, ponte com a rede falsa dos testes): origem aceita, cinco
+respostas reaproveitáveis, o tempo esgotado da c07 provado (45.016 ms, envio sem retorno) e os **seis pedidos
+idênticos por hash** aos enviados.
 
 ## Arquivos
 
@@ -14,7 +73,7 @@ estão byte a byte iguais. O executor é código novo, fora da matriz, e confere
 |---|---|
 | [bench01-executor.js](../avaliacao/bench01-executor.js) | CLI `verificar`, `executar` e `decidir`; preparação, catálogo, decisões, rodada e relatório |
 | [bench01-ponte.js](../avaliacao/bench01-ponte.js) | thread com o adaptador real [ai/openrouter.js](../../ai/openrouter.js), sem cópia dele |
-| [bench01-executor.test.js](../testes/bench01-executor.test.js) | 13 testes offline |
+| [bench01-executor.test.js](../testes/bench01-executor.test.js) | 19 testes offline |
 | [bench01-rede-falsa.js](../testes/bench01-rede-falsa.js) | resposta local no formato do OpenRouter, só nos testes |
 
 ## Como funciona
@@ -121,13 +180,14 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
    & $node limiar-nucleo/avaliacao/bench01-executor.js verificar
    ```
 
-2. Treino (60 chamadas, teto US$ 1,00):
+2. Treino (60 chamadas, teto US$ 1,00). A primeira execução parou na sexta chamada; o treino continua dela, numa
+   pasta nova, sem reenviar as seis e com o gasto já comprometido descontado do teto:
 
    ```powershell
-   & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase treino --destino data/ai_lab/bench01/real/treino --teto 1
+   & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase treino --destino data/ai_lab/bench01/real/treino-2 --continuar-de data/ai_lab/bench01/real/treino --teto 1
    ```
 
-   Revisão humana do relatório: truncamentos, falhas de esquema e esforço de c06 e c07.
+   Revisão humana do relatório: truncamentos, falhas de esquema, tempos esgotados e esforço de c06 e c07.
 
 3. Triagem (132 chamadas, teto US$ 1,00):
 
@@ -166,7 +226,7 @@ estimativa segue US$ 0,23 e o pior caso calculado US$ 2,04.
 
 ## Testes offline
 
-`node --test limiar-nucleo/testes/bench01-executor.test.js`: 13 testes, sem rede e sem chave real. Dentro da ponte,
+`node --test limiar-nucleo/testes/bench01-executor.test.js`: 19 testes, sem rede e sem chave real. Dentro da ponte,
 o `fetch` da thread é trocado por uma resposta local antes de o adaptador ser carregado: nenhum pedido sai da máquina,
 nem para o endereço aprovado. A thread principal tem `fetch` proibido durante os testes, e a chave é falsa. A rede
 falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Cobrem:
@@ -183,16 +243,24 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
 - erro crítico na retomada, com dois candidatos: sem decisão segue suspenso, rejeitado libera, confirmado fica
   eliminado, e decisão de outra rodada é recusada;
 - endereço alternativo recusado antes de reserva ou envio, sem mostrar o valor, e recusado também dentro da ponte;
-- confirmação com 3 finalistas e bateria sintética por hash (96 chamadas).
+- confirmação com 3 finalistas e bateria sintética por hash (96 chamadas);
+- BENCH.01.1: tempo esgotado suspende só o candidato, sem nota, com a reserva à parte do confirmado, e a retomada não
+  reenvia; três tempos esgotados seguidos bloqueiam; thread sem resposta segue bloqueando;
+- continuação de uma rodada no formato da de 18/12: sem reenvio entre as pastas, origem intacta, reclassificação com
+  prova, gasto descontado, encadeamento; pasta nova sem `--continuar-de` e segunda continuação da mesma origem
+  recusadas; recusa sem prova de tempo esgotado, com módulo diferente ou com pedido diferente do enviado;
+- caixa: importação só numa caixa nova, uma vez e com os mesmos limites; suspensão e comprometido refeitos na
+  releitura.
 
 `verificar --catalogo data/ai_lab/bench01/catalogo/20261218` confere offline contra a cópia de 18/12: os doze dão
 "igual à cotação aprovada".
 
 ## Riscos e limites conhecidos
 
-- **Tempo de 45 s**: o do jogo. No nível flex (seis candidatos) a fila pode passar disso. O corte vira ausência de
-  recibo e encerra a rodada: é seguro, mas pode desperdiçar a rodada. Se acontecer, a decisão de aumentar o tempo é
-  do mantenedor e muda a condição de comparação.
+- **Tempo de 45 s**: o do jogo, mantido. Com a BENCH.01.1 o corte suspende só o candidato, que fica incompleto na
+  rodada; a reserva dele conta como gasto possível (o OpenRouter pode cobrar uma geração cortada). Aumentar o tempo
+  seguiria sendo decisão do mantenedor e mudaria a condição de comparação.
+- **Limiar de falha sistêmica** (3 tempos esgotados seguidos) é uma escolha desta implementação, para revisão.
 - **Campo `provider`**: o OpenRouter devolve o fornecedor no topo da resposta. A documentação de referência não o
   lista, então ausência não bloqueia, só é contada.
 - **Thread principal parada** durante cada chamada: o executor é um processo de linha de comando sem outra tarefa.

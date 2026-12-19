@@ -19,7 +19,7 @@ require('../../ai/openrouter')
 require('../../ai/router-error')
 const { exigir } = require('../nucleo/integridade')
 const { verificarCodigo } = require('./experimento-r3')
-const { Caixa } = require('./bench01-caixa')
+const { Caixa, pico } = require('./bench01-caixa')
 const b = require('./bench01')
 const r3 = require('./r3')
 const padrao = require('../dados/avaliacao/bench01-candidatos.json')
@@ -27,8 +27,10 @@ const padrao = require('../dados/avaliacao/bench01-candidatos.json')
 const raiz = path.join(__dirname, '..', '..')
 const privado = path.join(raiz, 'data', 'ai_lab')
 const arquivoMatriz = path.join(__dirname, '..', 'dados', 'avaliacao', 'bench01-matriz.json')
-// Aprovada pelo mantenedor em 18/12/2026, 14:11 UTC (commit 26aa721). Outra matriz exige nova aprovação.
-const matrizAprovada = '8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe'
+// BENCH.01.1: matriz recongelada com a caixa e o caminho de chamada que isolam o tempo esgotado. Só os hashes de
+// bench01.js e bench01-caixa.js mudaram em relação à aprovada em 18/12/2026 (26aa721, `matrizAnterior`). Vale depois
+// da revisão do GPT e da aprovação do mantenedor no PR; outra matriz exige nova aprovação.
+const matrizAprovada = '4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49'
 // Único destino aprovado. LIMIAR_OPENROUTER_URL diferente dele é recusada antes de qualquer reserva ou envio, e a
 // ponte recusa qualquer outro endereço.
 const origemAprovada = 'https://openrouter.ai/api/v1'
@@ -151,9 +153,10 @@ function criarPonte({ env = process.env, preparar, cenario, tempo = tempoChamada
   worker.unref()
   let ultimo = 0
   return {
-    chamar(pedido) {
+    // Com `captura`, o corpo é montado pelo adaptador e devolvido só como hash: nada sai da thread.
+    chamar(pedido, { captura = false } = {}) {
       const id = ++ultimo
-      worker.postMessage({ id, pedido, tempo })
+      worker.postMessage({ id, pedido, tempo, captura: captura === true })
       const limite = Date.now() + tempo + 5000
       while (Atomics.load(marca, 0) < id) {
         const resta = limite - Date.now()
@@ -175,6 +178,17 @@ function criarPonte({ env = process.env, preparar, cenario, tempo = tempoChamada
 // Provedor no formato que bench01.js espera: síncrono, entrega o recibo por `inspect` e devolve saída, tokens e custo.
 // Um retorno de outro fornecedor (fallback) é registrado, e nenhum pedido sai depois dele: a chamada seguinte fica sem
 // recibo e a caixa encerra a rodada.
+const montarPedido = (candidato, req) => ({ model: candidato.modelo, system: req.system, prompt: req.prompt,
+  schema: req.schema, limit: req.limit, effort: req.effort,
+  pricing: { tag: candidato.endpoint, input: candidato.precos.entrada, output: candidato.precos.saida,
+    fee: candidato.precos.requisicao } })
+
+// Tempo esgotado do candidato (BENCH.01.1): o corte de 45 s da ponte disparou antes de qualquer retorno. A thread
+// respondeu, então não é falha da ponte. Sem resposta da thread, retorno recebido ou outro erro seguem como falha
+// do provedor, sem recibo, e bloqueiam a rodada.
+const esgotouTempo = r => !r.ok && r.mensagem === 'TIMEOUT' && !r.semResposta &&
+  r.eventos.some(e => e.tipo === 'envio') && !r.eventos.some(e => e.tipo === 'retorno')
+
 function criarProvedor(ponte, registrar) {
   let fallback = null
   let semFornecedor = 0
@@ -184,11 +198,7 @@ function criarProvedor(ponte, registrar) {
       registrar({ ...base, tipo: 'recusa_local', motivo: 'fallback detectado em ' + fallback + '; nada enviado' })
       throw new Error('PROVIDER')
     }
-    const pedido = { model: candidato.modelo, system: req.system, prompt: req.prompt, schema: req.schema,
-      limit: req.limit, effort: req.effort,
-      pricing: { tag: candidato.endpoint, input: candidato.precos.entrada, output: candidato.precos.saida,
-        fee: candidato.precos.requisicao } }
-    const r = ponte.chamar(pedido)
+    const r = ponte.chamar(montarPedido(candidato, req))
     for (const evento of r.eventos) registrar({ ...base, ...evento })
     if (r.semResposta) registrar({ ...base, tipo: 'sem_resposta', motivo: r.mensagem })
     const retorno = r.eventos.findLast(e => e.tipo === 'retorno')
@@ -198,6 +208,10 @@ function criarProvedor(ponte, registrar) {
       registrar({ ...base, tipo: 'fallback', esperado: candidato.provedor, recebido: retorno.provedor })
     }
     for (const info of r.infos) req.inspect?.(info)
+    if (esgotouTempo(r)) {
+      registrar({ ...base, tipo: 'tempo_esgotado', limiteMs: tempoChamada })
+      req.inspect?.({ tempoEsgotado: true })
+    }
     if (!r.ok) throw r.sintaxe ? new SyntaxError(r.mensagem) : new Error(r.mensagem)
     return { output: r.output, usage: r.usage, cost: r.cost }
   }
@@ -261,9 +275,147 @@ function decidir({ destino, operacao, decisao, responsavel, nota = null, permiti
   return registro
 }
 
+// ---------- continuação de uma rodada anterior (BENCH.01.1) ----------
+
+// Rodada de origem válida: a da matriz aprovada ou a da anterior (26aa721, a do treino interrompido em 18/12/2026).
+// Da anterior para esta, só os módulos abaixo mudaram; que o pedido enviado não muda é provado pela captura de cada
+// operação reaproveitada (conferirEquivalencia). Qualquer outro módulo diferente recusa a continuação.
+const matrizAnterior = '8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe'
+const alteradosBench011 = ['limiar-nucleo/avaliacao/bench01.js', 'limiar-nucleo/avaliacao/bench01-caixa.js',
+  'limiar-nucleo/avaliacao/bench01-executor.js', 'limiar-nucleo/avaliacao/bench01-ponte.js',
+  'limiar-nucleo/dados/avaliacao/bench01-matriz.json']
+const arquivosRodada = ['execucao.json', 'diario.jsonl', 'resultados.jsonl', 'eventos.jsonl']
+const relativo = (base, alvo) => path.relative(base, alvo).replaceAll('\\', '/')
+
+// Rodadas já gravadas em `permitido` com a mesma fase e o mesmo plano. Uma rodada nova do mesmo plano reenviaria o que
+// já foi pago: só pode continuar a última delas.
+function rodadasDoPlano(permitido, fase, plano) {
+  if (!fs.existsSync(permitido)) return []
+  return fs.readdirSync(permitido, { recursive: true }).map(String)
+    .filter(n => path.basename(n) === 'execucao.json')
+    .map(n => path.dirname(path.join(permitido, n)))
+    .map(pasta => ({ pasta, manifesto: lerJson(path.join(pasta, 'execucao.json')) }))
+    .filter(r => r.manifesto.fase === fase && r.manifesto.plano === plano)
+}
+
+// Confere a rodada de origem sem mudar nada nela: mesma rodada (fase, candidatos, plano, limites, teto e bateria),
+// matriz aprovada, código igual fora da lista acima, diário, resultados e eventos coerentes entre si, sem fallback,
+// recusa, thread sem resposta, erro crítico ou reserva em aberto. Toda ausência de recibo precisa ser tempo esgotado:
+// já registrada como TIMEOUT, ou, numa rodada anterior à BENCH.01.1, provada por envio registrado, nenhum retorno e
+// tempo de pelo menos 45 s. Qualquer outra bloqueia, como antes.
+function conferirOrigem(pasta, manifesto, permitido) {
+  const em = n => path.join(pasta, n)
+  exigir(!fs.existsSync(em('trava')), 'Rodada de origem em andamento ou com trava órfã')
+  const m = lerJson(em('execucao.json'))
+  exigir(manifestoCampos.filter(k => k !== 'matriz').every(k => JSON.stringify(m[k]) === JSON.stringify(manifesto[k])),
+    'A origem precisa da mesma fase, candidatos, plano, limites, teto e bateria')
+  exigir([matrizAprovada, matrizAnterior].includes(m.matriz), 'Origem com matriz não aprovada')
+  const livres = m.matriz === matrizAnterior ? alteradosBench011 : []
+  const nomes = new Set([...Object.keys(m.modulos ?? {}), ...Object.keys(manifesto.modulos)])
+  const diferentes = [...nomes].filter(k => !livres.includes(k) && m.modulos?.[k] !== manifesto.modulos[k])
+  exigir(!diferentes.length, 'Código diferente do usado na origem: ' + diferentes.join(', '))
+
+  const diario = lerLinhas(em('diario.jsonl'))
+  const resultados = lerLinhas(em('resultados.jsonl'))
+  const eventos = lerLinhas(em('eventos.jsonl'))
+  exigir(diario.some(l => l.tipo === 'abertura'), 'Diário de origem sem abertura')
+  const reservas = new Map()
+  const liquidacoes = new Map()
+  for (const l of diario) {
+    if (l.tipo === 'reserva') {
+      exigir(!reservas.has(l.operacao), 'Reserva repetida na origem: ' + l.operacao)
+      reservas.set(l.operacao, l)
+    } else if (l.tipo === 'liquidacao') {
+      exigir(reservas.has(l.operacao) && !liquidacoes.has(l.operacao), 'Liquidação incoerente na origem: ' + l.operacao)
+      liquidacoes.set(l.operacao, l)
+    }
+  }
+  exigir([...reservas.keys()].every(op => liquidacoes.has(op)), 'Reserva sem liquidação na origem')
+  const proibidos = eventos.filter(e => ['fallback', 'recusa_local', 'recusa_destino', 'sem_resposta'].includes(e.tipo))
+  exigir(!proibidos.length, 'Origem com ' + [...new Set(proibidos.map(e => e.tipo))].join(', '))
+  // Envios desta origem e, se ela própria continuou outra, os que ela importou com a prova de equivalência.
+  const envios = new Map(Object.entries(eventos.find(e => e.tipo === 'importacao')?.envios ?? {}))
+  for (const e of eventos.filter(x => x.tipo === 'envio')) {
+    exigir(!envios.has(e.operacao), 'Envio repetido na origem: ' + e.operacao)
+    envios.set(e.operacao, e.hash)
+  }
+  const retornos = new Set(eventos.filter(e => e.tipo === 'retorno').map(e => e.operacao))
+  exigir(resultados.length === liquidacoes.size && resultados.every(l => liquidacoes.has(l.operacao)) &&
+    new Set(resultados.map(l => l.operacao)).size === resultados.length, 'Resultados e diário da origem divergem')
+  const reaproveitadas = []
+  const esgotadas = []
+  const provas = {}
+  for (const l of resultados) {
+    const liq = liquidacoes.get(l.operacao)
+    exigir(envios.has(l.operacao), 'Operação da origem sem envio registrado: ' + l.operacao)
+    exigir(!l.critico, 'Erro crítico na origem: a continuação não leva decisões (' + l.operacao + ')')
+    if (Number.isFinite(liq.custo)) {
+      exigir(l.liquidacao === 'confirmada' && l.custo === liq.custo &&
+        pico(liq.custo) <= reservas.get(l.operacao).reserva, 'Recibo incoerente na origem: ' + l.operacao)
+      reaproveitadas.push(l.operacao)
+    } else if (liq.status === 'TIMEOUT') {
+      exigir(l.liquidacao === 'tempo_esgotado' && l.origem === 'tempo_esgotado', 'Tempo esgotado incoerente: ' +
+        l.operacao)
+      esgotadas.push(l.operacao)
+    } else {
+      const provado = l.status === 'PROVIDER' && l.liquidacao === 'sem_recibo' && Number.isFinite(l.ms) &&
+        l.ms >= tempoChamada && !retornos.has(l.operacao)
+      exigir(provado, 'Ausência de recibo na origem sem prova de tempo esgotado: ' + l.operacao + '. Nada foi enviado.')
+      provas[l.operacao] = { ms: l.ms, limiteMs: tempoChamada, envio: envios.get(l.operacao), retorno: false }
+      esgotadas.push(l.operacao)
+    }
+  }
+  const hashes = Object.fromEntries(arquivosRodada.map(n => [n, sha256(fs.readFileSync(em(n)))]))
+  return { pasta, relativa: relativo(permitido, pasta), matriz: m.matriz, commit: m.commit ?? null, hashes, diario,
+    resultados, envios: Object.fromEntries([...envios].filter(([op]) => liquidacoes.has(op))), reaproveitadas,
+    esgotadas, provas }
+}
+
+// Prova de equivalência: para cada operação da origem, o código desta rodada monta o pedido pelo mesmo caminho
+// (intérprete, contrato e adaptador real na ponte) e o corpo é comparado, por hash, ao enviado na origem. Nada sai da
+// ponte, nada passa pela caixa. Uma diferença recusa a continuação inteira.
+async function conferirEquivalencia(origem, p, candidatos, ponte) {
+  const porId = new Map(candidatos.map(c => [c.id, c]))
+  const casos = new Map(p.casos.map(c => [c.id, c]))
+  const simulada = { reservar: () => ({ ok: true }), liquidar: () => ({}), registrada: () => false }
+  const diferentes = []
+  for (const [operacao, enviado] of Object.entries(origem.envios)) {
+    const chamada = p.plano.chamadas.find(c => c.operacao === operacao)
+    exigir(chamada, 'Operação da origem fora do plano: ' + operacao)
+    const candidato = porId.get(chamada.candidato)
+    let capturado = null
+    const provedor = (c, ch, req) => {
+      const r = ponte.chamar(montarPedido(c, req), { captura: true })
+      const tipos = r.eventos.map(e => e.tipo)
+      capturado = tipos.length === 1 && tipos[0] === 'captura' ? r.eventos[0].hash : null
+      throw new Error('CAPTURA')
+    }
+    await b.chamar({ chamada, caso: casos.get(chamada.caso), candidato, semente: p.semente, caixa: simulada,
+      reserva: b.piorCaso(candidato, p.bytes), provedor })
+    if (capturado !== enviado) diferentes.push(operacao)
+  }
+  exigir(!diferentes.length, 'Pedido diferente do enviado na origem em ' + diferentes.join(', ') +
+    ': condições experimentais não equivalentes. Nada foi enviado.')
+  return Object.keys(origem.envios).length
+}
+
+// Leva a origem para a caixa nova (diário importado, tempos esgotados provados reclassificados) e para os resultados
+// (linhas copiadas; tempo esgotado sem nota). A pasta de origem não é tocada.
+function importarOrigem(origem, caixa, pasta) {
+  const resumo = caixa.importar(origem.diario, { origem: origem.relativa, hash: origem.hashes['diario.jsonl'],
+    tempos: origem.provas })
+  const linhas = origem.resultados.map(l => origem.provas[l.operacao]
+    ? { ...l, origem: 'tempo_esgotado', liquidacao: 'tempo_esgotado', custo: null, proposta: null, saida: null,
+      notas: null, critico: false, importado: origem.relativa,
+      reclassificado: { origem: l.origem, liquidacao: l.liquidacao, prova: origem.provas[l.operacao] } }
+    : { ...l, importado: origem.relativa })
+  fs.appendFileSync(path.join(pasta, 'resultados.jsonl'), linhas.map(l => JSON.stringify(l) + '\n').join(''))
+  return resumo
+}
+
 // Prepara tudo o que não gasta: matriz, candidatos, plano, limites, bateria, destino e código.
 async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, teto, limiteRodada, retomar = false,
-  dados = padrao, permitido = privado, codigo = verificarCodigo, matriz = arquivoMatriz }) {
+  continuarDe, dados = padrao, permitido = privado, codigo = verificarCodigo, matriz = arquivoMatriz }) {
   const f = b.fases[fase]
   exigir(f, 'Fase desconhecida: use treino, triagem ou confirmacao')
   const hashMatriz = b.conferirMatriz(dados, matriz)
@@ -313,19 +465,37 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
   const arquivoManifesto = path.join(pasta, 'execucao.json')
   const manifesto = { fase, candidatos: plano.candidatos, plano: plano.hash, matriz: hashMatriz, limites, teto,
     bateria: hashBateriaUsada, modulos: versao.modulos }
+  let origem = null
+  let continuacao = null
   if (fs.existsSync(arquivoManifesto)) {
     exigir(retomar, 'Pasta já usada: para continuar a mesma rodada, use --retomar')
+    exigir(continuarDe === undefined, 'Use --retomar ou --continuar-de, não os dois')
     const anterior = lerJson(arquivoManifesto)
     exigir(manifestoCampos.every(k => JSON.stringify(anterior[k]) === JSON.stringify(manifesto[k])),
       'A retomada precisa da mesma fase, candidatos, plano, matriz, limites, teto e bateria')
     // Mudança só de documentação não altera estes hashes; código diferente não se mistura na mesma rodada.
     exigir(JSON.stringify(anterior.modulos) === JSON.stringify(manifesto.modulos),
       'Código diferente do usado nesta rodada: a retomada exige os mesmos módulos')
+    continuacao = anterior.continuacaoDe ?? null
   } else {
     exigir(!retomar, 'Nada a retomar nesta pasta')
     // Só cópias do catálogo de uma conferência recusada podem estar na pasta.
     exigir(!fs.existsSync(pasta) || fs.readdirSync(pasta).every(n => n.startsWith('catalogo-')),
       'Use uma pasta nova para cada rodada')
+    // Prevenção de cobrança duplicada: o que uma rodada do mesmo plano já enviou não sai de novo por uma pasta nova.
+    const anteriores = rodadasDoPlano(permitido, fase, plano.hash).filter(r => r.pasta !== pasta)
+    const continuadas = new Set(anteriores.map(r => r.manifesto.continuacaoDe?.pasta).filter(Boolean))
+    if (continuarDe === undefined) {
+      exigir(!anteriores.length, 'Já existe rodada desta fase e deste plano em ' +
+        anteriores.map(r => relativo(raiz, r.pasta)).join(', ') +
+        ': continue a última com --continuar-de, para não reenviar o que já foi pago')
+    } else {
+      const pastaOrigem = conferirDestino(continuarDe, permitido)
+      exigir(anteriores.some(r => r.pasta === pastaOrigem), 'A origem não é uma rodada desta fase e deste plano')
+      exigir(!continuadas.has(relativo(permitido, pastaOrigem)),
+        'Esta origem já foi continuada: continue a rodada mais recente')
+      origem = conferirOrigem(pastaOrigem, manifesto, permitido)
+    }
   }
 
   const contrato = escolhidos[0].contrato
@@ -334,7 +504,7 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
   const publicos = await b.envelope([...b.treino, ...b.triagem].map(id => r3.acervo.casos.find(c => c.id === id)),
     contrato)
   return { fase, pasta, arquivoManifesto, manifesto, plano, escolhidos, casos, semente, limites, bytes,
-    entrada: Math.max(bytes, publicos) + b.moldura, versao }
+    entrada: Math.max(bytes, publicos) + b.moldura, versao, origem, continuacao, permitido }
 }
 
 async function executar(opcoes = {}) {
@@ -362,35 +532,54 @@ async function executar(opcoes = {}) {
     exigir(!motivos.length, 'Candidato bloqueado ' + c.id + ': ' + motivos.join(', '))
   }
 
-  if (!fs.existsSync(p.arquivoManifesto)) {
-    fs.writeFileSync(p.arquivoManifesto, JSON.stringify({ ...p.manifesto, commit: p.versao.commit,
-      node: p.versao.node, inicio: relogio().toISOString() }, null, 2) + '\n', { flag: 'wx' })
-  }
   const eventos = path.join(p.pasta, 'eventos.jsonl')
   const registrar = e => fs.appendFileSync(eventos, JSON.stringify({ em: new Date().toISOString(), ...e }) + '\n')
-  registrar({ tipo: 'inicio', ...p.manifesto, modulos: undefined, commit: p.versao.commit,
-    catalogo: 'catalogo-' + quando, suspensosAntes: criticos.suspensos,
-    avisos: verificacao.itens.filter(i => i.avisos.length).map(i => ({ id: i.id, avisos: i.avisos })) })
-
-  const caixa = new Caixa(p.pasta, p.limites).abrir()
   const ponte = fabricar({ env })
-  const provedor = criarProvedor(ponte, registrar)
+  let caixa = null
   const plano = { ...p.plano, hoje }
-  // Candidato com erro crítico sem decisão ou confirmado não recebe pedido nenhum nesta execução.
-  const enviaveis = { ...plano, chamadas: plano.chamadas.filter(c => !criticos.suspensos[c.candidato]) }
   let fim = { interrupcao: 'exceção', suspensos: {} }
+  let provedor
   try {
+    // Continuação: a equivalência é provada antes de qualquer gravação; a importação vem antes do manifesto, para que
+    // uma falha no meio não marque a origem como continuada.
+    const equivalentes = p.origem ? await conferirEquivalencia(p.origem, p, verificacao.renovados, ponte) : 0
+    caixa = new Caixa(p.pasta, p.limites).abrir()
+    if (p.origem) importarOrigem(p.origem, caixa, p.pasta)
+    else exigir(!p.continuacao || caixa.importacao(), 'Continuação sem importação registrada: use uma pasta nova')
+    const continuacaoDe = p.origem && { pasta: p.origem.relativa, matriz: p.origem.matriz, commit: p.origem.commit,
+      hashes: p.origem.hashes, reaproveitadas: p.origem.reaproveitadas, esgotadas: p.origem.esgotadas,
+      provas: p.origem.provas }
+    if (!fs.existsSync(p.arquivoManifesto)) {
+      fs.writeFileSync(p.arquivoManifesto, JSON.stringify({ ...p.manifesto, commit: p.versao.commit,
+        node: p.versao.node, inicio: relogio().toISOString(), ...(continuacaoDe && { continuacaoDe }) }, null, 2) +
+        '\n', { flag: 'wx' })
+    }
+    registrar({ tipo: 'inicio', ...p.manifesto, modulos: undefined, commit: p.versao.commit,
+      catalogo: 'catalogo-' + quando, suspensosAntes: criticos.suspensos,
+      avisos: verificacao.itens.filter(i => i.avisos.length).map(i => ({ id: i.id, avisos: i.avisos })) })
+    if (p.origem) {
+      registrar({ tipo: 'importacao', ...continuacaoDe, envios: p.origem.envios,
+        equivalencia: { metodo: 'captura do corpo pelo adaptador, sem envio', operacoes: equivalentes } })
+    }
+    provedor = criarProvedor(ponte, registrar)
+    // Candidato com erro crítico sem decisão ou confirmado não recebe pedido nenhum nesta execução.
+    const enviaveis = { ...plano, chamadas: plano.chamadas.filter(c => !criticos.suspensos[c.candidato]) }
     fim = await b.percorrer(enviaveis, { casos: new Map(p.casos.map(c => [c.id, c])),
       candidatos: verificacao.renovados, semente: p.semente, caixa, provedor, pasta: p.pasta, bytes: p.bytes })
   } finally {
     await ponte.fechar()
-    caixa.fechar()
+    caixa?.fechar()
   }
   const suspensos = { ...criticos.suspensos, ...fim.suspensos }
   const linhas = lerLinhas(path.join(p.pasta, 'resultados.jsonl'))
   const resumos = b.resumir(plano, linhas, { suspensos, candidatos: verificacao.renovados })
   const completo = !fim.interrupcao && !Object.keys(suspensos).length && !provedor.fallback() &&
     linhas.length === plano.chamadas.length
+  // Concluída: sem interrupção nem fallback, e cada chamada do plano registrada ou de um candidato suspenso. Não é
+  // "completa": o suspenso fica incompleto e nomeado.
+  const feitas = new Set(linhas.map(l => l.operacao))
+  const concluida = !fim.interrupcao && !provedor.fallback() &&
+    plano.chamadas.every(c => feitas.has(c.operacao) || suspensos[c.candidato])
   // Seleção é só proposta: avaliador não homologado, nenhuma promoção automática; uma pessoa decide quem avança.
   const selecao = p.fase === 'treino' ? null : b.selecionar(p.fase, resumos,
     { criticosConfirmados: criticos.confirmados, criticosRejeitados: criticos.rejeitados })
@@ -404,14 +593,15 @@ async function executar(opcoes = {}) {
       'proposta para revisão humana e nenhum modelo é promovido automaticamente. Matriz ' + matrizAprovada + '.' }
   fs.writeFileSync(path.join(p.pasta, 'relatorio.md'), b.markdown(relatorio))
   const revisoes = b.revisoes(linhas, p.semente, selecao?.escolhidos, selecao?.corte)
-  const resumo = { fase: p.fase, completo: completo && !codigoMudou, codigoMudou, interrupcao: relatorio.interrupcao,
+  const resumo = { fase: p.fase, completo: completo && !codigoMudou, concluida: concluida && !codigoMudou, codigoMudou,
+    interrupcao: relatorio.interrupcao,
     suspensos, criticos: { confirmados: criticos.confirmados, rejeitados: criticos.rejeitados },
     fallback: provedor.fallback(), semFornecedor: provedor.semFornecedor(),
     chamadas: { planejadas: plano.chamadas.length, registradas: linhas.length }, caixa: relatorio.caixa,
     selecaoProposta: selecao, revisoes }
   fs.writeFileSync(path.join(p.pasta, 'resumo.json'), JSON.stringify(resumo, null, 2) + '\n')
-  registrar({ tipo: 'fim', completo: resumo.completo, interrupcao: resumo.interrupcao,
-    comprometido: relatorio.caixa.comprometido })
+  registrar({ tipo: 'fim', completo: resumo.completo, concluida: resumo.concluida, interrupcao: resumo.interrupcao,
+    comprometido: relatorio.caixa.comprometido, semRecibo: relatorio.caixa.semRecibo })
   return { ...resumo, pasta: p.pasta, relatorio }
 }
 
@@ -421,7 +611,8 @@ async function main(argv = process.argv.slice(2)) {
   const { values: v, positionals: [comando] } = parseArgs({ args: argv, allowPositionals: true, options: {
     fase: { type: 'string' }, destino: { type: 'string' }, candidatos: { type: 'string' }, bateria: { type: 'string' },
     hash: { type: 'string' }, teto: { type: 'string' }, 'limite-rodada': { type: 'string' },
-    retomar: { type: 'boolean' }, catalogo: { type: 'string' }, operacao: { type: 'string' },
+    retomar: { type: 'boolean' }, 'continuar-de': { type: 'string' }, catalogo: { type: 'string' },
+    operacao: { type: 'string' },
     decisao: { type: 'string' }, responsavel: { type: 'string' }, nota: { type: 'string' }
   } })
   const ids = v.candidatos?.split(',')
@@ -452,10 +643,12 @@ async function main(argv = process.argv.slice(2)) {
     case 'executar': {
       const r = await executar({ fase: v.fase, destino: v.destino, candidatos: ids, bateria: v.bateria,
         hashBateria: v.hash, teto: v.teto === undefined ? undefined : Number(v.teto),
-        limiteRodada: v['limite-rodada'] === undefined ? undefined : Number(v['limite-rodada']), retomar: v.retomar })
+        limiteRodada: v['limite-rodada'] === undefined ? undefined : Number(v['limite-rodada']), retomar: v.retomar,
+        continuarDe: v['continuar-de'] })
       console.log(b.markdown(r.relatorio))
-      console.log(JSON.stringify({ completo: r.completo, interrupcao: r.interrupcao, suspensos: r.suspensos,
-        comprometido: r.caixa.comprometido, pasta: path.relative(raiz, r.pasta) }, null, 2))
+      console.log(JSON.stringify({ completo: r.completo, concluida: r.concluida, interrupcao: r.interrupcao,
+        suspensos: r.suspensos, comprometido: r.caixa.comprometido, confirmado: r.caixa.confirmado,
+        semRecibo: r.caixa.semRecibo, pasta: path.relative(raiz, r.pasta) }, null, 2))
       if (!r.completo) process.exitCode = 1
       return r
     }
@@ -478,6 +671,7 @@ if (require.main === module) {
   })
 }
 
-module.exports = { matrizAprovada, origemAprovada, tempoChamada, situacaoCriticos, decidir, conferirCandidato,
-  verificarCatalogo, obterCatalogo, criarPonte,
-  criarProvedor, preparar, executar, main }
+module.exports = { matrizAprovada, matrizAnterior, origemAprovada, tempoChamada, situacaoCriticos, decidir,
+  conferirCandidato, verificarCatalogo, obterCatalogo, criarPonte, criarProvedor, conferirOrigem,
+  conferirEquivalencia, preparar, executar,
+  main }
