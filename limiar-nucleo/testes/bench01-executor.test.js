@@ -584,6 +584,46 @@ test('classificação: só timeout, HTTP 429 e HTTP 5xx estruturado sem uso isol
   assert.equal(c([envio, ret(500, erro(500))], { mensagem: 'TIMEOUT' }), 'PROVIDER_5XX')
 })
 
+test('classificação: formato inesperado ou evidência financeira ambígua não isola (revisão do PR #21)', () => {
+  const envio = { tipo: 'envio' }
+  const c = (http, corpo) => x.classificarFalha({ eventos: [envio, { tipo: 'retorno', http,
+    corpo: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) }], provedor: 'OpenAI' })
+  const base = { code: 429, message: 'rate-limited upstream' }
+  // O corpo real do 429 da c08 (sem o user_id) segue isolando.
+  assert.equal(c(429, { error: { ...base, metadata: { provider_name: 'OpenAI', raw: 'x', is_byok: false } } }),
+    'RATE_LIMIT')
+  for (const [nome, http, corpo] of [
+    // Corpo, error ou metadata fora do formato de objeto.
+    ['corpo nulo', 429, 'null'], ['corpo array', 429, [base]], ['corpo texto JSON', 503, '"erro"'],
+    ['corpo número', 503, '503'], ['error nulo', 429, { error: null }], ['error array', 429, { error: [base] }],
+    ['error texto', 503, { error: 'indisponível' }], ['error vazio', 503, { error: {} }],
+    ['metadata nula', 429, { error: { ...base, metadata: null } }],
+    ['metadata array', 429, { error: { ...base, metadata: [] } }],
+    ['metadata texto', 429, { error: { ...base, metadata: 'OpenAI' } }],
+    ['provider_name não texto', 429, { error: { ...base, metadata: { provider_name: 7 } } }],
+    ['code diferente do HTTP', 429, { error: { ...base, code: 402 } }],
+    ['code texto', 503, { error: { message: 'x', code: '503' } }],
+    // Uso ou cobrança no corpo, em error ou em error.metadata.
+    ['usage no error', 429, { error: { ...base, usage: { prompt_tokens: 10 } } }],
+    ['cost no error', 503, { error: { code: 503, message: 'x', cost: 0 } }],
+    ['tokens no error', 503, { error: { code: 503, message: 'x', completion_tokens: 0 } }],
+    ['usage na metadata', 429, { error: { ...base, metadata: { usage: { total_tokens: 12 } } } }],
+    ['cost na metadata', 429, { error: { ...base, metadata: { provider_name: 'OpenAI', total_cost: 0.001 } } }],
+    ['billing na metadata', 502, { error: { code: 502, message: 'x', metadata: { billing: 'parcial' } } }],
+    ['credits na metadata', 503, { error: { code: 503, message: 'x', metadata: { credits_used: 1 } } }],
+    ['choices no corpo', 503, { error: { code: 503, message: 'x' }, choices: [] }],
+    ['custo nulo no corpo', 429, { error: base, cost: null }]
+  ]) assert.equal(c(http, corpo), null, nome)
+})
+
+test('isolamento: 429 com uso em error.metadata bloqueia a rodada inteira', async t => {
+  const alvo = porId(ordem[1].candidato)
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'limiteComUso' } })
+  assert.match(r.interrupcao ?? '', /Ausência de recibo/)
+  assert.deepEqual([r.concluida, r.linhas.length, r.linhas.at(-1).liquidacao], [false, 2, 'sem_recibo'])
+  assert.ok(r.eventos.some(e => e.tipo === 'classificacao_falha' && e.falha === 'nao_isolavel'))
+})
+
 test('isolamento: HTTP 429 e HTTP 5xx estruturado suspendem só o candidato, sem nota e sem retry', async t => {
   const [a, c] = [porId('c08'), porId('c03')]
   const r = await rodar(t, { modos: { [a.modelo]: 'limite', [c.modelo]: 'erro' } })

@@ -97,8 +97,14 @@ ganha um evento `classificacao_falha` em `eventos.jsonl`, com o resultado.
 | Falha | Prova exigida | Status | Situação |
 |---|---|---|---|
 | Tempo esgotado | um envio, nenhum retorno e o corte de 45 s da ponte (numa rodada anterior à BENCH.01.1, ≥ 45 s medidos) | `TIMEOUT` | `tempo_esgotado` |
-| HTTP 429 explícito | um envio, um retorno 429 com erro estruturado (`error.message` ou `error.code`), sem `usage`, `choices` ou `cost` | `RATE_LIMIT` | `limite_taxa` |
-| HTTP 5xx estruturado | um envio, um retorno 5xx com erro estruturado, sem `usage`, `choices` ou `cost` | `PROVIDER_5XX` | `erro_provedor` |
+| HTTP 429 explícito | um envio, um retorno 429 com erro estruturado, sem evidência de uso ou cobrança | `RATE_LIMIT` | `limite_taxa` |
+| HTTP 5xx estruturado | um envio, um retorno 5xx com erro estruturado, sem evidência de uso ou cobrança | `PROVIDER_5XX` | `erro_provedor` |
+
+Erro estruturado (revisão do GPT no PR #21): o corpo, `error` e, se vier, `error.metadata` são objetos (não nulos,
+não arrays); `error` tem `message` em texto ou `code` numérico; `error.code`, se vier, é igual ao HTTP;
+`provider_name`, se vier, é texto e é o fornecedor do candidato. Evidência de uso ou cobrança é qualquer chave, no corpo,
+em `error` ou em `error.metadata`, que fale de uso, custo, tokens, cobrança, crédito, preço ou valor, ou `choices`,
+mesmo com valor nulo ou zero. Formato inesperado ou evidência financeira ambígua não isola: a rodada bloqueia.
 
 Em todas, a reserva fica inteira comprometida, à parte do confirmado; a linha tem `notas: null`, fica fora da
 latência e conta em `falhasIsoladas` e `falhasOperacionais`; nada é reenviado e não há fallback. A caixa recusa nova
@@ -305,7 +311,7 @@ estimativa segue US$ 0,23 e o pior caso calculado US$ 2,04.
 
 ## Testes offline
 
-`node --test limiar-nucleo/testes/bench01-executor.test.js`: 26 testes, sem rede e sem chave real. Dentro da ponte,
+`node --test limiar-nucleo/testes/bench01-executor.test.js`: 28 testes, sem rede e sem chave real. Dentro da ponte,
 o `fetch` da thread é trocado por uma resposta local antes de o adaptador ser carregado: nenhum pedido sai da máquina,
 nem para o endereço aprovado. A thread principal tem `fetch` proibido durante os testes, e a chave é falsa. A rede
 falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Cobrem:
@@ -335,6 +341,10 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
   diferentes bloqueiam, e uma resposta válida no meio zera a contagem; continuação de uma origem no formato de
   `treino-2` (429 gravado como PROVIDER sem recibo, matriz da BENCH.01.1) reclassifica, mantém a suspensão e não
   reenvia, também no encadeamento;
+- revisão do PR #21: corpo, `error` ou `error.metadata` nulos, arrays, texto ou número, `error` vazio, `error.code`
+  diferente do HTTP ou em texto, `provider_name` não texto, e uso, custo, tokens, cobrança, crédito ou `choices` no
+  corpo, em `error` ou em `error.metadata` não isolam; o corpo real do 429 da c08 segue isolando; numa rodada, 429
+  com uso em `error.metadata` bloqueia;
 - caixa: importação só numa caixa nova, uma vez e com os mesmos limites; suspensão e comprometido refeitos na
   releitura;
 - concorrência: duas execuções simultâneas do mesmo plano em pastas diferentes, só uma passa da trava e a outra não

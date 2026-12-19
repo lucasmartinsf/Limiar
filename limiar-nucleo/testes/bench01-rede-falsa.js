@@ -3,8 +3,8 @@
 // Rede falsa dos testes do executor real da BENCH.01. Roda dentro da ponte, antes do adaptador real, e responde como
 // o OpenRouter sem sair da máquina. A resposta de referência vem do caso público cuja frase chegou ao intérprete (sem
 // o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema, truncar, fallback, semCusto, demora,
-// trava ou uma das falhas HTTP abaixo (erro, limite, limiteOutro, erroComUso, erroIlegivel, autenticacao, saldo,
-// proibido);
+// trava ou uma das falhas HTTP abaixo (erro, limite, limiteComUso, limiteOutro, erroComUso, erroIlegivel,
+// autenticacao, saldo, proibido);
 // `cenario.saidas['modelo|frase']` força uma saída; `cenario.desviar` troca o endereço dentro da thread.
 const r3 = require('../avaliacao/r3')
 const q = require('../avaliacao/qa02')
@@ -36,6 +36,8 @@ module.exports = (cenario = {}) => {
       erro: [503, { error: { code: 503, message: 'indisponível' } }],
       limite: [429, { error: { code: 429, message: 'rate-limited upstream',
         metadata: { provider_name: cenario.provedores?.[corpo.model] ?? null } } }],
+      limiteComUso: [429, { error: { code: 429, message: 'rate-limited upstream',
+        metadata: { provider_name: cenario.provedores?.[corpo.model] ?? null, usage: { prompt_tokens: 900 } } } }],
       limiteOutro: [429, { error: { code: 429, message: 'rate-limited', metadata: { provider_name: 'Outro' } } }],
       erroComUso: [502, { error: { code: 502, message: 'falhou depois' }, usage: { prompt_tokens: 10, cost: 0.001 } }],
       erroIlegivel: [502, '<html>Bad Gateway</html>'],

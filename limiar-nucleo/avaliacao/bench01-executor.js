@@ -196,6 +196,14 @@ const montarPedido = (candidato, req) => ({ model: candidato.modelo, system: req
 // - PROVIDER_5XX: um envio e um retorno HTTP 5xx com erro estruturado e sem uso nem custo.
 // Erro de autenticação, autorização ou saldo (401, 402, 403), outro 4xx, 2xx com erro, corpo ilegível, thread sem
 // resposta, recusa local, fallback ou erro que aponte outro fornecedor: null.
+// Formato (revisão do GPT no PR #21): o corpo, `error` e, se vier, `error.metadata` precisam ser objetos (não nulos,
+// não arrays); `error.code`, se vier, igual ao HTTP; `provider_name`, se vier, texto. Uso ou cobrança em qualquer
+// dos três níveis (chave que fale de uso, custo, tokens, cobrança ou crédito, e `choices`) torna a evidência
+// financeira ambígua: null, e a ausência de recibo bloqueia a rodada.
+const objeto = v => v !== null && typeof v === 'object' && !Array.isArray(v)
+const chaveFinanceira = /usage|cost|token|billing|charge|credit|price|amount|choices/i
+const temFinanceiro = o => Object.keys(o).some(k => chaveFinanceira.test(k))
+
 function classificarFalha({ eventos, mensagem = null, semResposta = false, ms = null, provedor = null }) {
   if (semResposta) return null
   if (eventos.some(e => ['recusa_destino', 'recusa_local', 'fallback', 'captura'].includes(e.tipo))) return null
@@ -213,13 +221,16 @@ function classificarFalha({ eventos, mensagem = null, semResposta = false, ms = 
   } catch {
     return null
   }
-  const erro = j?.error
-  const estruturado = erro !== null && typeof erro === 'object' &&
-    (typeof erro.message === 'string' || Number.isFinite(erro.code))
-  const semUso = !('usage' in j) && !('choices' in j) && !('cost' in j)
-  const nome = erro?.metadata?.provider_name
-  const outro = typeof nome === 'string' && provedor && nome.toLowerCase() !== provedor.toLowerCase()
-  if (!estruturado || !semUso || outro) return null
+  if (!objeto(j) || !objeto(j.error)) return null
+  const erro = j.error
+  if (!(typeof erro.message === 'string' || Number.isFinite(erro.code))) return null
+  if (erro.code !== undefined && erro.code !== http) return null
+  if (erro.metadata !== undefined && !objeto(erro.metadata)) return null
+  const metadata = erro.metadata ?? {}
+  if ([j, erro, metadata].some(temFinanceiro)) return null
+  const nome = metadata.provider_name
+  if (nome !== undefined && nome !== null && typeof nome !== 'string') return null
+  if (typeof nome === 'string' && provedor && nome.toLowerCase() !== provedor.toLowerCase()) return null
   if (http === 429) return 'RATE_LIMIT'
   if (Number.isInteger(http) && http >= 500 && http <= 599) return 'PROVIDER_5XX'
   return null
