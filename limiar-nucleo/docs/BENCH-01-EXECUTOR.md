@@ -6,10 +6,11 @@ depende de nova autorização do mantenedor. Sem merge automático.
 
 A matriz aprovada em 18/12 (`8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe`, commit `26aa721`)
 foi **recongelada pela BENCH.01.1** (abaixo) em
-`4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49`: só os hashes de `bench01.js` e `bench01-caixa.js`
-mudaram; candidatos, tarifas, limites, critérios, planos, casos, avaliadores, intérprete e contrato seguem iguais. A
-nova matriz vale depois da revisão do GPT e da aprovação do mantenedor. O executor fica fora da matriz e a confere
-antes de qualquer envio.
+`4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49` (`ea1f165`) e **de novo pela BENCH.01.2** em
+`ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216`: nas duas vezes só os hashes de `bench01.js` e
+`bench01-caixa.js` mudaram; candidatos, tarifas, limites, critérios, planos, casos, avaliadores, intérprete e contrato
+seguem iguais. A nova matriz vale depois da revisão do GPT e da aprovação do mantenedor. O executor fica fora da
+matriz e a confere antes de qualquer envio.
 
 ## Primeira execução do treino (18/12/2026, 23:49 UTC)
 
@@ -73,6 +74,81 @@ execução recusada nunca a remove. A trava por pasta da caixa continua valendo.
 Conferido offline contra a rodada real de 18/12 (sem rede, ponte com a rede falsa dos testes): origem aceita, cinco
 respostas reaproveitáveis, o tempo esgotado da c07 provado (45.016 ms, envio sem retorno) e os **seis pedidos
 idênticos por hash** aos enviados.
+
+## Continuação do treino (19/12/2026, 01:14 UTC)
+
+Autorizada pelo mantenedor depois do merge do PR #20 (`ea1f165`), pasta `data/ai_lab/bench01/real/treino-2`,
+`--continuar-de treino`. As seis operações da origem foram importadas sem reenvio, e a c07 seguiu suspensa. Saíram
+quatro chamadas: c05 e c06 corretas, c01 truncada (os 2.048 tokens de saída gastos em raciocínio, cobrada) e c08 com
+**HTTP 429** do fornecedor ("rate-limited upstream", em 0,6 s, sem uso). Pela regra da BENCH.01.1, só o tempo
+esgotado isolava: o 429 ficou sem recibo e a caixa bloqueou a rodada na 10ª chamada. Confirmado acumulado
+US$ 0,005275; reservas sem recibo US$ 0,005421 (c07 0,003402 e c08 0,002019); comprometido US$ 0,010696. A pasta é
+preservada como está.
+
+## BENCH.01.2 — política central de isolamento de falhas operacionais
+
+Aprovada pelo mantenedor em 19/12/2026, 01:16 UTC. Uma única função, `classificarFalha` em
+[bench01-executor.js](../avaliacao/bench01-executor.js), decide se uma chamada sem recibo é falha do candidato. Ela
+serve à execução (com a resposta da ponte) e à continuação (com os eventos gravados da origem). Toda falha sem recibo
+ganha um evento `classificacao_falha` em `eventos.jsonl`, com o resultado.
+
+**Suspendem só o candidato** (status na caixa e situação na linha):
+
+| Falha | Prova exigida | Status | Situação |
+|---|---|---|---|
+| Tempo esgotado | um envio, nenhum retorno e o corte de 45 s da ponte (numa rodada anterior à BENCH.01.1, ≥ 45 s medidos) | `TIMEOUT` | `tempo_esgotado` |
+| HTTP 429 explícito | um envio, um retorno 429 com erro estruturado, sem evidência de uso ou cobrança | `RATE_LIMIT` | `limite_taxa` |
+| HTTP 5xx estruturado | um envio, um retorno 5xx com erro estruturado, sem evidência de uso ou cobrança | `PROVIDER_5XX` | `erro_provedor` |
+
+Erro estruturado (revisão do GPT no PR #21): o corpo, `error` e, se vier, `error.metadata` são objetos (não nulos,
+não arrays); `error` tem `message` em texto ou `code` numérico; `error.code`, se vier, é igual ao HTTP;
+`provider_name`, se vier, é texto e é o fornecedor do candidato. Evidência de uso ou cobrança é qualquer chave, no corpo,
+em `error` ou em `error.metadata`, que fale de uso, custo, tokens, cobrança, crédito, preço ou valor, ou `choices`,
+mesmo com valor nulo ou zero. Formato inesperado ou evidência financeira ambígua não isola: a rodada bloqueia.
+
+Em todas, a reserva fica inteira comprometida, à parte do confirmado; a linha tem `notas: null`, fica fora da
+latência e conta em `falhasIsoladas` e `falhasOperacionais`; nada é reenviado e não há fallback. A caixa recusa nova
+reserva ao candidato (recusa `suspenso`) e refaz a suspensão pelo diário na retomada e na continuação.
+
+**Interrompem a rodada inteira:** três falhas operacionais seguidas, de qualquer tipo e de quaisquer candidatos;
+autenticação, autorização ou saldo (401, 402, 403); outro 4xx; 2xx com erro; corpo ilegível; erro com uso ou custo;
+erro que nomeia outro fornecedor; thread da ponte sem resposta; recusa local, fallback; qualquer ausência de recibo
+sem classificação segura; custo acima da reserva e limite da rodada.
+
+**Continuidade:** a continuação aceita origem da matriz aprovada ou das anteriores aprovadas (`8a51af2b…` e
+`4624b3ff…`), com os mesmos módulos livres da BENCH.01.1. Ausência de recibo na origem passa pela mesma
+`classificarFalha`, sobre os eventos gravados; a liquidação importada recebe o status classificado, com o original e a
+evidência (tempo, hash do envio, HTTP e hash do retorno) ao lado. O manifesto guarda `continuacaoDe.isoladas` e
+`continuacaoDe.falhas`.
+
+Conferido offline contra `treino-2` (sem rede, ponte com a rede falsa dos testes, caixa descartável fora de
+`data/ai_lab`): origem aceita (matriz `4624b3ff…`, commit `ea1f165`), oito respostas reaproveitáveis, c07 já como
+`TIMEOUT`, o 429 da c08 classificado como `RATE_LIMIT` (583 ms, retorno 429 com hash), os **dez pedidos idênticos por
+hash** aos enviados. A caixa importada fica sem bloqueio, com c07 e c08 suspensas, confirmado US$ 0,005275, sem
+recibo US$ 0,005421 e comprometido US$ 0,010696, que saem do teto de US$ 1,00. Nenhum arquivo de `treino-2` mudou.
+
+## Truncamento da c01 no treino (investigação, sem mudança de configuração)
+
+`treino-c01-E16-1` (Solar Mini 4.5, `upstage/zdr`, esforço `low`, saída 2048) terminou com `finish_reason: length`,
+`content: null` e os **2.048 tokens de saída todos em raciocínio** (2.215 de entrada, US$ 0,000312). O raciocínio
+gravado, em inglês, hesita entre leituras do caso por toda a saída sem chegar à resposta. O catálogo do endpoint
+aceita `reasoning` e `reasoning_effort`, mas o fornecedor não limitou o raciocínio a uma fração da saída, como o
+OpenRouter descreve para o esforço `low`. Na 05.V a c01 rodou sem esforço e com saída 256, com o contrato anterior.
+
+A configuração **não muda durante o treino**: as quatro chamadas restantes da c01 seguem como congeladas, e o resultado
+delas é a evidência para decidir. Alternativas para antes da triagem, todas com nova matriz e aprovação:
+
+| Opção | Mudança | Custo do pior caso por chamada | Risco |
+|---|---|---|---|
+| A | Manter | igual (~US$ 0,0003 real) | Se o treino confirmar, a c01 trunca na triagem e é paga sem nota útil. |
+| B | Sem esforço (`esforco: null`, como c07 e a 05.V), saída 2048 | igual | O modelo pode raciocinar por conta própria do mesmo jeito; sem prova até rodar. |
+| C | Esforço `none` (desliga o raciocínio), saída 2048 | menor | Se o fornecedor recusar `none` com `require_parameters`, o erro 400 bloqueia a rodada inteira. |
+| D | Esforço `low`, saída 8192 | ~US$ 0,001 (dentro de 0,025) | Raciocínio sem convergência pode só ficar mais longo e mais caro. |
+| E | Tirar a c01 da triagem | — | A categoria econômica fica com três candidatos. |
+
+Recomendação: decidir pelas cinco chamadas do treino. Se a maioria truncar, a opção B, por ser a configuração já
+observada (05.V) e não depender de o fornecedor aceitar `none`; D como segunda escolha. Qualquer delas pede uma
+checagem paga de compatibilidade da c01 (uma chamada) antes da triagem, que depende de autorização.
 
 ## Arquivos
 
@@ -187,14 +263,16 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
    & $node limiar-nucleo/avaliacao/bench01-executor.js verificar
    ```
 
-2. Treino (60 chamadas, teto US$ 1,00). A primeira execução parou na sexta chamada; o treino continua dela, numa
-   pasta nova, sem reenviar as seis e com o gasto já comprometido descontado do teto:
+2. Treino (60 chamadas, teto US$ 1,00). A primeira execução parou na 6ª chamada e a continuação (`treino-2`) na
+   10ª; o treino continua da última, numa pasta nova, sem reenviar as dez e com o gasto já comprometido descontado
+   do teto:
 
    ```powershell
-   & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase treino --destino data/ai_lab/bench01/real/treino-2 --continuar-de data/ai_lab/bench01/real/treino --teto 1
+   & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase treino --destino data/ai_lab/bench01/real/treino-3 --continuar-de data/ai_lab/bench01/real/treino-2 --teto 1
    ```
 
-   Revisão humana do relatório: truncamentos, falhas de esquema, tempos esgotados e esforço de c06 e c07.
+   Revisão humana do relatório: truncamentos (c01, acima), falhas de esquema, falhas operacionais isoladas e esforço
+   de c06 e c07.
 
 3. Triagem (132 chamadas, teto US$ 1,00):
 
@@ -214,8 +292,8 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
 
    Com limite recalculado, por exemplo US$ 0,40, acrescente `--limite-rodada 0.4` e use `--teto 0.4`.
 
-Para continuar uma rodada interrompida na mesma pasta, repita o comando com `--retomar`. Ausência de recibo segue
-bloqueando: a pessoa confere o diário antes, e nada é reenviado.
+Para continuar uma rodada interrompida na mesma pasta, repita o comando com `--retomar`. Ausência de recibo sem
+classificação segura segue bloqueando: a pessoa confere o diário antes, e nada é reenviado.
 
 Erro crítico (os dois avaliadores apontam dano material) suspende o candidato. Uma pessoa examina a saída gravada e
 registra a decisão daquela ocorrência, que fica em `decisoes.jsonl` com nome, hora, plano e matriz da rodada e não
@@ -233,7 +311,7 @@ estimativa segue US$ 0,23 e o pior caso calculado US$ 2,04.
 
 ## Testes offline
 
-`node --test limiar-nucleo/testes/bench01-executor.test.js`: 21 testes, sem rede e sem chave real. Dentro da ponte,
+`node --test limiar-nucleo/testes/bench01-executor.test.js`: 28 testes, sem rede e sem chave real. Dentro da ponte,
 o `fetch` da thread é trocado por uma resposta local antes de o adaptador ser carregado: nenhum pedido sai da máquina,
 nem para o endereço aprovado. A thread principal tem `fetch` proibido durante os testes, e a chave é falsa. A rede
 falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Cobrem:
@@ -241,7 +319,7 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
 - treino completo (60 chamadas) pelo adaptador real, conferindo o corpo de cada pedido, o fornecedor de cada retorno
   e que a chave não chega a disco;
 - saída fora do esquema gravada e truncamento cobrado;
-- erro do provedor sem recibo, que encerra a rodada;
+- erro do provedor sem classificação segura (502 ilegível), sem recibo, que encerra a rodada;
 - fallback, depois do qual nenhum pedido sai;
 - catálogo divergente (tarifa, versão, fornecedor, endpoint ausente, parâmetro faltando);
 - cópia vencida;
@@ -255,7 +333,18 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
   reenvia; três tempos esgotados seguidos bloqueiam; thread sem resposta segue bloqueando;
 - continuação de uma rodada no formato da de 18/12: sem reenvio entre as pastas, origem intacta, reclassificação com
   prova, gasto descontado, encadeamento; pasta nova sem `--continuar-de` e segunda continuação da mesma origem
-  recusadas; recusa sem prova de tempo esgotado, com módulo diferente ou com pedido diferente do enviado;
+  recusadas; recusa sem classificação segura, com módulo diferente ou com pedido diferente do enviado;
+- BENCH.01.2: tabela da classificação (timeout, 429 e 5xx estruturado isolam; 401, 402, 403, outro 4xx, 2xx com erro,
+  corpo ilegível, erro sem estrutura, com uso ou custo, de outro fornecedor, sem envio, com dois envios ou com
+  fallback não isolam); 429 e 5xx numa rodada suspendem só o candidato, sem nota, com a reserva à parte; autenticação,
+  saldo, autorização, erro com uso, corpo ilegível e 429 de outro fornecedor bloqueiam; três falhas seguidas de tipos
+  diferentes bloqueiam, e uma resposta válida no meio zera a contagem; continuação de uma origem no formato de
+  `treino-2` (429 gravado como PROVIDER sem recibo, matriz da BENCH.01.1) reclassifica, mantém a suspensão e não
+  reenvia, também no encadeamento;
+- revisão do PR #21: corpo, `error` ou `error.metadata` nulos, arrays, texto ou número, `error` vazio, `error.code`
+  diferente do HTTP ou em texto, `provider_name` não texto, e uso, custo, tokens, cobrança, crédito ou `choices` no
+  corpo, em `error` ou em `error.metadata` não isolam; o corpo real do 429 da c08 segue isolando; numa rodada, 429
+  com uso em `error.metadata` bloqueia;
 - caixa: importação só numa caixa nova, uma vez e com os mesmos limites; suspensão e comprometido refeitos na
   releitura;
 - concorrência: duas execuções simultâneas do mesmo plano em pastas diferentes, só uma passa da trava e a outra não
@@ -270,7 +359,12 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
 - **Tempo de 45 s**: o do jogo, mantido. Com a BENCH.01.1 o corte suspende só o candidato, que fica incompleto na
   rodada; a reserva dele conta como gasto possível (o OpenRouter pode cobrar uma geração cortada). Aumentar o tempo
   seguiria sendo decisão do mantenedor e mudaria a condição de comparação.
-- **Limiar de falha sistêmica** (3 tempos esgotados seguidos) é uma escolha desta implementação, para revisão.
+- **Limiar de falha sistêmica**: 3 falhas operacionais seguidas, de qualquer tipo (aprovado na BENCH.01.1 e estendido
+  na BENCH.01.2).
+- **429 de limite da própria conta**: o OpenRouter também devolve 429 quando a conta excede o limite dela. Com erro
+  estruturado e sem uso, ele isola o candidato como o do fornecedor; repetido, a regra das três seguidas bloqueia.
+- **Reserva de 429 e 5xx**: fica comprometida inteira, embora o fornecedor provavelmente não cobre uma recusa
+  imediata. É a regra aprovada; o teto fica mais conservador.
 - **Campo `provider`**: o OpenRouter devolve o fornecedor no topo da resposta. A documentação de referência não o
   lista, então ausência não bloqueia, só é contada.
 - **Thread principal parada** durante cada chamada: o executor é um processo de linha de comando sem outra tarefa.

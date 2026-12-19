@@ -2,8 +2,9 @@
 
 // Rede falsa dos testes do executor real da BENCH.01. Roda dentro da ponte, antes do adaptador real, e responde como
 // o OpenRouter sem sair da máquina. A resposta de referência vem do caso público cuja frase chegou ao intérprete (sem
-// o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema, truncar, erro, fallback, semCusto,
-// demora ou trava;
+// o prefixo das baterias sintéticas). `cenario.modos[modelo]` força: esquema, truncar, fallback, semCusto, demora,
+// trava ou uma das falhas HTTP abaixo (erro, limite, limiteComUso, limiteOutro, erroComUso, erroIlegivel,
+// autenticacao, saldo, proibido);
 // `cenario.saidas['modelo|frase']` força uma saída; `cenario.desviar` troca o endereço dentro da thread.
 const r3 = require('../avaliacao/r3')
 const q = require('../avaliacao/qa02')
@@ -30,8 +31,23 @@ module.exports = (cenario = {}) => {
         () => rejeitar(opcoes.signal.reason), { once: true }))
     }
     if (modo === 'trava') return new Promise(() => {})
-    if (modo === 'erro') {
-      return new Response(JSON.stringify({ error: { code: 503, message: 'indisponível' } }), { status: 503 })
+    // Falhas HTTP (BENCH.01.2): o status e o corpo de cada uma.
+    const falhas = {
+      erro: [503, { error: { code: 503, message: 'indisponível' } }],
+      limite: [429, { error: { code: 429, message: 'rate-limited upstream',
+        metadata: { provider_name: cenario.provedores?.[corpo.model] ?? null } } }],
+      limiteComUso: [429, { error: { code: 429, message: 'rate-limited upstream',
+        metadata: { provider_name: cenario.provedores?.[corpo.model] ?? null, usage: { prompt_tokens: 900 } } } }],
+      limiteOutro: [429, { error: { code: 429, message: 'rate-limited', metadata: { provider_name: 'Outro' } } }],
+      erroComUso: [502, { error: { code: 502, message: 'falhou depois' }, usage: { prompt_tokens: 10, cost: 0.001 } }],
+      erroIlegivel: [502, '<html>Bad Gateway</html>'],
+      autenticacao: [401, { error: { code: 401, message: 'chave inválida' } }],
+      saldo: [402, { error: { code: 402, message: 'créditos insuficientes' } }],
+      proibido: [403, { error: { code: 403, message: 'moderação' } }]
+    }
+    if (falhas[modo]) {
+      const [status, corpoErro] = falhas[modo]
+      return new Response(typeof corpoErro === 'string' ? corpoErro : JSON.stringify(corpoErro), { status })
     }
     const { texto } = JSON.parse(corpo.messages.at(-1).content)
     const forcada = cenario.saidas?.[corpo.model + '|' + texto]

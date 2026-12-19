@@ -14,7 +14,9 @@ quando autorizada, será exploratória e supervisionada, sem promoção automát
 - Matriz congelada: [bench01-matriz.json](../dados/avaliacao/bench01-matriz.json), SHA-256
   `8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe` (aprovada em 18/12). Recongelada pela BENCH.01.1
   em `4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49`, só com os hashes de bench01.js e da caixa
-  mudados (isolamento do tempo esgotado; veja [BENCH-01-EXECUTOR.md](BENCH-01-EXECUTOR.md)).
+  mudados (isolamento do tempo esgotado; veja [BENCH-01-EXECUTOR.md](BENCH-01-EXECUTOR.md)). Recongelada pela
+  BENCH.01.2 em `ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216`, de novo só com esses dois hashes
+  mudados (classificação central das falhas operacionais: timeout, HTTP 429 e HTTP 5xx estruturado).
 - Candidatos cotados: [bench01-candidatos.json](../dados/avaliacao/bench01-candidatos.json) (`bench01-candidatos.2`),
   SHA-256 `6fc4370fcbc4343ef7c61a287c455a1507fb3bd2744e2cfe518bc39eb5b25759`.
 - Planos: treino `dbdf58d8973f78fcdf84dfd4f1bf109182d6553d73632b4e902808aa110c0377`, triagem

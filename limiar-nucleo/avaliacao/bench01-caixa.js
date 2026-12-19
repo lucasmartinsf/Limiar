@@ -5,10 +5,11 @@
 // operação já registrada nunca é reenviada, e reserva sem liquidação vira ausência de recibo, que bloqueia. Não há
 // retry, fallback, aumento de limite nem gasto automático. Valores em picodólares inteiros.
 //
-// BENCH.01.1 (aprovada pelo mantenedor em 19/12/2026, 00:24 UTC): tempo esgotado sem recibo (status TIMEOUT) é falha
-// operacional do candidato. A reserva inteira fica comprometida, à parte do gasto confirmado, e o candidato não recebe
-// nova reserva na rodada. Qualquer outra ausência de recibo, custo acima da reserva e tempo esgotado em chamadas
-// seguidas (provável falha sistêmica) seguem bloqueando a rodada inteira.
+// BENCH.01.1 e BENCH.01.2 (aprovadas pelo mantenedor em 19/12/2026, 00:24 e 01:16 UTC): falha operacional sem recibo,
+// já classificada pelo executor (tempo esgotado comprovado, HTTP 429 explícito ou HTTP 5xx com erro estruturado e sem
+// uso), suspende só o candidato. A reserva inteira fica comprometida, à parte do gasto confirmado, e o candidato não
+// recebe nova reserva na rodada. Qualquer outra ausência de recibo, custo acima da reserva e três falhas operacionais
+// seguidas, de qualquer tipo (provável falha sistêmica), seguem bloqueando a rodada inteira.
 const fs = require('node:fs')
 const path = require('node:path')
 const { exigir } = require('../nucleo/integridade')
@@ -17,9 +18,11 @@ const escala = 1e12
 const pico = usd => Math.ceil(usd * escala)
 const usd = n => n / escala
 const limitesNomes = ['porChamada', 'porCandidato', 'porRodada']
-// Tempo esgotado em tantas chamadas seguidas, de candidatos diferentes ou não, aponta para rede ou provedor, não para
-// o modelo: bloqueia a rodada.
-const temposSeguidosMaximo = 3
+// Status de liquidação sem recibo que a caixa aceita como falha operacional do candidato, e a situação gravada.
+const operacionais = { TIMEOUT: 'tempo_esgotado', RATE_LIMIT: 'limite_taxa', PROVIDER_5XX: 'erro_provedor' }
+// Tantas falhas operacionais seguidas, de candidatos e tipos quaisquer, apontam para rede ou provedor, não para o
+// modelo: bloqueiam a rodada.
+const falhasSeguidasMaximo = 3
 
 class Caixa {
   #pasta
@@ -122,14 +125,14 @@ class Caixa {
     const conta = this.#conta(r.candidato)
     const valor = Number.isFinite(e.custo) && e.custo >= 0 ? pico(e.custo) : null
     let situacao = 'confirmada'
-    if (valor === null && e.status === 'TIMEOUT') {
+    if (valor === null && Object.hasOwn(operacionais, e.status)) {
       // A reserva segue inteira em `retido` e é contada também em `semRecibo`, separada do confirmado.
-      situacao = 'tempo_esgotado'
+      situacao = operacionais[e.status]
       conta.semRecibo += r.reserva
-      this.#suspensos.set(r.candidato, e.operacao)
-      if (++this.#seguidos >= temposSeguidosMaximo) {
-        this.#bloqueio ??= 'Tempo esgotado em ' + this.#seguidos + ' chamadas seguidas (provável falha sistêmica) até ' +
-          e.operacao
+      this.#suspensos.set(r.candidato, { operacao: e.operacao, falha: situacao })
+      if (++this.#seguidos >= falhasSeguidasMaximo) {
+        this.#bloqueio ??= 'Falha operacional em ' + this.#seguidos +
+          ' chamadas seguidas (provável falha sistêmica) até ' + e.operacao
       }
     } else if (valor === null) {
       situacao = 'sem_recibo'
@@ -142,15 +145,16 @@ class Caixa {
       conta.retido -= r.reserva
       conta.confirmado += valor
     }
-    if (situacao !== 'tempo_esgotado') this.#seguidos = 0
+    if (!Object.values(operacionais).includes(situacao)) this.#seguidos = 0
     this.#liquidadas.set(e.operacao, situacao)
   }
 
   // Leva para uma pasta nova o diário de uma rodada anterior da mesma fase e do mesmo plano: as reservas e liquidações
   // entram como importadas e contam nos mesmos limites, sem novo envio. Só numa caixa recém-aberta e uma vez.
-  // `tempos` lista as operações cujo tempo esgotado o executor comprovou na origem, com a evidência; a liquidação delas
-  // é registrada como TIMEOUT, com o status original ao lado. Tudo o mais é copiado como está.
-  importar(linhas, { origem, hash, tempos = {} }) {
+  // `falhas` lista as operações sem recibo que o executor classificou na origem como falha operacional, com o status
+  // (TIMEOUT, RATE_LIMIT ou PROVIDER_5XX) e a evidência; a liquidação delas é registrada com esse status, e o original
+  // ao lado. Tudo o mais é copiado como está.
+  importar(linhas, { origem, hash, falhas = {} }) {
     exigir(this.#aberta && !this.#ativa, 'Caixa fechada')
     exigir(!this.#importacao && !this.#reservas.size, 'Importação só numa caixa nova e uma vez')
     exigir(typeof origem === 'string' && /^[a-f0-9]{64}$/.test(hash ?? ''), 'Origem da importação incompleta')
@@ -163,10 +167,12 @@ class Caixa {
       if (['abertura', 'retomada', 'importacao'].includes(l.tipo)) continue
       exigir(['reserva', 'liquidacao'].includes(l.tipo), 'Evento desconhecido no diário de origem')
       const { em, ...evento } = l
-      if (l.tipo === 'liquidacao' && tempos[l.operacao]) {
-        exigir(l.custo === null, 'Tempo esgotado com recibo na origem: ' + l.operacao)
-        this.#registrar({ ...evento, status: 'TIMEOUT', importado: em, statusOriginal: l.status,
-          evidencia: tempos[l.operacao] })
+      const falha = l.tipo === 'liquidacao' ? falhas[l.operacao] : undefined
+      if (falha) {
+        exigir(l.custo === null && Object.hasOwn(operacionais, falha.status),
+          'Falha operacional incoerente na origem: ' + l.operacao)
+        this.#registrar({ ...evento, status: falha.status, importado: em, statusOriginal: l.status,
+          evidencia: falha.evidencia })
       } else this.#registrar({ ...evento, importado: em })
     }
     exigir(!this.#bloqueio, 'Diário de origem bloqueado: ' + this.#bloqueio)
@@ -193,7 +199,7 @@ class Caixa {
     const recusa = this.#bloqueio ? 'bloqueio'
       : this.#ativa ? 'pendente'
         : this.#reservas.has(operacao) ? 'duplicada'
-          : this.#suspensos.has(candidato) ? 'tempo'
+          : this.#suspensos.has(candidato) ? 'suspenso'
           : !Number.isSafeInteger(reserva) || reserva <= 0 ? 'reserva'
             : reserva > this.#limites.porChamada ? 'chamada'
               : this.#comprometido() + reserva > this.#limites.porRodada ? 'rodada'
@@ -211,7 +217,7 @@ class Caixa {
     return { situacao: this.#liquidadas.get(operacao), ...this.resumo() }
   }
 
-  // Candidatos sem nova reserva nesta rodada por tempo esgotado, com a operação que os suspendeu.
+  // Candidatos sem nova reserva nesta rodada por falha operacional, com a operação e a falha que os suspenderam.
   suspensos() {
     return Object.fromEntries(this.#suspensos)
   }
@@ -228,4 +234,4 @@ class Caixa {
   }
 }
 
-module.exports = { Caixa, escala, pico, usd }
+module.exports = { Caixa, escala, pico, usd, operacionais, falhasSeguidasMaximo }

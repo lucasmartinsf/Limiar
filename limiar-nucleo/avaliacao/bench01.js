@@ -11,7 +11,12 @@ const { parseArgs } = require('node:util')
 const { price } = require('../../ai/router-budget')
 const { criarInterprete, contratos } = require('../servidor/interprete')
 const { exigir } = require('../nucleo/integridade')
-const { Caixa } = require('./bench01-caixa')
+const { Caixa, operacionais } = require('./bench01-caixa')
+// Situações de falha operacional isolada (BENCH.01.2): suspendem o candidato, sem nota de qualidade.
+const situacoesOperacionais = Object.values(operacionais)
+const rotulosFalha = { tempo_esgotado: 'tempo esgotado', limite_taxa: 'limite de taxa (HTTP 429)',
+  erro_provedor: 'erro do provedor (HTTP 5xx)' }
+const descreverSuspensao = s => (rotulosFalha[s.falha] ?? s.falha) + ' em ' + s.operacao
 const r3 = require('./r3')
 const q = require('./qa02')
 const padrao = require('../dados/avaliacao/bench01-candidatos.json')
@@ -535,9 +540,9 @@ async function chamar({ chamada, caso, candidato, semente, caixa, reserva, prove
   let liquidacao = null
   let recusa = null
   let metrica
-  // O provedor avisa quando a chamada esgotou o tempo sem resposta (BENCH.01.1). O gateway a classifica como PROVIDER,
-  // então o aviso vem por `inspect`, e a liquidação sai como TIMEOUT.
-  let tempoEsgotado = false
+  // O provedor (executor) classifica a falha operacional isolável: TIMEOUT, RATE_LIMIT ou PROVIDER_5XX (BENCH.01.2). O
+  // gateway a vê como PROVIDER, então a classificação vem por `inspect`, e a liquidação sai com ela, se não houver recibo.
+  let falhaOperacional = null
   const interpretar = criarInterprete({
     contrato: candidato.contrato, saida: candidato.saida, raciocinio: candidato.esforco ?? undefined,
     observar: m => { metrica = m },
@@ -549,12 +554,12 @@ async function chamar({ chamada, caso, candidato, semente, caixa, reserva, prove
       }
       return status => {
         liquidacao = caixa.liquidar(chamada.operacao,
-          { status: tempoEsgotado && cobranca === null ? 'TIMEOUT' : status, custo: cobranca })
+          { status: falhaOperacional && cobranca === null ? falhaOperacional : status, custo: cobranca })
       }
     },
     mock: req => {
       const r = provedor(candidato, chamada, { ...req, inspect: info => {
-        if (info.tempoEsgotado === true) tempoEsgotado = true
+        if (Object.hasOwn(operacionais, info.falhaOperacional ?? '')) falhaOperacional = info.falhaOperacional
         if (Number.isFinite(info.cost)) cobranca = info.cost
         if (info.finish) termino = terminos[info.finish] ?? 'outro'
         if (info.actualModel) modeloReal = info.actualModel
@@ -580,9 +585,9 @@ async function chamar({ chamada, caso, candidato, semente, caixa, reserva, prove
   }
   const status = metrica?.status ?? (falhaServidor ? 'SERVIDOR' : 'SEM_STATUS')
   const interrompida = status === 'INVALID' && termino !== null && termino !== 'completo'
-  // Tempo esgotado é falha operacional: fica registrado, sem nota de qualidade de nenhum avaliador.
-  if (liquidacao?.situacao === 'tempo_esgotado') {
-    return { linha: { ...chamada, status, origem: 'tempo_esgotado', termino, modeloReal, critico: false,
+  // Falha operacional isolada: fica registrada, sem nota de qualidade de nenhum avaliador.
+  if (situacoesOperacionais.includes(liquidacao?.situacao)) {
+    return { linha: { ...chamada, status, origem: liquidacao.situacao, termino, modeloReal, critico: false,
       ms: metrica?.ms ?? null, tokens: metrica?.tokens ?? null, custo: null, liquidacao: liquidacao.situacao,
       proposta: null, saida: null, notas: null }, bloqueio: liquidacao.bloqueio ?? null }
   }
@@ -608,8 +613,8 @@ async function chamar({ chamada, caso, candidato, semente, caixa, reserva, prove
 
 // Percorre o plano. Retomar a mesma pasta pula o que o diário ou os resultados já registram. Erro crítico apontado
 // pelos dois avaliadores suspende o candidato até a decisão de uma pessoa; recusa por limite do candidato ou da
-// chamada encerra só ele, e tempo esgotado também (BENCH.01.1); bloqueio ou limite da rodada encerra tudo. Nada é
-// tentado de novo.
+// chamada encerra só ele, e falha operacional isolada também (BENCH.01.2); bloqueio ou limite da rodada encerra tudo.
+// Nada é tentado de novo.
 async function percorrer(plano, { casos, candidatos, semente, caixa, provedor, pasta, bytes }) {
   const porId = new Map(candidatos.map(c => [c.id, c]))
   for (const c of candidatos) {
@@ -620,8 +625,8 @@ async function percorrer(plano, { casos, candidatos, semente, caixa, provedor, p
   const feitas = new Set(fs.existsSync(arquivo)
     ? fs.readFileSync(arquivo, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).operacao) : [])
   const suspensos = new Map()
-  // Suspensos por tempo esgotado em execução anterior desta pasta ou na rodada importada.
-  for (const [id, op] of Object.entries(caixa.suspensos?.() ?? {})) suspensos.set(id, 'tempo esgotado em ' + op)
+  // Suspensos por falha operacional em execução anterior desta pasta ou na rodada importada.
+  for (const [id, s] of Object.entries(caixa.suspensos?.() ?? {})) suspensos.set(id, descreverSuspensao(s))
   let interrupcao = null
   for (const chamada of plano.chamadas) {
     if (feitas.has(chamada.operacao) || caixa.registrada(chamada.operacao)) continue
@@ -629,8 +634,8 @@ async function percorrer(plano, { casos, candidatos, semente, caixa, provedor, p
     if (suspensos.has(candidato.id)) continue
     const r = await chamar({ chamada, caso: casos.get(chamada.caso), candidato, semente, caixa,
       reserva: piorCaso(candidato, bytes), provedor })
-    if (['candidato', 'chamada', 'tempo'].includes(r.recusa)) {
-      suspensos.set(candidato.id, r.recusa === 'tempo' ? 'tempo esgotado'
+    if (['candidato', 'chamada', 'suspenso'].includes(r.recusa)) {
+      suspensos.set(candidato.id, r.recusa === 'suspenso' ? 'falha operacional'
         : 'limite ' + (r.recusa === 'chamada' ? 'por chamada' : 'do candidato'))
       continue
     }
@@ -639,7 +644,9 @@ async function percorrer(plano, { casos, candidatos, semente, caixa, provedor, p
       break
     }
     fs.appendFileSync(arquivo, JSON.stringify(r.linha) + '\n')
-    if (r.linha.liquidacao === 'tempo_esgotado') suspensos.set(candidato.id, 'tempo esgotado em ' + chamada.operacao)
+    if (situacoesOperacionais.includes(r.linha.liquidacao)) {
+      suspensos.set(candidato.id, descreverSuspensao({ falha: r.linha.liquidacao, operacao: chamada.operacao }))
+    }
     if (r.linha.critico) suspensos.set(candidato.id, 'erro crítico a confirmar')
     if (r.bloqueio) {
       interrupcao = r.bloqueio
@@ -683,8 +690,9 @@ function resumir(plano, linhas, { suspensos = {}, candidatos = [] } = {}) {
     const confirmadas = minhas.filter(l => l.liquidacao === 'confirmada').length
     const porChamadaUsd = confirmadas ? custo / confirmadas : null
     const uteis = notas.filter(n => n.interprete === 'sim' && n.dano === 'nenhum').length
-    // Tempo esgotado não é latência medida: fica fora da mediana e do p95 e conta como falha operacional.
-    const tempos = minhas.filter(l => l.origem !== 'tempo_esgotado').map(l => l.ms).filter(Number.isFinite)
+    // Falha operacional isolada não é latência medida: fica fora da mediana e do p95 e conta como falha operacional.
+    const isolada = l => situacoesOperacionais.includes(l.origem)
+    const tempos = minhas.filter(l => !isolada(l)).map(l => l.ms).filter(Number.isFinite)
     const tokens = campo => minhas.reduce((n, l) => n + (l.tokens?.[campo] ?? 0), 0)
     const falhas = contar(minhas.map(l => l.origem).filter(Boolean))
     const revisar = notas.filter(aRever).length
@@ -693,11 +701,11 @@ function resumir(plano, linhas, { suspensos = {}, candidatos = [] } = {}) {
       nivel: c?.nivel ?? null, planejadas, executadas: minhas.length, naoExecutadas: planejadas - minhas.length,
       motivoNaoExecutadas: planejadas > minhas.length ? suspensos[id] ?? 'interrompida' : null,
       completo: planejadas === minhas.length &&
-        minhas.every(l => !['provedor', 'servidor', 'avaliador', 'tempo_esgotado'].includes(l.origem)),
+        minhas.every(l => !['provedor', 'servidor', 'avaliador'].includes(l.origem) && !isolada(l)),
       falhas, falhasSchema: falhas.modelo ?? 0, truncamentos: falhas.truncamento ?? 0,
       falhasOperacionais: (falhas.provedor ?? 0) + (falhas.servidor ?? 0) + (falhas.avaliador ?? 0) +
-        (falhas.interrupcao ?? 0) + (falhas.tempo_esgotado ?? 0),
-      temposEsgotados: falhas.tempo_esgotado ?? 0,
+        (falhas.interrupcao ?? 0) + minhas.filter(isolada).length,
+      falhasIsoladas: minhas.filter(isolada).length,
       estrutura: s.dimensoes.estrutura, intencao: s.dimensoes.intencao, referencias: s.dimensoes.referencias,
       autonomia: s.dimensoes.autonomia, efeitos: s.dimensoes.efeitos, resposta: s.dimensoes.resposta,
       interprete: s.interprete, interpreteIC95: wilson(sim, planejadas), extras: s.extras, dano: s.dano,
@@ -865,8 +873,8 @@ function markdown({ titulo, plano, resumos, selecao, caixa, interrupcao, observa
       `Comprometido US$ ${arredondar(caixa.comprometido)}` +
       (caixa.semRecibo ? ` (confirmado ${arredondar(caixa.confirmado)}; reservas sem recibo ` +
         `${arredondar(caixa.semRecibo)})` : '') + `; bloqueio: ${caixa.bloqueio ?? 'nenhum'}.` +
-      (Object.keys(caixa.suspensos ?? {}).length ? ' Tempo esgotado (suspensos, sem nota): ' +
-        Object.entries(caixa.suspensos).map(([id, op]) => id + ' em ' + op).join(', ') + '.' : '') +
+      (Object.keys(caixa.suspensos ?? {}).length ? ' Falha operacional isolada (suspensos, sem nota): ' +
+        Object.entries(caixa.suspensos).map(([id, s]) => id + ', ' + descreverSuspensao(s)).join('; ') + '.' : '') +
       (caixa.importacao ? ` Continuação de \`${caixa.importacao.origem}\` (diário \`` +
         `${caixa.importacao.hash.slice(0, 16)}\`).` : '') +
       (sinteticas.length ? ` Tarifa sintética: ${sinteticas.join(', ')}.` : ''), '',
