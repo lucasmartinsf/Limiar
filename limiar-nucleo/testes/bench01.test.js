@@ -219,8 +219,14 @@ test('matriz: doze candidatos, critérios e avaliador congelados; versão anteri
   assert.deepEqual(Object.values(congelada.categorias).map(x => x.length), [4, 5, 3])
   assert.deepEqual(congelada.limites, dados.limites)
   assert.deepEqual([dados.limites.porChamada, dados.limites.porCandidato, dados.limites.porRodada],
-    [0.025, 0.5, { treino: 1, triagem: 1, confirmacao: 1.25 }])
-  const mudou = dados.candidatos.map((c, i) => i ? c : { ...c, esforco: null })
+    [0.025, 0.5, { treino: 1, compatibilidade: 0.01, triagem: 1, confirmacao: 1.25 }])
+  // Preparação da triagem: c01 e c04 sem esforço, saída 2048; a compatibilidade leva só os dois, num caso do treino.
+  assert.deepEqual(congelada.candidatos.filter(c => ['c01', 'c04'].includes(c.id)).map(c => [c.esforco, c.saida]),
+    [[null, 2048], [null, 2048]])
+  assert.deepEqual([congelada.fases.compatibilidade.candidatos, congelada.fases.compatibilidade.casos,
+    congelada.planos.triagem], [['c01', 'c04'], ['E01'],
+    'f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684'])
+  const mudou = dados.candidatos.map((c, i) => i ? c : { ...c, esforco: c.esforco ? null : 'low' })
   assert.throws(() => b.conferirMatriz({ ...dados, candidatos: mudou }), /divergente/)
   for (const k of ['candidatos', 'matriz', 'ensaio', 'documento']) {
     const { arquivo, sha256: h } = dados.anterior[k]
@@ -291,9 +297,12 @@ test('limites de referência: cabem por chamada e por candidato; a confirmação
     assert.deepEqual([r.compativel, r.pendentes], [false, []])
     assert.deepEqual(r.sugestao, { porChamada: 0.025, porCandidato: 0.5,
       porRodada: { treino: 1, triagem: 1, confirmacao: 1.25 } })
-    // Os limites aprovados são a sugestão e cobrem o pior caso de cada rodada.
-    assert.deepEqual(r.sugestao, (({ porChamada, porCandidato, porRodada }) => ({ porChamada, porCandidato,
-      porRodada }))(dados.limites))
+    // Os limites aprovados são a sugestão e cobrem o pior caso de cada rodada (a compatibilidade tem limite próprio).
+    const { compatibilidade, ...rodadas } = dados.limites.porRodada
+    assert.deepEqual(r.sugestao, { porChamada: dados.limites.porChamada, porCandidato: dados.limites.porCandidato,
+      porRodada: rodadas })
+    const caros = ['c01', 'c04'].map(id => b.piorCaso(l.find(c => c.id === id), 7249))
+    assert.ok(caros.reduce((s, v) => s + v, 0) <= compatibilidade)
     // Limite menor que o pior caso por chamada sugere o degrau seguinte, sem excluir ninguém.
     const apertado = b.analisarLimites(l, 7249, { porChamada: 0.01, porCandidato: 0.1, porRodada: 0.2 }, { hoje })
     assert.deepEqual([apertado.sugestao.porChamada, apertado.fases.treino.candidatos.length], [0.02, 12])

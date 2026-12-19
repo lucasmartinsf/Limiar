@@ -7,10 +7,12 @@ depende de nova autorização do mantenedor. Sem merge automático.
 A matriz aprovada em 18/12 (`8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe`, commit `26aa721`)
 foi **recongelada pela BENCH.01.1** (abaixo) em
 `4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49` (`ea1f165`) e **de novo pela BENCH.01.2** em
-`ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216`: nas duas vezes só os hashes de `bench01.js` e
-`bench01-caixa.js` mudaram; candidatos, tarifas, limites, critérios, planos, casos, avaliadores, intérprete e contrato
-seguem iguais. A nova matriz vale depois da revisão do GPT e da aprovação do mantenedor. O executor fica fora da
-matriz e a confere antes de qualquer envio.
+`ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216` (`b006fcc`, a do treino): nas duas vezes só os
+hashes de `bench01.js` e `bench01-caixa.js` mudaram. Para a triagem foi **recongelada em
+`a47797dd3b0d794821c7980a034c0657d339a1878102d8e63639f4dd6de888cc`** (abaixo): c01 e c04 sem esforço, a fase
+`compatibilidade` e o limite dela; planos de treino e triagem, casos, tarifas, demais candidatos, critérios,
+avaliadores, intérprete e contrato seguem iguais. A nova matriz vale depois da revisão do GPT e da aprovação do
+mantenedor. O executor fica fora da matriz e a confere antes de qualquer envio.
 
 ## Primeira execução do treino (18/12/2026, 23:49 UTC)
 
@@ -126,6 +128,36 @@ Conferido offline contra `treino-2` (sem rede, ponte com a rede falsa dos testes
 `TIMEOUT`, o 429 da c08 classificado como `RATE_LIMIT` (583 ms, retorno 429 com hash), os **dez pedidos idênticos por
 hash** aos enviados. A caixa importada fica sem bloqueio, com c07 e c08 suspensas, confirmado US$ 0,005275, sem
 recibo US$ 0,005421 e comprometido US$ 0,010696, que saem do teto de US$ 1,00. Nenhum arquivo de `treino-2` mudou.
+
+## Treino concluído (19/12/2026, 02:12 UTC)
+
+Autorizado depois do merge do PR #21 (`b006fcc`), pasta `data/ai_lab/bench01/real/treino-3`, `--continuar-de
+treino-2`. As dez chamadas anteriores foram importadas sem reenvio; saíram 42, sem nenhuma falha operacional nova.
+c07 (tempo esgotado) e c08 (HTTP 429) ficaram suspensas com uma chamada cada. Confirmado US$ 0,031033; sem recibo
+US$ 0,005421; comprometido US$ 0,036454. Intérprete certo: c10 5/5; c02 e c11 4/5; c05, c06, c09 e c12 3/5; c03 e c04
+2/5; c01 0/5. Truncamentos: c01 5/5 e c04 3/5, sempre com toda a saída gasta em raciocínio. As três pastas do treino
+ficam como estão.
+
+## Preparação da triagem (19/12/2026, 02:20 UTC)
+
+Decisões do mantenedor depois da revisão do treino pelo GPT:
+
+- **Os doze candidatos seguem.** c07 e c08 voltam na triagem: ela é uma rodada nova, com caixa e pasta próprias, e a
+  suspensão do treino não passa para ela. O histórico das falhas operacionais fica em `treino-3` (linhas, diário e
+  `continuacaoDe`), e o relatório do treino o registra.
+- **c01 e c04 sem esforço** (`esforco: null`, sem `reasoning` no pedido), com a saída de **2048 tokens preservada**.
+  Os outros dez ficam como estavam. A justificativa de cada um no arquivo de candidatos registra a mudança e a evidência.
+- **Fase `compatibilidade`**: uma chamada para cada configuração alterada (c01 e c04), no caso E01 do treino, em que as
+  duas truncaram. Mesmo executor, caixa, trava, catálogo e matriz; não pontua nem seleciona. Teto proposto US$ 0,01
+  (pior caso das duas chamadas US$ 0,0013), a aprovar com a matriz. Não há outro caminho novo.
+- **Triagem**: os onze casos e as 132 chamadas planejadas, plano `f48149fa…7684` igual; teto US$ 1,00.
+
+Custos recalculados (`bench01.js custos`, cotação de 18/12): triagem com 132 chamadas, estimativa US$ 0,063,
+conservadora 0,428 e **pior caso 0,577**, abaixo do teto de 1,00; c01 e c04 custam no pior caso US$ 0,00048 e
+0,00083 por chamada. Sem esforço o pior caso não muda, porque é a saída inteira; a estimativa usa o perfil sem
+raciocínio. Total das três fases sem a compatibilidade: estimativa 0,225, pior caso 2,04.
+
+Ordem proposta, depois da aprovação: compatibilidade; revisão do resultado de c01 e c04; triagem.
 
 ## Truncamento da c01 no treino (investigação, sem mudança de configuração)
 
@@ -272,7 +304,13 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
    ```
 
    Revisão humana do relatório: truncamentos (c01, acima), falhas de esquema, falhas operacionais isoladas e esforço
-   de c06 e c07.
+   de c06 e c07. **Feito**: treino concluído em `treino-3`.
+
+   Compatibilidade das configurações alteradas depois do treino (2 chamadas, c01 e c04, teto US$ 0,01):
+
+   ```powershell
+   & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase compatibilidade --destino data/ai_lab/bench01/real/compatibilidade --teto 0.01
+   ```
 
 3. Triagem (132 chamadas, teto US$ 1,00):
 
@@ -311,7 +349,7 @@ estimativa segue US$ 0,23 e o pior caso calculado US$ 2,04.
 
 ## Testes offline
 
-`node --test limiar-nucleo/testes/bench01-executor.test.js`: 28 testes, sem rede e sem chave real. Dentro da ponte,
+`node --test limiar-nucleo/testes/bench01-executor.test.js`: 29 testes, sem rede e sem chave real. Dentro da ponte,
 o `fetch` da thread é trocado por uma resposta local antes de o adaptador ser carregado: nenhum pedido sai da máquina,
 nem para o endereço aprovado. A thread principal tem `fetch` proibido durante os testes, e a chave é falsa. A rede
 falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Cobrem:
@@ -345,6 +383,8 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
   diferente do HTTP ou em texto, `provider_name` não texto, e uso, custo, tokens, cobrança, crédito ou `choices` no
   corpo, em `error` ou em `error.metadata` não isolam; o corpo real do 429 da c08 segue isolando; numa rodada, 429
   com uso em `error.metadata` bloqueia;
+- compatibilidade: só c01 e c04, no E01, sem `reasoning` no pedido e com saída 2048, teto 0,01, sem seleção;
+  `--candidatos` recusado; o plano da triagem segue com os doze e 132 chamadas;
 - caixa: importação só numa caixa nova, uma vez e com os mesmos limites; suspensão e comprometido refeitos na
   releitura;
 - concorrência: duas execuções simultâneas do mesmo plano em pastas diferentes, só uma passa da trava e a outra não

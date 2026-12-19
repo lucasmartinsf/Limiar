@@ -118,9 +118,9 @@
       "quantizacao": "unknown",
       "contrato": "nucleo-05r3",
       "saidaEstruturada": true,
-      "esforco": "low",
+      "esforco": null,
       "saida": 2048,
-      "justificativa": "Regra geral: o endpoint aceita reasoning_effort, então esforço low e saída 2048. Na 05.V rodou sem esforço e com saída 256, com o contrato anterior.",
+      "justificativa": "Triagem (Lucas, 19/12/2026 02:20 UTC, depois da revisão do treino pelo GPT): sem esforço, saída 2048 preservada. No treino, com esforço low, truncou nas cinco chamadas gastando os 2048 tokens de saída em raciocínio (data/ai_lab/bench01/real/treino-3). Na 05.V rodou sem esforço e com saída 256, com o contrato anterior. Antes: regra geral, esforço low e saída 2048.",
       "precisaoMinima": null,
       "contexto": 524288,
       "entradaMaxima": 524288,
@@ -634,9 +634,9 @@
       "quantizacao": "fp8",
       "contrato": "nucleo-05r3",
       "saidaEstruturada": true,
-      "esforco": "low",
+      "esforco": null,
       "saida": 2048,
-      "justificativa": "Regra geral (low, 2048). Pesos abertos servidos só por terceiros: precisão mínima fp8, para não comparar uma versão quantizada em 4 bits.",
+      "justificativa": "Triagem (Lucas, 19/12/2026 02:20 UTC, depois da revisão do treino pelo GPT): sem esforço, saída 2048 preservada. No treino, com esforço low, truncou em três das cinco chamadas gastando os 2048 tokens de saída em raciocínio (data/ai_lab/bench01/real/treino-3). Antes: regra geral (low, 2048). Pesos abertos servidos só por terceiros: precisão mínima fp8, para não comparar uma versão quantizada em 4 bits.",
       "precisaoMinima": "fp8",
       "contexto": 1048576,
       "entradaMaxima": 1048576,
@@ -1572,7 +1572,8 @@
   "limites": {
     "porChamada": 0.025,
     "porCandidato": 0.5,
-    "porRodada": {"treino":1,"triagem":1,"confirmacao":1.25},
+    "porRodada": {"treino":1,"compatibilidade":0.01,"triagem":1,"confirmacao":1.25},
+    "compatibilidade": "Proposta para a checagem de compatibilidade de c01 e c04 (19/12/2026): duas chamadas, pior caso US$ 0,0013; teto 0,01, a aprovar com a matriz.",
     "decisao": "Lucas, 18/12/2026 08:51 UTC, aprovou a recomendação",
     "observacao": "Opção A do docs/BENCH-01.md. O limite da confirmação é recalculado depois da triagem com o pior caso dos finalistas reais e nunca passa de 1,25. Uma pasta por rodada; mudar limite exige nova pasta."
   }

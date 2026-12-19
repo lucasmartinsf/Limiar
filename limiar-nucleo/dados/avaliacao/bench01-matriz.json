@@ -33,7 +33,7 @@
   "instrumentos": {
     "avaliacao/r3.js": "c905bf56fade0df0f45939cffdbe046049da35677a78f1aabd202ecf6a36a610",
     "avaliacao/qa02.js": "73b4ca82b80e10e6144881f39287a8addb2643ac067225e62bb48585d6eb06a6",
-    "avaliacao/bench01.js": "4db5e7bf779c15dd38b2c1e0d3a994eb55b54a1381e2dde83979d68291d973de",
+    "avaliacao/bench01.js": "710caf83fd45fdddb279152fd6ffc0a6e7dd7e4c5d23b6bba12ab888e05e4b17",
     "avaliacao/bench01-caixa.js": "956f9928c08fdd526fbc749717ef906d4363e87cac794c1dbe618a18b1ea7d03",
     "servidor/interprete.js": "fbf9a3065689c1c9bb09f8385b8b2b29864c031a60044a743fcaf460e20ba11f",
     "servidor/contrato-r3.js": "870110905392ee90b9afb6eb9f678b134215fcc1825ad8ec95d57e3b499330b2",
@@ -46,7 +46,7 @@
       "modelo": "upstage/solar-mini-4-5",
       "endpoint": "upstage/zdr",
       "contrato": "nucleo-05r3",
-      "esforco": "low",
+      "esforco": null,
       "saida": 2048
     },
     {
@@ -73,7 +73,7 @@
       "modelo": "deepseek/deepseek-v4-flash",
       "endpoint": "cohere/fp8",
       "contrato": "nucleo-05r3",
-      "esforco": "low",
+      "esforco": null,
       "saida": 2048
     },
     {
@@ -176,9 +176,11 @@
     "porCandidato": 0.5,
     "porRodada": {
       "treino": 1,
+      "compatibilidade": 0.01,
       "triagem": 1,
       "confirmacao": 1.25
     },
+    "compatibilidade": "Proposta para a checagem de compatibilidade de c01 e c04 (19/12/2026): duas chamadas, pior caso US$ 0,0013; teto 0,01, a aprovar com a matriz.",
     "decisao": "Lucas, 18/12/2026 08:51 UTC, aprovou a recomendação",
     "observacao": "Opção A do docs/BENCH-01.md. O limite da confirmação é recalculado depois da triagem com o pior caso dos finalistas reais e nunca passa de 1,25. Uma pasta por rodada; mudar limite exige nova pasta."
   },
@@ -244,6 +246,19 @@
       "repeticoes": 2,
       "maximo": 3,
       "finalistas": 2
+    },
+    "compatibilidade": {
+      "conjunto": "publico",
+      "casos": [
+        "E01"
+      ],
+      "repeticoes": 1,
+      "maximo": 2,
+      "candidatos": [
+        "c01",
+        "c04"
+      ],
+      "pontua": false
     }
   },
   "cobertura": {
@@ -291,7 +306,8 @@
   },
   "planos": {
     "treino": "dbdf58d8973f78fcdf84dfd4f1bf109182d6553d73632b4e902808aa110c0377",
-    "triagem": "f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684"
+    "triagem": "f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684",
+    "compatibilidade": "f104cfc5ed533e5e28c8bf2ba02831c5270937f776955516c4c9323501c146cc"
   },
   "confirmacao": {
     "bateria": null,
