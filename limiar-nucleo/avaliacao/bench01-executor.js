@@ -19,7 +19,7 @@ require('../../ai/openrouter')
 require('../../ai/router-error')
 const { exigir } = require('../nucleo/integridade')
 const { verificarCodigo } = require('./experimento-r3')
-const { Caixa, pico } = require('./bench01-caixa')
+const { Caixa, pico, operacionais } = require('./bench01-caixa')
 const b = require('./bench01')
 const r3 = require('./r3')
 const padrao = require('../dados/avaliacao/bench01-candidatos.json')
@@ -27,10 +27,11 @@ const padrao = require('../dados/avaliacao/bench01-candidatos.json')
 const raiz = path.join(__dirname, '..', '..')
 const privado = path.join(raiz, 'data', 'ai_lab')
 const arquivoMatriz = path.join(__dirname, '..', 'dados', 'avaliacao', 'bench01-matriz.json')
-// BENCH.01.1: matriz recongelada com a caixa e o caminho de chamada que isolam o tempo esgotado. Só os hashes de
-// bench01.js e bench01-caixa.js mudaram em relação à aprovada em 18/12/2026 (26aa721, `matrizAnterior`). Vale depois
-// da revisão do GPT e da aprovação do mantenedor no PR; outra matriz exige nova aprovação.
-const matrizAprovada = '4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49'
+// BENCH.01.2: matriz recongelada com a classificação central das falhas operacionais (timeout, HTTP 429 e HTTP 5xx
+// estruturado isolam o candidato). Só os hashes de bench01.js e bench01-caixa.js mudaram em relação à da BENCH.01.1
+// (ea1f165, `matrizBench011`). Vale depois da revisão do GPT e da aprovação do mantenedor no PR; outra matriz exige
+// nova aprovação.
+const matrizAprovada = 'ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216'
 // Único destino aprovado. LIMIAR_OPENROUTER_URL diferente dele é recusada antes de qualquer reserva ou envio, e a
 // ponte recusa qualquer outro endereço.
 const origemAprovada = 'https://openrouter.ai/api/v1'
@@ -183,11 +184,46 @@ const montarPedido = (candidato, req) => ({ model: candidato.modelo, system: req
   pricing: { tag: candidato.endpoint, input: candidato.precos.entrada, output: candidato.precos.saida,
     fee: candidato.precos.requisicao } })
 
-// Tempo esgotado do candidato (BENCH.01.1): o corte de 45 s da ponte disparou antes de qualquer retorno. A thread
-// respondeu, então não é falha da ponte. Sem resposta da thread, retorno recebido ou outro erro seguem como falha
-// do provedor, sem recibo, e bloqueiam a rodada.
-const esgotouTempo = r => !r.ok && r.mensagem === 'TIMEOUT' && !r.semResposta &&
-  r.eventos.some(e => e.tipo === 'envio') && !r.eventos.some(e => e.tipo === 'retorno')
+// ---------- classificação central das falhas (BENCH.01.2) ----------
+//
+// Única regra que decide se uma chamada sem recibo é falha operacional do candidato. Usada na execução (com a
+// resposta da ponte) e na continuação (com os eventos gravados da origem). Devolve o status que a caixa aceita, ou
+// null quando não há classificação segura, e então a ausência de recibo bloqueia a rodada inteira.
+//
+// - TIMEOUT: um envio, nenhum retorno e o corte de 45 s da ponte (na execução, a mensagem TIMEOUT da própria thread;
+//   numa rodada anterior à BENCH.01.1, que não a gravava, pelo menos 45 s medidos).
+// - RATE_LIMIT: um envio e um retorno HTTP 429 com erro estruturado e sem uso nem custo.
+// - PROVIDER_5XX: um envio e um retorno HTTP 5xx com erro estruturado e sem uso nem custo.
+// Erro de autenticação, autorização ou saldo (401, 402, 403), outro 4xx, 2xx com erro, corpo ilegível, thread sem
+// resposta, recusa local, fallback ou erro que aponte outro fornecedor: null.
+function classificarFalha({ eventos, mensagem = null, semResposta = false, ms = null, provedor = null }) {
+  if (semResposta) return null
+  if (eventos.some(e => ['recusa_destino', 'recusa_local', 'fallback', 'captura'].includes(e.tipo))) return null
+  const envios = eventos.filter(e => e.tipo === 'envio')
+  const retornos = eventos.filter(e => e.tipo === 'retorno')
+  if (envios.length !== 1 || retornos.length > 1) return null
+  if (!retornos.length) {
+    const corte = mensagem === null ? Number.isFinite(ms) && ms >= tempoChamada : mensagem === 'TIMEOUT'
+    return corte ? 'TIMEOUT' : null
+  }
+  const { http, corpo } = retornos[0]
+  let j = null
+  try {
+    j = JSON.parse(corpo)
+  } catch {
+    return null
+  }
+  const erro = j?.error
+  const estruturado = erro !== null && typeof erro === 'object' &&
+    (typeof erro.message === 'string' || Number.isFinite(erro.code))
+  const semUso = !('usage' in j) && !('choices' in j) && !('cost' in j)
+  const nome = erro?.metadata?.provider_name
+  const outro = typeof nome === 'string' && provedor && nome.toLowerCase() !== provedor.toLowerCase()
+  if (!estruturado || !semUso || outro) return null
+  if (http === 429) return 'RATE_LIMIT'
+  if (Number.isInteger(http) && http >= 500 && http <= 599) return 'PROVIDER_5XX'
+  return null
+}
 
 function criarProvedor(ponte, registrar) {
   let fallback = null
@@ -208,9 +244,13 @@ function criarProvedor(ponte, registrar) {
       registrar({ ...base, tipo: 'fallback', esperado: candidato.provedor, recebido: retorno.provedor })
     }
     for (const info of r.infos) req.inspect?.(info)
-    if (esgotouTempo(r)) {
-      registrar({ ...base, tipo: 'tempo_esgotado', limiteMs: tempoChamada })
-      req.inspect?.({ tempoEsgotado: true })
+    if (!r.ok && !r.infos.some(i => Number.isFinite(i.cost))) {
+      // Toda falha sem recibo recebe classificação registrada; só as isoláveis chegam à caixa como falha operacional.
+      const falha = classificarFalha({ eventos: r.eventos, mensagem: r.mensagem, semResposta: r.semResposta,
+        provedor: candidato.provedor })
+      registrar({ ...base, tipo: 'classificacao_falha', falha: falha ?? 'nao_isolavel', mensagem: r.mensagem,
+        http: retorno?.http ?? null })
+      if (falha) req.inspect?.({ falhaOperacional: falha })
     }
     if (!r.ok) throw r.sintaxe ? new SyntaxError(r.mensagem) : new Error(r.mensagem)
     return { output: r.output, usage: r.usage, cost: r.cost }
@@ -275,15 +315,18 @@ function decidir({ destino, operacao, decisao, responsavel, nota = null, permiti
   return registro
 }
 
-// ---------- continuação de uma rodada anterior (BENCH.01.1) ----------
+// ---------- continuação de uma rodada anterior (BENCH.01.1 e BENCH.01.2) ----------
 
-// Rodada de origem válida: a da matriz aprovada ou a da anterior (26aa721, a do treino interrompido em 18/12/2026).
-// Da anterior para esta, só os módulos abaixo mudaram; que o pedido enviado não muda é provado pela captura de cada
-// operação reaproveitada (conferirEquivalencia). Qualquer outro módulo diferente recusa a continuação.
+// Rodada de origem válida: a da matriz aprovada ou a de uma anterior aprovada: 8a51af2b (26aa721, a do treino
+// interrompido em 18/12/2026) e 4624b3ff (BENCH.01.1, ea1f165, a da continuação interrompida pelo HTTP 429 da c08).
+// Delas para esta, só os módulos abaixo mudaram; que o pedido enviado não muda é provado pela captura de cada operação
+// reaproveitada (conferirEquivalencia). Qualquer outro módulo diferente recusa a continuação.
 const matrizAnterior = '8a51af2b327c0d8ba12395db8742f9c1dec464e6e65ebf4c99321f090daa2ffe'
+const matrizBench011 = '4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49'
 const alteradosBench011 = ['limiar-nucleo/avaliacao/bench01.js', 'limiar-nucleo/avaliacao/bench01-caixa.js',
   'limiar-nucleo/avaliacao/bench01-executor.js', 'limiar-nucleo/avaliacao/bench01-ponte.js',
   'limiar-nucleo/dados/avaliacao/bench01-matriz.json']
+const matrizesOrigem = { [matrizAnterior]: alteradosBench011, [matrizBench011]: alteradosBench011 }
 const arquivosRodada = ['execucao.json', 'diario.jsonl', 'resultados.jsonl', 'eventos.jsonl']
 const relativo = (base, alvo) => path.relative(base, alvo).replaceAll('\\', '/')
 
@@ -300,17 +343,19 @@ function rodadasDoPlano(permitido, fase, plano) {
 
 // Confere a rodada de origem sem mudar nada nela: mesma rodada (fase, candidatos, plano, limites, teto e bateria),
 // matriz aprovada, código igual fora da lista acima, diário, resultados e eventos coerentes entre si, sem fallback,
-// recusa, thread sem resposta, erro crítico ou reserva em aberto. Toda ausência de recibo precisa ser tempo esgotado:
-// já registrada como TIMEOUT, ou, numa rodada anterior à BENCH.01.1, provada por envio registrado, nenhum retorno e
-// tempo de pelo menos 45 s. Qualquer outra bloqueia, como antes.
-function conferirOrigem(pasta, manifesto, permitido) {
+// recusa, thread sem resposta, erro crítico ou reserva em aberto. Toda ausência de recibo precisa ser falha
+// operacional isolável: já registrada como tal, ou classificada agora por classificarFalha a partir dos eventos
+// gravados (tempo esgotado de uma rodada anterior à BENCH.01.1, HTTP 429 ou 5xx de uma anterior à BENCH.01.2). Qualquer
+// outra bloqueia, como antes.
+function conferirOrigem(pasta, manifesto, permitido, candidatos = []) {
   const em = n => path.join(pasta, n)
   exigir(!fs.existsSync(em('trava')), 'Rodada de origem em andamento ou com trava órfã')
   const m = lerJson(em('execucao.json'))
   exigir(manifestoCampos.filter(k => k !== 'matriz').every(k => JSON.stringify(m[k]) === JSON.stringify(manifesto[k])),
     'A origem precisa da mesma fase, candidatos, plano, limites, teto e bateria')
-  exigir([matrizAprovada, matrizAnterior].includes(m.matriz), 'Origem com matriz não aprovada')
-  const livres = m.matriz === matrizAnterior ? alteradosBench011 : []
+  exigir(m.matriz === matrizAprovada || Object.hasOwn(matrizesOrigem, m.matriz), 'Origem com matriz não aprovada')
+  const livres = matrizesOrigem[m.matriz] ?? []
+  const provedores = new Map(candidatos.map(c => [c.id, c.provedor]))
   const nomes = new Set([...Object.keys(m.modulos ?? {}), ...Object.keys(manifesto.modulos)])
   const diferentes = [...nomes].filter(k => !livres.includes(k) && m.modulos?.[k] !== manifesto.modulos[k])
   exigir(!diferentes.length, 'Código diferente do usado na origem: ' + diferentes.join(', '))
@@ -339,12 +384,11 @@ function conferirOrigem(pasta, manifesto, permitido) {
     exigir(!envios.has(e.operacao), 'Envio repetido na origem: ' + e.operacao)
     envios.set(e.operacao, e.hash)
   }
-  const retornos = new Set(eventos.filter(e => e.tipo === 'retorno').map(e => e.operacao))
   exigir(resultados.length === liquidacoes.size && resultados.every(l => liquidacoes.has(l.operacao)) &&
     new Set(resultados.map(l => l.operacao)).size === resultados.length, 'Resultados e diário da origem divergem')
   const reaproveitadas = []
-  const esgotadas = []
-  const provas = {}
+  const isoladas = []
+  const falhas = {}
   for (const l of resultados) {
     const liq = liquidacoes.get(l.operacao)
     exigir(envios.has(l.operacao), 'Operação da origem sem envio registrado: ' + l.operacao)
@@ -353,22 +397,27 @@ function conferirOrigem(pasta, manifesto, permitido) {
       exigir(l.liquidacao === 'confirmada' && l.custo === liq.custo &&
         pico(liq.custo) <= reservas.get(l.operacao).reserva, 'Recibo incoerente na origem: ' + l.operacao)
       reaproveitadas.push(l.operacao)
-    } else if (liq.status === 'TIMEOUT') {
-      exigir(l.liquidacao === 'tempo_esgotado' && l.origem === 'tempo_esgotado', 'Tempo esgotado incoerente: ' +
-        l.operacao)
-      esgotadas.push(l.operacao)
+    } else if (Object.hasOwn(operacionais, liq.status)) {
+      exigir(l.liquidacao === operacionais[liq.status] && l.origem === operacionais[liq.status],
+        'Falha operacional incoerente na origem: ' + l.operacao)
+      isoladas.push(l.operacao)
     } else {
-      const provado = l.status === 'PROVIDER' && l.liquidacao === 'sem_recibo' && Number.isFinite(l.ms) &&
-        l.ms >= tempoChamada && !retornos.has(l.operacao)
-      exigir(provado, 'Ausência de recibo na origem sem prova de tempo esgotado: ' + l.operacao + '. Nada foi enviado.')
-      provas[l.operacao] = { ms: l.ms, limiteMs: tempoChamada, envio: envios.get(l.operacao), retorno: false }
-      esgotadas.push(l.operacao)
+      // Os eventos gravados desta operação; o envio de uma importada está na importação, com o hash.
+      const proprios = eventos.filter(e => e.operacao === l.operacao && e.tipo !== 'importacao')
+      const lista = proprios.some(e => e.tipo === 'envio') ? proprios : [{ tipo: 'envio' }, ...proprios]
+      const status = l.status === 'PROVIDER' && l.liquidacao === 'sem_recibo' && l.custo === null
+        ? classificarFalha({ eventos: lista, ms: l.ms, provedor: provedores.get(l.candidato) ?? null }) : null
+      exigir(status, 'Ausência de recibo na origem sem classificação segura: ' + l.operacao + '. Nada foi enviado.')
+      const retorno = lista.find(e => e.tipo === 'retorno')
+      falhas[l.operacao] = { status, evidencia: { ms: l.ms, limiteMs: tempoChamada, envio: envios.get(l.operacao),
+        retorno: retorno ? { http: retorno.http, hash: retorno.hash } : false } }
+      isoladas.push(l.operacao)
     }
   }
   const hashes = Object.fromEntries(arquivosRodada.map(n => [n, sha256(fs.readFileSync(em(n)))]))
   return { pasta, relativa: relativo(permitido, pasta), matriz: m.matriz, commit: m.commit ?? null, hashes, diario,
     resultados, envios: Object.fromEntries([...envios].filter(([op]) => liquidacoes.has(op))), reaproveitadas,
-    esgotadas, provas }
+    isoladas, falhas }
 }
 
 // Prova de equivalência: para cada operação da origem, o código desta rodada monta o pedido pelo mesmo caminho
@@ -399,16 +448,19 @@ async function conferirEquivalencia(origem, p, candidatos, ponte) {
   return Object.keys(origem.envios).length
 }
 
-// Leva a origem para a caixa nova (diário importado, tempos esgotados provados reclassificados) e para os resultados
-// (linhas copiadas; tempo esgotado sem nota). A pasta de origem não é tocada.
+// Leva a origem para a caixa nova (diário importado, falhas operacionais classificadas reclassificadas) e para os
+// resultados (linhas copiadas; falha operacional sem nota). A pasta de origem não é tocada.
 function importarOrigem(origem, caixa, pasta) {
   const resumo = caixa.importar(origem.diario, { origem: origem.relativa, hash: origem.hashes['diario.jsonl'],
-    tempos: origem.provas })
-  const linhas = origem.resultados.map(l => origem.provas[l.operacao]
-    ? { ...l, origem: 'tempo_esgotado', liquidacao: 'tempo_esgotado', custo: null, proposta: null, saida: null,
-      notas: null, critico: false, importado: origem.relativa,
-      reclassificado: { origem: l.origem, liquidacao: l.liquidacao, prova: origem.provas[l.operacao] } }
-    : { ...l, importado: origem.relativa })
+    falhas: origem.falhas })
+  const linhas = origem.resultados.map(l => {
+    const falha = origem.falhas[l.operacao]
+    if (!falha) return { ...l, importado: origem.relativa }
+    const situacao = operacionais[falha.status]
+    return { ...l, origem: situacao, liquidacao: situacao, custo: null, proposta: null, saida: null, notas: null,
+      critico: false, importado: origem.relativa,
+      reclassificado: { origem: l.origem, liquidacao: l.liquidacao, falha: falha.status, prova: falha.evidencia } }
+  })
   fs.appendFileSync(path.join(pasta, 'resultados.jsonl'), linhas.map(l => JSON.stringify(l) + '\n').join(''))
   return resumo
 }
@@ -536,7 +588,7 @@ async function prepararTravado({ fase, pasta, arquivoManifesto, manifesto, plano
       exigir(anteriores.some(r => r.pasta === pastaOrigem), 'A origem não é uma rodada desta fase e deste plano')
       exigir(!continuadas.has(relativo(permitido, pastaOrigem)),
         'Esta origem já foi continuada: continue a rodada mais recente')
-      origem = conferirOrigem(pastaOrigem, manifesto, permitido)
+      origem = conferirOrigem(pastaOrigem, manifesto, permitido, escolhidos)
     }
   }
 
@@ -598,8 +650,8 @@ async function executarTravado(p, { obter, env, fabricar, relogio, codigo, matri
     if (p.origem) importarOrigem(p.origem, caixa, p.pasta)
     else exigir(!p.continuacao || caixa.importacao(), 'Continuação sem importação registrada: use uma pasta nova')
     const continuacaoDe = p.origem && { pasta: p.origem.relativa, matriz: p.origem.matriz, commit: p.origem.commit,
-      hashes: p.origem.hashes, reaproveitadas: p.origem.reaproveitadas, esgotadas: p.origem.esgotadas,
-      provas: p.origem.provas }
+      hashes: p.origem.hashes, reaproveitadas: p.origem.reaproveitadas, isoladas: p.origem.isoladas,
+      falhas: p.origem.falhas }
     if (!fs.existsSync(p.arquivoManifesto)) {
       fs.writeFileSync(p.arquivoManifesto, JSON.stringify({ ...p.manifesto, commit: p.versao.commit,
         node: p.versao.node, inicio: relogio().toISOString(), ...(continuacaoDe && { continuacaoDe }) }, null, 2) +
@@ -722,7 +774,8 @@ if (require.main === module) {
   })
 }
 
-module.exports = { matrizAprovada, matrizAnterior, origemAprovada, tempoChamada, situacaoCriticos, decidir,
-  conferirCandidato, verificarCatalogo, obterCatalogo, criarPonte, criarProvedor, conferirOrigem,
+module.exports = { matrizAprovada, matrizAnterior, matrizBench011, origemAprovada, tempoChamada, situacaoCriticos,
+  decidir, conferirCandidato, verificarCatalogo, obterCatalogo, criarPonte, criarProvedor, classificarFalha,
+  conferirOrigem,
   conferirEquivalencia, travarPlano, preparar, executar,
   main }

@@ -102,9 +102,10 @@ test('executor: saída fora do esquema fica gravada; truncamento é cobrado e vi
   assert.ok(c02.every(l => l.origem === 'truncamento' && l.termino === 'limite' && l.custo > 0))
 })
 
-test('executor: erro do provedor fica sem recibo e encerra a rodada; nada é reenviado', async t => {
+test('executor: erro do provedor sem classificação segura fica sem recibo e encerra a rodada; nada é reenviado',
+  async t => {
   const alvo = lista[4]
-  const r = await rodar(t, { modos: { [alvo.modelo]: 'erro' } })
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'erroIlegivel' } })
   assert.equal(r.completo, false)
   assert.match(r.interrupcao, /Ausência de recibo/)
   const ultima = r.linhas.at(-1)
@@ -185,7 +186,7 @@ test('preparação: matriz, teto, limites, pasta, código, chave e fases são co
 })
 
 test('retomada: só com --retomar e a mesma rodada; operação registrada não é reenviada', async t => {
-  const r = await rodar(t, { modos: { [lista[6].modelo]: 'erro' } })
+  const r = await rodar(t, { modos: { [lista[6].modelo]: 'erroIlegivel' } })
   assert.equal(r.completo, false)
   const base = { fase: 'treino', destino: r.destino, teto: 1, permitido: path.dirname(r.destino), env,
     codigo: codigoLimpo, obter: catalogo(), hoje: () => new Date(agora),
@@ -309,7 +310,7 @@ test('destino: endereço alternativo é recusado antes de reserva ou envio, sem 
 
 test('retomada: módulos diferentes dos executados são recusados; os mesmos, aceitos', async t => {
   const com = hash => () => ({ ...codigoLimpo(), modulos: { 'limiar-nucleo/avaliacao/bench01-ponte.js': hash } })
-  const r = await rodar(t, { modos: { [lista[5].modelo]: 'erro' }, codigo: com('a') })
+  const r = await rodar(t, { modos: { [lista[5].modelo]: 'erroIlegivel' }, codigo: com('a') })
   const manifesto = JSON.parse(fs.readFileSync(path.join(r.destino, 'execucao.json'), 'utf8'))
   assert.deepEqual(manifesto.modulos, { 'limiar-nucleo/avaliacao/bench01-ponte.js': 'a' })
   await assert.rejects(rodar(t, { destino: r.destino, codigo: com('b'), extra: { retomar: true } }), /mesmos módulos/)
@@ -340,7 +341,7 @@ test('isolamento: tempo esgotado suspende só o candidato, sem nota, com a reser
   assert.equal(r.linhas.length, 56)
   assert.ok(r.linhas.filter(l => l.candidato !== 'c07').every(l => l.liquidacao === 'confirmada'))
   assert.equal(enviosDe(r.eventos, 'c07'), 1)
-  assert.ok(r.eventos.some(e => e.tipo === 'tempo_esgotado' && e.candidato === 'c07'))
+  assert.ok(r.eventos.some(e => e.tipo === 'classificacao_falha' && e.falha === 'TIMEOUT' && e.candidato === 'c07'))
   // A reserva inteira fica comprometida, à parte do gasto confirmado.
   const reserva = r.diario.find(l => l.tipo === 'reserva' && l.candidato === 'c07').reserva
   assert.equal(r.diario.find(l => l.tipo === 'liquidacao' && l.operacao === c07[0].operacao).status, 'TIMEOUT')
@@ -349,9 +350,10 @@ test('isolamento: tempo esgotado suspende só o candidato, sem nota, com a reser
   assert.ok(Math.abs(r.caixa.comprometido - r.caixa.confirmado - r.caixa.semRecibo) < 1e-12)
   // Falha operacional: sem nota de nenhum avaliador e fora da latência.
   const resumo = r.relatorio.resumos.find(s => s.candidato === 'c07')
-  assert.deepEqual([resumo.temposEsgotados, resumo.falhasOperacionais, resumo.latenciaMs.mediana, resumo.avaliador],
+  assert.deepEqual([resumo.falhasIsoladas, resumo.falhasOperacionais, resumo.latenciaMs.mediana, resumo.avaliador],
     [1, 1, null, []])
-  assert.match(fs.readFileSync(path.join(r.destino, 'relatorio.md'), 'utf8'), /Tempo esgotado \(suspensos, sem nota\): c07/)
+  assert.match(fs.readFileSync(path.join(r.destino, 'relatorio.md'), 'utf8'),
+    /Falha operacional isolada \(suspensos, sem nota\): c07, tempo esgotado em treino-c07-/)
   // Retomada: o suspenso segue sem pedido, e nada é reenviado.
   const s = await rodar(t, { destino: r.destino, modos: { [alvo.modelo]: 'demora' }, tempo: tempoTeste,
     extra: { retomar: true } })
@@ -381,7 +383,7 @@ test('isolamento: thread sem resposta continua bloqueando a rodada inteira', asy
 async function origemAntiga(t, posicao = 5) {
   const chamada = ordem[posicao]
   const alvo = porId(chamada.candidato)
-  const r = await rodar(t, { modos: { [alvo.modelo]: 'erro' } })
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'erroIlegivel' } })
   assert.match(r.interrupcao, /Ausência de recibo/)
   const op = chamada.operacao
   gravar(path.join(r.destino, 'resultados.jsonl'), r.linhas.map(l => l.operacao === op ? { ...l, ms: 45016 } : l))
@@ -493,11 +495,11 @@ test('concorrência: trava do plano de outro processo bloqueia nova rodada, reto
     assert.equal(fs.existsSync(trava), false)
   })
 
-test('continuação: recusada sem prova de tempo esgotado, com código ou pedido diferentes; nada é enviado', async t => {
-  // Ausência de recibo por erro do provedor (503) não é tempo esgotado.
-  const r = await rodar(t, { modos: { [porId(ordem[3].candidato).modelo]: 'erro' } })
+test('continuação: recusada sem classificação segura, com código ou pedido diferentes; nada é enviado', async t => {
+  // Ausência de recibo por erro do provedor com corpo ilegível não tem classificação segura.
+  const r = await rodar(t, { modos: { [porId(ordem[3].candidato).modelo]: 'erroIlegivel' } })
   await assert.rejects(rodar(t, { destino: path.join(path.dirname(r.destino), 'c'), extra: { continuarDe: r.destino } }),
-    /sem prova de tempo esgotado/)
+    /sem classificação segura/)
   const o = await origemAntiga(t)
   const dir = path.dirname(o.destino)
   // Módulo fora da lista da BENCH.01.1 diferente da origem.
@@ -534,17 +536,148 @@ test('caixa: importação só numa caixa nova, uma vez, com os mesmos limites; s
   assert.throws(() => sem.importar(linhas, { origem: 'o', hash }), /bloqueado/)
   sem.fechar()
   const outros = new Caixa(em('d'), { ...limites, porRodada: 0.5 }).abrir()
-  assert.throws(() => outros.importar(linhas, { origem: 'o', hash, tempos: { op2: {} } }), /Limites da origem/)
+  const tempo = { op2: { status: 'TIMEOUT', evidencia: { ms: 45016 } } }
+  assert.throws(() => outros.importar(linhas, { origem: 'o', hash, falhas: tempo }), /Limites da origem/)
   outros.fechar()
+  const estranha = new Caixa(em('e'), limites).abrir()
+  assert.throws(() => estranha.importar(linhas, { origem: 'o', hash, falhas: { op2: { status: 'AUTH' } } }),
+    /incoerente/)
+  estranha.fechar()
   const c = new Caixa(em('c'), limites).abrir()
-  c.importar(linhas, { origem: 'o', hash, tempos: { op2: { ms: 45016 } } })
+  c.importar(linhas, { origem: 'o', hash, falhas: tempo })
   assert.throws(() => c.importar(linhas, { origem: 'o', hash }), /uma vez/)
-  assert.deepEqual(c.reservar('op3', 'c02', 0.01), { ok: false, recusa: 'tempo', bloqueio: null })
+  assert.deepEqual(c.reservar('op3', 'c02', 0.01), { ok: false, recusa: 'suspenso', bloqueio: null })
   assert.equal(c.reservar('op1', 'c01', 0.01).recusa, 'duplicada')
   assert.deepEqual([c.resumo().semRecibo, c.resumo().confirmado], [0.01, 0.002])
   c.fechar()
   const releitura = new Caixa(em('c'), limites).abrir()
-  assert.deepEqual([releitura.suspensos(), releitura.importacao()], [{ c02: 'op2' }, { origem: 'o', hash }])
+  assert.deepEqual([releitura.suspensos(), releitura.importacao()],
+    [{ c02: { operacao: 'op2', falha: 'tempo_esgotado' } }, { origem: 'o', hash }])
   assert.ok(Math.abs(releitura.resumo().comprometido - 0.012) < 1e-12)
   releitura.fechar()
 })
+// ---------- BENCH.01.2: política central de isolamento de falhas operacionais ----------
+
+test('classificação: só timeout, HTTP 429 e HTTP 5xx estruturado sem uso isolam o candidato', () => {
+  const envio = { tipo: 'envio' }
+  const ret = (http, corpo) => ({ tipo: 'retorno', http, corpo: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) })
+  const erro = (code, extra = {}) => ({ error: { code, message: 'm', ...extra } })
+  const c = (eventos, o = {}) => x.classificarFalha({ eventos, provedor: 'OpenAI', ...o })
+  assert.equal(c([envio], { mensagem: 'TIMEOUT' }), 'TIMEOUT')
+  assert.equal(c([envio], { ms: 45016 }), 'TIMEOUT')
+  assert.equal(c([envio], { ms: 44999 }), null)
+  assert.equal(c([envio], { mensagem: 'TIMEOUT', semResposta: true }), null)
+  assert.equal(c([envio, ret(429, erro(429, { metadata: { provider_name: 'OpenAI' } }))]), 'RATE_LIMIT')
+  assert.equal(c([envio, ret(429, erro(429))]), 'RATE_LIMIT')
+  assert.equal(c([envio, ret(503, erro(503))]), 'PROVIDER_5XX')
+  assert.equal(c([envio, ret(502, { error: { message: 'x' } })]), 'PROVIDER_5XX')
+  for (const [nome, eventos] of Object.entries({
+    autenticacao: [envio, ret(401, erro(401))], saldo: [envio, ret(402, erro(402))],
+    autorizacao: [envio, ret(403, erro(403))], outro4xx: [envio, ret(400, erro(400))],
+    sucessoComErro: [envio, ret(200, erro(429))], ilegivel: [envio, ret(502, '<html>Bad Gateway</html>')],
+    semErro: [envio, ret(503, { mensagem: 'x' })], comUso: [envio, ret(503, { ...erro(503), usage: { cost: 0 } })],
+    comCusto: [envio, ret(429, { ...erro(429), cost: 0.001 })],
+    outroFornecedor: [envio, ret(429, erro(429, { metadata: { provider_name: 'Outro' } }))],
+    semEnvio: [ret(429, erro(429))], doisEnvios: [envio, envio, ret(429, erro(429))],
+    fallback: [envio, { tipo: 'fallback' }, ret(429, erro(429))]
+  })) assert.equal(c(eventos), null, nome)
+  assert.equal(c([envio, ret(500, erro(500))], { mensagem: 'TIMEOUT' }), 'PROVIDER_5XX')
+})
+
+test('isolamento: HTTP 429 e HTTP 5xx estruturado suspendem só o candidato, sem nota e sem retry', async t => {
+  const [a, c] = [porId('c08'), porId('c03')]
+  const r = await rodar(t, { modos: { [a.modelo]: 'limite', [c.modelo]: 'erro' } })
+  assert.deepEqual([r.interrupcao, r.concluida, Object.keys(r.suspensos).sort()], [null, true, ['c03', 'c08']])
+  assert.match(r.suspensos.c08, /limite de taxa \(HTTP 429\) em treino-c08-/)
+  assert.match(r.suspensos.c03, /erro do provedor \(HTTP 5xx\) em treino-c03-/)
+  for (const [alvo, status, situacao] of [[a, 'RATE_LIMIT', 'limite_taxa'], [c, 'PROVIDER_5XX', 'erro_provedor']]) {
+    const minhas = r.linhas.filter(l => l.candidato === alvo.id)
+    assert.equal(minhas.length, 1)
+    assert.deepEqual([minhas[0].origem, minhas[0].liquidacao, minhas[0].custo, minhas[0].notas],
+      [situacao, situacao, null, null])
+    assert.equal(enviosDe(r.eventos, alvo.id), 1)
+    assert.equal(r.diario.find(l => l.tipo === 'liquidacao' && l.operacao === minhas[0].operacao).status, status)
+    const reserva = r.diario.find(l => l.tipo === 'reserva' && l.candidato === alvo.id).reserva
+    assert.equal(r.caixa.porCandidato[alvo.id].semRecibo, reserva / 1e12)
+    assert.ok(r.eventos.some(e => e.tipo === 'classificacao_falha' && e.falha === status && e.candidato === alvo.id))
+  }
+  assert.equal(r.linhas.length, 52)
+  assert.ok(Math.abs(r.caixa.comprometido - r.caixa.confirmado - r.caixa.semRecibo) < 1e-12)
+})
+
+test('isolamento: autenticação, saldo, autorização e falhas sem classificação segura bloqueiam a rodada', async t => {
+  const alvo = porId(ordem[1].candidato)
+  for (const modo of ['autenticacao', 'saldo', 'proibido', 'erroComUso', 'erroIlegivel', 'limiteOutro']) {
+    const r = await rodar(t, { modos: { [alvo.modelo]: modo } })
+    assert.match(r.interrupcao ?? '', /Ausência de recibo/, modo)
+    assert.deepEqual([r.concluida, r.linhas.length, envios(r.eventos).length], [false, 2, 2], modo)
+    assert.equal(r.linhas.at(-1).liquidacao, 'sem_recibo', modo)
+    assert.ok(r.eventos.some(e => e.tipo === 'classificacao_falha' && e.falha === 'nao_isolavel'), modo)
+  }
+})
+
+test('isolamento: três falhas operacionais seguidas de tipos diferentes bloqueiam a rodada', async t => {
+  const modos = Object.fromEntries(ordem.slice(0, 3).map((c, i) => [porId(c.candidato).modelo,
+    ['limite', 'demora', 'erro'][i]]))
+  const r = await rodar(t, { modos, tempo: tempoTeste })
+  assert.match(r.interrupcao, /Falha operacional em 3 chamadas seguidas/)
+  assert.equal(r.concluida, false)
+  assert.deepEqual([r.linhas.length, envios(r.eventos).length], [3, 3])
+  assert.deepEqual(r.diario.filter(l => l.tipo === 'liquidacao').map(l => l.status),
+    ['RATE_LIMIT', 'TIMEOUT', 'PROVIDER_5XX'])
+  // Uma resposta válida no meio zera a contagem.
+  const alternados = Object.fromEntries([0, 1, 3, 4].map((i, k) => [porId(ordem[i].candidato).modelo,
+    ['limite', 'erro', 'limite', 'erro'][k]]))
+  const s = await rodar(t, { modos: alternados })
+  assert.deepEqual([s.interrupcao, s.concluida, Object.keys(s.suspensos).length], [null, true, 4])
+})
+
+// Rodada no formato da continuação real de 19/12 (matriz da BENCH.01.1): o HTTP 429 ficou como PROVIDER sem recibo e
+// bloqueou a rodada. Feita com um 502 ilegível, que bloqueia, trocado pelo retorno do 429 gravado.
+async function origem429(t, posicao = 4) {
+  const chamada = ordem[posicao]
+  const alvo = porId(chamada.candidato)
+  const r = await rodar(t, { modos: { [alvo.modelo]: 'erroIlegivel' } })
+  assert.match(r.interrupcao, /Ausência de recibo/)
+  const op = chamada.operacao
+  const corpo = JSON.stringify({ error: { message: 'rate-limited upstream', code: 429,
+    metadata: { provider_name: alvo.provedor } } })
+  const eventos = r.eventos.filter(e => e.tipo !== 'classificacao_falha')
+    .map(e => e.tipo === 'retorno' && e.operacao === op ? { ...e, http: 429, corpo, hash: sha256(corpo) } : e)
+  gravar(path.join(r.destino, 'eventos.jsonl'), eventos)
+  const arquivo = path.join(r.destino, 'execucao.json')
+  fs.writeFileSync(arquivo, JSON.stringify({ ...JSON.parse(fs.readFileSync(arquivo, 'utf8')),
+    matriz: x.matrizBench011 }, null, 2) + '\n')
+  return { ...r, eventos, alvo, op }
+}
+
+test('continuação: HTTP 429 gravado sem recibo é reclassificado; o candidato segue suspenso e nada é reenviado',
+  async t => {
+    const o = await origem429(t)
+    const antes = hashes(o.destino)
+    const dir = path.dirname(o.destino)
+    const r = await rodar(t, { destino: path.join(dir, 'continuacao'), extra: { continuarDe: o.destino } })
+    assert.deepEqual(hashes(o.destino), antes)
+    assert.deepEqual([r.interrupcao, r.concluida], [null, true])
+    assert.match(r.suspensos[o.alvo.id], new RegExp('limite de taxa \\(HTTP 429\\) em ' + o.op))
+    const enviadas = [...envios(o.eventos), ...envios(r.eventos)].map(e => e.operacao)
+    assert.equal(new Set(enviadas).size, enviadas.length)
+    assert.deepEqual([enviadas.length, r.linhas.length], [56, 56])
+    const reclassificada = r.linhas.find(l => l.operacao === o.op)
+    assert.deepEqual([reclassificada.origem, reclassificada.liquidacao, reclassificada.notas,
+      reclassificada.reclassificado.falha, reclassificada.reclassificado.prova.retorno.http],
+    ['limite_taxa', 'limite_taxa', null, 'RATE_LIMIT', 429])
+    const liq = r.diario.find(l => l.tipo === 'liquidacao' && l.operacao === o.op)
+    assert.deepEqual([liq.status, liq.statusOriginal], ['RATE_LIMIT', 'PROVIDER'])
+    // A reserva da origem segue comprometida, sem recibo, nos mesmos limites.
+    const novos = r.linhas.filter(l => !l.importado).reduce((n, l) => n + l.custo, 0)
+    assert.ok(Math.abs(r.caixa.comprometido - (o.caixa.comprometido + novos)) < 1e-9)
+    assert.ok(r.caixa.porCandidato[o.alvo.id].semRecibo > 0)
+    const manifesto = JSON.parse(fs.readFileSync(path.join(r.destino, 'execucao.json'), 'utf8'))
+    assert.deepEqual([manifesto.continuacaoDe.matriz, manifesto.continuacaoDe.isoladas, manifesto.continuacaoDe.falhas[o.op]
+      .status], [x.matrizBench011, [o.op], 'RATE_LIMIT'])
+    // Encadeamento: continuar a continuação leva a suspensão, sem envio.
+    const u = await rodar(t, { destino: path.join(dir, 'terceira'), extra: { continuarDe: r.destino } })
+    assert.deepEqual([envios(u.eventos).length, u.linhas.length, u.concluida], [0, 56, true])
+    assert.match(u.suspensos[o.alvo.id], /limite de taxa/)
+  })
