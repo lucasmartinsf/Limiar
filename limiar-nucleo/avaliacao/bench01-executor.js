@@ -465,11 +465,53 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
   const arquivoManifesto = path.join(pasta, 'execucao.json')
   const manifesto = { fase, candidatos: plano.candidatos, plano: plano.hash, matriz: hashMatriz, limites, teto,
     bateria: hashBateriaUsada, modulos: versao.modulos }
+  // Trava da fase e do plano, para todas as pastas, antes de qualquer conferência de duplicidade: duas execuções do
+  // mesmo plano (pastas diferentes, retomada e continuação) nunca correm juntas. Fica até o fim da rodada.
+  const liberar = travarPlano(permitido, fase, plano.hash, pasta)
+  try {
+    return await prepararTravado({ fase, pasta, arquivoManifesto, manifesto, plano, escolhidos, casos, semente,
+      limites, versao, retomar, continuarDe, permitido, liberar })
+  } catch (erro) {
+    liberar()
+    throw erro
+  }
+}
+
+// Trava exclusiva por fase e hash do plano, em `permitido/bench01-travas`. Criada com `wx`: só um processo a obtém.
+// Trava órfã (processo morto à força) é removida por uma pessoa depois de conferir os diários, como a da caixa.
+function travarPlano(permitido, fase, plano, pasta) {
+  const dir = path.join(permitido, 'bench01-travas')
+  fs.mkdirSync(dir, { recursive: true })
+  const arquivo = path.join(dir, fase + '-' + plano + '.trava')
+  try {
+    fs.writeFileSync(arquivo, JSON.stringify({ pid: process.pid, pasta: relativo(permitido, pasta),
+      em: new Date().toISOString() }) + '\n', { flag: 'wx' })
+  } catch (erro) {
+    if (erro.code !== 'EEXIST') throw erro
+    throw new Error('Outra execução desta fase e deste plano está em andamento, ou há trava órfã em ' +
+      relativo(raiz, arquivo) + '. Nada foi enviado.')
+  }
+  let ativa = true
+  return () => {
+    if (!ativa) return
+    ativa = false
+    fs.rmSync(arquivo, { force: true })
+  }
+}
+
+async function prepararTravado({ fase, pasta, arquivoManifesto, manifesto, plano, escolhidos, casos, semente,
+  limites, versao, retomar, continuarDe, permitido, liberar }) {
   let origem = null
   let continuacao = null
   if (fs.existsSync(arquivoManifesto)) {
     exigir(retomar, 'Pasta já usada: para continuar a mesma rodada, use --retomar')
     exigir(continuarDe === undefined, 'Use --retomar ou --continuar-de, não os dois')
+    // Rodada já continuada em outra pasta: a continuação a importou, e retomá-la enviaria fora da cadeia. Conferido
+    // antes de tudo, valha a rodada a matriz que valer.
+    const continuadaEm = rodadasDoPlano(permitido, fase, plano.hash)
+      .filter(r => r.manifesto.continuacaoDe?.pasta === relativo(permitido, pasta))
+    exigir(!continuadaEm.length, 'Esta rodada já foi continuada em ' +
+      continuadaEm.map(r => relativo(raiz, r.pasta)).join(', ') + ': retome a continuação mais recente')
     const anterior = lerJson(arquivoManifesto)
     exigir(manifestoCampos.every(k => JSON.stringify(anterior[k]) === JSON.stringify(manifesto[k])),
       'A retomada precisa da mesma fase, candidatos, plano, matriz, limites, teto e bateria')
@@ -504,7 +546,7 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
   const publicos = await b.envelope([...b.treino, ...b.triagem].map(id => r3.acervo.casos.find(c => c.id === id)),
     contrato)
   return { fase, pasta, arquivoManifesto, manifesto, plano, escolhidos, casos, semente, limites, bytes,
-    entrada: Math.max(bytes, publicos) + b.moldura, versao, origem, continuacao, permitido }
+    entrada: Math.max(bytes, publicos) + b.moldura, versao, origem, continuacao, permitido, liberar }
 }
 
 async function executar(opcoes = {}) {
@@ -515,6 +557,15 @@ async function executar(opcoes = {}) {
     'LIMIAR_OPENROUTER_URL aponta para endereço não aprovado: a BENCH.01 só envia a ' + origemAprovada +
     '. Nada foi enviado.')
   const p = await preparar(opcoes)
+  // A trava do plano, obtida na preparação, só é solta no fim da rodada, com sucesso ou não.
+  try {
+    return await executarTravado(p, { obter, env, fabricar, relogio, codigo, matriz })
+  } finally {
+    p.liberar()
+  }
+}
+
+async function executarTravado(p, { obter, env, fabricar, relogio, codigo, matriz }) {
   exigir(env.LIMIAR_OPENROUTER_KEY, 'Chave ausente: defina LIMIAR_OPENROUTER_KEY')
   const criticos = situacaoCriticos(p.pasta, p.manifesto)
   const quando = semMs(relogio()).replace(/[-:]/g, '')
@@ -673,5 +724,5 @@ if (require.main === module) {
 
 module.exports = { matrizAprovada, matrizAnterior, origemAprovada, tempoChamada, situacaoCriticos, decidir,
   conferirCandidato, verificarCatalogo, obterCatalogo, criarPonte, criarProvedor, conferirOrigem,
-  conferirEquivalencia, preparar, executar,
+  conferirEquivalencia, travarPlano, preparar, executar,
   main }

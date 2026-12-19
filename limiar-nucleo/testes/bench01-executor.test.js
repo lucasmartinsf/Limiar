@@ -435,11 +435,62 @@ test('continuação: rodada interrompida por tempo esgotado segue em pasta nova,
       /já foi continuada/)
     const s = await rodar(t, { destino: r.destino, extra: { retomar: true } })
     assert.equal(envios(s.eventos).length, envios(r.eventos).length)
+    // A origem já continuada não pode ser retomada: enviaria fora da cadeia.
+    await assert.rejects(rodar(t, { destino: o.destino, extra: { retomar: true } }),
+      /já foi continuada em .*continuacao/)
+    assert.deepEqual(hashes(o.destino), antes)
     // Encadeamento: continuar a continuação leva tudo, com o mesmo comprometido, e não envia nada.
     const u = await rodar(t, { destino: path.join(dir, 'terceira'), extra: { continuarDe: r.destino } })
     assert.deepEqual([envios(u.eventos).length, u.linhas.length, u.concluida], [0, 56, true])
     assert.ok(Math.abs(u.caixa.comprometido - r.caixa.comprometido) < 1e-12)
     assert.equal(u.eventos.find(e => e.tipo === 'importacao').equivalencia.operacoes, 56)
+    // Agora a continuação também foi continuada: retomá-la é recusado; a mais recente segue retomável.
+    await assert.rejects(rodar(t, { destino: r.destino, extra: { retomar: true } }), /já foi continuada em .*terceira/)
+    const v = await rodar(t, { destino: u.destino, extra: { retomar: true } })
+    assert.equal(envios(v.eventos).length, 0)
+  })
+
+const arquivoTrava = (dir, fase = 'treino') => path.join(dir, 'bench01-travas', fase + '-' +
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dados', 'avaliacao', 'bench01-matriz.json'), 'utf8'))
+    .planos[fase] + '.trava')
+
+test('concorrência: duas execuções do mesmo plano em pastas diferentes; só uma passa da trava', async t => {
+  const { diretorio } = await temporario(t)
+  const [a, c] = ['a', 'c'].map(n => path.join(diretorio, n))
+  const resultados = await Promise.allSettled([rodar(t, { destino: a }), rodar(t, { destino: c })])
+  const ok = resultados.filter(r => r.status === 'fulfilled')
+  const recusadas = resultados.filter(r => r.status === 'rejected')
+  assert.deepEqual([ok.length, recusadas.length], [1, 1])
+  assert.match(recusadas[0].reason.message, /em andamento, ou há trava órfã/)
+  const vencedora = ok[0].value.destino
+  const perdedora = vencedora === a ? c : a
+  assert.equal(ok[0].value.linhas.length, 60)
+  assert.equal(fs.existsSync(perdedora), false)
+  // Solta no fim; a seguinte vê a rodada já gravada e exige continuação.
+  assert.equal(fs.existsSync(arquivoTrava(diretorio)), false)
+  await assert.rejects(rodar(t, { destino: perdedora }), /--continuar-de/)
+  assert.equal(fs.existsSync(arquivoTrava(diretorio)), false)
+})
+
+test('concorrência: trava do plano de outro processo bloqueia nova rodada, retomada e continuação, sem removê-la',
+  async t => {
+    const o = await origemAntiga(t)
+    const dir = path.dirname(o.destino)
+    const trava = arquivoTrava(dir)
+    fs.writeFileSync(trava, JSON.stringify({ pid: 999999, pasta: 'outra' }) + '\n')
+    for (const extra of [{ retomar: true }, { continuarDe: o.destino }]) {
+      const destino = extra.retomar ? o.destino : path.join(dir, 'continuacao')
+      await assert.rejects(rodar(t, { destino, extra }), /trava órfã/)
+    }
+    await assert.rejects(rodar(t, { destino: path.join(dir, 'nova') }), /trava órfã/)
+    assert.equal(fs.readFileSync(trava, 'utf8').includes('999999'), true)
+    assert.deepEqual([fs.existsSync(path.join(dir, 'continuacao')), fs.existsSync(path.join(dir, 'nova'))],
+      [false, false])
+    // Uma pessoa confere os diários e remove a trava órfã; a continuação passa.
+    fs.rmSync(trava)
+    const r = await rodar(t, { destino: path.join(dir, 'continuacao'), extra: { continuarDe: o.destino } })
+    assert.equal(r.concluida, true)
+    assert.equal(fs.existsSync(trava), false)
   })
 
 test('continuação: recusada sem prova de tempo esgotado, com código ou pedido diferentes; nada é enviado', async t => {

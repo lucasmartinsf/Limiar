@@ -61,7 +61,14 @@ treino inteiro segue com teto US$ 1,00. O manifesto guarda `continuacaoDe` com o
 
 **Prevenção de cobrança duplicada:** uma pasta nova com a mesma fase e o mesmo plano de uma rodada já gravada em
 `data/ai_lab` é recusada sem `--continuar-de`; uma origem só pode ser continuada uma vez (encadeamento continua a mais
-recente). A retomada de qualquer pasta segue sem reenviar o que o diário registra.
+recente), e uma rodada já continuada **não pode ser retomada** (só a continuação mais recente). A retomada de qualquer
+pasta segue sem reenviar o que o diário registra.
+
+**Trava do plano** (revisão do GPT no PR #20): antes de qualquer conferência de duplicidade, o executor cria com `wx`
+`data/ai_lab/bench01-travas/<fase>-<hash do plano>.trava`, compartilhada por todas as pastas. Rodada nova, retomada e
+continuação do mesmo plano nunca correm juntas; a segunda é recusada sem gravar nada. A trava é solta no fim da rodada,
+com sucesso ou erro. Trava órfã (processo morto à força) é removida por uma pessoa depois de conferir os diários; uma
+execução recusada nunca a remove. A trava por pasta da caixa continua valendo.
 
 Conferido offline contra a rodada real de 18/12 (sem rede, ponte com a rede falsa dos testes): origem aceita, cinco
 respostas reaproveitáveis, o tempo esgotado da c07 provado (45.016 ms, envio sem retorno) e os **seis pedidos
@@ -73,7 +80,7 @@ idênticos por hash** aos enviados.
 |---|---|
 | [bench01-executor.js](../avaliacao/bench01-executor.js) | CLI `verificar`, `executar` e `decidir`; preparação, catálogo, decisões, rodada e relatório |
 | [bench01-ponte.js](../avaliacao/bench01-ponte.js) | thread com o adaptador real [ai/openrouter.js](../../ai/openrouter.js), sem cópia dele |
-| [bench01-executor.test.js](../testes/bench01-executor.test.js) | 19 testes offline |
+| [bench01-executor.test.js](../testes/bench01-executor.test.js) | 21 testes offline |
 | [bench01-rede-falsa.js](../testes/bench01-rede-falsa.js) | resposta local no formato do OpenRouter, só nos testes |
 
 ## Como funciona
@@ -226,7 +233,7 @@ estimativa segue US$ 0,23 e o pior caso calculado US$ 2,04.
 
 ## Testes offline
 
-`node --test limiar-nucleo/testes/bench01-executor.test.js`: 19 testes, sem rede e sem chave real. Dentro da ponte,
+`node --test limiar-nucleo/testes/bench01-executor.test.js`: 21 testes, sem rede e sem chave real. Dentro da ponte,
 o `fetch` da thread é trocado por uma resposta local antes de o adaptador ser carregado: nenhum pedido sai da máquina,
 nem para o endereço aprovado. A thread principal tem `fetch` proibido durante os testes, e a chave é falsa. A rede
 falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Cobrem:
@@ -250,7 +257,10 @@ falsa só pode vir de `limiar-nucleo/testes`; a linha de comando nunca a usa. Co
   prova, gasto descontado, encadeamento; pasta nova sem `--continuar-de` e segunda continuação da mesma origem
   recusadas; recusa sem prova de tempo esgotado, com módulo diferente ou com pedido diferente do enviado;
 - caixa: importação só numa caixa nova, uma vez e com os mesmos limites; suspensão e comprometido refeitos na
-  releitura.
+  releitura;
+- concorrência: duas execuções simultâneas do mesmo plano em pastas diferentes, só uma passa da trava e a outra não
+  grava nada; trava de outro processo bloqueia rodada nova, retomada e continuação sem ser removida; retomada de
+  origem já continuada recusada, inclusive no encadeamento.
 
 `verificar --catalogo data/ai_lab/bench01/catalogo/20261218` confere offline contra a cópia de 18/12: os doze dão
 "igual à cotação aprovada".
