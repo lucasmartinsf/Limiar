@@ -16,11 +16,15 @@ quando autorizada, será exploratória e supervisionada, sem promoção automát
   em `4624b3ff9087e64a3647c81b90ea20d953e21cfb6d73c1a54d2ff111601dae49`, só com os hashes de bench01.js e da caixa
   mudados (isolamento do tempo esgotado; veja [BENCH-01-EXECUTOR.md](BENCH-01-EXECUTOR.md)). Recongelada pela
   BENCH.01.2 em `ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216`, de novo só com esses dois hashes
-  mudados (classificação central das falhas operacionais: timeout, HTTP 429 e HTTP 5xx estruturado).
+  mudados (classificação central das falhas operacionais: timeout, HTTP 429 e HTTP 5xx estruturado). Para a triagem,
+  recongelada em `a47797dd3b0d794821c7980a034c0657d339a1878102d8e63639f4dd6de888cc`: c01 e c04 sem esforço (saída
+  2048), fase `compatibilidade` (c01 e c04 no E01) e o limite dela, US$ 0,01; planos de treino e triagem iguais.
 - Candidatos cotados: [bench01-candidatos.json](../dados/avaliacao/bench01-candidatos.json) (`bench01-candidatos.2`),
-  SHA-256 `6fc4370fcbc4343ef7c61a287c455a1507fb3bd2744e2cfe518bc39eb5b25759`.
+  SHA-256 `6fc4370fcbc4343ef7c61a287c455a1507fb3bd2744e2cfe518bc39eb5b25759` no treino; para a triagem
+  `c3a47c991e99169fb17b4881ef98e48b0cebebf8e66ecf19763c94c5ec59ca33`.
 - Planos: treino `dbdf58d8973f78fcdf84dfd4f1bf109182d6553d73632b4e902808aa110c0377`, triagem
-  `f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684`. Semente `2f50e384…829bc3` (a do acervo r3b.2).
+  `f48149fa98e97a48bd14bd6ae91e124538c868d744f08898fd6a5d4b78587684`, compatibilidade
+  `f104cfc5ed533e5e28c8bf2ba02831c5270937f776955516c4c9323501c146cc`. Semente `2f50e384…829bc3` (a do acervo r3b.2).
 - A matriz guarda: versões dos avaliadores (`r3b.2`, `qa02.2`), hashes de sete instrumentos (avaliadores, bench01,
   caixa, intérprete, contrato R3 e casos), hash de cada caso público, identidade de cada candidato (modelo, endpoint,
   contrato, esforço, saída, categoria), política de endpoint, validade, fases, cobertura, critérios e os hashes v1.

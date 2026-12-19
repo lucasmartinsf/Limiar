@@ -27,11 +27,11 @@ const padrao = require('../dados/avaliacao/bench01-candidatos.json')
 const raiz = path.join(__dirname, '..', '..')
 const privado = path.join(raiz, 'data', 'ai_lab')
 const arquivoMatriz = path.join(__dirname, '..', 'dados', 'avaliacao', 'bench01-matriz.json')
-// BENCH.01.2: matriz recongelada com a classificação central das falhas operacionais (timeout, HTTP 429 e HTTP 5xx
-// estruturado isolam o candidato). Só os hashes de bench01.js e bench01-caixa.js mudaram em relação à da BENCH.01.1
-// (ea1f165, `matrizBench011`). Vale depois da revisão do GPT e da aprovação do mantenedor no PR; outra matriz exige
-// nova aprovação.
-const matrizAprovada = 'ffa2f8833db041beb91bea7fa91e844835f94547db02a277fa1be47696e93216'
+// Preparação da triagem (Lucas, 19/12/2026 02:20 UTC): matriz recongelada com c01 e c04 sem esforço (saída 2048), a
+// fase `compatibilidade` (uma chamada para cada configuração alterada) e o limite dela. Planos de treino e triagem
+// iguais. A do treino era `ffa2f883…` (BENCH.01.2, b006fcc). Vale depois da revisão do GPT e da aprovação do
+// mantenedor no PR; outra matriz exige nova aprovação.
+const matrizAprovada = 'a47797dd3b0d794821c7980a034c0657d339a1878102d8e63639f4dd6de888cc'
 // Único destino aprovado. LIMIAR_OPENROUTER_URL diferente dele é recusada antes de qualquer reserva ou envio, e a
 // ponte recusa qualquer outro endereço.
 const origemAprovada = 'https://openrouter.ai/api/v1'
@@ -480,7 +480,7 @@ function importarOrigem(origem, caixa, pasta) {
 async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, teto, limiteRodada, retomar = false,
   continuarDe, dados = padrao, permitido = privado, codigo = verificarCodigo, matriz = arquivoMatriz }) {
   const f = b.fases[fase]
-  exigir(f, 'Fase desconhecida: use treino, triagem ou confirmacao')
+  exigir(f, 'Fase desconhecida: use treino, compatibilidade, triagem ou confirmacao')
   const hashMatriz = b.conferirMatriz(dados, matriz)
   exigir(hashMatriz === matrizAprovada, 'Matriz diferente da aprovada: ' + hashMatriz)
   const lista = b.validarCandidatos(dados)
@@ -501,8 +501,10 @@ async function preparar({ fase, destino, candidatos: ids, bateria, hashBateria, 
     semente = carregada.semente
     hashBateriaUsada = carregada.hash
   } else {
-    exigir(!ids, 'Treino e triagem levam os doze candidatos da matriz')
+    exigir(!ids, 'Treino e triagem levam os doze candidatos da matriz; a compatibilidade, os fixados nela')
     exigir(!bateria, 'A bateria só entra na confirmação')
+    // Compatibilidade: só os candidatos de configuração alterada, fixados na matriz.
+    if (f.candidatos) escolhidos = lista.filter(c => f.candidatos.includes(c.id))
     casos = f.casos.map(id => r3.acervo.casos.find(c => c.id === id))
   }
   const plano = b.planejar(fase, escolhidos.map(c => c.id), casos.map(c => c.id), semente)
@@ -695,7 +697,7 @@ async function executarTravado(p, { obter, env, fabricar, relogio, codigo, matri
   const concluida = !fim.interrupcao && !provedor.fallback() &&
     plano.chamadas.every(c => feitas.has(c.operacao) || suspensos[c.candidato])
   // Seleção é só proposta: avaliador não homologado, nenhuma promoção automática; uma pessoa decide quem avança.
-  const selecao = p.fase === 'treino' ? null : b.selecionar(p.fase, resumos,
+  const selecao = b.fases[p.fase].pontua === false ? null : b.selecionar(p.fase, resumos,
     { criticosConfirmados: criticos.confirmados, criticosRejeitados: criticos.rejeitados })
   // Só os módulos conferidos no início: um módulo carregado depois não é mudança de código.
   const depois = codigo([matriz, arquivoPonte]).modulos

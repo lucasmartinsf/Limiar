@@ -721,3 +721,23 @@ test('continuação: HTTP 429 gravado sem recibo é reclassificado; o candidato 
     assert.deepEqual([envios(u.eventos).length, u.linhas.length, u.concluida], [0, 56, true])
     assert.match(u.suspensos[o.alvo.id], /limite de taxa/)
   })
+// ---------- preparação da triagem: c01 e c04 sem esforço e a checagem de compatibilidade ----------
+
+test('compatibilidade: uma chamada para c01 e outra para c04, sem esforço, teto 0,01, sem seleção', async t => {
+  const r = await rodar(t, { fase: 'compatibilidade' })
+  assert.deepEqual([r.interrupcao, r.completo, r.concluida, r.linhas.length], [null, true, true, 2])
+  assert.deepEqual(r.linhas.map(l => [l.candidato, l.caso]).sort(), [['c01', 'E01'], ['c04', 'E01']])
+  for (const e of envios(r.eventos)) {
+    const corpo = JSON.parse(e.corpo)
+    assert.deepEqual([corpo.reasoning, corpo.max_tokens], [undefined, 2048])
+  }
+  const manifesto = JSON.parse(fs.readFileSync(path.join(r.destino, 'execucao.json'), 'utf8'))
+  assert.deepEqual([manifesto.fase, manifesto.teto, manifesto.limites.porRodada, manifesto.candidatos.sort()],
+    ['compatibilidade', 0.01, 0.01, ['c01', 'c04']])
+  assert.equal(r.selecaoProposta, null)
+  assert.match(fs.readFileSync(path.join(r.destino, 'relatorio.md'), 'utf8'), /A checagem de compatibilidade não pontua/)
+  // Os outros dez seguem com o esforço congelado; o plano da triagem leva os doze.
+  const triagem = b.planejar('triagem', lista.map(c => c.id), b.triagem, r3.acervo.semente)
+  assert.deepEqual([triagem.chamadas.length, new Set(triagem.chamadas.map(c => c.candidato)).size], [132, 12])
+  await assert.rejects(rodar(t, { fase: 'compatibilidade', extra: { candidatos: ['c01'] } }), /fixados nela/)
+})

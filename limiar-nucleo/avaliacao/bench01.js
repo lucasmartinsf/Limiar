@@ -282,7 +282,11 @@ const fases = {
   treino: { conjunto: 'publico', casos: treino, repeticoes: 1, maximo: 12, pontua: false },
   triagem: { conjunto: 'publico', casos: triagem, repeticoes: 1, maximo: 12, avancam: 3 },
   confirmacao: { conjunto: 'bateria', minimoCasos: 16, maximoCasos: 16, porMarcador: 2, repeticoes: 2, maximo: 3,
-    finalistas: 2 }
+    finalistas: 2 },
+  // Checagem de compatibilidade antes da triagem (Lucas, 19/12/2026 02:20 UTC): uma chamada por configuração alterada
+  // depois do treino (c01 e c04 sem esforço), num caso do treino em que as duas truncaram. Não pontua nem seleciona.
+  compatibilidade: { conjunto: 'publico', casos: ['E01'], repeticoes: 1, maximo: 2, candidatos: ['c01', 'c04'],
+    pontua: false }
 }
 const instrumentos = ['avaliacao/r3.js', 'avaliacao/qa02.js', 'avaliacao/bench01.js', 'avaliacao/bench01-caixa.js',
   'servidor/interprete.js', 'servidor/contrato-r3.js', 'dados/avaliacao/r3-casos.json']
@@ -333,7 +337,9 @@ function matriz(dados = padrao) {
     casos: { semente, publicos: Object.fromEntries([...treino, ...triagem].map(id => [id, resumo(publico(id))])) },
     fases, cobertura, criterios,
     planos: { treino: planejar('treino', ids, treino, semente).hash,
-      triagem: planejar('triagem', ids, triagem, semente).hash },
+      triagem: planejar('triagem', ids, triagem, semente).hash,
+      compatibilidade: planejar('compatibilidade', fases.compatibilidade.candidatos, fases.compatibilidade.casos,
+        semente).hash },
     confirmacao: { bateria: null, autoria: 'GPT, sem acesso à implementação',
       observacao: 'Hash da bateria inédita fixado antes da confirmação.' }
   }
@@ -919,7 +925,8 @@ function markdown({ titulo, plano, resumos, selecao, caixa, interrupcao, observa
     const rever = ordem.filter(r => r.truncamentos || r.falhasSchema || r.falhasOperacionais)
       .map(r => `${r.candidato} (schema ${r.falhasSchema}, truncamento ${r.truncamentos}, operação ` +
         `${r.falhasOperacionais})`)
-    return [...linhas, '', 'O treino não pontua nem seleciona: confere compatibilidade, tokens e configuração. ' +
+    const quem = plano.fase === 'compatibilidade' ? 'A checagem de compatibilidade' : 'O treino'
+    return [...linhas, '', `${quem} não pontua nem seleciona: confere compatibilidade, tokens e configuração. ` +
       `A rever antes da triagem: ${rever.join('; ') || 'nada'}.`, ''].join('\n')
   }
   linhas.push('', `Seleção (${selecao.fase}): ${selecao.escolhidos.join(', ') || 'nenhum'}. Excluídos: ` +
