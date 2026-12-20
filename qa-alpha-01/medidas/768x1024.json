@@ -1,0 +1,777 @@
+{
+ "viewport": "768x1024",
+ "toque": true,
+ "console": [
+  "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+ ],
+ "bloqueadas": [],
+ "estados": {
+  "menu-prontidao": {
+   "arquivo": "01-menu-prontidao.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "select \"Configuração do intérprete\" 299x37"
+   ],
+   "cortados": [
+    "section#paisagem \"Aventura de nível 1 A vigília da\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"Aventura de nível 1\""
+   ],
+   "diario": null
+  },
+  "menu-consentimento": {
+   "arquivo": "02-menu-consentimento.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "select \"Configuração do intérprete\" 299x37",
+    "input \"\" 13x13"
+   ],
+   "cortados": [
+    "section#paisagem \"Aventura de nível 1 A vigília da\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"Aventura de nível 1\""
+   ],
+   "diario": null
+  },
+  "sessao-inicio": {
+   "arquivo": "03-sessao-inicio.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Início da jornada\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 433,
+    "altura": 487,
+    "visivelNaTela": 487,
+    "rolavel": false
+   }
+  },
+  "espera-simulada": {
+   "arquivo": "04-espera-simulada.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\""
+   ],
+   "sobrepostos": [
+    "button \"Parar sessão\" × summary \"Detalhes da telemetria\""
+   ],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Início da jornada\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 433,
+    "altura": 487,
+    "visivelNaTela": 487,
+    "rolavel": false
+   }
+  },
+  "revisao-curta": {
+   "arquivo": "05-revisao-curta.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\""
+   ],
+   "sobrepostos": [
+    "button \"Oferecer suborno2 moedas\" × button \"Confirmar etapa\""
+   ],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Início da jornada\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\"",
+    "small \"Proposta do intérprete · Etapa 1\""
+   ],
+   "diario": {
+    "topo": 433,
+    "altura": 487,
+    "visivelNaTela": 487,
+    "rolavel": false
+   }
+  },
+  "diario-curto": {
+   "arquivo": "06-diario-curto.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcar interação · revisão 2\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Interação. Nara — “Alto, viajant\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 433,
+    "altura": 487,
+    "visivelNaTela": 487,
+    "rolavel": false
+   }
+  },
+  "marcacao-aberta": {
+   "arquivo": "07-marcacao-aberta.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcar interação · revisão 2\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Interação. Nara — “Alto, viajant\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 433,
+    "altura": 487,
+    "visivelNaTela": 487,
+    "rolavel": true
+   }
+  },
+  "marcacao-salva": {
+   "arquivo": "08-marcacao-salva.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Marcação salva.\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 477,
+    "altura": 443,
+    "visivelNaTela": 443,
+    "rolavel": false
+   }
+  },
+  "texto-longo-digitado": {
+   "arquivo": "09-texto-longo-digitado.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Marcação salva.\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 477,
+    "altura": 443,
+    "visivelNaTela": 443,
+    "rolavel": false
+   }
+  },
+  "revisao-longa": {
+   "arquivo": "10-revisao-longa.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Interação. Nara — “Alto, viajant\""
+   ],
+   "sobrepostos": [
+    "button \"Pátio da fortalezaBloqueada\" × button \"Confirmar etapa\""
+   ],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Interações\"",
+    "small \"Saídas\"",
+    "small \"Estado de Lia\""
+   ],
+   "diario": {
+    "topo": 477,
+    "altura": 443,
+    "visivelNaTela": 443,
+    "rolavel": false
+   }
+  },
+  "diario-longo": {
+   "arquivo": "11-diario-longo.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button#fim \"Ir para o fim do diário\" 162x36",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Esclareça. Qual ação, item ou de\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 477,
+    "altura": 443,
+    "visivelNaTela": 443,
+    "rolavel": true
+   }
+  },
+  "erro-simulado": {
+   "arquivo": "12-erro-simulado.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button#fim \"Ir para o fim do diário\" 162x36",
+    "button \"Tentar de novo\" 156x36",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Esclareça. Qual ação, item ou de\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 477,
+    "altura": 317,
+    "visivelNaTela": 317,
+    "rolavel": true
+   }
+  },
+  "cancelada-limite": {
+   "arquivo": "13-cancelada-limite.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Esclareça. Qual ação, item ou de\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 508,
+    "altura": 412,
+    "visivelNaTela": 412,
+    "rolavel": true
+   }
+  },
+  "recarga": {
+   "arquivo": "14-recarga.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button#fim \"Ir para o fim do diário\" 162x36",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 508,
+    "altura": 412,
+    "visivelNaTela": 412,
+    "rolavel": true
+   }
+  },
+  "parada-pedida": {
+   "arquivo": "15-parada-pedida.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Confirmar parada\" 174x34",
+    "button \"Continuar sessão\" 173x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button#fim \"Ir para o fim do diário\" 162x36",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 550,
+    "altura": 370,
+    "visivelNaTela": 370,
+    "rolavel": true
+   }
+  },
+  "parada-cancelada": {
+   "arquivo": "16-parada-cancelada.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1024,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "button \"Parar sessão\" 143x34",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button#fim \"Ir para o fim do diário\" 162x36",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 508,
+    "altura": 412,
+    "visivelNaTela": 412,
+    "rolavel": true
+   }
+  },
+  "resumo": {
+   "arquivo": "17-resumo.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1581,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Esclareça. Qual ação, item ou de\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 913,
+    "altura": 563,
+    "visivelNaTela": 112,
+    "rolavel": true
+   }
+  },
+  "exportado": {
+   "arquivo": "18-exportado.jpg",
+   "larguraDoc": 768,
+   "alturaDoc": 1581,
+   "rolagemHorizontal": false,
+   "fora": [],
+   "pequenos": [
+    "button#campanhas \"Campanhas\" 108x42",
+    "summary \"Detalhes da telemetria\" 680x32",
+    "button \"Copiar diagnóstico\" 182x34",
+    "button \"Apagar marcações desta sessão (1\" 264x34",
+    "button#desfazer \"Desfazer\" 118x42",
+    "summary \"Marcada · Interface · revisão 2\" 144x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "button \"Remover\" 115x38",
+    "summary \"Marcar interação · revisão 3\" 127x35",
+    "select \"InterpretaçãoAutonomiaCoerência \" 294x40",
+    "button \"Salvar marcação\" 141x38",
+    "summary#resumo-bolsa \"Inventário e equipamentos (4)\" 277x32"
+   ],
+   "cortados": [
+    "section#paisagem \"A vigília da Estalagem Azul Port\"",
+    "label \"Mensagem de Lia\"",
+    "p#anuncio \"Esclareça. Qual ação, item ou de\""
+   ],
+   "sobrepostos": [],
+   "fonteMinima": 11,
+   "pequenosTexto": [
+    "small#legenda \"A vigília da Estalagem Azul\"",
+    "small \"Lia\"",
+    "small \"Resposta · sem efeito no jogo\"",
+    "small \"Não executada · a mesa pergunta\"",
+    "small \"Interações\"",
+    "small \"Saídas\""
+   ],
+   "diario": {
+    "topo": 913,
+    "altura": 563,
+    "visivelNaTela": 112,
+    "rolavel": true
+   }
+  }
+ },
+ "foco": {
+  "menu": [
+   "select \"Configuração do intérprete\"",
+   "body",
+   "select \"Configuração do intérprete\"",
+   "body",
+   "select \"Configuração do intérprete\"",
+   "body"
+  ],
+  "sessao": [
+   "button#campanhas \"Campanhas\"",
+   "button \"Parar sessão\"",
+   "summary \"Detalhes da telemetria\"",
+   "div#chat \"Início da jornadaEscolha uma\"",
+   "input#texto \"Exemplo do mock · Oi, Nara!\"",
+   "button \"Enviar\"",
+   "button \"Falar com Naraguarda\"",
+   "button \"Examinar o local\"",
+   "button \"Persuadir Nara\"",
+   "button \"Oferecer suborno2 moedas\"",
+   "summary#resumo-bolsa \"Inventário e equipamentos (4\"",
+   "body",
+   "button#campanhas \"Campanhas\"",
+   "button \"Parar sessão\"",
+   "summary \"Detalhes da telemetria\"",
+   "div#chat \"Início da jornadaEscolha uma\"",
+   "input#texto \"Exemplo do mock · Oi, Nara!\"",
+   "button \"Enviar\"",
+   "button \"Falar com Naraguarda\"",
+   "button \"Examinar o local\"",
+   "button \"Persuadir Nara\"",
+   "button \"Oferecer suborno2 moedas\""
+  ],
+  "resumo": [
+   "button#campanhas \"Campanhas\"",
+   "summary \"Detalhes da telemetria\"",
+   "button \"Apagar marcações desta sessã\"",
+   "button \"Salvar resumo JSON\"",
+   "div#chat \"LiaOi, Nara!Resposta · sem e\"",
+   "summary \"Marcada · Interface · revisã\"",
+   "summary \"Marcar interação · revisão 3\"",
+   "body"
+  ]
+ },
+ "download": {
+  "nome": "resumo-alpha.json",
+  "chaves": [
+   "formato",
+   "simulado",
+   "duracaoMs",
+   "chamadas",
+   "custoConfirmadoUSD",
+   "reservasRetidasUSD",
+   "recibosPendentes",
+   "latenciaMedianaMs",
+   "latenciaMaximaMs",
+   "falhas",
+   "propostasRecusadas",
+   "bloqueiosAntesDoEnvio",
+   "marcacoesTemporarias",
+   "marcacoes"
+  ],
+  "contemTextoDoJogador": false
+ }
+}

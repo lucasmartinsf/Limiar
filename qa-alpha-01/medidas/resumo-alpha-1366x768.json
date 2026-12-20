@@ -1,0 +1,23 @@
+{
+  "formato": "limiar-alpha-resumo/1",
+  "simulado": true,
+  "duracaoMs": 12202,
+  "chamadas": 3,
+  "custoConfirmadoUSD": 0.003,
+  "reservasRetidasUSD": 0,
+  "recibosPendentes": 0,
+  "latenciaMedianaMs": 0,
+  "latenciaMaximaMs": 1,
+  "falhas": 0,
+  "propostasRecusadas": 1,
+  "bloqueiosAntesDoEnvio": 0,
+  "marcacoesTemporarias": false,
+  "marcacoes": {
+    "interpretacao": 0,
+    "autonomia": 0,
+    "narrativa": 0,
+    "interface": 1,
+    "lentidao": 0,
+    "outro": 0
+  }
+}
