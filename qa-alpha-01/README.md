@@ -33,3 +33,14 @@ simulada (pedido retido 4 s no navegador) → revisão → confirmação → mar
 revisão longa → confirmação → erro simulado (HTTP 500 injetado no navegador, o pedido não chega ao servidor) →
 Tentar de novo → Cancelar e editar (3/3 chamadas) → recarga → Parar → Continuar → Parar → Confirmar → resumo →
 Salvar resumo JSON.
+
+## Complemento após a revisão do GPT (issue #36)
+
+`revisao-gpt/` responde aos dois pedidos de evidência da revisão GPT, na mesma base `a70ac8c`, em modo mock:
+
+- `recarga-pendente.js` (1366×768 e 390×844): envia um texto, recarrega com a revisão aberta e compara, antes e
+  depois, o id da proposta pendente, a revisão, a versão, o contador de chamadas e os POST durante a recarga.
+  Resultado nos `.log`: mesma proposta, 0 POST, contador inalterado.
+- `enter-foco.js` (1366×768): confirma a etapa pelo teclado, digita a próxima mensagem e pressiona Enter.
+  Resultado no `.log`: o texto digitado se perde e o Enter envia `acao falar` (nova revisão), sem chamada ao intérprete.
+- `rodar.sh` agora sai com o código do `qa.js`, não do `grep`.
