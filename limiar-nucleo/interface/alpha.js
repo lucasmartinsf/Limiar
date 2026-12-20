@@ -297,7 +297,11 @@ globalThis.alpha = (() => {
     el('mensagem').inert = Boolean(o.bloqueio)
     el('texto').placeholder = o.bloqueio || (o.provider === 'mock' ? 'Exemplo do mock · Oi, Nara!' : 'O que Lia faz?')
     el('comandos').inert = c.parada
-    el('diario').inert = c.parada
+    if (c.parada) {
+      el('desfazer').disabled = true
+      for (const b of el('chat').querySelectorAll('.proposta button')) b.disabled = true
+    }
+    globalThis.alphaFeedback?.montar(c, faixa)
     if (c.pendente) revisar(c)
   }
 

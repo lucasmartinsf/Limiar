@@ -1,0 +1,16 @@
+.nota-alpha { margin-top: 8px; font-size: 14px; color: var(--muted) }
+.nota-alpha summary { cursor: pointer; color: var(--ouro); padding: 7px 0; width: fit-content }
+.nota-alpha form { display: grid; gap: 10px; padding: 12px; background: #101923; border-radius: 10px }
+.nota-alpha label { display: grid; gap: 4px; min-width: 0 }
+.nota-alpha :is(select, textarea) {
+  width: 100%; min-width: 0; padding: 8px; background: #19232d; color: inherit; font: inherit; font-size: 16px;
+  border: 1px solid #596677; border-radius: 6px; resize: vertical;
+}
+.nota-alpha p { margin: 0 }
+.nota-alpha form > div, .notas-alpha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.notas-alpha[hidden] { display: none }
+.nota-alpha button { font-size: 14px; min-height: 38px; padding: 6px 12px }
+@media (max-width: 760px) {
+  .nota-alpha summary { padding: 12px 0 }
+  .nota-alpha button { min-height: 44px }
+}

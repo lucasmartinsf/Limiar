@@ -67,8 +67,16 @@ function servico(disco, politica, mock) {
     const c = await jogo.carregar(s.id)
     const pendente = s.pendente && { id: s.pendente.id, ...s.pendente.resumo }
     const ultima = s.tentativas.at(-1)
+    const visao = projetar(jogo.aventura, c)
+    // Só a tela Alpha recebe o número permanente de cada interação. Desfazer pode ocultar várias.
+    const { diario } = JSON.parse(s.save)
+    const ocultas = new Set(diario.filter(r => r.tipo === 'desfazer').flatMap(r => [r.alvo, ...(r.ocultas ?? [])]))
+    const revisoes = diario.flatMap((r, i) => r.interacao && !ocultas.has(r.operacao) ? [i + 1] : [])
+    if (revisoes.length === visao.chat.length) {
+      visao.chat.forEach((entrada, i) => { entrada.revisaoAlpha = revisoes[i] })
+    }
     return {
-      ...projetar(jogo.aventura, c), versao: s.versao, parada: s.parada, pendente,
+      ...visao, versao: s.versao, parada: s.parada, pendente,
       orcamento: extrato(s, politica), erroAlpha: s.erro, telemetria: telemetria(s),
       ultima: ultima && { status: ultima.falha ?? ultima.status, http: ultima.http ?? null, ms: ultima.ms, tokens: ultima.tokens,
         custo: ultima.custo === null ? null : ultima.custo / 1e9, modeloReal: ultima.modeloReal ?? null }

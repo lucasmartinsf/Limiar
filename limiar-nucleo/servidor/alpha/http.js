@@ -30,12 +30,16 @@ function servidor({ modo, ordem, diretorio = raiz, mock } = {}) {
   const disco = abrir(path.join(diretorio, modo))
   const alpha = servico(disco, politica, mock)
   const paginas = new Map()
-  for (const nome of ['index.html', 'jogo.js', 'tema.css', 'alpha.js', 'alpha.css']) {
+  const recursosAlpha = ['alpha-feedback.js', 'alpha-feedback.css']
+  for (const nome of ['index.html', 'jogo.js', 'tema.css', 'alpha.js', 'alpha.css', ...recursosAlpha]) {
     let corpo = readFileSync(path.join(__dirname, '../../interface', nome), 'utf8')
     const tipo = { '.html': 'html', '.css': 'css', '.js': 'javascript' }[path.extname(nome)]
     if (tipo === 'html') {
       const recursos = '<link rel="stylesheet" href="/alpha.css"><script defer src="/alpha.js"></script>'
-      corpo = corpo.replace('<script defer', recursos + '<script defer')
+      const painel = recursosAlpha.map(nome => nome.endsWith('.css')
+        ? '<link rel="stylesheet" href="/' + nome + '">'
+        : '<script defer src="/' + nome + '"></script>').join('')
+      corpo = corpo.replace('<script defer', painel + recursos + '<script defer')
     }
     paginas.set(tipo === 'html' ? '/' : '/' + nome, { corpo, tipo })
   }
