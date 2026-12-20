@@ -64,4 +64,10 @@ REG.01 (#28) e UX.01 (#29) integradas. Base master `2f2310f`. Lucas autorizou as
 
 - Claude Code — [QA.ALPHA.01](https://github.com/lucasmartinsf/Limiar/issues/36), inspeção visual e responsividade.
 - Codex — [QA.ALPHA.02](https://github.com/lucasmartinsf/Limiar/issues/37), sessão sintética, falhas, persistência e exportação.
-- GPT revisa as evidências nas issues. Execução ainda sem confirmação. Somente mock local, US$ 0. ALPHA.PLAY.01 aguarda Lucas.
+- Evidências entregues nas issues #36 e #37, incluindo complementação de Claude. Nenhum P0/P1 observado no fluxo normal offline; três P2 consolidados. Merge documental #38: `56f9e6f`. Homologação funcional ainda pendente. Somente mock local, US$ 0.
+
+## ALPHA.FIX.01 · 20/12/2026
+
+- Codex — [#39](https://github.com/lucasmartinsf/Limiar/issues/39), executor exclusivo autorizado por Lucas. Base `56f9e6f`, branch sugerida `codex/alpha-fix-01`.
+- Três P2: foco após etapa textual, leitura da resposta no diário e retomada de sessão ativa durante interpretação. Preservar reserva e consentimento; recuperação só por GET, sem novo envio.
+- GPT revisa PR após regressões offline e validação visual; merge só com autorização de Lucas. Execução ainda não confirmada. ALPHA.PLAY.01 aguarda Lucas.
