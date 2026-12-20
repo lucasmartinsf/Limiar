@@ -193,3 +193,10 @@ Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master 
   BENCH.01.2); falham em `ee5e838`. Núcleo 369/369, legado 200/200, demonstração, ciclo e navegador ok.
 - Integração documental: após o merge do #23, branch sincronizada com a master; a mensagem do #24 virou
   MSG-20261220-CLAUDE-040, preservando a 039 do #23.
+
+### Revisão incremental do GPT de `7e2918a` (2026-12-20)
+
+- Achado: HTTP 401 com corpo atrasado até o corte de 45 s era classificado como TIMEOUT recuperável, porque o retorno
+  só era anotado depois da leitura do corpo. Correção do GPT aplicada em `falhas.js`: o retorno é anotado logo após o
+  fetch. Regressão com corpo cancelado de forma assíncrona após o corte; falha em `7e2918a`.
+- Testes: Alpha 26/26, núcleo 370/370, legado 200/200, demonstração e ciclo ok.

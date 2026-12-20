@@ -33,13 +33,15 @@ function instalar() {
     }
     eventos.push({ tipo: 'envio' })
     const r = await atual(url, opcoes)
-    let corpo = null
+    // O retorno é anotado antes da leitura do corpo: um corpo que só termina após o corte de 45 s não pode fazer a
+    // resposta parecer tempo esgotado (revisão GPT de 7e2918a).
+    const retorno = { tipo: 'retorno', http: r.status, corpo: null }
+    eventos.push(retorno)
     if (!r.ok) {
       try {
-        corpo = await r.clone().text()
+        retorno.corpo = await r.clone().text()
       } catch {}
     }
-    eventos.push({ tipo: 'retorno', http: r.status, corpo })
     return r
   }
   observado[marca] = true

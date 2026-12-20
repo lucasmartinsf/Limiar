@@ -84,7 +84,7 @@ atravesso.”, “Vou à estalagem e falo com Bram.”) recebem a resposta certa
 
 ## Evidência
 
-- `node --test limiar-nucleo/testes/alpha-int01.test.js`: 12 testes pelo adaptador real com fetch falso. Corpo enviado
+- `node --test limiar-nucleo/testes/alpha-int01.test.js`: 13 testes pelo adaptador real com fetch falso. Corpo enviado
   (modelo, `reasoning.effort = low`, `max_tokens = 2048`, `provider.only = openai/flex`, sem fallback, schema estrito,
   sem semente nem dados da ordem); fluxo de ponta a ponta com conversa, suborno, aceite literal sem inferência, débito e
   deslocamento; GPT-5.1 pela ordem; tarifa da ordem; 429, 5xx, resposta inválida e truncamento com save, revisão e
@@ -92,9 +92,12 @@ atravesso.”, “Vou à estalagem e falo com Bram.”) recebem a resposta certa
   classificação segura (401 com código 429, 503 com uso, 503 com corpo nulo, 500 de outro fornecedor, rede);
   paridade com `classificarFalha`; recusa local sem cobrança.
 - Os três casos da revisão do GPT e os demais de falha falham no checkpoint `ee5e838`.
+- Revisão incremental (`7e2918a`): um HTTP 401 cujo corpo só termina depois do corte de 45 s era anotado sem retorno e
+  virava tempo esgotado recuperável. O retorno agora é anotado antes da leitura do corpo; a regressão falha em
+  `7e2918a`.
 - `alpha.test.js` ajustado ao perfil R3 real. O tempo esgotado sem envio observado (adaptador substituído) continua
   bloqueando, como na JOGO.01.
-- Núcleo 369/369, legado 200/200, demonstração e ciclo ok. `alpha-navegador.js` passou em Chromium headless.
+- Núcleo 370/370, legado 200/200, demonstração e ciclo ok. `alpha-navegador.js` passou em Chromium headless.
 - Interface conferida com Playwright sobre a demonstração: perfil “GPT-6 Luna (principal)”, revisão, consequência no
   diário, 429, truncamento e 5xx com o texto preservado, suborno com termos, aceite e débito, chegada ao pátio, recarga
   com a telemetria persistida e, por fim, falha de rede que bloqueia a entrada. Sem erros na página.

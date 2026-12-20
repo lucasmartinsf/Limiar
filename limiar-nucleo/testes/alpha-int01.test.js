@@ -76,6 +76,13 @@ function provedor(t, roteiro = []) {
     if (modo === 'lento') {
       return new Promise((_, rejeitar) => opcoes.signal.addEventListener('abort', () => rejeitar(Error('abortado'))))
     }
+    // Revisão GPT de 7e2918a: o corpo do 401 só termina, com erro, depois do corte de 45 s.
+    if (modo === 'lento401') {
+      const corpo = new ReadableStream({ start(c) {
+        opcoes.signal.addEventListener('abort', () => setImmediate(() => c.error(Error('abortado'))))
+      } })
+      return new Response(corpo, { status: 401 })
+    }
     // Revisão GPT do PR #24: 401 com código 429, 503 com uso e 503 com corpo nulo não são falhas seguras.
     if (modo === '401c429') return resposta(401, { error: { code: 429, message: 'Rate limited' } })
     if (modo === '503uso') return resposta(503, { error: { code: 503, message: 'down' }, usage: { prompt_tokens: 9 } })
@@ -248,6 +255,24 @@ test('tempo esgotado comprovado: um envio, nenhum retorno e o corte de 45 s', as
   assert.equal(r.revisao, c.revisao)
   t.mock.timers.reset()
   assert.equal((await texto(j, r, 'Oi, Nara!')).pendente.tipo, 'falar')
+})
+
+test('HTTP 401 com corpo atrasado até o corte de 45 s não vira tempo esgotado', async t => {
+  const { fetch } = provedor(t, ['lento401'])
+  const { j, c, d } = await sessao(t, configurar('openrouter', ordem('openai/gpt-6-luna')))
+  const save = d.ler(c.id).save
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const espera = texto(j, c, 'Oi, Nara!')
+  while (!fetch.mock.callCount()) await new Promise(setImmediate)
+  for (let i = 0; i < 5; i++) await new Promise(setImmediate)
+  t.mock.timers.tick(45000)
+  const r = await espera
+  const registro = d.ler(c.id).tentativas.at(-1)
+  assert.deepEqual([registro.status, registro.http, registro.operacional, registro.custo], ['TIMEOUT', 401, undefined,
+    null])
+  assert.equal(r.orcamento.bloqueio, 'Reserva sem recibo')
+  assert.match(r.erroAlpha, /sem recibo nem classificação segura/)
+  assert.deepEqual([r.revisao, r.pendente, d.ler(c.id).save], [c.revisao, null, save])
 })
 
 for (const modo of ['401c429', '503uso', '503nulo', '500outro', 'rede']) {
