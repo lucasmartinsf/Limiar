@@ -6,6 +6,10 @@ globalThis.alpha = (() => {
   faixa.id = 'alpha'
   faixa.setAttribute('aria-label', 'Sessão experimental')
   document.querySelector('main').prepend(faixa)
+  const fimDiario = document.getElementById('fim')
+  fimDiario.setAttribute('aria-label', fimDiario.textContent)
+  fimDiario.textContent = 'Fim ↓'
+  document.getElementById('desfazer').before(fimDiario)
   const caixa = document.createElement('dialog')
   caixa.id = 'revisar'
   caixa.setAttribute('aria-labelledby', 'etapa')
@@ -242,6 +246,7 @@ globalThis.alpha = (() => {
   function decidir(c, rota) {
     if (ocupado) return
     const proposta = c.pendente?.id
+    const voltarAoTexto = rota === 'cancelar' || c.pendente?.texto
     const p = { revisao: c.revisao, versao: c.versao, operacao: crypto.randomUUID() }
     if (rota !== 'parar') p.proposta = proposta
     const botoes = caixa.querySelectorAll('button')
@@ -249,7 +254,7 @@ globalThis.alpha = (() => {
       for (const b of botoes) b.disabled = true
       try {
         const dados = await requisitar(api + '/' + c.id + '/' + rota, p)
-        if (rota === 'cancelar' && c.pendente.texto) el('texto').value = c.pendente.texto
+        if (rota === 'cancelar' && c.pendente.texto && !el('texto').value) el('texto').value = c.pendente.texto
         tentativa = null
         mostrar(dados, true)
       } catch (erro) {
@@ -258,7 +263,7 @@ globalThis.alpha = (() => {
       } finally {
         for (const b of botoes) b.disabled = false
       }
-    }, { repetir: recarregar, foco: rota === 'cancelar' ? { id: 'texto' } : undefined })
+    }, { repetir: recarregar, foco: voltarAoTexto ? { id: 'texto' } : undefined })
   }
 
   function revisar(c) {
@@ -310,17 +315,42 @@ globalThis.alpha = (() => {
   }
 
   // A aba pode ter sido recarregada antes da resposta ao POST original. Consultar sem repetir o envio.
-  function aguardarRecibo(c, restantes = 30) {
-    if (!restantes || c.ultima?.status !== 'RESERVADA') return
-    setTimeout(async () => {
-      if (atual !== c) return
-      const nova = await requisitar(api + '/' + c.id).catch(() => null)
-      if (atual !== c) return
-      if (nova?.parada && nova.versao > c.versao) {
-        atual = nova
-        painel(nova, true)
-      } else aguardarRecibo(c, restantes - 1)
-    }, 2000)
+  function aguardarRecibo(c) {
+    let restantes = 30
+    const estado = criar('div', '', 'recibo')
+    const aviso = criar('span', 'Aguardando recibo. A reserva continua retida.')
+    aviso.setAttribute('role', 'status')
+    estado.append(aviso)
+    const atualizar = botao(estado, 'Atualizar sessão', 'voltar', consultar)
+    atualizar.className = 'atualizar'
+    atualizar.hidden = true
+    faixa.append(estado)
+
+    // Uma única cadeia por projeção. Um GET antigo não pode substituir a próxima sessão ou a parada.
+    const livre = () => !ocupado && !faixa.querySelector('.parada')
+    async function consultar() {
+      if (atual !== c || atualizar.disabled) return
+      atualizar.disabled = true
+      if (livre()) {
+        const nova = await requisitar(api + '/' + c.id, null, AbortSignal.timeout(5000)).catch(() => null)
+        if (atual !== c) return
+        if (livre() && nova?.id === c.id && nova.versao > c.versao) {
+          if (nova.revisao !== c.revisao) mostrar(nova, false)
+          else {
+            atual = nova
+            painel(nova, true)
+          }
+          return
+        }
+      }
+      atualizar.disabled = false
+      if (--restantes > 0) setTimeout(consultar, 2000)
+      else {
+        aviso.textContent = 'Reserva sem recibo. Sem confirmação do servidor, a reserva não pode ser liberada aqui.'
+        atualizar.hidden = false
+      }
+    }
+    setTimeout(consultar, 2000)
   }
 
   function painel(c, reciboTardio = false) {
@@ -371,17 +401,15 @@ globalThis.alpha = (() => {
     faixa.replaceChildren(resumo, acoes, gaveta)
     el('mensagem').inert = Boolean(o.bloqueio)
     el('texto').placeholder = o.bloqueio || (o.provider === 'mock' ? 'Exemplo do mock · Oi, Nara!' : 'O que Lia faz?')
-    el('comandos').inert = c.parada
-    if (c.parada) {
-      el('desfazer').disabled = true
-      for (const b of el('chat').querySelectorAll('.proposta button')) b.disabled = true
-    }
+    const aguardando = c.ultima?.status === 'RESERVADA'
+    const bloqueada = c.parada || aguardando
+    el('comandos').inert = bloqueada
+    el('desfazer').disabled = bloqueada || !c.podeDesfazer
+    for (const b of el('chat').querySelectorAll('.proposta button')) b.disabled = bloqueada
     if (notas) faixa.append(notas)
     else globalThis.alphaFeedback?.montar(c, faixa)
-    if (c.parada) {
-      exibirResumo(c)
-      aguardarRecibo(c)
-    }
+    if (c.parada) exibirResumo(c)
+    if (aguardando) aguardarRecibo(c)
     if (c.pendente) revisar(c)
   }
 
