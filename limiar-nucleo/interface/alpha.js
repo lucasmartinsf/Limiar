@@ -230,7 +230,7 @@ globalThis.alpha = (() => {
       recibo = dados
       if (atual?.id === c.id && atual.parada && dados.versao > atual.versao) {
         atual = dados
-        painel(dados)
+        painel(dados, true)
       }
     }, erro => {
       if (!parando) fim.reject(erro)
@@ -296,7 +296,34 @@ globalThis.alpha = (() => {
     cancelar.focus()
   }
 
-  function painel(c) {
+  faixa.addEventListener('marcacoes', () => {
+    if (atual?.parada) exibirResumo(atual)
+  })
+
+  function exibirResumo(c) {
+    try {
+      globalThis.alphaRelatorio.mostrar(c, faixa)
+    } catch {
+      el('relatorio-alpha')?.remove()
+      faixa.append(criar('span', 'Sessão encerrada. Resumo indisponível.', 'ressalva'))
+    }
+  }
+
+  // A aba pode ter sido recarregada antes da resposta ao POST original. Consultar sem repetir o envio.
+  function aguardarRecibo(c, restantes = 30) {
+    if (!restantes || c.ultima?.status !== 'RESERVADA') return
+    setTimeout(async () => {
+      if (atual !== c) return
+      const nova = await requisitar(api + '/' + c.id).catch(() => null)
+      if (atual !== c) return
+      if (nova?.parada && nova.versao > c.versao) {
+        atual = nova
+        painel(nova, true)
+      } else aguardarRecibo(c, restantes - 1)
+    }, 2000)
+  }
+
+  function painel(c, reciboTardio = false) {
     caixa.close()
     if (sessao !== c.id) detalhes = false
     sessao = c.id
@@ -339,11 +366,22 @@ globalThis.alpha = (() => {
     botao(copia, 'Copiar diagnóstico', 'livro', () => copiar(c, copia))
     copia.append(criar('p', 'Somente métricas e códigos: sem chave, textos, respostas, estado ou identificadores.'))
     gaveta.append(copia)
+    // O recibo só muda as métricas. Preserve o editor de notas aberto no diário.
+    const notas = reciboTardio && faixa.querySelector('.notas-alpha')
     faixa.replaceChildren(resumo, acoes, gaveta)
     el('mensagem').inert = Boolean(o.bloqueio)
     el('texto').placeholder = o.bloqueio || (o.provider === 'mock' ? 'Exemplo do mock · Oi, Nara!' : 'O que Lia faz?')
     el('comandos').inert = c.parada
-    el('diario').inert = c.parada
+    if (c.parada) {
+      el('desfazer').disabled = true
+      for (const b of el('chat').querySelectorAll('.proposta button')) b.disabled = true
+    }
+    if (notas) faixa.append(notas)
+    else globalThis.alphaFeedback?.montar(c, faixa)
+    if (c.parada) {
+      exibirResumo(c)
+      aguardarRecibo(c)
+    }
     if (c.pendente) revisar(c)
   }
 

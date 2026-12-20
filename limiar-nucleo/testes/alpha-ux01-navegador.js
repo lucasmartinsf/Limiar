@@ -173,7 +173,7 @@ async function testar() {
   return checar.join(', ')
 }
 
-async function executar(binario) {
+async function executar(binario, cenario = testar) {
   if (!binario) throw Error('Informe o caminho do Chromium')
   const diretorio = mkdtempSync(path.join(tmpdir(), 'alpha-ux01-'))
   let lento = false
@@ -206,7 +206,7 @@ async function executar(binario) {
     if (req.url === '/ensaio') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       return res.end(`<iframe width="960" height="700" src="/"></iframe><img src="/aguardar"><script>
-        (${testar})().then(r => document.title = 'OK ' + r, e => document.title = 'ERRO ' + e.message)
+        (${cenario})().then(r => document.title = 'OK ' + r, e => document.title = 'ERRO ' + e.message)
           .finally(() => fetch('/fim'))
       </script>`)
     }
@@ -243,7 +243,9 @@ async function executar(binario) {
   }
 }
 
-executar(process.argv[2]).catch(erro => {
+module.exports = { executar }
+
+if (require.main === module) executar(process.argv[2]).catch(erro => {
   console.error(erro.message.slice(0, 150))
   process.exitCode = 1
 })

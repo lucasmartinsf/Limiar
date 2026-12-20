@@ -67,8 +67,21 @@ function servico(disco, politica, mock) {
     const c = await jogo.carregar(s.id)
     const pendente = s.pendente && { id: s.pendente.id, ...s.pendente.resumo }
     const ultima = s.tentativas.at(-1)
+    const visao = projetar(jogo.aventura, c)
+    // Só a tela Alpha recebe o número permanente de cada interação. Desfazer pode ocultar várias.
+    const { diario } = JSON.parse(s.save)
+    const ocultas = new Set(diario.filter(r => r.tipo === 'desfazer').flatMap(r => [r.alvo, ...(r.ocultas ?? [])]))
+    const revisoes = diario.flatMap((r, i) => r.interacao && !ocultas.has(r.operacao) ? [i + 1] : [])
+    if (revisoes.length === visao.chat.length) {
+      visao.chat.forEach((entrada, i) => { entrada.revisaoAlpha = revisoes[i] })
+    }
     return {
-      ...projetar(jogo.aventura, c), versao: s.versao, parada: s.parada, pendente,
+      ...visao, versao: s.versao, parada: s.parada, pendente,
+      ...(s.parada && { resumo: {
+        duracaoMs: s.playtest?.duracaoMs ?? null,
+        recusadas: s.playtest?.recusadas ?? null,
+        bloqueios: s.playtest?.bloqueios ?? null
+      } }),
       orcamento: extrato(s, politica), erroAlpha: s.erro, telemetria: telemetria(s),
       ultima: ultima && { status: ultima.falha ?? ultima.status, http: ultima.http ?? null, ms: ultima.ms, tokens: ultima.tokens,
         custo: ultima.custo === null ? null : ultima.custo / 1e9, modeloReal: ultima.modeloReal ?? null }
@@ -81,6 +94,7 @@ function servico(disco, politica, mock) {
     verificar(perfil && politica.vigente(), 'configuracao_invalida')
     const s = {
       autorizacao: politica.autorizacao, assinatura: politica.assinatura, perfil, tentativas: [],
+      playtest: { inicio: Date.now(), recusadas: 0, bloqueios: 0 },
       operacoes: [], pendente: null, depois: null, parada: false, erro: null
     }
     const operacao = hash(JSON.stringify(['alpha', politica.assinatura, p.operacao]))
@@ -111,6 +125,7 @@ function servico(disco, politica, mock) {
       plano = { ...plano, manual: true, texto: acao.tipo, passos: [acao] }
     } else {
       if (!reservar(s, politica, operacao)) {
+        if (s.playtest) s.playtest.bloqueios++
         s.erro = s.ultimoBloqueio.motivo
         return
       }
@@ -157,11 +172,17 @@ function servico(disco, politica, mock) {
     s.erro = null
     if (rota === 'parar') {
       s.parada = true
+      if (s.playtest) {
+        const duracao = Date.now() - s.playtest.inicio
+        s.playtest.duracaoMs = duracao >= 0 ? duracao : null
+      }
       s.pendente = s.depois = null
     } else if (rota === 'aprovar' || rota === 'cancelar') {
       verificar(s.pendente && s.pendente.id === p.proposta, 'proposta_vencida')
-      if (rota === 'cancelar') s.pendente = null
-      else await confirmar(jogo, c, s, p)
+      if (rota === 'cancelar') {
+        if (s.playtest) s.playtest.recusadas++
+        s.pendente = null
+      } else await confirmar(jogo, c, s, p)
     } else {
       verificar(!s.pendente, 'proposta_vencida')
       verificar(s.tentativas.at(-1)?.status !== 'RESERVADA', 'reserva_pendente')
