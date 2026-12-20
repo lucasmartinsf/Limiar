@@ -210,7 +210,8 @@ chamadas, 32 por finalista.
 - **Folga da c10:** com pedidos maiores, o pior caso cresce. Se o maior pedido da bateria passar de cerca de 8.100
   bytes (12% acima do maior público), a c10 passa de US$ 0,50 no pior caso. O tamanho é medido antes de qualquer
   envio.
-- Teto proposto para a confirmação: **US$ 0,60**, a aprovar.
+- Teto da confirmação: **US$ 0,60**, aprovado pelo mantenedor em 20/12/2026, 01:40 UTC. A execução ainda depende da
+  bateria inédita e do hash registrado.
 
 ## Truncamento da c01 no treino (investigação, sem mudança de configuração)
 
@@ -377,7 +378,7 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
 
    **Feito** em `real/triagem`; finalistas c10, c02 e c05 pelo parecer de 20/12 (acima).
 
-4. Confirmação (96 chamadas; pior caso US$ 0,557 com os finalistas, teto proposto US$ 0,60), com a bateria inédita do
+4. Confirmação (96 chamadas; pior caso US$ 0,557 com os finalistas, teto aprovado US$ 0,60), com a bateria inédita do
    GPT e o hash registrado (`--candidatos c10,c02,c05`):
 
    ```powershell
