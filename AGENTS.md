@@ -7,3 +7,8 @@ Após cada checkpoint validado, faça push da branch de trabalho para o GitHub e
 
 ## Colaboração entre agentes
 Antes de iniciar uma entrega ou revisão, leia [.agents/README.md](.agents/README.md) e [.agents/STATUS.md](.agents/STATUS.md); consulte o handoff e as mensagens pertinentes à tarefa. Preserve as instruções locais do módulo. Registre o resultado no workspace conforme o protocolo. O agente executor é escolhido pelo mantenedor; não assuma uma tarefa em andamento de outro agente.
+
+## Equipe de desenvolvimento
+Claude Code coordena como Cronos. Em uma frente Codex leia [o guia](.agents/EQUIPE.md) e o pedido específico.
+Hefesto implementa mudanças críticas e Atena revisa em sessão independente. Não dispare ambos por padrão.
+Se o perfil solicitado não estiver carregado, informe a limitação antes de usar a alternativa manual do guia.

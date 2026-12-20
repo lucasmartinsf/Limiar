@@ -72,3 +72,9 @@ Lucas atribuiu a [#39](https://github.com/lucasmartinsf/Limiar/issues/39) ao Cod
 Foco após texto, leitura do diário e retomada de interpretação reservada. Somente mock, US$ 0.
 Revisão independente pelo GPT. Merge e playtest real dependem de Lucas.
 Código `c2ce2b8` na branch `codex/alpha-fix-01`, aguardando revisão do GPT.
+
+## EQUIPE.01 · perfis de desenvolvimento
+
+Codex, base `679ab22`, a pedido do mantenedor. Configuração e documentação da divisão de esforço
+80/20 com coordenação no Claude Code. Sem alterações de gameplay ou redistribuição de issues abertas.
+Validação estática concluída. Ativação nos clientes e integração pendentes.

@@ -217,3 +217,11 @@ Codex entregou [#39](https://github.com/lucasmartinsf/Limiar/issues/39) em `c2ce
 Alpha 45/45, núcleo 389/389, raiz 200/200, demonstração e ciclo passaram. Mock local, US$ 0.
 Revisar foco, leitura, retomada por GET e corrida com parada. O navegador não recupera um recibo perdido
 pelo servidor. Sem alterações no servidor. Aguardando revisão independente, sem merge ou sessão real.
+
+## EQUIPE.01 · configuração do projeto
+
+Base `679ab22`. Começar pelo [guia](EQUIPE.md) e pela [visão](VISAO.md).
+Conferidos YAML de cinco perfis, TOML de dois, nomes, destinos de delegação, soma dos pontos e diff.
+Checkout parcial via conector. Sem execução da suíte do jogo ou ativação dos perfis em sessões reais.
+Validar os dois exemplos de leitura do guia antes de depender da delegação. Nenhuma inferência do jogo.
+A base já contém o merge do PR #41, posterior ao registro de espera acima.
