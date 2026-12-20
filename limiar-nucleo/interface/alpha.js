@@ -112,33 +112,79 @@ globalThis.alpha = (() => {
     }
   }
 
+  // ALPHA.PRE.01. Próximo passo para cada bloqueio que o servidor informa antes de abrir uma sessão. Nunca uma causa
+  // mais específica que a do servidor, nem detalhe da ordem, da chave ou do ambiente.
+  const passos = {
+    'Autorização ou tarifa inválida':
+      'O operador confere a ordem (ordem.js) e o ambiente do servidor e reinicia a Alpha.',
+    'Saldo insuficiente': 'O teto não cobre a reserva de uma chamada. O operador emite uma ordem com teto maior.',
+    'Limite de chamadas': 'A ordem não permite chamadas. O operador emite uma ordem com mais chamadas.'
+  }
+  // O servidor só confere a ordem, a validade e o ambiente locais. Não sonda o provedor antes da primeira chamada.
+  const liberado = 'Liberado pelo servidor local · disponibilidade do OpenRouter não verificada até a primeira ' +
+    'chamada.'
+
+  // Prontidão antes do consentimento: modo, perfis, limites, teto, reserva e bloqueios, todos vindos do servidor.
   function menu(perfis) {
     document.title = 'Alpha · Sessões descartáveis'
+    const mock = perfis[0].provider === 'mock'
+    // Valores em dólar não quebram entre o símbolo e o número.
+    const valor = n => usd(n).replace(' ', '\u00a0')
     faixa.replaceChildren(criar('strong', 'Alpha · Sessão descartável'))
+    const prontidao = criar('div', '', 'prontidao')
+    prontidao.id = 'prontidao'
+    const modo = mock ? 'Simulação offline: nenhuma chamada sai deste computador nem é cobrada.'
+      : 'OpenRouter, com chamadas reais e cobradas.'
+    prontidao.append(criar('p', 'Modo · ' + modo, 'modo'))
+    // Uma única ordem do operador vale para todos os perfis: as chamadas e o teto são os mesmos.
+    const { limite, teto } = perfis[0]
+    prontidao.append(criar('p', 'Cada sessão · até ' + limite + ' chamadas · teto de ' + valor(teto)))
+    const lista = criar('ul', '', 'perfis')
+    const itens = new Map()
     escolha.replaceChildren(new Option('Escolha o intérprete', ''))
     for (const o of perfis) {
-      const opcao = new Option(perfil(o), o.contrato)
+      const item = criar('li', '')
+      item.append(criar('strong', perfil(o)), criar('span', 'Reserva de ' + valor(o.reserva) + ' por chamada'))
+      if (o.bloqueio) {
+        item.className = 'bloqueado'
+        item.append(criar('span', 'Bloqueado pelo servidor · ' + o.bloqueio + '. ' +
+          (passos[o.bloqueio] ?? 'Consulte o operador da Alpha.'), 'ressalva'))
+      } else if (!mock) item.append(criar('span', liberado, 'disponivel'))
+      lista.append(item)
+      itens.set(o.contrato, item)
+      const opcao = new Option(perfil(o) + (o.bloqueio ? ' · bloqueado' : ''), o.contrato)
       opcao.disabled = Boolean(o.bloqueio)
       escolha.add(opcao)
     }
+    prontidao.append(lista)
+    const livres = perfis.some(o => !o.bloqueio)
+    if (!livres) {
+      const aviso = 'Nenhum intérprete liberado para novas sessões. Sessões já salvas podem ser retomadas.'
+      prontidao.append(criar('p', aviso, 'ressalva'))
+    }
+    escolha.disabled = !livres
+    escolha.setAttribute('aria-describedby', 'prontidao')
     const label = criar('label', '')
     const nota = criar('span', '')
     label.append(consentimento, nota)
-    faixa.append(escolha, label)
+    faixa.append(escolha, prontidao, label)
     el('criar').textContent = 'Iniciar sessão'
-    el('texto').placeholder = perfis[0].provider === 'mock' ? 'Exemplo do mock · Oi, Nara!' : 'O que Lia faz?'
+    el('texto').placeholder = mock ? 'Exemplo do mock · Oi, Nara!' : 'O que Lia faz?'
     escolha.onchange = () => {
       tentativa = null
+      // Trocar de perfil sempre exige novo consentimento.
       consentimento.checked = false
-      const o = perfis.find(x => x.contrato === escolha.value)
+      const o = perfis.find(x => x.contrato === escolha.value && !x.bloqueio)
       label.hidden = !o
+      for (const [contrato, item] of itens) item.classList.toggle('escolhido', contrato === o?.contrato)
       if (o) {
-        const modo = o.provider === 'mock' ? 'Simular offline' : 'Autorizar OpenRouter'
-        nota.textContent = modo + ' · até ' + o.limite + ' chamadas e ' + usd(o.teto) + ' nesta sessão'
+        const acao = o.provider === 'mock' ? 'Simular offline' : 'Autorizar OpenRouter'
+        nota.textContent = acao + ' · até ' + o.limite + ' chamadas, teto de ' + valor(o.teto) + ' e reserva de ' +
+          valor(o.reserva) + ' por chamada nesta sessão'
       }
       el('criar').disabled = true
     }
-    consentimento.onchange = () => { el('criar').disabled = !consentimento.checked }
+    consentimento.onchange = () => { el('criar').disabled = !consentimento.checked || label.hidden }
     escolha.onchange()
   }
 

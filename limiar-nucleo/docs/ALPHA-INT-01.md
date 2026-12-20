@@ -70,6 +70,11 @@ node limiar-nucleo/servidor/alpha/http.js --openrouter
   inteira (cerca de sete no Luna, duas no GPT-5.1). A retenção é do teto local, não da fatura.
 - Na página, escolha o intérprete, marque a autorização e inicie a sessão. Cada pedido em texto abre a revisão da
   etapa; nada muda antes de “Confirmar etapa”. Pagamentos pedem os termos, um aceite explícito e outra confirmação.
+- Antes da autorização, o menu mostra o modo, o perfil configurado, as chamadas e o teto por sessão e a reserva por
+  chamada (ALPHA.PRE.01). “Liberado pelo servidor local” significa só ordem, validade e ambiente conferidos: o
+  OpenRouter não é consultado antes da primeira chamada. Um perfil bloqueado fica desabilitado, com o motivo do
+  servidor e o próximo passo do operador; as sessões salvas continuam acessíveis. Trocar de perfil desmarca a
+  autorização. Teste: `node limiar-nucleo/testes/alpha-pre01-navegador.js <caminho do Chromium>`.
 
 ## Demonstração offline do caminho real
 
