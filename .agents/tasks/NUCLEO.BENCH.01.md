@@ -1,5 +1,14 @@
 # NÚCLEO.BENCH.01 — preparar comparação econômica do intérprete
 
+**Estado: encerrada em 2026-12-20 pelo mantenedor.**
+- c05 (GPT-6 Luna) é o intérprete principal do Alpha.
+- c10 (GPT-5.1) é a alternativa manual.
+- c02 foi excluído pelo critério de autonomia.
+
+Registro completo em
+[BENCH-01-EXECUTOR.md](../../limiar-nucleo/docs/BENCH-01-EXECUTOR.md) e backlog técnico em
+[BENCH-01.md](../../limiar-nucleo/docs/BENCH-01.md). Próxima frente: ALPHA.INT.01.
+
 Atribuição aprovada em 2026-12-18. Claude Code executa, GPT revisa, Lucas escolhe modelos e autoriza orçamento. Base de integração 16262e4. Partir da master com MSG-20261218-GPT-030 em branch e checkout próprios. Entregar PR sem merge. Esta etapa é exclusivamente offline, com custo externo zero.
 
 ## Objetivo

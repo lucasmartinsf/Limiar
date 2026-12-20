@@ -1,5 +1,13 @@
 # Proposta GPT — Roadmap de refinamento do intérprete e custo-benefício
 
+> **Estado em 2026-12-20.** A etapa de benchmark foi feita como NÚCLEO.BENCH.01, em escala menor que a ilustrada
+> abaixo: 290 chamadas planejadas e 273 enviadas, US$ 0,142 comprometidos.
+> - Seleção: c05 (GPT-6 Luna) principal e c10 (GPT-5.1) alternativa.
+> - Próximo passo aprovado: ALPHA.INT.01, integração ao núcleo jogável.
+> - Contrato e avaliador ficam no backlog técnico de
+>   [BENCH-01.md](../limiar-nucleo/docs/BENCH-01.md): recusas, condições, ambiguidade, gravidade da autonomia,
+>   contingência de fornecedor e falsos negativos.
+
 Data: 2026-12-16. Autor: GPT. Revisão solicitada pelo mantenedor ao Claude Code. Estado: proposta para discussão, NÃO aprovada para implementação. A tarefa ativa NÚCLEO.05.QA permanece inalterada.
 
 ## Objetivo
