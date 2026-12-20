@@ -49,3 +49,11 @@ ALPHA.INT.01 revisada e integrada pelo PR #24 em `5ba6157`. Lucas autorizou trab
 - Codex — [ALPHA.REG.01](https://github.com/lucasmartinsf/Limiar/issues/26), novos testes de autonomia e cobrança.
 - GPT coordena os registros e revisa os PRs. Branches separadas, sem intervenção cruzada, dados sintéticos e US$ 0.
 - ALPHA.PLAY.01 aguarda disponibilidade de Lucas. Não abrir sessão real com esta atribuição.
+
+## Alpha — preparação opcional para o playtest · 20/12/2026
+
+REG.01 (#28) e UX.01 (#29) integradas. Base master `2f2310f`. Lucas autorizou as atribuições em paralelo, com checkouts e branches separados.
+
+- Claude Code — [ALPHA.PRE.01](https://github.com/lucasmartinsf/Limiar/issues/30), menu inicial e prontidão local.
+- Codex — [ALPHA.FEEDBACK.01](https://github.com/lucasmartinsf/Limiar/issues/31) e [ALPHA.REPORT.01](https://github.com/lucasmartinsf/Limiar/issues/32), histórico e resumo ao encerrar. Um PR com dois commits.
+- GPT coordena e revisa. Somente mock, US$ 0. ALPHA.PLAY.01 independe destas entregas e aguarda Lucas.
