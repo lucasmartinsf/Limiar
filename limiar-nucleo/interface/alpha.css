@@ -17,7 +17,29 @@
 }
 #alpha label { cursor: pointer }
 #alpha input { margin-right: 10px; accent-color: var(--ouro) }
-#alpha button { margin-left: auto; font-size: 14px; min-height: 34px; padding: 6px 12px }
+#alpha button { font-size: 14px; min-height: 34px; padding: 6px 12px }
+#alpha .resumo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; flex: 1 1 auto; min-width: 0 }
+#alpha .resumo span { color: #dfe6ec; font-variant-numeric: tabular-nums }
+#alpha .acoes { margin-left: auto }
+#alpha details { flex: 1 0 100%; border-top: 1px solid #2c3743; padding-top: 6px }
+#alpha summary { cursor: pointer; color: var(--ouro); min-height: 32px; display: flex; align-items: center; gap: 8px }
+#alpha summary:before { content: "▸"; width: 1em }
+#alpha details[open] summary:before { content: "▾" }
+#alpha dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 10px }
+#alpha dt { color: var(--muted) }
+#alpha dd { margin: 0; color: #dfe6ec; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+#alpha .diagnostico { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+#alpha .diagnostico p { font-size: 13px; margin: 0 }
+#alpha .copia { color: var(--sucesso) }
+#alpha textarea.copia {
+  flex: 1 0 100%; font: 12px/1.4 ui-monospace, monospace; color: #dfe6ec; background: #101923;
+  border: 1px solid #596677; border-radius: 6px; padding: 8px;
+}
+.parada { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px }
+.parada span { color: #fbe4bd }
+.parada .perigo { color: #ffd2cb; border-color: #a24c42; background: #3a1f1c }
+#atividade .tempo { font-weight: 600; font-variant-numeric: tabular-nums }
+#revisar .natureza { color: var(--muted); font-size: 14px }
 #revisar {
   background: var(--painel); color: inherit; border: 1px solid #675c4c; width: min(94vw, 520px);
   border-radius: 16px; padding: 26px; overflow-wrap: anywhere;
@@ -31,5 +53,8 @@
 #mensagem[inert], #comandos[inert] { opacity: .65 }
 @media (max-width: 760px) {
   #alpha { gap: 6px 12px }
+  #alpha .acoes { margin-left: 0 }
+  #alpha dl { grid-template-columns: 1fr; gap: 0 }
+  #alpha dd { margin-bottom: 6px }
   #revisar { padding: 18px }
 }

@@ -19,6 +19,98 @@ globalThis.alpha = (() => {
   const perfil = o => [o.nome ? o.nome + ' (' + o.papel + ')' : o.model, o.contrato, o.raciocinio,
     o.saida + ' tokens'].filter(Boolean).join(' · ')
   const ms = n => n === null ? '—' : (n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s'
+  let detalhes = false
+  let sessao = null
+
+  // Pede confirmação no lugar do botão. O foco vai a Continuar; Esc também desiste.
+  function confirmarParada(botaoParar, parar) {
+    const grupo = criar('div', '', 'parada')
+    grupo.setAttribute('role', 'group')
+    grupo.setAttribute('aria-label', 'Confirmar parada da sessão')
+    grupo.append(criar('span', 'Encerrar a sessão? Novos pedidos ficam bloqueados.'))
+    const voltar = () => {
+      grupo.replaceWith(botaoParar)
+      botaoParar.focus()
+    }
+    const sim = botao(grupo, 'Confirmar parada', 'voltar', evento => {
+      // Um duplo clique em Parar sessão não confirma sozinho.
+      if (evento.detail > 1) return
+      parar()
+    })
+    sim.className = 'perigo'
+    const nao = botao(grupo, 'Continuar sessão', 'seta', voltar)
+    grupo.onkeydown = evento => {
+      if (evento.key !== 'Escape') return
+      evento.stopPropagation()
+      voltar()
+    }
+    botaoParar.replaceWith(grupo)
+    nao.focus()
+    return grupo
+  }
+
+  function botaoParada(pai, parar) {
+    const b = botao(pai, 'Parar sessão', 'voltar', () => confirmarParada(b, parar))
+    return b
+  }
+
+  // Diagnóstico copiável: lista fechada de métricas e códigos. Nada de chave, prompt, texto do jogador, resposta,
+  // estado da campanha, IDs de sessão, operação ou proposta.
+  const bloqueios = {
+    'Sessão encerrada': 'SESSAO_ENCERRADA', 'Autorização ou tarifa inválida': 'AUTORIZACAO_INVALIDA',
+    'Reserva sem recibo': 'RESERVA_SEM_RECIBO', 'Custo acima da reserva': 'CUSTO_ACIMA_DA_RESERVA',
+    'Falhas operacionais seguidas': 'FALHAS_SEGUIDAS', 'Saldo insuficiente': 'SALDO_INSUFICIENTE',
+    'Limite de chamadas': 'LIMITE_DE_CHAMADAS'
+  }
+  const codigo = v => typeof v === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(v) ? v : v == null ? null : 'OUTRO'
+  const numero = v => Number.isFinite(v) ? v : null
+  const rotulo = v => typeof v === 'string' && /^[\w.:/-]{1,80}$/.test(v) ? v : null
+  const contagem = t => t ? { entrada: numero(t.input_tokens ?? t.entrada), saida: numero(t.output_tokens ?? t.saida),
+    raciocinio: numero(t.reasoning_output_tokens ?? t.raciocinio) } : null
+
+  function diagnostico(c) {
+    const o = c.orcamento
+    const m = c.telemetria
+    const u = c.ultima
+    const falhas = {}
+    for (const [k, n] of Object.entries(m?.falhas ?? {})) falhas[codigo(k)] = (falhas[codigo(k)] ?? 0) + numero(n)
+    return {
+      formato: 'limiar-alpha-diagnostico/1',
+      modo: ['mock', 'openrouter'].includes(o.provider) ? o.provider : 'OUTRO',
+      perfil: { contrato: rotulo(o.contrato), modelo: rotulo(o.model), papel: rotulo(o.papel),
+        raciocinio: rotulo(o.raciocinio), saida: numero(o.saida) },
+      orcamento: { usadas: numero(o.usadas), limite: numero(o.limite), saldoUSD: numero(o.saldo),
+        tetoUSD: numero(o.teto), reservaUSD: numero(o.reserva),
+        bloqueio: o.bloqueio ? bloqueios[o.bloqueio] ?? 'OUTRO' : null },
+      sessao: { parada: c.parada === true, revisaoPendente: Boolean(c.pendente),
+        erro: c.erroAlpha ? bloqueios[c.erroAlpha] ?? 'FALHA_DO_INTERPRETE' : null },
+      ultima: u ? { status: codigo(u.status), http: numero(u.http), ms: numero(u.ms), custoUSD: numero(u.custo),
+        tokens: contagem(u.tokens) } : null,
+      telemetria: m ? { chamadas: numero(m.chamadas), ok: numero(m.ok), falhas, msMediana: numero(m.msMediana),
+        msMaximo: numero(m.msMaximo), tokens: contagem(m.tokens), custoUSD: numero(m.custo),
+        retidoUSD: numero(m.retido), modelos: (m.modelos ?? []).map(rotulo).filter(Boolean) } : null
+    }
+  }
+
+  async function copiar(c, pai) {
+    const texto = JSON.stringify(diagnostico(c), null, 2)
+    pai.querySelector('.copia')?.remove()
+    try {
+      await navigator.clipboard.writeText(texto)
+      el('anuncio').textContent = 'Diagnóstico copiado.'
+      pai.append(criar('span', 'Diagnóstico copiado.', 'copia'))
+    } catch {
+      // Sem permissão de área de transferência: o mesmo texto fica selecionado para cópia manual.
+      const area = criar('textarea', '', 'copia')
+      area.value = texto
+      area.readOnly = true
+      area.rows = 8
+      area.setAttribute('aria-label', 'Diagnóstico para copiar')
+      pai.append(area)
+      area.focus()
+      area.select()
+    }
+  }
 
   function menu(perfis) {
     document.title = 'Alpha · Sessões descartáveis'
@@ -57,15 +149,24 @@ globalThis.alpha = (() => {
 
     // Só a parada fica fora de main. A espera termina quando a mesa confirma o encerramento.
     const atividade = el('atividade')
+    const inicio = Date.now()
+    const tempo = criar('b', ' · 0 s', 'tempo')
+    // O status já anuncia a espera; o contador de segundos não é relido a cada tique.
+    tempo.setAttribute('aria-hidden', 'true')
+    atividade.replaceChildren(criar('span', 'Interpretando o pedido', 'espera'))
+    atividade.firstChild.append(tempo)
+    const relogio = setInterval(() => {
+      tempo.textContent = ' · ' + Math.floor((Date.now() - inicio) / 1000) + ' s'
+    }, 1000)
     const aviso = 'Parar não anula a cobrança de uma chamada já enviada.'
     atividade.append(criar('span', aviso))
     const fim = Promise.withResolvers()
     let parando = false
     let recibo
-    const parar = botao(atividade, 'Parar sessão', 'voltar', async () => {
+    botaoParada(atividade, async () => {
       if (parando) return
       parando = true
-      parar.disabled = true
+      clearInterval(relogio)
       atividade.textContent = 'Encerrando a sessão…'
       const url = api + '/' + c.id
       const comando = { operacao: crypto.randomUUID(), revisao: c.revisao, versao: c.versao }
@@ -88,7 +189,8 @@ globalThis.alpha = (() => {
     }, erro => {
       if (!parando) fim.reject(erro)
     })
-    return fim.promise
+    // Sucesso, falha ou parada: o cronômetro termina junto com a espera.
+    return fim.promise.finally(() => clearInterval(relogio))
   }
 
   function decidir(c, rota) {
@@ -110,7 +212,7 @@ globalThis.alpha = (() => {
       } finally {
         for (const b of botoes) b.disabled = false
       }
-    }, { repetir: recarregar })
+    }, { repetir: recarregar, foco: rota === 'cancelar' ? { id: 'texto' } : undefined })
   }
 
   function revisar(c) {
@@ -119,8 +221,9 @@ globalThis.alpha = (() => {
     titulo.id = 'etapa'
     const linha = x => (x.alvo || '') + x.quantidade
     const ordem = 'Etapa ' + p.ordem + (p.seguinte || p.ordem === 2 ? ' de 2' : '')
-    caixa.replaceChildren(criar('small', ordem + ' · revisão ' + c.revisao), titulo)
+    caixa.replaceChildren(criar('small', 'Proposta do intérprete · ' + ordem + ' · revisão ' + c.revisao), titulo)
     const nota = (texto, classe) => { if (texto) caixa.append(criar('p', texto, classe)) }
+    nota('Nada acontece no jogo até você confirmar esta etapa.', 'natureza')
     nota(linha(p), 'alvo')
     nota(p.texto && 'Seu pedido · ' + p.texto)
     nota(p.efeito)
@@ -149,34 +252,56 @@ globalThis.alpha = (() => {
 
   function painel(c) {
     caixa.close()
+    if (sessao !== c.id) detalhes = false
+    sessao = c.id
     const o = c.orcamento
     const modo = o.provider === 'mock' ? 'Alpha · Simulação offline' : 'Alpha · OpenRouter'
-    faixa.replaceChildren(criar('strong', modo), criar('span', perfil(o)),
-      criar('span', o.usadas + '/' + o.limite + ' chamadas · Saldo ' + usd(o.saldo) + ' de ' + usd(o.teto)))
+    // Sempre visíveis: modo, chamadas, saldo e bloqueios. O resto fica nos detalhes recolhidos.
+    const resumo = criar('div', '', 'resumo')
+    resumo.append(criar('strong', modo), criar('span', o.usadas + '/' + o.limite + ' chamadas', 'chamadas'),
+      criar('span', 'Saldo ' + usd(o.saldo) + ' de ' + usd(o.teto), 'saldo'))
+    for (const aviso of new Set([o.bloqueio, c.erroAlpha].filter(Boolean))) {
+      resumo.append(criar('strong', aviso, 'ressalva'))
+    }
+    const acoes = criar('div', '', 'acoes')
+    if (!c.parada) botaoParada(acoes, () => decidir(c, 'parar'))
+    const gaveta = document.createElement('details')
+    gaveta.open = detalhes
+    gaveta.ontoggle = () => { detalhes = gaveta.open }
+    gaveta.append(criar('summary', 'Detalhes da telemetria'))
+    const lista = criar('dl', '')
+    const item = (nome, valor) => lista.append(criar('dt', nome), criar('dd', valor))
+    item('Intérprete', perfil(o))
+    item('Reserva por chamada', usd(o.reserva))
     if (c.ultima) {
       const t = c.ultima
       const custo = t.custo === null ? 'reserva de ' + usd(o.reserva) + ' retida' : usd(t.custo)
-      faixa.append(criar('span', 'Última · ' + t.status + ' · ' + custo + (t.ms === null ? '' : ' · ' + ms(t.ms))))
+      item('Última chamada', t.status + (t.http === null ? '' : ' · HTTP ' + t.http) + ' · ' + custo +
+        (t.ms === null ? '' : ' · ' + ms(t.ms)))
       // Agregados da sessão, sem conteúdo: latência, tokens, custo e falhas.
       const m = c.telemetria
       const falhas = Object.entries(m.falhas).map(([k, n]) => k + ' ' + n).join(', ')
-      const linha = criar('span', 'Mediana ' + ms(m.msMediana) + ' · ' + (m.tokens.entrada + m.tokens.saida) +
-        ' tokens · ' + usd(m.custo) + ' confirmados' + (falhas ? ' · falhas: ' + falhas : ''))
-      linha.title = 'Entrada ' + m.tokens.entrada + ', saída ' + m.tokens.saida + ' (raciocínio ' +
-        m.tokens.raciocinio + '), máximo ' + ms(m.msMaximo) + ', reservas retidas ' + usd(m.retido) +
-        (m.modelos.length ? ', modelo informado ' + m.modelos.join(', ') : '')
-      faixa.append(linha)
-    }
-    for (const aviso of new Set([o.bloqueio, c.erroAlpha].filter(Boolean))) {
-      faixa.append(criar('strong', aviso, 'ressalva'))
-    }
+      item('Latência', 'mediana ' + ms(m.msMediana) + ' · máxima ' + ms(m.msMaximo))
+      item('Tokens', 'entrada ' + m.tokens.entrada + ' · saída ' + m.tokens.saida + ' (raciocínio ' +
+        m.tokens.raciocinio + ')')
+      item('Custo', usd(m.custo) + ' confirmados · ' + usd(m.retido) + ' em reservas retidas')
+      item('Falhas', falhas || 'nenhuma')
+      if (m.modelos.length) item('Modelo informado', m.modelos.join(', '))
+    } else item('Chamadas', 'nenhuma nesta sessão')
+    gaveta.append(lista)
+    const copia = criar('div', '', 'diagnostico')
+    botao(copia, 'Copiar diagnóstico', 'livro', () => copiar(c, copia))
+    copia.append(criar('p', 'Somente métricas e códigos: sem chave, textos, respostas, estado ou identificadores.'))
+    gaveta.append(copia)
+    faixa.replaceChildren(resumo, acoes, gaveta)
     el('mensagem').inert = Boolean(o.bloqueio)
     el('texto').placeholder = o.bloqueio || (o.provider === 'mock' ? 'Exemplo do mock · Oi, Nara!' : 'O que Lia faz?')
     el('comandos').inert = c.parada
     el('diario').inert = c.parada
-    if (!c.parada) botao(faixa, 'Parar sessão', 'voltar', () => decidir(c, 'parar'))
     if (c.pendente) revisar(c)
   }
 
-  return { menu, enviar, mostrar: painel }
+  const ultimo = () => atual && diagnostico(atual)
+
+  return { menu, enviar, mostrar: painel, diagnostico: ultimo }
 })()

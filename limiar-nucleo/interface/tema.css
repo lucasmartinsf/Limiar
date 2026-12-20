@@ -130,6 +130,18 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
 .fala p { color: #dce8f3; font-size: 15px; overflow-wrap: anywhere; white-space: pre-line }
 .resposta { max-width: 68ch; padding: 2px 0 2px 16px; border-left: 3px solid #6b5536 }
 .resposta .texto { font: 17px/1.6 Georgia, serif; color: #ebe6dc; white-space: pre-line; overflow-wrap: break-word }
+/* Natureza do registro: texto, cor e traço distinguem proposta, execução e recusa. */
+.resposta .natureza { display: block; margin-bottom: 6px; letter-spacing: .12em }
+[data-natureza="execucao"] .resposta { border-left: 3px solid #2f8a73 }
+[data-natureza="execucao"] .natureza { color: var(--sucesso) }
+[data-natureza="proposta"] .resposta { border-left: 3px dashed #c99a52 }
+[data-natureza="proposta"] .natureza { color: #ffd7a0 }
+[data-natureza="recusa"] .resposta { border-left: 3px dotted #b05a4f }
+[data-natureza="recusa"] .natureza { color: var(--falha) }
+[data-natureza="pergunta"] .resposta { border-left: 3px dotted #7d6c9c }
+[data-natureza="pergunta"] .natureza { color: #d0c4e4 }
+[data-natureza="resposta"] .resposta { border-left-color: #4b5866 }
+[data-natureza="resposta"] .natureza { color: var(--muted) }
 .selos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px }
 .selo, .etiqueta {
   display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
@@ -166,6 +178,10 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
   border: 1px solid #5a6873; border-radius: 8px; padding: 8px 12px;
 }
 #texto::placeholder { color: #8f9ba5 }
+.contador {
+  margin: -8px 18px 10px; text-align: right; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.contador[data-alerta="true"] { color: var(--falha) }
 #mensagem button { width: auto; color: var(--ouro) }
 
 #comandos { display: grid; padding: 18px 20px; gap: 16px; align-content: start; overflow-y: auto; min-height: 0 }
@@ -269,6 +285,7 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
   .resposta .texto { font-size: 16px }
   .fala { max-width: 90% }
   #mensagem { padding: 10px 12px }
+  .contador { margin: -6px 12px 8px }
   #aviso { margin: 0 12px 10px }
   #desfazer { padding: 7px }
   #comandos { overflow: visible; padding: 14px }

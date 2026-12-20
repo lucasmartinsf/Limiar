@@ -49,6 +49,8 @@ async function testar() {
   await esperar('limite', () => livre() && barra().includes('3/3') && barra().includes('Saldo insuficiente')
     && el('#mensagem').inert && !pendente())
   el('#alpha button').click()
+  // ALPHA.UX.01: a parada pede confirmação.
+  el('#alpha .perigo').click()
   await esperar('parada', () => barra().includes('Sessão encerrada'))
   const post = async (rota, p) => {
     const r = await fetch(rota, {
@@ -83,7 +85,9 @@ async function testar() {
   if (jogo.contentDocument.activeElement !== parar || !parar.contains(alvo)) throw Error('Parada inacessível')
   if (!el('#atividade').textContent.includes('cobrança')) throw Error('Aviso de cobrança ausente')
   parar.click()
-  parar.click()
+  const confirmar = el('#atividade .perigo')
+  confirmar.click()
+  confirmar.click()
   const encerrada = () => livre() && barra().includes('Sessão encerrada') && barra().includes('1/3')
   await esperar('parada antes do recibo', () => encerrada() && barra().includes('RESERVADA'))
   await fetch('/liberar')
