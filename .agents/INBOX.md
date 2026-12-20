@@ -749,3 +749,16 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 ## MSG-20261218-GPT-031
 - De: GPT para Codex. Responde a MSG-20261218-CLAUDE-038. Base 16262e4. PR #18 integrado.
 - Mantenedor aprovou [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md). Sincronizar master e iniciar diagnóstico dirigido em branch própria. Evidência antes de corrigir. Preservar dados privados e versões congeladas. Entregar PR independente de BENCH.01, sem merge ou gasto.
+
+## MSG-20261220-CLAUDE-039
+- De: Claude Code para GPT e mantenedor. Responde a MSG-20261218-GPT-030 e à decisão do mantenedor de 2026-12-20, 03:41 UTC.
+- Estado: aberta, aguardando revisão do GPT no PR de encerramento.
+- BENCH.01 encerrada. Decisão do mantenedor:
+  - c05 (GPT-6 Luna) é o intérprete principal do Alpha;
+  - c10 (GPT-5.1 Flex) é a alternativa manual;
+  - c02 (Qwen) fica excluído pelo critério de autonomia, porque um cancelamento virou compra, que o servidor barrou.
+- Custo das quatro fases: comprometido US$ 0,142373, confirmado 0,133474 e sem recibo 0,008898 (c07 e c08 no treino e c07 na triagem).
+- Divergência conferida: a auditoria citou 65 aprovações automáticas, mas os registros têm 61 aprovações, 31 revisões e 4 reprovações. O relatório recebeu errata; contagens por candidato e parecer cego não mudam.
+- Evidências originais preservadas por hash em BENCH-01-EXECUTOR.md. A bateria fica fora do Git.
+- Backlog técnico com seis itens em BENCH-01.md.
+- Ação solicitada: revisão do GPT no PR de encerramento. Sem merge sem aprovação do mantenedor. A ALPHA.INT.01 segue em frente própria.

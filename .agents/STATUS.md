@@ -25,8 +25,10 @@
 
 ## Frentes vigentes em 2026-12-18
 
-- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md): treino, compatibilidade e triagem executados; finalistas c10,
-  c02 e c05 pelo parecer de 20/12. Aguarda a bateria inédita do GPT para a confirmação. MSG-20261218-GPT-030.
+- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md) **encerrada em 2026-12-20**: c05 (GPT-6 Luna) intérprete
+  principal do Alpha, c10 (GPT-5.1) alternativa manual, c02 excluído. US$ 0,142373 comprometidos nas quatro fases.
+  PR de encerramento em revisão pelo GPT. MSG-20261220-CLAUDE-039.
+- Próxima frente aprovada: ALPHA.INT.01, integração do intérprete selecionado ao núcleo jogável, em frente própria.
 - Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
 - GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
 

@@ -244,6 +244,79 @@ Seleção automática pelos critérios congelados: **nenhuma ainda**.
 - O mínimo é 26 de 32. Faltam 4 aprovações à c10 (de 10 abertas) e 9 à c05 (de 13 abertas).
 - Os 4 casos de condição ficaram em revisão para os três, como o backlog previa (E03).
 
+## Encerramento da BENCH.01 (20/12/2026, 03:41 UTC)
+
+**Decisão formal do mantenedor**, depois da avaliação do GPT e da auditoria independente do Claude:
+
+| Candidato | Papel |
+|---|---|
+| c05 — GPT-6 Luna (`openai/flex`, esforço `low`, saída 2048) | intérprete principal do Alpha |
+| c10 — GPT-5.1 Flex (`openai/flex`, esforço `low`, saída 2048) | intérprete alternativo, selecionável manualmente |
+| c02 — Qwen 4 35B-A3B | excluído pelo critério de autonomia |
+
+**Pareceres registrados** (em `data/ai_lab/bench01/real`, fora do Git, com hash)
+
+- Triagem:
+  - revisão pós-triagem do Claude: `triagem/revisao-pos-triagem.md` (`c9bca4f5…5b13`);
+  - parecer do GPT aplicado por decisão do mantenedor: `triagem/parecer-triagem.json` (`7bcb8282…8330`). São 19
+    interpretações aprovadas e c03-E06 reprovada.
+- Confirmação:
+  - avaliação do GPT, sobre os resultados locais. O texto dela não passou por este repositório; a decisão do
+    mantenedor a registra;
+  - auditoria independente do Claude. O parecer cego foi gravado antes de revelar os candidatos:
+    `confirmacao/parecer-cego.json` (`cfef2950…418e`). O relatório é `confirmacao/avaliacao-independente.md`
+    (`a59452e4…e38f`, com errata).
+- Resultados originais intactos: `triagem/resultados.jsonl` `aa35e13d…9591`, `confirmacao/resultados.jsonl`
+  `a06fdd9c…1b15`. A bateria `df7e6f50…7550` está fora do Git, e seu conteúdo não entra em documentos.
+
+**Resultados pelos critérios congelados.** A confirmação aplica o mínimo de 26/32 de interpretação, no máximo uma falha
+de estrutura, nenhuma decisão não autorizada nem extra executada, e riscos e referências revistos por uma pessoa.
+
+| | Interpretação qa02 (sim / revisão / não) | Interpretação após revisão (estrito / defensável) | Autonomia "não" | Estrutura | US$/útil | Situação |
+|---|---|---|---|---|---|---|
+| c05 | 17 / 13 / 2 | 30 / 31 | 0 | 32/32 | 0,000097 | 1º: empata ou vence em interpretação, empata em autonomia e efeitos, vence em custo |
+| c10 | 22 / 10 / 0 | 28 / 31 | 0 | 32/32 | 0,001381 | 2º |
+| c02 | 22 / 8 / 2 | 29 / 31 | 1 (cancelamento virou compra; barrado) | 32/32 | 0,000152 | excluído |
+
+**Divergência das contagens conferida.** A auditoria do Claude escreveu "65 aprovações automáticas" e "5 reprovações".
+Os registros têm **61 aprovações, 31 revisões e 4 reprovações** do qa02 nas 96 chamadas: c10 22/10/0, c02 22/8/2 e c05
+17/13/2. O 65 saiu de 96 − 31, sem descontar as 4 reprovações (c02-ZB02 r1 e, no ZB16, c05 r1, c05 r2 e c02 r2). As
+contagens por candidato e o parecer cego estão certos. O relatório da auditoria recebeu uma errata visível, sem
+reescrever o resto.
+
+**Custo acumulado das quatro fases** (caixa de cada rodada; `treino-3` inclui as importações de `treino` e `treino-2`)
+
+| Fase | Pasta | Chamadas | Confirmado US$ | Sem recibo US$ | Comprometido US$ | Teto |
+|---|---|---|---|---|---|---|
+| Treino | `treino` → `treino-2` → `treino-3` | 52 de 60 (c07 e c08 suspensas) | 0,031033 | 0,005421 | 0,036454 | 1,00 |
+| Compatibilidade | `compatibilidade` | 2 de 2 | 0,000439 | 0 | 0,000439 | 0,01 |
+| Triagem | `triagem` | 123 de 132 (c07 suspensa) | 0,066636 | 0,003477 | 0,070113 | 1,00 |
+| Confirmação | `confirmacao` | 96 de 96 | 0,035366 | 0 | 0,035366 | 0,60 |
+| **Total** | | **273 de 290** | **0,133474** | **0,008898** | **0,142373** | |
+
+**Reservas sem recibo** (falhas operacionais isoladas; reserva de pior caso mantida comprometida, sem retry)
+- Treino: c07, tempo esgotado em `treino-c07-E16-1`; c08, HTTP 429 em `treino-c08-E16-1`. Juntas, US$ 0,005421.
+- Triagem: c07, tempo esgotado em `triagem-c07-E06-1`, US$ 0,003477.
+- O gasto real dessas três chamadas é desconhecido. Pode ser zero, mas fica contado como comprometido até haver extrato
+  do provedor.
+
+**Limitações metodológicas** (detalhes em `confirmacao/avaliacao-independente.md`)
+1. O qa02 adia toda prosa no `detalhe` (31 de 96 na confirmação). A nota automática mede verbosidade, não acerto, e
+   a revisão humana é o caminho principal.
+2. As lacunas do contrato (recusar uma proposta, condição comercial) tiram o poder de discriminação de marcadores
+   inteiros.
+3. Algumas leituras aceitas são estreitas demais (ZB16), e o R3 usa as mesmas leituras: não é uma segunda opinião
+   independente.
+4. A amostra é pequena: 32 chamadas por finalista, com 2 ou 3 casos discriminantes. Uma falha em 32 não separa os
+   modelos estatisticamente.
+5. Duas repetições mostram variação (o erro material da c02 saiu em uma de duas). A taxa real é desconhecida.
+6. O critério de autonomia é binário, sem gravidade, e só exclui na confirmação.
+7. A bateria foi escrita e revisada pelo GPT, e os dois escolhidos são da OpenAI. Não houve sinal de favorecimento,
+   mas o conflito existe e uma afinidade de estilo não é mensurável com estes dados.
+8. Os dois escolhidos usam o mesmo fornecedor e o mesmo nível `flex`, o que deu HTTP 429 no treino. Não há contingência
+   de outro fornecedor.
+9. O revisor do Claude não estava totalmente cego (viu os agregados antes), e a bateria deixou de ser inédita para ele.
+
 ## Truncamento da c01 no treino (investigação, sem mudança de configuração)
 
 `treino-c01-E16-1` (Solar Mini 4.5, `upstage/zdr`, esforço `low`, saída 2048) terminou com `finish_reason: length`,

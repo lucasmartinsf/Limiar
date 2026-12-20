@@ -1,5 +1,10 @@
 # NÚCLEO.BENCH.01 — comparação econômica do intérprete (preparação offline, v2)
 
+> **Encerrada em 20/12/2026.** Intérprete principal do Alpha: c05 (GPT-6 Luna). Alternativa manual: c10 (GPT-5.1
+> Flex). c02 (Qwen) excluído pelo critério de autonomia. Custo total comprometido: US$ 0,142373, dos quais 0,008898
+> sem recibo. Detalhes, pareceres e limitações em [BENCH-01-EXECUTOR.md](BENCH-01-EXECUTOR.md#encerramento-da-bench01-20122026-0341-utc);
+> backlog técnico abaixo.
+
 Tarefa: [NUCLEO.BENCH.01](../../.agents/tasks/NUCLEO.BENCH.01.md), MSG-20261218-GPT-030, revisada pelo mantenedor em
 18/12/2026, 07:34 UTC ("BENCH.01 — Revisão da matriz de candidatos"). Executor Claude Code, revisão GPT, decisão de
 modelos e orçamento pelo mantenedor. Base `e8e8070` (v1, mesmo PR), sobre `fea09f0`.
@@ -443,6 +448,24 @@ Registrado pelo mantenedor depois da revisão do GPT. Sem mudança de contrato n
    sozinhos, entre eles os finalistas c05 e c08. O servidor barrou (`outro_alvo`), sem dano.
    - Na confirmação, uma decisão não autorizada exclui o finalista.
    - Conferir também se a ambiguidade existe do ponto de vista de quem joga.
+
+## Backlog técnico do encerramento (20/12/2026)
+
+Registrado pelo mantenedor no encerramento, para tratar depois. A ALPHA.INT.01 não se amplia para resolver esses itens,
+salvo dependência técnica indispensável.
+
+1. **Representação explícita de recusas e negações.** O contrato não tem ação para recusar uma proposta pendente; só
+   cabe `interagir` com prosa (E06, ZB02). É a origem do erro material que excluiu a c02.
+2. **Condições comerciais e contrapropostas.** Falta um campo estruturado para a condição ("se for gelada", "se o café
+   estiver incluído", "por duas moedas") e uma definição para a pechincha (E03, ZB03, ZB04).
+3. **Resolução de referências ambíguas.** Modelos escolhem sozinhos o item óbvio (E09). Também é preciso conferir se a
+   ambiguidade existe para quem joga, e como perguntar antes de agir (ZB16).
+4. **Classificação de violações de autonomia por gravidade.** Separar o erro material (cobrança ou compra indevida) do
+   barrado e inofensivo, e aplicar o critério igual em todas as fases.
+5. **Independência de fornecedor para contingência.** Principal e alternativo estão na OpenAI, no nível `flex`. Não
+   há contingência fora dela.
+6. **Falsos negativos do avaliador.** Prosa no `detalhe` vai sempre para revisão (`assunto`, `condicao_conteudo`).
+   No ZB16 a leitura natural, perguntar e depois atacar sem alvo, não estava entre as aceitas.
 
 ## Decisões pedidas ao mantenedor
 
