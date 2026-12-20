@@ -40,3 +40,12 @@ Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o
   principal e GPT-5.1 alternativo na sessão da JOGO.01, falhas e telemetria. Entrega offline, US$ 0. Correções da
   revisão GPT em `d8ea4de`; branch sincronizada com a master após o PR #23. Aguarda revisão incremental (PR #24,
   MSG-20261220-CLAUDE-040). [Relatório](../limiar-nucleo/docs/ALPHA-INT-01.md).
+
+## Alpha — distribuição de 20/12/2026
+
+ALPHA.INT.01 revisada e integrada pelo PR #24 em `5ba6157`. Lucas autorizou trabalho paralelo a partir dessa base.
+
+- Claude Code — [ALPHA.UX.01](https://github.com/lucasmartinsf/Limiar/issues/25), interface e validação visual.
+- Codex — [ALPHA.REG.01](https://github.com/lucasmartinsf/Limiar/issues/26), novos testes de autonomia e cobrança.
+- GPT coordena os registros e revisa os PRs. Branches separadas, sem intervenção cruzada, dados sintéticos e US$ 0.
+- ALPHA.PLAY.01 aguarda disponibilidade de Lucas. Não abrir sessão real com esta atribuição.
