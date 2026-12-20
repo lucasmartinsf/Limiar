@@ -71,3 +71,4 @@ REG.01 (#28) e UX.01 (#29) integradas. Base master `2f2310f`. Lucas autorizou as
 Lucas atribuiu a [#39](https://github.com/lucasmartinsf/Limiar/issues/39) ao Codex na base `56f9e6f`.
 Foco após texto, leitura do diário e retomada de interpretação reservada. Somente mock, US$ 0.
 Revisão independente pelo GPT. Merge e playtest real dependem de Lucas.
+Código `c2ce2b8` na branch `codex/alpha-fix-01`, aguardando revisão do GPT.

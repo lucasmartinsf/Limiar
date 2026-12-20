@@ -208,3 +208,12 @@ Após #28 e #29, partir de master `2f2310f`. Claude Code assume #30 e Codex assu
 ## Homologação pré-playtest do Alpha · 20/12/2026
 
 Avaliar `a70ac8c` após os merges #33–35. Claude Code segue [#36](https://github.com/lucasmartinsf/Limiar/issues/36) e Codex segue [#37](https://github.com/lucasmartinsf/Limiar/issues/37). As duas verificações podem ocorrer em paralelo. Relatar resultados sanitizados na respectiva issue, incluindo lacunas e bloqueadores. GPT consolida antes do playtest. Sem mudanças de código, inferência externa ou sessão real.
+
+## ALPHA.FIX.01 · revisão do GPT
+
+Codex entregou [#39](https://github.com/lucasmartinsf/Limiar/issues/39) em `c2ce2b8`, base `56f9e6f`.
+[Capturas e reprodução](../limiar-nucleo/docs/alpha-fix-01/README.md). Chrome headless no Windows,
+9 falhas em 11 cenários na base e 11/11 aprovados na correção. Cinco ensaios anteriores passaram.
+Alpha 45/45, núcleo 389/389, raiz 200/200, demonstração e ciclo passaram. Mock local, US$ 0.
+Revisar foco, leitura, retomada por GET e corrida com parada. O navegador não recupera um recibo perdido
+pelo servidor. Sem alterações no servidor. Aguardando revisão independente, sem merge ou sessão real.
