@@ -25,7 +25,8 @@
 
 ## Frentes vigentes em 2026-12-18
 
-- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md), preparação offline. MSG-20261218-GPT-030.
+- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md): treino, compatibilidade e triagem executados; finalistas c10,
+  c02 e c05 pelo parecer de 20/12. Aguarda a bateria inédita do GPT para a confirmação. MSG-20261218-GPT-030.
 - Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
 - GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
 

@@ -159,6 +159,59 @@ raciocínio. Total das três fases sem a compatibilidade: estimativa 0,225, pior
 
 Ordem proposta, depois da aprovação: compatibilidade; revisão do resultado de c01 e c04; triagem.
 
+## Compatibilidade e triagem (19/12/2026)
+
+- **Compatibilidade** (`real/compatibilidade`, 02:38 UTC): c01 e c04 terminaram completas e certas no E01.
+  - c01 sem raciocínio: 61 tokens, 2,0 s.
+  - c04 ainda raciocina por padrão: 1.925 de 2.006 tokens, 24,4 s.
+  - Custo US$ 0,000439.
+- **Triagem** (`real/triagem`, 02:40 UTC, matriz `a47797dd…88cc`): 123 de 132 chamadas.
+  - c07 suspensa por tempo esgotado no E06, sozinha.
+  - Nenhum erro crítico nem dano; nenhum 429 nem fallback.
+  - Confirmado US$ 0,066636; comprometido US$ 0,070113.
+  - Proposta automática: c10, c02, c08, com corte c08/c11 e 20 interpretações em revisão.
+
+## Parecer pós-triagem e finalistas (20/12/2026, 01:33 UTC)
+
+Revisão offline das pendências (`real/triagem/revisao-pos-triagem.md`), seguida da revisão independente do GPT e da
+decisão do mantenedor:
+
+- **Aprovadas** as 19 interpretações em revisão semanticamente compatíveis, inclusive **c05-E15**, aprovada
+  explicitamente. Todas são leituras aceitas com a fala do jogador no `detalhe`.
+- **Reprovada** c03-E06 (`naoSuportada`: não registra a recusa da compra pendente).
+
+O parecer fica à parte, em `real/triagem/parecer-triagem.json`:
+- SHA-256 `7bcb8282bf55e3ab2a91dba89391a85d75fcae7b5349f0c75252e8d9947b8330`;
+- versão `bench01-parecer-triagem.1`;
+- traz o hash de `resultados.jsonl`, que não mudou (`aa35e13d…9591`).
+
+Avaliador, matriz, critérios e resultados originais ficam como estão. Com o parecer aplicado a uma cópia das linhas,
+`resumir` e `selecionar` congelados dão:
+
+| Ordem | Cand. | Interpretação | Autonomia "não" | Efeitos | US$/útil | Lat. med / P95 |
+|---|---|---|---|---|---|---|
+| 1 | c10 | 11 | 0 | 10 | 0,000993 | 1,6 / 2,3 s |
+| 2 | c02 | 10 | 0 | 9 | 0,000123 | 2,7 / 7,4 s |
+| 3 | **c05** | 10 | 1 | 10 | **0,000078** | 2,7 / 11,0 s |
+| 4 | c08 | 10 | 1 | 10 | 0,000279 | 3,2 / 4,7 s |
+| 5 | c11 | 9 | 1 | 10 | 0,000997 | 1,5 / 2,7 s |
+
+**Finalistas: c10, c02 e c05.**
+- c05 e c08 empatam nos três primeiros critérios; c05 passa pelo custo por interação útil.
+- `selecionar` ainda marca c08 no corte, porque a regra compara interpretações e revisões abertas. Não sobra revisão
+  aberta: é o empate, decidido pelo desempate congelado.
+- Fora da ordem: c03 e c04 (truncamento) e c07 (execução incompleta).
+
+**Previsão da confirmação com os finalistas reais** (`planoCustos`, cotação vigente, maior pedido público): 96
+chamadas, 32 por finalista.
+- Estimativa US$ 0,058, conservadora 0,434, **pior caso 0,557**. Com os três mais caros eram 0,134 / 0,929 / 1,205.
+- Pior caso por chamada: c10 US$ 0,01509 (0,483 nas 32), c02 0,00132 (0,042), c05 0,00100 (0,032).
+- Cabem nos limites aprovados: US$ 0,025 por chamada, 0,50 por candidato e 1,25 na rodada.
+- **Folga da c10:** com pedidos maiores, o pior caso cresce. Se o maior pedido da bateria passar de cerca de 8.100
+  bytes (12% acima do maior público), a c10 passa de US$ 0,50 no pior caso. O tamanho é medido antes de qualquer
+  envio.
+- Teto proposto para a confirmação: **US$ 0,60**, a aprovar.
+
 ## Truncamento da c01 no treino (investigação, sem mudança de configuração)
 
 `treino-c01-E16-1` (Solar Mini 4.5, `upstage/zdr`, esforço `low`, saída 2048) terminou com `finish_reason: length`,
@@ -322,7 +375,10 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
    para 32 × a soma do pior caso por chamada dos três (tabela de custos em [BENCH-01.md](BENCH-01.md)), nunca acima de
    1,25.
 
-4. Confirmação (96 chamadas, teto US$ 1,25 ou o limite recalculado), com a bateria inédita do GPT e o hash registrado:
+   **Feito** em `real/triagem`; finalistas c10, c02 e c05 pelo parecer de 20/12 (acima).
+
+4. Confirmação (96 chamadas; pior caso US$ 0,557 com os finalistas, teto proposto US$ 0,60), com a bateria inédita do
+   GPT e o hash registrado (`--candidatos c10,c02,c05`):
 
    ```powershell
    & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase confirmacao --candidatos cXX,cYY,cZZ --bateria data/ai_lab/bench01/bateria-confirmacao.json --hash <sha256 registrado> --destino data/ai_lab/bench01/real/confirmacao --teto 1.25

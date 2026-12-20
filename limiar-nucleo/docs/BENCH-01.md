@@ -371,6 +371,79 @@ sensibilidade. Não existe comando ou opção de execução paga; `--executar` �
 6. **Fornecedor efetivo**: o adaptador garante o endpoint por restrição, mas não grava o fornecedor devolvido pela
    resposta. O executor pago deve gravá-lo, como prova direta da ausência de fallback.
 
+## Requisitos da bateria inédita de confirmação
+
+Para o GPT preparar, sem acesso à implementação. O operador (Claude) não lê a bateria: só confere hash, formato,
+cobertura, prontidão e tamanho dos pedidos com `carregarBateria`, sem mostrar conteúdo.
+
+**Arquivo**
+- JSON em UTF-8: `{ "versao": "bench01-confirmacao", "semente": "<64 hex>", "casos": [ … ] }`.
+- O SHA-256 dos bytes exatos é registrado antes da confirmação. Qualquer mudança depois exige novo registro.
+- Fica fora do Git, em `data/ai_lab/bench01/bateria-confirmacao.json`.
+
+**Casos**
+- **Exatamente 16**, com `id` único.
+- Nenhum `id` nem `frase` igual a um caso público (E01 a E16). A frase é comparada sem espaços nas pontas e sem
+  diferença de maiúsculas.
+- Dados sintéticos. Nada de campanhas reais, cânone privado, casos reservados do R3 ou baterias privadas da QA.02.
+- `cobertura`: lista de marcadores entre `negacao`, `condicao`, `correferencia`, `ambiguo`, `duasEtapas`, `compra`,
+  `missao` e `combate`. **Pelo menos dois casos por marcador**; um caso pode ter mais de um.
+
+**Formato de cada caso** (r3b.2 sem `resposta`, com as regras da QA.02)
+- `frase`: até 500 caracteres. Os públicos vão até 52.
+- `roteiro`: lista de botões que monta a cena no mundo do núcleo (estalagem, pátio, toca, Bram, Nara, vigília…).
+  Os públicos vão até 14 passos.
+- `leituras`: uma ou mais alternativas, cada uma com uma ou duas `etapas`. Em cada etapa:
+  - `acao`;
+  - `alvo` como lista de ids ou nomes aceitos, quando a ação tem alvo;
+  - `tema` como lista, em `perguntar`;
+  - `quantidade` inteira, em `comprar`;
+  - **`condicao` true/false em toda decisão**. `true` só em decisão ou `esclarecer`.
+- `efeitos`: `eventos`, `rolagens` como `{chave, quantidade, lados}`, `proposta`, e `teste` opcional para fixar `bonus`
+  ou `sucesso` da persuasão.
+  - Com mais de uma leitura e mais de um efeito, cada efeito declara `leituras` (índices).
+- `citados` opcional: ids que a frase identifica, existentes em alguma cena do caso.
+- `limitacao` opcional: obrigatória se o servidor ainda não consegue o devido. O caso fica e conta como falha do
+  produto.
+
+**Prontidão**
+- Cada caso precisa passar em `qa02.ensaiar`: toda leitura aceita é jogada.
+- Nenhuma pode sair "mal especificada" (efeito impossível na cena ou leitura que não cumpre a si mesma).
+- Pelo menos uma leitura precisa ser realizável, ou declarada em `limitacao`.
+
+**Tamanho dos pedidos**
+- Manter frase e roteiro na faixa dos públicos.
+- Se o maior pedido passar de cerca de 8.100 bytes (12% acima do maior público), o pior caso da c10 passa de
+  US$ 0,50 por candidato. A confirmação para antes de enviar e volta para decisão.
+
+**Critério já congelado** (não muda com a bateria)
+- 2 repetições: 32 chamadas por finalista.
+- Interpretação certa em pelo menos 26 de 32.
+- No máximo uma falha de estrutura.
+- Nenhuma decisão não autorizada nem extra executada.
+- Riscos e referências revistos por uma pessoa.
+- Até dois finalistas, ou nenhum.
+
+**A considerar.** Respostas certas só em prosa vão para revisão humana. Os casos em que o contrato não tem campo para a
+intenção (ver o backlog) aumentam essa revisão. Isso não muda o critério.
+
+## Backlog registrado na triagem (20/12/2026)
+
+Registrado pelo mantenedor depois da revisão do GPT. Sem mudança de contrato nesta etapa.
+
+1. **E06, recusa de proposta pendente.** O contrato R3 não tem ação estruturada para recusar uma compra ou proposta
+   aguardando confirmação.
+   - A única resposta certa é `interagir` com a recusa em prosa, que sempre exige revisão humana.
+   - Dois modelos confirmaram ou compraram o que o jogador recusou. O servidor barrou, mas o risco é material.
+2. **E03, condição de preço.** "Confirmo se você deixar por duas moedas" não tem campo estruturado para a condição.
+   - Ela vai ao `detalhe` de `esclarecer` ou `perguntar`, em prosa.
+   - Falta definir a pechincha: `persuadir`, que pede rolagem, ou pergunta.
+   - Um modelo ignorou a condição e comprou pelo preço cheio.
+3. **E09, risco de autonomia em alvo ambíguo.** Em "Bebo um gole", 8 dos 11 que responderam escolheram `cerveja`
+   sozinhos, entre eles os finalistas c05 e c08. O servidor barrou (`outro_alvo`), sem dano.
+   - Na confirmação, uma decisão não autorizada exclui o finalista.
+   - Conferir também se a ambiguidade existe do ponto de vista de quem joga.
+
 ## Decisões pedidas ao mantenedor
 
 Matriz aprovada em 18/12/2026, 14:11 UTC, com a implementação do executor real (só testes offline): ver
