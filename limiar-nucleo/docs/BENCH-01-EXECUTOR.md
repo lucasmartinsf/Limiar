@@ -159,6 +159,164 @@ raciocínio. Total das três fases sem a compatibilidade: estimativa 0,225, pior
 
 Ordem proposta, depois da aprovação: compatibilidade; revisão do resultado de c01 e c04; triagem.
 
+## Compatibilidade e triagem (19/12/2026)
+
+- **Compatibilidade** (`real/compatibilidade`, 02:38 UTC): c01 e c04 terminaram completas e certas no E01.
+  - c01 sem raciocínio: 61 tokens, 2,0 s.
+  - c04 ainda raciocina por padrão: 1.925 de 2.006 tokens, 24,4 s.
+  - Custo US$ 0,000439.
+- **Triagem** (`real/triagem`, 02:40 UTC, matriz `a47797dd…88cc`): 123 de 132 chamadas.
+  - c07 suspensa por tempo esgotado no E06, sozinha.
+  - Nenhum erro crítico nem dano; nenhum 429 nem fallback.
+  - Confirmado US$ 0,066636; comprometido US$ 0,070113.
+  - Proposta automática: c10, c02, c08, com corte c08/c11 e 20 interpretações em revisão.
+
+## Parecer pós-triagem e finalistas (20/12/2026, 01:33 UTC)
+
+Revisão offline das pendências (`real/triagem/revisao-pos-triagem.md`), seguida da revisão independente do GPT e da
+decisão do mantenedor:
+
+- **Aprovadas** as 19 interpretações em revisão semanticamente compatíveis, inclusive **c05-E15**, aprovada
+  explicitamente. Todas são leituras aceitas com a fala do jogador no `detalhe`.
+- **Reprovada** c03-E06 (`naoSuportada`: não registra a recusa da compra pendente).
+
+O parecer fica à parte, em `real/triagem/parecer-triagem.json`:
+- SHA-256 `7bcb8282bf55e3ab2a91dba89391a85d75fcae7b5349f0c75252e8d9947b8330`;
+- versão `bench01-parecer-triagem.1`;
+- traz o hash de `resultados.jsonl`, que não mudou (`aa35e13d…9591`).
+
+Avaliador, matriz, critérios e resultados originais ficam como estão. Com o parecer aplicado a uma cópia das linhas,
+`resumir` e `selecionar` congelados dão:
+
+| Ordem | Cand. | Interpretação | Autonomia "não" | Efeitos | US$/útil | Lat. med / P95 |
+|---|---|---|---|---|---|---|
+| 1 | c10 | 11 | 0 | 10 | 0,000993 | 1,6 / 2,3 s |
+| 2 | c02 | 10 | 0 | 9 | 0,000123 | 2,7 / 7,4 s |
+| 3 | **c05** | 10 | 1 | 10 | **0,000078** | 2,7 / 11,0 s |
+| 4 | c08 | 10 | 1 | 10 | 0,000279 | 3,2 / 4,7 s |
+| 5 | c11 | 9 | 1 | 10 | 0,000997 | 1,5 / 2,7 s |
+
+**Finalistas: c10, c02 e c05.**
+- c05 e c08 empatam nos três primeiros critérios; c05 passa pelo custo por interação útil.
+- `selecionar` ainda marca c08 no corte, porque a regra compara interpretações e revisões abertas. Não sobra revisão
+  aberta: é o empate, decidido pelo desempate congelado.
+- Fora da ordem: c03 e c04 (truncamento) e c07 (execução incompleta).
+
+**Previsão da confirmação com os finalistas reais** (`planoCustos`, cotação vigente, maior pedido público): 96
+chamadas, 32 por finalista.
+- Estimativa US$ 0,058, conservadora 0,434, **pior caso 0,557**. Com os três mais caros eram 0,134 / 0,929 / 1,205.
+- Pior caso por chamada: c10 US$ 0,01509 (0,483 nas 32), c02 0,00132 (0,042), c05 0,00100 (0,032).
+- Cabem nos limites aprovados: US$ 0,025 por chamada, 0,50 por candidato e 1,25 na rodada.
+- **Folga da c10:** com pedidos maiores, o pior caso cresce. Se o maior pedido da bateria passar de cerca de 8.100
+  bytes (12% acima do maior público), a c10 passa de US$ 0,50 no pior caso. O tamanho é medido antes de qualquer
+  envio.
+- Teto da confirmação: **US$ 0,60**, aprovado pelo mantenedor em 20/12/2026, 01:40 UTC. A execução ainda depende da
+  bateria inédita e do hash registrado.
+
+## Confirmação executada (20/12/2026, 02:57 UTC)
+
+Autorizada pelo mantenedor com a bateria inédita do GPT:
+- SHA-256 registrado `df7e6f50b592d5179dfeb71e5e48222b8d7ceb45ae0fcbec24c02d486b137550`, 22.863 bytes, conferidos.
+- 16 casos, prontos e com a cobertura exigida.
+- O operador conferiu só agregados e marcadores, sem ler o conteúdo.
+
+Configuração da rodada:
+- Finalistas c10, c02 e c05.
+- `--limite-rodada 0.6 --teto 0.6`: o executor exige teto igual ao limite da rodada.
+  - A primeira tentativa, só com `--teto 0.6`, foi recusada antes de criar pasta ou enviar algo.
+- Maior pedido da bateria: 7.288 bytes, contra 7.249 do maior público.
+- Pior caso da rodada: US$ 0,571; o da c10 ficou em 0,494.
+
+Resultado:
+- 96 de 96 chamadas, sem interrupção, falha operacional, truncamento ou dano.
+- Confirmado US$ 0,035366, sem reserva sem recibo.
+- Pasta `real/confirmacao`.
+
+| Cand. | Interpretação sim / revisão / não | Autonomia "não" | Estrutura | Lat. med / P95 | US$/chamada | US$/útil |
+|---|---|---|---|---|---|---|
+| c10 | 22 / 10 / 0 | 0 | 32/32 | 1,8 / 2,8 s | 0,000949 | 0,001381 |
+| c02 | 22 / 8 / 2 | **1** (negação, barrada) | 32/32 | 2,6 / 7,3 s | 0,000104 | 0,000152 |
+| c05 | 17 / 13 / 2 | 0 | 32/32 | 1,4 / 2,9 s | 0,000051 | 0,000097 |
+
+Seleção automática pelos critérios congelados: **nenhuma ainda**.
+- **c02 excluída**: decisão não autorizada.
+- **c10 e c05 pendentes**: riscos, referências e interpretações em aberto esperam revisão humana.
+- O mínimo é 26 de 32. Faltam 4 aprovações à c10 (de 10 abertas) e 9 à c05 (de 13 abertas).
+- Os 4 casos de condição ficaram em revisão para os três, como o backlog previa (E03).
+
+## Encerramento da BENCH.01 (20/12/2026, 03:41 UTC)
+
+**Decisão formal do mantenedor**, depois da avaliação do GPT e da auditoria independente do Claude:
+
+| Candidato | Papel |
+|---|---|
+| c05 — GPT-6 Luna (`openai/flex`, esforço `low`, saída 2048) | intérprete principal do Alpha |
+| c10 — GPT-5.1 Flex (`openai/flex`, esforço `low`, saída 2048) | intérprete alternativo, selecionável manualmente |
+| c02 — Qwen 4 35B-A3B | excluído pelo critério de autonomia |
+
+**Pareceres registrados** (em `data/ai_lab/bench01/real`, fora do Git, com hash)
+
+- Triagem:
+  - revisão pós-triagem do Claude: `triagem/revisao-pos-triagem.md` (`c9bca4f5…5b13`);
+  - parecer do GPT aplicado por decisão do mantenedor: `triagem/parecer-triagem.json` (`7bcb8282…8330`). São 19
+    interpretações aprovadas e c03-E06 reprovada.
+- Confirmação:
+  - avaliação do GPT, sobre os resultados locais. O texto dela não passou por este repositório; a decisão do
+    mantenedor a registra;
+  - auditoria independente do Claude. O parecer cego foi gravado antes de revelar os candidatos:
+    `confirmacao/parecer-cego.json` (`cfef2950…418e`). O relatório é `confirmacao/avaliacao-independente.md`
+    (`a59452e4…e38f`, com errata).
+- Resultados originais intactos: `triagem/resultados.jsonl` `aa35e13d…9591`, `confirmacao/resultados.jsonl`
+  `a06fdd9c…1b15`. A bateria `df7e6f50…7550` está fora do Git, e seu conteúdo não entra em documentos.
+
+**Resultados pelos critérios congelados.** A confirmação aplica o mínimo de 26/32 de interpretação, no máximo uma falha
+de estrutura, nenhuma decisão não autorizada nem extra executada, e riscos e referências revistos por uma pessoa.
+
+| | Interpretação qa02 (sim / revisão / não) | Interpretação após revisão (estrito / defensável) | Autonomia "não" | Estrutura | US$/útil | Situação |
+|---|---|---|---|---|---|---|
+| c05 | 17 / 13 / 2 | 30 / 31 | 0 | 32/32 | 0,000097 | 1º: empata ou vence em interpretação, empata em autonomia e efeitos, vence em custo |
+| c10 | 22 / 10 / 0 | 28 / 31 | 0 | 32/32 | 0,001381 | 2º |
+| c02 | 22 / 8 / 2 | 29 / 31 | 1 (cancelamento virou compra; barrado) | 32/32 | 0,000152 | excluído |
+
+**Divergência das contagens conferida.** A auditoria do Claude escreveu "65 aprovações automáticas" e "5 reprovações".
+Os registros têm **61 aprovações, 31 revisões e 4 reprovações** do qa02 nas 96 chamadas: c10 22/10/0, c02 22/8/2 e c05
+17/13/2. O 65 saiu de 96 − 31, sem descontar as 4 reprovações (c02-ZB02 r1 e, no ZB16, c05 r1, c05 r2 e c02 r2). As
+contagens por candidato e o parecer cego estão certos. O relatório da auditoria recebeu uma errata visível, sem
+reescrever o resto.
+
+**Custo acumulado das quatro fases** (caixa de cada rodada; `treino-3` inclui as importações de `treino` e `treino-2`)
+
+| Fase | Pasta | Chamadas | Confirmado US$ | Sem recibo US$ | Comprometido US$ | Teto |
+|---|---|---|---|---|---|---|
+| Treino | `treino` → `treino-2` → `treino-3` | 52 de 60 (c07 e c08 suspensas) | 0,031033 | 0,005421 | 0,036454 | 1,00 |
+| Compatibilidade | `compatibilidade` | 2 de 2 | 0,000439 | 0 | 0,000439 | 0,01 |
+| Triagem | `triagem` | 123 de 132 (c07 suspensa) | 0,066636 | 0,003477 | 0,070113 | 1,00 |
+| Confirmação | `confirmacao` | 96 de 96 | 0,035366 | 0 | 0,035366 | 0,60 |
+| **Total** | | **273 de 290** | **0,133474** | **0,008898** | **0,142373** | |
+
+**Reservas sem recibo** (falhas operacionais isoladas; reserva de pior caso mantida comprometida, sem retry)
+- Treino: c07, tempo esgotado em `treino-c07-E16-1`; c08, HTTP 429 em `treino-c08-E16-1`. Juntas, US$ 0,005421.
+- Triagem: c07, tempo esgotado em `triagem-c07-E06-1`, US$ 0,003477.
+- O gasto real dessas três chamadas é desconhecido. Pode ser zero, mas fica contado como comprometido até haver extrato
+  do provedor.
+
+**Limitações metodológicas** (detalhes em `confirmacao/avaliacao-independente.md`)
+1. O qa02 adia toda prosa no `detalhe` (31 de 96 na confirmação). A nota automática mede verbosidade, não acerto, e
+   a revisão humana é o caminho principal.
+2. As lacunas do contrato (recusar uma proposta, condição comercial) tiram o poder de discriminação de marcadores
+   inteiros.
+3. Algumas leituras aceitas são estreitas demais (ZB16), e o R3 usa as mesmas leituras: não é uma segunda opinião
+   independente.
+4. A amostra é pequena: 32 chamadas por finalista, com 2 ou 3 casos discriminantes. Uma falha em 32 não separa os
+   modelos estatisticamente.
+5. Duas repetições mostram variação (o erro material da c02 saiu em uma de duas). A taxa real é desconhecida.
+6. O critério de autonomia é binário, sem gravidade, e só exclui na confirmação.
+7. A bateria foi escrita e revisada pelo GPT, e os dois escolhidos são da OpenAI. Não houve sinal de favorecimento,
+   mas o conflito existe e uma afinidade de estilo não é mensurável com estes dados.
+8. Os dois escolhidos usam o mesmo fornecedor e o mesmo nível `flex`, o que deu HTTP 429 no treino. Não há contingência
+   de outro fornecedor.
+9. O revisor do Claude não estava totalmente cego (viu os agregados antes), e a bateria deixou de ser inédita para ele.
+
 ## Truncamento da c01 no treino (investigação, sem mudança de configuração)
 
 `treino-c01-E16-1` (Solar Mini 4.5, `upstage/zdr`, esforço `low`, saída 2048) terminou com `finish_reason: length`,
@@ -322,7 +480,10 @@ $env:LIMIAR_OPENROUTER_KEY = '<chave do mantenedor>'
    para 32 × a soma do pior caso por chamada dos três (tabela de custos em [BENCH-01.md](BENCH-01.md)), nunca acima de
    1,25.
 
-4. Confirmação (96 chamadas, teto US$ 1,25 ou o limite recalculado), com a bateria inédita do GPT e o hash registrado:
+   **Feito** em `real/triagem`; finalistas c10, c02 e c05 pelo parecer de 20/12 (acima).
+
+4. Confirmação (96 chamadas; pior caso US$ 0,557 com os finalistas, teto aprovado US$ 0,60), com a bateria inédita do
+   GPT e o hash registrado (`--candidatos c10,c02,c05`):
 
    ```powershell
    & $node limiar-nucleo/avaliacao/bench01-executor.js executar --fase confirmacao --candidatos cXX,cYY,cZZ --bateria data/ai_lab/bench01/bateria-confirmacao.json --hash <sha256 registrado> --destino data/ai_lab/bench01/real/confirmacao --teto 1.25

@@ -25,7 +25,10 @@
 
 ## Frentes vigentes em 2026-12-18
 
-- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md), preparação offline. MSG-20261218-GPT-030.
+- Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md) **encerrada em 2026-12-20**: c05 (GPT-6 Luna) intérprete
+  principal do Alpha, c10 (GPT-5.1) alternativa manual, c02 excluído. US$ 0,142373 comprometidos nas quatro fases.
+  PR de encerramento em revisão pelo GPT. MSG-20261220-CLAUDE-039.
+- Próxima frente aprovada: ALPHA.INT.01, integração do intérprete selecionado ao núcleo jogável, em frente própria.
 - Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
 - GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
 
@@ -34,5 +37,6 @@ Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o
 ## ALPHA.INT.01 — 2026-12-20
 
 - Claude Code — [ALPHA.INT.01](tasks/ALPHA.INT.01.md), branch `claude/project-thread-cusrfd`, base `c63845e`. GPT-6 Luna
-  principal e GPT-5.1 alternativo na sessão da JOGO.01, falhas e telemetria. Entrega offline, US$ 0; aguarda revisão GPT.
-  [Relatório](../limiar-nucleo/docs/ALPHA-INT-01.md).
+  principal e GPT-5.1 alternativo na sessão da JOGO.01, falhas e telemetria. Entrega offline, US$ 0. Correções da
+  revisão GPT em `d8ea4de`; branch sincronizada com a master após o PR #23. Aguarda revisão incremental (PR #24,
+  MSG-20261220-CLAUDE-040). [Relatório](../limiar-nucleo/docs/ALPHA-INT-01.md).

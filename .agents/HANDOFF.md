@@ -191,5 +191,5 @@ Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master 
   o resto bloqueia com a reserva retida. Rede sem retorno agora bloqueia. Gateway, adaptador e intérprete intactos.
 - Testes: 7 novos (os três da revisão, 500 de outro fornecedor, rede, tempo esgotado comprovado e paridade com a
   BENCH.01.2); falham em `ee5e838`. Núcleo 369/369, legado 200/200, demonstração, ciclo e navegador ok.
-- Pendente: após o merge do #23, sincronizar com a master e renumerar a mensagem da INBOX (as duas usam
-  MSG-20261220-CLAUDE-039).
+- Integração documental: após o merge do #23, branch sincronizada com a master; a mensagem do #24 virou
+  MSG-20261220-CLAUDE-040, preservando a 039 do #23.
