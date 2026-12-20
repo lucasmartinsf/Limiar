@@ -38,7 +38,8 @@ async function preparar(t, mock, politica = configurar('mock')) {
     conexoes.delete(d)
     return conectar().j
   }
-  return { pasta, d, j, conectar, reiniciar, c: await j.criar(novo()) }
+  const perfil = politica.opcoes[0].provider === 'mock' ? 'nucleo-05r2' : 'nucleo-05r3'
+  return { pasta, d, j, conectar, reiniciar, c: await j.criar(novo(perfil)) }
 }
 
 test('desativada por padrão, sem rede, sem segredo, teto ou URL no pedido, campanhas segregadas', async t => {
@@ -317,9 +318,10 @@ test('preços completos, atuais, por capacidade e com raciocínio, limites indep
   for (const limite of [{ tetoUSD: 0 }, { chamadas: 0 }, { tetoUSD: 0.001 }]) {
     const politica = configurar('openrouter', { ...ordem(), ...limite })
     politica.vigente = () => true
-    assert.ok(politica.opcoes[2].reserva > 1e9 * (8192 * 2e-6 + 1024 * 3e-6 + 0.001))
+    assert.equal(politica.opcoes.length, 1)
+    assert.ok(politica.opcoes[0].reserva > 1e9 * (8192 * 2e-6 + 2048 * 3e-6 + 0.001))
     const { j, c } = await preparar(t, null, politica)
-    await assert.rejects(j.criar(novo()), /divergente/)
+    await assert.rejects(j.criar(novo('nucleo-05r3')), /divergente/)
     const r = await texto(j, c, 'Oi, Nara!')
     assert.equal(r.orcamento.usadas, 0)
     assert.match(r.erroAlpha, /Limite|Saldo/)
@@ -338,7 +340,8 @@ for (const modo of ['timeout', 'ausente', 'excesso', 'normal']) {
       const usage = { input_tokens: 12, output_tokens: 4 }
       const cost = { normal: 0.001, excesso: 0.5 }[modo] ?? null
       req.inspect({ usage, cost, raw: 'segredo' })
-      return { usage, cost, output: { passos: [{ tipo: 'examinar' }], excedente: false } }
+      return { usage, cost, output: { primeiro: { acao: 'examinar', alvo: null, detalhe: null }, segundo: null,
+        excedente: false } }
     })
     const { j, c, reiniciar, d } = await preparar(t, null, politica)
     if (modo === 'timeout') t.mock.timers.enable({ apis: ['setTimeout'] })

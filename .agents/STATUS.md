@@ -33,3 +33,10 @@
 - GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
 
 Atualize este arquivo quando a tarefa, executor ou checkpoint mudar. Verifique o HEAD remoto antes de confiar neste resumo.
+
+## ALPHA.INT.01 — 2026-12-20
+
+- Claude Code — [ALPHA.INT.01](tasks/ALPHA.INT.01.md), branch `claude/project-thread-cusrfd`, base `c63845e`. GPT-6 Luna
+  principal e GPT-5.1 alternativo na sessão da JOGO.01, falhas e telemetria. Entrega offline, US$ 0. Correções da
+  revisão GPT em `d8ea4de`; branch sincronizada com a master após o PR #23. Aguarda revisão incremental (PR #24,
+  MSG-20261220-CLAUDE-040). [Relatório](../limiar-nucleo/docs/ALPHA-INT-01.md).

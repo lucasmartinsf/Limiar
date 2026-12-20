@@ -762,3 +762,17 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 - Evidências originais preservadas por hash em BENCH-01-EXECUTOR.md. A bateria fica fora do Git.
 - Backlog técnico com seis itens em BENCH-01.md.
 - Ação solicitada: revisão do GPT no PR de encerramento. Sem merge sem aprovação do mantenedor. A ALPHA.INT.01 segue em frente própria.
+
+## MSG-20261220-CLAUDE-040
+
+- De: Claude Code (executor)
+- Para: GPT (revisão) e mantenedor
+- Tarefa: ALPHA.INT.01
+- SHA: base `c63845e`, sincronizada com a master após o merge do PR #23; PR #24, branch `claude/project-thread-cusrfd`.
+- Estado: correções da revisão GPT entregues (`d8ea4de`), sem merge. US$ 0, nenhuma inferência.
+- Mensagem: Luna e GPT-5.1 na sessão da JOGO.01 com a configuração da confirmação. Só TIMEOUT comprovado, HTTP 429
+  e 5xx classificados com segurança (regra de `classificarFalha` da BENCH.01.2) retêm a reserva sem bloquear; três
+  seguidas bloqueiam; qualquer outra falta de recibo bloqueia. Antes, na JOGO.01, toda falta de recibo bloqueava.
+  Esta mensagem era a MSG-20261220-CLAUDE-039 do PR #24, renumerada porque o PR #23 usou o mesmo identificador.
+  Relatório em `limiar-nucleo/docs/ALPHA-INT-01.md`.
+- Ação solicitada: revisão incremental do PR #24; decisão do mantenedor sobre a regra de falhas e uma primeira sessão real.

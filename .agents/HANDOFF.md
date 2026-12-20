@@ -165,3 +165,38 @@ Integração testada em cópia local de master 4e08eb4 com os arquivos do PR, co
 - Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md), preparação offline. MSG-20261218-GPT-030.
 - Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
 - GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
+
+## ALPHA.INT.01 — entrega de 2026-12-20
+
+Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master `c63845e` | branch
+`claude/project-thread-cusrfd`.
+
+- Alterações: ordem do operador aceita `openai/gpt-6-luna` (principal) e `openai/gpt-5.1` (alternativo) em
+  `openai/flex`; perfil real único R3, low, 2048; `ordem.js` monta a autorização do catálogo público; tempo esgotado e
+  erro do provedor sem recibo retêm a reserva e não bloqueiam (três seguidos bloqueiam); truncamento com status próprio;
+  recusa local libera a reserva; telemetria agregada na sessão e na faixa; rascunho preservado na falha. Intérprete,
+  contratos, exemplos, gateway e adaptador intactos. [Relatório](../limiar-nucleo/docs/ALPHA-INT-01.md).
+- Decisão a revisar: a regra de falhas muda o comportamento aprovado na JOGO.01 (antes, qualquer falta de recibo
+  bloqueava a sessão). Aplica a regra da BENCH.01.1 e .2.
+- Testes: núcleo 362/362 (5 novos em `alpha-int01.test.js`, que falham na base), legado 200/200, demonstração, ciclo,
+  `alpha-navegador.js` em Chromium e fluxo pela interface com OpenRouter falso.
+- Limitações: nenhuma chamada real; 429, 5xx e rede no mesmo status; consequência sem narração generativa.
+- Próximo passo: revisão GPT; Lucas decide a regra de falhas e autoriza (ou não) a primeira sessão real com teto próprio.
+
+### Correção da revisão GPT do PR #24 (2026-12-20)
+
+- Achado: 401 com `error.code` 429, 503 com uso no corpo e 503 com corpo nulo deixavam a sessão aberta.
+- Correção: `servidor/alpha/falhas.js` observa envio e retorno pelo `fetch`, só durante a consulta, e aplica a regra
+  de `classificarFalha` da BENCH.01.2. Só TIMEOUT comprovado, RATE_LIMIT e PROVIDER_5XX seguros ficam recuperáveis;
+  o resto bloqueia com a reserva retida. Rede sem retorno agora bloqueia. Gateway, adaptador e intérprete intactos.
+- Testes: 7 novos (os três da revisão, 500 de outro fornecedor, rede, tempo esgotado comprovado e paridade com a
+  BENCH.01.2); falham em `ee5e838`. Núcleo 369/369, legado 200/200, demonstração, ciclo e navegador ok.
+- Integração documental: após o merge do #23, branch sincronizada com a master; a mensagem do #24 virou
+  MSG-20261220-CLAUDE-040, preservando a 039 do #23.
+
+### Revisão incremental do GPT de `7e2918a` (2026-12-20)
+
+- Achado: HTTP 401 com corpo atrasado até o corte de 45 s era classificado como TIMEOUT recuperável, porque o retorno
+  só era anotado depois da leitura do corpo. Correção do GPT aplicada em `falhas.js`: o retorno é anotado logo após o
+  fetch. Regressão com corpo cancelado de forma assíncrona após o corte; falha em `7e2918a`.
+- Testes: Alpha 26/26, núcleo 370/370, legado 200/200, demonstração e ciclo ok.

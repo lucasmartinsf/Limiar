@@ -15,8 +15,10 @@ globalThis.alpha = (() => {
   escolha.setAttribute('aria-label', 'Configuração do intérprete')
   const consentimento = document.createElement('input')
   consentimento.type = 'checkbox'
-  const usd = n => 'US$ ' + n.toLocaleString('pt-BR', { maximumFractionDigits: 9 })
-  const perfil = o => [o.model, o.contrato, o.raciocinio, o.saida + ' tokens'].filter(Boolean).join(' · ')
+  const usd = n => 'US$ ' + n.toLocaleString('pt-BR', { maximumFractionDigits: 6 })
+  const perfil = o => [o.nome ? o.nome + ' (' + o.papel + ')' : o.model, o.contrato, o.raciocinio,
+    o.saida + ' tokens'].filter(Boolean).join(' · ')
+  const ms = n => n === null ? '—' : (n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s'
 
   function menu(perfis) {
     document.title = 'Alpha · Sessões descartáveis'
@@ -153,8 +155,17 @@ globalThis.alpha = (() => {
       criar('span', o.usadas + '/' + o.limite + ' chamadas · Saldo ' + usd(o.saldo) + ' de ' + usd(o.teto)))
     if (c.ultima) {
       const t = c.ultima
-      const custo = t.custo === null ? 'reserva de ' + usd(o.reserva) : usd(t.custo)
-      faixa.append(criar('span', t.status + ' · ' + custo + (t.ms === null ? '' : ' · ' + t.ms + ' ms')))
+      const custo = t.custo === null ? 'reserva de ' + usd(o.reserva) + ' retida' : usd(t.custo)
+      faixa.append(criar('span', 'Última · ' + t.status + ' · ' + custo + (t.ms === null ? '' : ' · ' + ms(t.ms))))
+      // Agregados da sessão, sem conteúdo: latência, tokens, custo e falhas.
+      const m = c.telemetria
+      const falhas = Object.entries(m.falhas).map(([k, n]) => k + ' ' + n).join(', ')
+      const linha = criar('span', 'Mediana ' + ms(m.msMediana) + ' · ' + (m.tokens.entrada + m.tokens.saida) +
+        ' tokens · ' + usd(m.custo) + ' confirmados' + (falhas ? ' · falhas: ' + falhas : ''))
+      linha.title = 'Entrada ' + m.tokens.entrada + ', saída ' + m.tokens.saida + ' (raciocínio ' +
+        m.tokens.raciocinio + '), máximo ' + ms(m.msMaximo) + ', reservas retidas ' + usd(m.retido) +
+        (m.modelos.length ? ', modelo informado ' + m.modelos.join(', ') : '')
+      faixa.append(linha)
     }
     for (const aviso of new Set([o.bloqueio, c.erroAlpha].filter(Boolean))) {
       faixa.append(criar('strong', aviso, 'ressalva'))

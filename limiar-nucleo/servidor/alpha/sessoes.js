@@ -8,13 +8,25 @@ const { listar } = require('../../nucleo/etapas')
 const { aceiteTextual } = require('../../nucleo/jogada')
 const acoes = require('../../nucleo/acoes')
 const { motor } = require('./disco')
-const { extrato, reservar, consultar } = require('./orcamento')
+const { extrato, reservar, consultar, telemetria } = require('./orcamento')
 const { propor, confirmar } = require('./revisao')
 
 const extras = {
   criar: ['perfil', 'autorizar'], texto: ['texto'], acao: ['acao'], pendencia: ['acao'],
   aprovar: ['proposta'], cancelar: ['proposta'], parar: [], desfazer: []
 }
+
+// A campanha não muda em nenhuma falha: nenhuma prévia é criada e o rascunho fica com quem joga.
+const intacta = 'Nada mudou na campanha.'
+const falhas = {
+  TIMEOUT: 'O intérprete não respondeu a tempo. ' + intacta + ' A reserva fica retida. Reenvie quando quiser.',
+  RATE_LIMIT: 'Limite de taxa do provedor (HTTP 429). ' + intacta + ' A reserva fica retida. Aguarde e reenvie.',
+  PROVIDER_5XX: 'Provedor indisponível (HTTP 5xx). ' + intacta + ' A reserva fica retida. Aguarde e reenvie.',
+  INVALID: 'O intérprete devolveu uma resposta inválida. ' + intacta + ' Reformule ou use os botões.',
+  TRUNCADO: 'A resposta do intérprete foi truncada pelo limite de saída. ' + intacta + ' Reformule ou use os botões.'
+}
+const semRecibo = 'Falha do provedor sem recibo nem classificação segura. ' + intacta +
+  ' A reserva fica retida e a sessão, bloqueada, até reconciliar com o provedor.'
 
 function validar(rota, p) {
   try {
@@ -57,9 +69,9 @@ function servico(disco, politica, mock) {
     const ultima = s.tentativas.at(-1)
     return {
       ...projetar(jogo.aventura, c), versao: s.versao, parada: s.parada, pendente,
-      orcamento: extrato(s, politica), erroAlpha: s.erro,
-      ultima: ultima && { status: ultima.status, ms: ultima.ms, tokens: ultima.tokens,
-        custo: ultima.custo === null ? null : ultima.custo / 1e9 }
+      orcamento: extrato(s, politica), erroAlpha: s.erro, telemetria: telemetria(s),
+      ultima: ultima && { status: ultima.falha ?? ultima.status, http: ultima.http ?? null, ms: ultima.ms, tokens: ultima.tokens,
+        custo: ultima.custo === null ? null : ultima.custo / 1e9, modeloReal: ultima.modeloReal ?? null }
     }
   }
 
@@ -111,7 +123,9 @@ function servico(disco, politica, mock) {
         return
       }
       if (!resposta) {
-        s.erro = 'Falha do intérprete. Confira o orçamento antes de um novo pedido.'
+        const t = s.tentativas.at(-1)
+        s.erro = t.custo === null && !t.operacional ? semRecibo : falhas[t.falha ?? t.status] ??
+          'Falha do intérprete. ' + intacta + ' Confira o orçamento antes de um novo pedido.'
         return
       }
       plano = { ...plano, texto, passos: listar(resposta), excedente: resposta.excedente }
