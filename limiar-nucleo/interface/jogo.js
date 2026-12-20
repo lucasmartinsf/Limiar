@@ -69,10 +69,10 @@ function descrever(alvo, texto, classe) {
   return nota
 }
 
-async function requisitar(rota, pedido) {
-  const res = await fetch(rota, pedido && {
+async function requisitar(rota, pedido, signal) {
+  const res = await fetch(rota, pedido ? {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido)
-  })
+  } : { signal })
   const dados = await res.json()
   if (!res.ok) throw new Error(dados.erro)
   return dados
@@ -107,9 +107,15 @@ function lembrarFoco() {
 const substitutos = '#interacoes button, #missoes button, #ofertas button, #saidas button, #criar, #lista button'
 
 function restaurarFoco(foco) {
-  if (!foco) return
-  const visivel = b => b && !b.disabled && b.getClientRects().length
+  if (!foco || document.querySelector('dialog[open]')) return
+  const visivel = b => b && !b.disabled && !b.closest('[inert]') && b.getClientRects().length
   let alvo = foco.id ? el(foco.id) : document.querySelector('[data-chave="' + CSS.escape(foco.chave) + '"]')
+  if (globalThis.alpha && foco.id === 'texto') {
+    // Enter no fim da revisão não deve disparar um comando de jogo por acidente.
+    if (document.activeElement !== document.body && visivel(document.activeElement)) return
+    if (atual?.pendencia) alvo = el('interacoes').querySelector('button.ouro')
+    else if (!visivel(alvo)) alvo = el('chat')
+  }
   // Sem o controle anterior, o foco vai ao primeiro comando disponível da nova situação.
   if (!visivel(alvo)) alvo = [...document.querySelectorAll(substitutos)].find(visivel)
   if (visivel(alvo)) alvo.focus({ preventScroll: true })
@@ -489,7 +495,8 @@ function irAoFim(chat) {
 function acompanhar(chat, suave) {
   const ultimo = chat.lastElementChild
   const fim = chat.scrollHeight - chat.clientHeight
-  const topo = ultimo && ultimo.offsetHeight > chat.clientHeight ? Math.min(ultimo.offsetTop - 8, fim) : fim
+  const inicio = (globalThis.alpha && ultimo?.querySelector('.resposta')) || ultimo
+  const topo = ultimo && ultimo.offsetHeight > chat.clientHeight ? Math.min(inicio.offsetTop - 8, fim) : fim
   chat.scrollTo({ top: topo, behavior: suavidade(suave) })
 }
 
@@ -504,6 +511,8 @@ function diario(c, nova, interacao) {
   }
   for (const entrada of c.chat) chat.append(registro(entrada))
   if (c.proposta) chat.lastElementChild.querySelector('.resposta').append(proposta(c))
+  // As marcações e a faixa Alpha mudam a altura útil. Meça só após montar o painel.
+  globalThis.alpha?.mostrar(c)
   if (seguir) acompanhar(chat, !nova)
   else chat.scrollTop = posicao
   marcarFim()
@@ -541,7 +550,6 @@ function mostrar(c, interacao) {
   el('desfazer').disabled = !c.podeDesfazer
   comandos(c)
   diario(c, nova, interacao)
-  globalThis.alpha?.mostrar(c)
   contar()
 }
 

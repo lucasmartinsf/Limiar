@@ -14,9 +14,11 @@
 - A duração e os dois contadores novos ficam indisponíveis em sessões anteriores. **Sem dados**
   corresponde a `null`. As [marcações](ALPHA-FEEDBACK.md) pertencem ao navegador atual.
   Se o armazenamento falhar, contagens positivas são parciais e zeros ficam desconhecidos.
-- Um recibo pendente deixa o resumo provisório. Além da resposta original, a tela consulta a sessão
-  até 30 vezes com intervalos de dois segundos, inclusive após recarga. Depois, recarregue para
-  atualizar. Não há reenvio de pedidos nem reconciliação externa de reservas sem recibo.
+- Um recibo pendente deixa o resumo provisório. Mesmo ao retomar uma sessão ativa, a tela faz até
+  30 consultas GET com intervalo de dois segundos e limite de cinco segundos por consulta. Depois,
+  **Atualizar sessão** faz uma consulta por clique. A parada continua disponível. Nenhuma consulta
+  reenvia pedidos, aprova etapas ou libera reservas. Uma resposta válida volta à revisão. Se o servidor
+  perdeu o recibo, a tela não consegue recuperá-lo sozinha.
 
 **Salvar resumo JSON** solicita ao navegador um download local dos agregados no momento do clique.
 O arquivo não inclui textos do jogador, notas, prompts, respostas, identificadores ou dados de jogo.

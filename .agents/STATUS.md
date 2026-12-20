@@ -65,3 +65,9 @@ REG.01 (#28) e UX.01 (#29) integradas. Base master `2f2310f`. Lucas autorizou as
 - Claude Code — [QA.ALPHA.01](https://github.com/lucasmartinsf/Limiar/issues/36), inspeção visual e responsividade.
 - Codex — [QA.ALPHA.02](https://github.com/lucasmartinsf/Limiar/issues/37), sessão sintética, falhas, persistência e exportação.
 - GPT revisa as evidências nas issues. Execução ainda sem confirmação. Somente mock local, US$ 0. ALPHA.PLAY.01 aguarda Lucas.
+
+## ALPHA.FIX.01
+
+Lucas atribuiu a [#39](https://github.com/lucasmartinsf/Limiar/issues/39) ao Codex na base `56f9e6f`.
+Foco após texto, leitura do diário e retomada de interpretação reservada. Somente mock, US$ 0.
+Revisão independente pelo GPT. Merge e playtest real dependem de Lucas.

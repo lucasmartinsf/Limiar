@@ -106,7 +106,6 @@ globalThis.alphaFeedback = (() => {
 
   function montar(c, faixa) {
     const chat = el('chat')
-    const fim = distanciaDoFim(chat) < 60
     const aviso = criar('span', '', 'ressalva')
     aviso.setAttribute('role', 'status')
     const cabecalho = criar('div', '', 'notas-alpha')
@@ -190,7 +189,6 @@ globalThis.alphaFeedback = (() => {
       })
     })
     atualizar()
-    if (fim) acompanhar(chat, false)
   }
 
   return { montar, contar, marcar, categorias }
