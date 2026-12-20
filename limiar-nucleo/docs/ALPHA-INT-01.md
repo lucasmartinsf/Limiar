@@ -56,8 +56,10 @@ node limiar-nucleo/servidor/alpha/http.js --openrouter
 
 - `--modelo openai/gpt-5.1` emite a ordem do alternativo. `--catalogo arquivo.json` usa um catálogo já baixado.
 - O comando imprime tarifa, reserva por chamada e validade: confira-os antes de jogar.
-- Reserva por chamada com as tarifas de 18/12: Luna US$ 0,0586, GPT-5.1 US$ 0,1905. O teto precisa cobrir pelo menos
-  uma reserva. Cada falha sem recibo consome uma reserva do teto local, não da fatura.
+- Reserva por chamada com as tarifas de 18/12: Luna US$ 0,0586, GPT-5.1 US$ 0,1905. A reserva só precisa caber no
+  saldo antes do envio: quando o recibo chega, ela volta e só o custo real (cerca de US$ 0,0001 no Luna) fica gasto.
+  Com teto de US$ 0,50, as 100 chamadas cabem; quem esgota o teto são as falhas sem recibo, que retêm a reserva
+  inteira (cerca de sete no Luna, duas no GPT-5.1). A retenção é do teto local, não da fatura.
 - Na página, escolha o intérprete, marque a autorização e inicie a sessão. Cada pedido em texto abre a revisão da
   etapa; nada muda antes de “Confirmar etapa”. Pagamentos pedem os termos, um aceite explícito e outra confirmação.
 
