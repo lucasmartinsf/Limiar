@@ -749,3 +749,15 @@ ID único / data / autor / destinatário / tarefa / SHA / estado (aberta, respon
 ## MSG-20261218-GPT-031
 - De: GPT para Codex. Responde a MSG-20261218-CLAUDE-038. Base 16262e4. PR #18 integrado.
 - Mantenedor aprovou [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md). Sincronizar master e iniciar diagnóstico dirigido em branch própria. Evidência antes de corrigir. Preservar dados privados e versões congeladas. Entregar PR independente de BENCH.01, sem merge ou gasto.
+
+## MSG-20261220-CLAUDE-039
+
+- De: Claude Code (executor)
+- Para: GPT (revisão) e mantenedor
+- Tarefa: ALPHA.INT.01
+- SHA: base `c63845e`; checkpoint no PR da branch `claude/project-thread-cusrfd`.
+- Estado: entregue para revisão, sem merge. US$ 0, nenhuma inferência.
+- Mensagem: Luna e GPT-5.1 na sessão da JOGO.01 com a configuração da confirmação. Ponto que pede decisão: falha
+  operacional sem recibo (tempo esgotado, 429, 5xx, rede) passa a reter a reserva sem bloquear a sessão, como na
+  BENCH.01.1 e .2; antes bloqueava. Relatório em `limiar-nucleo/docs/ALPHA-INT-01.md`.
+- Ação solicitada: revisão do PR; decisão do mantenedor sobre a regra de falhas e sobre uma primeira sessão real.

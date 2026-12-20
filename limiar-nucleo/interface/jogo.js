@@ -171,8 +171,8 @@ function enviar(rota, acao, texto) {
     const pedido = { operacao: tentativa.operacao, revisao, acao, texto }
     const dados = globalThis.alpha ? await globalThis.alpha.enviar(rota, pedido, atual) : await requisitar(rota, pedido)
     tentativa = null
-    // Apaga só o texto confirmado, nunca um rascunho diferente.
-    if (texto && el('texto').value.trim() === texto) el('texto').value = ''
+    // Apaga só o texto confirmado, nunca um rascunho diferente. Na Alpha, uma falha do intérprete preserva o texto.
+    if (texto && el('texto').value.trim() === texto && !dados.erroAlpha) el('texto').value = ''
     mostrar(dados, true)
   }, { progresso, repetir: () => enviar(rota, acao, texto), foco: texto ? { id: 'texto' } : undefined })
 }

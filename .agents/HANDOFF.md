@@ -165,3 +165,20 @@ Integração testada em cópia local de master 4e08eb4 com os arquivos do PR, co
 - Claude Code — [BENCH.01](tasks/NUCLEO.BENCH.01.md), preparação offline. MSG-20261218-GPT-030.
 - Codex — [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md), diagnóstico e correção dirigida em paralelo. MSG-20261218-GPT-031.
 - GPT revisa os PRs. Lucas decide modelos e orçamento. Separar branches, checkouts e arquivos.
+
+## ALPHA.INT.01 — entrega de 2026-12-20
+
+Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master `c63845e` | branch
+`claude/project-thread-cusrfd`.
+
+- Alterações: ordem do operador aceita `openai/gpt-6-luna` (principal) e `openai/gpt-5.1` (alternativo) em
+  `openai/flex`; perfil real único R3, low, 2048; `ordem.js` monta a autorização do catálogo público; tempo esgotado e
+  erro do provedor sem recibo retêm a reserva e não bloqueiam (três seguidos bloqueiam); truncamento com status próprio;
+  recusa local libera a reserva; telemetria agregada na sessão e na faixa; rascunho preservado na falha. Intérprete,
+  contratos, exemplos, gateway e adaptador intactos. [Relatório](../limiar-nucleo/docs/ALPHA-INT-01.md).
+- Decisão a revisar: a regra de falhas muda o comportamento aprovado na JOGO.01 (antes, qualquer falta de recibo
+  bloqueava a sessão). Aplica a regra da BENCH.01.1 e .2.
+- Testes: núcleo 362/362 (5 novos em `alpha-int01.test.js`, que falham na base), legado 200/200, demonstração, ciclo,
+  `alpha-navegador.js` em Chromium e fluxo pela interface com OpenRouter falso.
+- Limitações: nenhuma chamada real; 429, 5xx e rede no mesmo status; consequência sem narração generativa.
+- Próximo passo: revisão GPT; Lucas decide a regra de falhas e autoriza (ou não) a primeira sessão real com teto próprio.
