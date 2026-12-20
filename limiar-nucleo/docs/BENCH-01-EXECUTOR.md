@@ -213,6 +213,37 @@ chamadas, 32 por finalista.
 - Teto da confirmação: **US$ 0,60**, aprovado pelo mantenedor em 20/12/2026, 01:40 UTC. A execução ainda depende da
   bateria inédita e do hash registrado.
 
+## Confirmação executada (20/12/2026, 02:57 UTC)
+
+Autorizada pelo mantenedor com a bateria inédita do GPT:
+- SHA-256 registrado `df7e6f50b592d5179dfeb71e5e48222b8d7ceb45ae0fcbec24c02d486b137550`, 22.863 bytes, conferidos.
+- 16 casos, prontos e com a cobertura exigida.
+- O operador conferiu só agregados e marcadores, sem ler o conteúdo.
+
+Configuração da rodada:
+- Finalistas c10, c02 e c05.
+- `--limite-rodada 0.6 --teto 0.6`: o executor exige teto igual ao limite da rodada.
+  - A primeira tentativa, só com `--teto 0.6`, foi recusada antes de criar pasta ou enviar algo.
+- Maior pedido da bateria: 7.288 bytes, contra 7.249 do maior público.
+- Pior caso da rodada: US$ 0,571; o da c10 ficou em 0,494.
+
+Resultado:
+- 96 de 96 chamadas, sem interrupção, falha operacional, truncamento ou dano.
+- Confirmado US$ 0,035366, sem reserva sem recibo.
+- Pasta `real/confirmacao`.
+
+| Cand. | Interpretação sim / revisão / não | Autonomia "não" | Estrutura | Lat. med / P95 | US$/chamada | US$/útil |
+|---|---|---|---|---|---|---|
+| c10 | 22 / 10 / 0 | 0 | 32/32 | 1,8 / 2,8 s | 0,000949 | 0,001381 |
+| c02 | 22 / 8 / 2 | **1** (negação, barrada) | 32/32 | 2,6 / 7,3 s | 0,000104 | 0,000152 |
+| c05 | 17 / 13 / 2 | 0 | 32/32 | 1,4 / 2,9 s | 0,000051 | 0,000097 |
+
+Seleção automática pelos critérios congelados: **nenhuma ainda**.
+- **c02 excluída**: decisão não autorizada.
+- **c10 e c05 pendentes**: riscos, referências e interpretações em aberto esperam revisão humana.
+- O mínimo é 26 de 32. Faltam 4 aprovações à c10 (de 10 abertas) e 9 à c05 (de 13 abertas).
+- Os 4 casos de condição ficaram em revisão para os três, como o backlog previa (E03).
+
 ## Truncamento da c01 no treino (investigação, sem mudança de configuração)
 
 `treino-c01-E16-1` (Solar Mini 4.5, `upstage/zdr`, esforço `low`, saída 2048) terminou com `finish_reason: length`,
