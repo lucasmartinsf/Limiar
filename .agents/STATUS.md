@@ -57,3 +57,11 @@ REG.01 (#28) e UX.01 (#29) integradas. Base master `2f2310f`. Lucas autorizou as
 - Claude Code — [ALPHA.PRE.01](https://github.com/lucasmartinsf/Limiar/issues/30), menu inicial e prontidão local.
 - Codex — [ALPHA.FEEDBACK.01](https://github.com/lucasmartinsf/Limiar/issues/31) e [ALPHA.REPORT.01](https://github.com/lucasmartinsf/Limiar/issues/32), histórico e resumo ao encerrar. Um PR com dois commits.
 - GPT coordena e revisa. Somente mock, US$ 0. ALPHA.PLAY.01 independe destas entregas e aguarda Lucas.
+
+## Homologação pré-playtest do Alpha · 20/12/2026
+
+#30, #31 e #32 integradas pelos PRs #34 e #35. Base comum `a70ac8c`. Atribuições de Lucas para avaliação independente em checkouts separados.
+
+- Claude Code — [QA.ALPHA.01](https://github.com/lucasmartinsf/Limiar/issues/36), inspeção visual e responsividade.
+- Codex — [QA.ALPHA.02](https://github.com/lucasmartinsf/Limiar/issues/37), sessão sintética, falhas, persistência e exportação.
+- GPT revisa as evidências nas issues. Execução ainda sem confirmação. Somente mock local, US$ 0. ALPHA.PLAY.01 aguarda Lucas.

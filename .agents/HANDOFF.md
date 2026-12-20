@@ -204,3 +204,7 @@ Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master 
 ## Preparação do playtest · 20/12/2026
 
 Após #28 e #29, partir de master `2f2310f`. Claude Code assume #30 e Codex assume #31 seguida de #32. Consultar os critérios nas issues. Preservar a divisão entre menu inicial e sessão ativa ou encerrada. Validar também a integração das duas frentes antes do segundo merge. Nenhuma sessão real autorizada nesta distribuição. Execução pelos agentes ainda sem confirmação.
+
+## Homologação pré-playtest do Alpha · 20/12/2026
+
+Avaliar `a70ac8c` após os merges #33–35. Claude Code segue [#36](https://github.com/lucasmartinsf/Limiar/issues/36) e Codex segue [#37](https://github.com/lucasmartinsf/Limiar/issues/37). As duas verificações podem ocorrer em paralelo. Relatar resultados sanitizados na respectiva issue, incluindo lacunas e bloqueadores. GPT consolida antes do playtest. Sem mudanças de código, inferência externa ou sessão real.
