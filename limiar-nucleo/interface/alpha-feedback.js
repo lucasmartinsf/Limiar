@@ -7,40 +7,101 @@ globalThis.alphaFeedback = (() => {
     interface: 'Interface', lentidao: 'Lentidão', outro: 'Outro'
   }
   const limite = 300
-  const memoria = new Map()
   const chave = id => 'limiar.alpha.feedback.1.' + id
+  // Por sessão: `base` é o último conjunto lido ou gravado com sucesso; `pendentes` guarda, por revisão, cada
+  // mudança ainda não persistida (nota ou null para exclusão); `limpar` registra a exclusão total não persistida.
+  // `falha`: null, 'leitura' (o armazenamento lançou), 'invalido' (conteúdo ilegível) ou 'escrita'.
+  const estados = new Map()
+  const estado = id => {
+    if (!estados.has(id)) estados.set(id, { base: {}, pendentes: new Map(), limpar: false, falha: null })
+    return estados.get(id)
+  }
 
-  function ler(id) {
-    if (memoria.has(id)) return memoria.get(id)
+  function validar(notas) {
+    if (!notas || Array.isArray(notas) || typeof notas !== 'object') throw Error('Formato inválido')
+    for (const [rev, nota] of Object.entries(notas)) {
+      if (!/^[1-9]\d*$/.test(rev) || !Object.hasOwn(categorias, nota?.categoria) ||
+        typeof nota.comentario !== 'string' || nota.comentario.length > limite) throw Error('Nota inválida')
+    }
+    return notas
+  }
+
+  // Só a chave ausente vale como conjunto vazio. Exceção do armazenamento ou conteúdo ilegível nunca viram `{}`.
+  function lerDisco(id) {
+    let bruto
     try {
-      const notas = JSON.parse(localStorage.getItem(chave(id)) ?? '{}')
-      for (const [rev, nota] of Object.entries(notas)) {
-        if (!/^[1-9]\d*$/.test(rev) || !Object.hasOwn(categorias, nota.categoria) ||
-          typeof nota.comentario !== 'string' || nota.comentario.length > limite) throw Error('Nota inválida')
-      }
-      if (!notas || Array.isArray(notas) || typeof notas !== 'object') throw Error('Formato inválido')
-      return notas
+      bruto = localStorage.getItem(chave(id))
     } catch {
-      memoria.set(id, {})
-      return memoria.get(id)
+      return { falha: 'leitura' }
+    }
+    if (bruto === null) return { notas: {} }
+    try {
+      return { notas: validar(JSON.parse(bruto)) }
+    } catch {
+      return { falha: 'invalido' }
     }
   }
 
-  function gravar(id, notas) {
-    try {
-      if (!Object.keys(notas).length) localStorage.removeItem(chave(id))
-      else localStorage.setItem(chave(id), JSON.stringify(notas))
-      memoria.delete(id)
-    } catch {
-      memoria.set(id, notas)
+  function aplicar(s, base) {
+    const notas = s.limpar ? {} : { ...base }
+    for (const [rev, nota] of s.pendentes) {
+      if (nota) notas[rev] = nota
+      else delete notas[rev]
     }
+    return notas
+  }
+
+  // Reconciliação: grava apenas sobre uma leitura bem-sucedida feita agora, reaplicando as mudanças pendentes
+  // revisão a revisão. Sem leitura válida, nada é gravado e o disco fica como está.
+  function ler(id) {
+    const s = estado(id)
+    const lido = lerDisco(id)
+    if (lido.falha) {
+      s.falha = lido.falha
+      return aplicar(s, s.base)
+    }
+    const notas = aplicar(s, lido.notas)
+    s.base = lido.notas
+    if (s.pendentes.size || s.limpar) {
+      try {
+        if (Object.keys(notas).length) localStorage.setItem(chave(id), JSON.stringify(notas))
+        else localStorage.removeItem(chave(id))
+      } catch {
+        s.falha = 'escrita'
+        return notas
+      }
+      s.pendentes.clear()
+      s.limpar = false
+      s.base = notas
+    }
+    s.falha = null
+    return notas
+  }
+
+  // `nota` null exclui a marcação da revisão; sem revisão, exclui todas as marcações da sessão.
+  function marcar(id, rev, nota) {
+    const s = estado(id)
+    if (rev === undefined) {
+      s.pendentes.clear()
+      s.limpar = true
+    } else s.pendentes.set(String(rev), nota ?? null)
+    return ler(id)
   }
 
   function contar(id) {
     const notas = ler(id)
     const totais = Object.fromEntries(Object.keys(categorias).map(k => [k, 0]))
     for (const nota of Object.values(notas)) totais[nota.categoria]++
-    return { totais, temporario: memoria.has(id) }
+    return { totais, temporario: estado(id).falha !== null }
+  }
+
+  const avisos = {
+    leitura: 'Armazenamento indisponível para leitura. As marcações salvas ficam preservadas e as mudanças, ' +
+      'nesta aba, até a leitura voltar. Recarregar descarta o que não foi salvo.',
+    invalido: 'Marcações salvas ilegíveis neste navegador. Nada será sobrescrito; as mudanças ficam só ' +
+      'nesta aba.',
+    escrita: 'Armazenamento indisponível para gravação. Mudanças só nesta aba até a gravação voltar. ' +
+      'Recarregar descarta o que não foi salvo.'
   }
 
   function montar(c, faixa) {
@@ -59,19 +120,15 @@ globalThis.alphaFeedback = (() => {
     function atualizar() {
       const notas = ler(c.id)
       const total = Object.keys(notas).length
-      const falha = memoria.has(c.id)
+      const falha = estado(c.id).falha
       cabecalho.hidden = !total && !falha
-      aviso.textContent = falha ? 'Armazenamento indisponível. Mudanças só nesta aba. ' +
-        'Ao recarregar, podem se perder ou reaparecer notas antigas.' : ''
+      aviso.textContent = falha ? avisos[falha] : ''
       limpar.textContent = 'Apagar marcações desta sessão (' + total + ')'
       for (const editor of editores) editor(notas)
     }
 
     function alterar(rev, nota) {
-      const notas = rev ? ler(c.id) : {}
-      if (nota) notas[rev] = nota
-      else delete notas[rev]
-      gravar(c.id, notas)
+      marcar(c.id, rev, nota)
       atualizar()
       el('anuncio').textContent = aviso.textContent || (nota ? 'Marcação salva.' : 'Marcação removida.')
       faixa.dispatchEvent(new Event('marcacoes'))
@@ -136,5 +193,5 @@ globalThis.alphaFeedback = (() => {
     if (fim) acompanhar(chat, false)
   }
 
-  return { montar, contar, categorias }
+  return { montar, contar, marcar, categorias }
 })()

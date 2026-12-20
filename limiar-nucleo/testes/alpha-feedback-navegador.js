@@ -94,13 +94,30 @@ async function feedback() {
   el('.notas-alpha button').click()
   await abrir(segunda)
   verificar(!w.alphaFeedback.contar(id()).totais.outro, 'limpeza da sessão')
+  // Falha transitória de leitura: a marcação já salva não some quando outra é gravada e volta a ser lida.
+  await editar()
+  salvar('narrativa', '')
+  await falar(2)
+  const leitura = w.Storage.prototype.getItem
+  w.Storage.prototype.getItem = () => { throw Error('leitura') }
+  await editar()
+  salvar('interface', '')
+  verificar(el('.notas-alpha .ressalva').textContent.includes('aba'), 'aviso de leitura')
+  const parcial = w.alphaFeedback.contar(id())
+  verificar(parcial.temporario && parcial.totais.narrativa === 1 && parcial.totais.interface === 1, 'contagem parcial')
+  w.Storage.prototype.getItem = leitura
+  verificar(!w.alphaFeedback.contar(id()).temporario, 'reconciliação')
+  await abrir(segunda)
+  const salvas = w.alphaFeedback.contar(id()).totais
+  verificar(salvas.narrativa === 1 && salvas.interface === 1, 'marcação anterior perdida na falha de leitura')
   w.Storage.prototype.setItem = () => { throw Error('quota') }
   await editar()
   salvar('lentidao', segredo)
   verificar(el('.notas-alpha .ressalva').textContent.includes('aba'), 'aviso de falha')
-  await falar(2)
+  await falar(3)
   verificar(w.alphaFeedback.contar(id()).totais.lentidao === 1, 'memória temporária')
-  return 'marcação, teclado, 960/375 px, privacidade, recarga, duas sessões, edição, exclusão e falha local'
+  return 'marcação, teclado, 960/375 px, privacidade, recarga, duas sessões, edição, exclusão, ' +
+    'falha de leitura e de gravação'
 }
 
 executar(process.argv[2], feedback).catch(erro => {
