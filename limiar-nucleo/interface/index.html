@@ -183,9 +183,11 @@
       </div>
       <form id="mensagem">
         <label class="leitor" for="texto">Mensagem de Lia</label>
-        <input id="texto" placeholder="O que Lia faz?" maxlength="500" autocomplete="off" required>
+        <input id="texto" placeholder="O que Lia faz?" maxlength="500" autocomplete="off" required
+          aria-describedby="contador">
         <button type="submit">Enviar</button>
       </form>
+      <p id="contador" class="contador">0/500 caracteres</p>
       <div id="aviso" class="aviso" role="alert" hidden></div>
     </section>
     <section id="comandos" aria-label="Ações, missões e estado de Lia">

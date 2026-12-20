@@ -394,11 +394,31 @@ function missoes(c, agir) {
   }
 }
 
+// Natureza do registro pelo resultado publicado e pelo teste, sem eventos nem inferência. Em `acoes.resposta`,
+// só um teste malsucedido produz falha com efeito; qualquer outra falha é uma resposta sem eventos.
+const naturezas = {
+  proposta: 'Proposta · aguarda sua confirmação', execucao: 'Executada pela mesa', recusa: 'Recusada · nada mudou',
+  pergunta: 'Não executada · a mesa pergunta', resposta: 'Resposta · sem efeito no jogo'
+}
+function natureza(resultado, teste) {
+  if (resultado === 'confirmacao') return 'proposta'
+  if (['sucesso', 'pendencia'].includes(resultado)) return 'execucao'
+  if (resultado === 'falha' && teste?.sucesso === false) return 'execucao'
+  if (['falha', 'naoSuportada'].includes(resultado)) return 'recusa'
+  if (resultado === 'esclarecimento') return 'pergunta'
+  return ['informacao', 'interacao'].includes(resultado) ? 'resposta' : null
+}
+
 function registro({ pedido, texto, teste, etapas: passos, resultado }) {
   const artigo = document.createElement('article')
   const fala = criar('div', '', 'fala')
   fala.append(criar('small', 'Lia'), criar('p', pedido))
   const resposta = criar('div', '', 'resposta')
+  const tipo = natureza(resultado, teste)
+  if (tipo) {
+    artigo.dataset.natureza = tipo
+    resposta.append(criar('small', naturezas[tipo], 'natureza'))
+  }
   const selos = criar('div', '', 'selos')
   if (resultado) {
     const selo = criar('span', rotulos[resultado] ?? resultado, 'selo')
@@ -415,9 +435,12 @@ function registro({ pedido, texto, teste, etapas: passos, resultado }) {
   if (passos?.length > 1) {
     const lista = criar('ol', '', 'etapas')
     lista.setAttribute('aria-label', 'Etapas do pedido')
-    for (const { tipo, resultado: r } of passos) {
-      const item = criar('li', (etapas[tipo] ?? tipo) + ': ' + (rotulos[r] ?? r))
+    for (const [i, { tipo, resultado: r }] of passos.entries()) {
+      // O teste publicado é o da última etapa que rolou; só ela pode ser uma falha executada.
+      const n = natureza(r, i === passos.length - 1 && teste)
+      const item = criar('li', (etapas[tipo] ?? tipo) + ': ' + (rotulos[r] ?? r) + (n ? ' · ' + rotulo(n) : ''))
       item.dataset.resultado = r
+      if (n) item.dataset.natureza = n
       lista.append(item)
     }
     resposta.append(lista)
@@ -425,6 +448,11 @@ function registro({ pedido, texto, teste, etapas: passos, resultado }) {
   resposta.append(criar('p', texto, 'texto'))
   artigo.append(fala, resposta)
   return artigo
+}
+
+function rotulo(n) {
+  return { proposta: 'proposta', execucao: 'executada', recusa: 'recusada', pergunta: 'não executada',
+    resposta: 'sem efeito' }[n]
 }
 
 // Proposta da revisão exibida, com tudo o que o aceite executa. O botão devolve o ID dela e dispensa o intérprete.
@@ -514,6 +542,7 @@ function mostrar(c, interacao) {
   comandos(c)
   diario(c, nova, interacao)
   globalThis.alpha?.mostrar(c)
+  contar()
 }
 
 function retomar(id) {
@@ -525,6 +554,7 @@ function menu() {
   carregar(async () => {
     const { campanhas, perfis } = await requisitar(api)
     el('texto').value = ''
+    contar()
     el('anuncio').textContent = ''
     atual = null
     exibida = null
@@ -544,6 +574,20 @@ function menu() {
   }, { progresso: 'Carregando campanhas…', repetir: menu })
 }
 
+// O servidor aceita até 500 unidades UTF-16 (String.length), a mesma contagem do maxlength do campo.
+const limiteTexto = 500
+function contar() {
+  const n = el('texto').value.length
+  const contador = el('contador')
+  const restam = limiteTexto - n
+  contador.textContent = n + '/' + limiteTexto + ' caracteres' +
+    (restam === 0 ? ' · limite atingido' : restam <= 50 ? ' · restam ' + restam : '')
+  contador.dataset.alerta = restam <= 50
+  if (restam === 0 && contador.dataset.avisado !== 'true') el('anuncio').textContent = 'Limite de caracteres atingido.'
+  contador.dataset.avisado = restam === 0
+}
+
+el('texto').oninput = contar
 el('mensagem').onsubmit = evento => {
   evento.preventDefault()
   const texto = el('texto').value.trim()
