@@ -1,0 +1,17 @@
+#relatorio-alpha { flex: 1 0 100%; min-width: 0; border-top: 1px solid var(--borda); padding: 12px 0 }
+#relatorio-alpha h2 { color: var(--ouro); margin-bottom: 4px }
+#alpha #relatorio-alpha dl {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 8px;
+  margin: 12px 0;
+}
+#relatorio-alpha dl > div { background: #101923; padding: 8px 12px; border-radius: 8px }
+#relatorio-alpha dd { font-size: 16px; font-weight: 600 }
+#relatorio-alpha .marcas { color: #dfe6ec; margin-top: 10px }
+#relatorio-alpha .baixar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 12px }
+#alpha #relatorio-alpha button { min-height: 44px }
+.em-jogo main:has(#relatorio-alpha) { height: auto }
+.em-jogo main:has(#relatorio-alpha) .rolagem { flex: none; height: clamp(260px, 55vh, 600px) }
+@media (max-width: 710px) {
+  #alpha #relatorio-alpha dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #relatorio-alpha dl > div { padding: 7px; overflow-wrap: anywhere }
+}

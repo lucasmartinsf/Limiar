@@ -30,7 +30,7 @@ function servidor({ modo, ordem, diretorio = raiz, mock } = {}) {
   const disco = abrir(path.join(diretorio, modo))
   const alpha = servico(disco, politica, mock)
   const paginas = new Map()
-  const recursosAlpha = ['alpha-feedback.js', 'alpha-feedback.css']
+  const recursosAlpha = ['alpha-feedback.js', 'alpha-feedback.css', 'alpha-relatorio.js', 'alpha-relatorio.css']
   for (const nome of ['index.html', 'jogo.js', 'tema.css', 'alpha.js', 'alpha.css', ...recursosAlpha]) {
     let corpo = readFileSync(path.join(__dirname, '../../interface', nome), 'utf8')
     const tipo = { '.html': 'html', '.css': 'css', '.js': 'javascript' }[path.extname(nome)]
