@@ -208,3 +208,7 @@ Após #28 e #29, partir de master `2f2310f`. Claude Code assume #30 e Codex assu
 ## Homologação pré-playtest do Alpha · 20/12/2026
 
 Avaliar `a70ac8c` após os merges #33–35. Claude Code segue [#36](https://github.com/lucasmartinsf/Limiar/issues/36) e Codex segue [#37](https://github.com/lucasmartinsf/Limiar/issues/37). As duas verificações podem ocorrer em paralelo. Relatar resultados sanitizados na respectiva issue, incluindo lacunas e bloqueadores. GPT consolida antes do playtest. Sem mudanças de código, inferência externa ou sessão real.
+
+## Correções pré-playtest · 20/12/2026
+
+PR #38 integrado com autorização de Lucas em `56f9e6f` (somente coordenação). Resultados de [#36](https://github.com/lucasmartinsf/Limiar/issues/36) e [#37](https://github.com/lucasmartinsf/Limiar/issues/37) recebidos; a recarga com proposta já pendente foi validada separadamente por Claude. Codex assume exclusivamente [ALPHA.FIX.01 — #39](https://github.com/lucasmartinsf/Limiar/issues/39): foco após confirmação textual, leitura/rolagem do diário e retomada durante interpretação reservada. Critérios e evidências nas issues. Sem alteração de regras de liquidação, sem novo POST automático, sem inferência externa ou sessão real. Entregar PR para revisão GPT e decisão de merge de Lucas.
