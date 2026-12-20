@@ -200,3 +200,7 @@ Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master 
   só era anotado depois da leitura do corpo. Correção do GPT aplicada em `falhas.js`: o retorno é anotado logo após o
   fetch. Regressão com corpo cancelado de forma assíncrona após o corte; falha em `7e2918a`.
 - Testes: Alpha 26/26, núcleo 370/370, legado 200/200, demonstração e ciclo ok.
+
+## Preparação do playtest · 20/12/2026
+
+Após #28 e #29, partir de master `2f2310f`. Claude Code assume #30 e Codex assume #31 seguida de #32. Consultar os critérios nas issues. Preservar a divisão entre menu inicial e sessão ativa ou encerrada. Validar também a integração das duas frentes antes do segundo merge. Nenhuma sessão real autorizada nesta distribuição. Execução pelos agentes ainda sem confirmação.
