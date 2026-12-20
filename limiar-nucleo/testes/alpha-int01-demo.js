@@ -4,7 +4,8 @@
 // tarifa de c05 e um OpenRouter falso no próprio processo. Nenhuma rede, chave real ou inferência.
 //   node limiar-nucleo/testes/alpha-int01-demo.js [openai/gpt-6-luna | openai/gpt-5.1]
 // As frases do roteiro do mock (servidor/exemplos.js) recebem a resposta certa no formato R3. "falha 429",
-// "falha 500", "falha rede", "falha invalida" e "falha truncada" simulam as falhas operacionais e de resposta.
+// "falha 500", "falha invalida" e "falha truncada" simulam falhas recuperáveis; "falha 401" e "falha rede" não têm
+// classificação segura e bloqueiam a sessão.
 const { mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const path = require('node:path')
@@ -24,7 +25,7 @@ const catalogo = modelo => ({
 })
 
 function falsoOpenRouter() {
-  const resposta = (status, corpo) => ({ ok: status < 300, status, text: async () => JSON.stringify(corpo) })
+  const resposta = (status, corpo) => new Response(JSON.stringify(corpo), { status })
   return async (url, opcoes) => {
     if (url !== 'https://openrouter.ai/api/v1/chat/completions') throw new TypeError('rede desligada na demonstração')
     const corpo = JSON.parse(opcoes.body)
@@ -32,7 +33,7 @@ function falsoOpenRouter() {
     const falha = /^falha (\w+)$/i.exec(texto.trim())?.[1].toLowerCase()
     await new Promise(resolve => setTimeout(resolve, 300))
     if (falha === 'rede') throw new TypeError('fetch failed')
-    if (['429', '500'].includes(falha)) {
+    if (['429', '500', '401'].includes(falha)) {
       return resposta(Number(falha), { error: { code: Number(falha), message: 'simulado' } })
     }
     const conteudo = falha === 'invalida' ? '{"primeiro": "talvez"}' : falha === 'truncada' ? '{"primeiro": {"ac'

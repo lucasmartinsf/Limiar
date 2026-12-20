@@ -10,6 +10,8 @@ const { abrir } = require('../servidor/alpha/disco')
 const { configurar, consultar } = require('../servidor/alpha/orcamento')
 const { servico } = require('../servidor/alpha/sessoes')
 const { montar, entradaMaxima } = require('../servidor/alpha/ordem')
+const { classificar } = require('../servidor/alpha/falhas')
+const { classificarFalha } = require('../avaliacao/bench01-executor')
 const exemplos = require('../servidor/exemplos')
 
 const novo = (perfil = 'nucleo-05r3') => ({ operacao: randomUUID(), perfil, autorizar: true, revisao: 0, versao: 0 })
@@ -54,7 +56,7 @@ function provedor(t, roteiro = []) {
     if (anterior === undefined) delete process.env.LIMIAR_OPENROUTER_KEY
     else process.env.LIMIAR_OPENROUTER_KEY = anterior
   })
-  const resposta = (status, corpo) => ({ ok: status < 300, status, text: async () => JSON.stringify(corpo) })
+  const resposta = (status, corpo) => new Response(typeof corpo === 'string' ? corpo : JSON.stringify(corpo), { status })
   const fetch = t.mock.method(globalThis, 'fetch', async (url, opcoes) => {
     assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions')
     const corpo = JSON.parse(opcoes.body)
@@ -71,8 +73,18 @@ function provedor(t, roteiro = []) {
     if (modo === 'invalido') return ok('{"primeiro": "talvez"}')
     if (modo === 'truncado') return ok('{"primeiro": {"acao": "fal', 'length')
     if (modo === 'rede') throw new TypeError('fetch failed')
-    const http = { 429: 429, 500: 500, 401: 401 }[modo]
-    return resposta(http, { error: { code: http, message: 'Rate limited' } })
+    if (modo === 'lento') {
+      return new Promise((_, rejeitar) => opcoes.signal.addEventListener('abort', () => rejeitar(Error('abortado'))))
+    }
+    // Revisão GPT do PR #24: 401 com código 429, 503 com uso e 503 com corpo nulo não são falhas seguras.
+    if (modo === '401c429') return resposta(401, { error: { code: 429, message: 'Rate limited' } })
+    if (modo === '503uso') return resposta(503, { error: { code: 503, message: 'down' }, usage: { prompt_tokens: 9 } })
+    if (modo === '503nulo') return resposta(503, 'null')
+    if (modo === '500outro') {
+      return resposta(500, { error: { code: 500, message: 'x', metadata: { provider_name: 'Azure' } } })
+    }
+    const http = { 429: 429, 500: 500, 503: 503, 401: 401 }[modo]
+    return resposta(http, { error: { code: http, message: 'simulado' } })
   })
   return { corpos, fetch }
 }
@@ -176,23 +188,25 @@ test('ordem: tarifa inteira, sobreposição inalcançável, categorias e validad
   recusa({}, /Validade/, { horas: 48 })
 })
 
-test('falhas operacionais, respostas inválidas e truncamento não mudam a campanha', async t => {
-  const roteiro = ['429', 'invalido', 'truncado', '500', 'certo', 'rede', '429', '500']
+test('falhas operacionais seguras, respostas inválidas e truncamento não mudam a campanha', async t => {
+  const roteiro = ['429', 'invalido', 'truncado', '500', 'certo', '429', '503', '500']
   const { fetch } = provedor(t, roteiro)
   const { j, c, d } = await sessao(t, configurar('openrouter', ordem('openai/gpt-6-luna')))
   const reserva = c.orcamento.reserva
   let v = c
   const esperado = [
-    ['PROVIDER', /HTTP 429 ou 5xx/, true], ['INVALID', /inválida/, false], ['TRUNCADO', /truncada/, false],
-    ['PROVIDER', /HTTP 429 ou 5xx/, true]
+    ['RATE_LIMIT', 429, /HTTP 429/], ['INVALID', 200, /inválida/], ['TRUNCADO', 200, /truncada/],
+    ['PROVIDER_5XX', 500, /HTTP 5xx/]
   ]
-  for (const [status, mensagem, operacional] of esperado) {
+  for (const [falha, http, mensagem] of esperado) {
     const save = d.ler(c.id).save
     const r = await texto(j, v, 'Oi, Nara!')
     const registro = d.ler(c.id).tentativas.at(-1)
-    assert.equal(registro.status, status)
-    assert.equal(Boolean(registro.operacional), operacional)
-    assert.equal(registro.custo, operacional ? null : 110000)
+    assert.equal(registro.falha ?? registro.status, falha)
+    assert.equal(registro.http, http)
+    assert.equal(Boolean(registro.operacional), http !== 200)
+    assert.equal(registro.custo, http !== 200 ? null : 110000)
+    assert.equal(r.ultima.status, falha)
     assert.match(r.erroAlpha, mensagem)
     assert.match(r.erroAlpha, /Nada mudou/)
     assert.equal(r.pendente, null)
@@ -211,11 +225,72 @@ test('falhas operacionais, respostas inválidas e truncamento não mudam a campa
   assert.equal(bloqueada.erroAlpha, 'Falhas operacionais seguidas')
   assert.equal(fetch.mock.callCount(), 8)
   const tel = bloqueada.telemetria
-  assert.deepEqual(tel.falhas, { PROVIDER: 5, INVALID: 1, TRUNCADO: 1 })
+  assert.deepEqual(tel.falhas, { RATE_LIMIT: 2, PROVIDER_5XX: 3, INVALID: 1, TRUNCADO: 1 })
   assert.equal(tel.ok, 1)
   assert.equal(tel.chamadas, 8)
   assert.equal(tel.retido, Number((5 * reserva).toFixed(9)))
   assert.equal(bloqueada.orcamento.saldo, Number((1 - 5 * reserva - 3 * 0.00011).toFixed(9)))
+})
+
+test('tempo esgotado comprovado: um envio, nenhum retorno e o corte de 45 s', async t => {
+  const { fetch } = provedor(t, ['lento', 'certo'])
+  const { j, c, d } = await sessao(t, configurar('openrouter', ordem('openai/gpt-6-luna')))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const espera = texto(j, c, 'Oi, Nara!')
+  while (!fetch.mock.callCount()) await new Promise(setImmediate)
+  t.mock.timers.tick(45000)
+  const r = await espera
+  const registro = d.ler(c.id).tentativas.at(-1)
+  assert.deepEqual([registro.status, registro.falha, registro.operacional, registro.custo], ['TIMEOUT', 'TIMEOUT',
+    true, null])
+  assert.match(r.erroAlpha, /não respondeu/)
+  assert.equal(r.orcamento.bloqueio, null)
+  assert.equal(r.revisao, c.revisao)
+  t.mock.timers.reset()
+  assert.equal((await texto(j, r, 'Oi, Nara!')).pendente.tipo, 'falar')
+})
+
+for (const modo of ['401c429', '503uso', '503nulo', '500outro', 'rede']) {
+  test('falha sem classificação segura bloqueia e retém a reserva · ' + modo, async t => {
+    const { fetch } = provedor(t, [modo])
+    const { j, c, d } = await sessao(t, configurar('openrouter', ordem('openai/gpt-6-luna')))
+    const save = d.ler(c.id).save
+    const r = await texto(j, c, 'Oi, Nara!')
+    const registro = d.ler(c.id).tentativas.at(-1)
+    assert.equal(registro.custo, null)
+    assert.equal(registro.operacional, undefined)
+    assert.equal(r.orcamento.bloqueio, 'Reserva sem recibo')
+    assert.match(r.erroAlpha, /sem recibo nem classificação segura/)
+    assert.equal(r.orcamento.saldo, Number((1 - c.orcamento.reserva).toFixed(9)))
+    assert.deepEqual([r.revisao, r.pendente, d.ler(c.id).save], [c.revisao, null, save])
+    assert.equal((await texto(j, r, 'Oi, Nara!')).erroAlpha, 'Reserva sem recibo')
+    assert.equal(fetch.mock.callCount(), 1)
+    assert.doesNotMatch(JSON.stringify(d.ler(c.id)), /Rate limited|prompt_tokens|Azure/)
+  })
+}
+
+test('classificação da Alpha igual à classificarFalha da BENCH.01.2', () => {
+  const envio = { tipo: 'envio' }
+  const retorno = (http, corpo) => ({ tipo: 'retorno', http, corpo: typeof corpo === 'string' ? corpo
+    : JSON.stringify(corpo) })
+  const erro = (code, extra = {}) => ({ error: { code, message: 'm', ...extra } })
+  const casos = [
+    [[envio], 'TIMEOUT'], [[envio], 'PROVIDER'], [[envio, envio], 'TIMEOUT'], [[], 'TIMEOUT'],
+    [[envio, retorno(429, erro(429))], 'PROVIDER'], [[envio, retorno(429, { error: { message: 'm' } })], 'PROVIDER'],
+    [[envio, retorno(503, erro(503))], 'PROVIDER'], [[envio, retorno(401, erro(429))], 'PROVIDER'],
+    [[envio, retorno(503, { ...erro(503), usage: {} })], 'PROVIDER'], [[envio, retorno(503, 'null')], 'PROVIDER'],
+    [[envio, retorno(503, '<html>')], 'PROVIDER'], [[envio, retorno(503, { error: null })], 'PROVIDER'],
+    [[envio, retorno(500, erro(500, { metadata: [] }))], 'PROVIDER'],
+    [[envio, retorno(500, erro(500, { metadata: { provider_name: 'OpenAI' } }))], 'PROVIDER'],
+    [[envio, retorno(500, erro(500, { metadata: { provider_name: 'Azure' } }))], 'PROVIDER'],
+    [[envio, retorno(500, erro(500, { metadata: { raw: 'x', billing: 1 } }))], 'PROVIDER'],
+    [[envio, retorno(400, erro(400))], 'PROVIDER'], [[envio, retorno(429, erro(429)), retorno(429, erro(429))],
+      'PROVIDER']
+  ]
+  const obtidos = casos.map(([eventos, status]) => classificar(eventos, status))
+  assert.deepEqual(obtidos, casos.map(([eventos, mensagem]) => classificarFalha({ eventos, mensagem,
+    provedor: 'OpenAI' })))
+  assert.deepEqual(obtidos.filter(Boolean), ['TIMEOUT', 'RATE_LIMIT', 'RATE_LIMIT', 'PROVIDER_5XX', 'PROVIDER_5XX'])
 })
 
 test('erro de autenticação sem recibo bloqueia; recusa local antes do envio libera a reserva', async t => {

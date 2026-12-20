@@ -5,6 +5,7 @@ const { usageOf } = require('../../../ai/gateway')
 const { hash } = require('../arquivos')
 const { criarInterprete } = require('../interprete')
 const { exigir, inteiro, campos } = require('../../nucleo/integridade')
+const { observar, classificar } = require('./falhas')
 
 const escala = 1e9
 const nano = usd => Math.ceil(usd * escala)
@@ -20,8 +21,8 @@ const rotas = {
   'openai/gpt-6-luna': { nome: 'GPT-6 Luna', papel: 'principal' },
   'openai/gpt-5.1': { nome: 'GPT-5.1', papel: 'alternativo' }
 }
-// Falhas sem recibo aceitas como operacionais (BENCH.01.1 e .2): a reserva fica retida e a sessão continua.
-const operacionais = ['TIMEOUT', 'PROVIDER']
+// Falha sem recibo classificada com segurança (falhas.js, regra da BENCH.01.2): a reserva fica retida e a sessão
+// continua. Três seguidas bloqueiam. Qualquer outra ausência de recibo bloqueia.
 const seguidasMaximo = 3
 
 // Autorização do operador para UMA sessão. Nunca construída a partir de um pedido HTTP.
@@ -89,7 +90,10 @@ function telemetria(s) {
   const ms = ts.map(t => t.ms).filter(Number.isFinite).sort((a, b) => a - b)
   const tokens = campo => ts.reduce((n, t) => n + (Number.isSafeInteger(t.tokens?.[campo]) ? t.tokens[campo] : 0), 0)
   const falhas = {}
-  for (const t of ts) if (t.status !== 'OK') falhas[t.status] = (falhas[t.status] ?? 0) + 1
+  for (const t of ts) {
+    const nome = t.falha ?? t.status
+    if (nome !== 'OK') falhas[nome] = (falhas[nome] ?? 0) + 1
+  }
   return {
     chamadas: ts.length, ok: ts.filter(t => t.status === 'OK').length, falhas,
     msMediana: ms.length ? ms[Math.floor((ms.length - 1) / 2)] : null, msMaximo: ms.at(-1) ?? null,
@@ -135,12 +139,10 @@ async function consultar(s, visao, texto, mock) {
     } : undefined,
     observar: m => { metrica = m }
   })
-  let proposta
-  try {
-    proposta = await interpretar(visao, texto, t.operacao)
-  } catch {
-    // Apenas os códigos e contadores do gateway. Nunca guardar erro bruto, prompt ou resposta do provedor.
-  }
+  // Apenas os códigos e contadores do gateway. Nunca guardar erro bruto, prompt ou resposta do provedor.
+  const consulta = () => interpretar(visao, texto, t.operacao)
+  const semRede = async () => ({ resultado: await consulta().catch(() => undefined), eventos: [] })
+  const { resultado: proposta, eventos } = await (provider === 'mock' ? semRede() : observar(consulta))
   t.status = metrica?.status ?? 'SEM_RECIBO'
   // Truncamento chega como resposta inválida; o motivo de término vem no recibo do adaptador.
   if (t.status === 'INVALID' && recibo?.finish === 'length') t.status = 'TRUNCADO'
@@ -153,10 +155,13 @@ async function consultar(s, visao, texto, mock) {
   if (Number.isSafeInteger(custo) && custo >= 0) {
     t.custo = custo
     t.saldo += t.reserva - custo
-  } else if (operacionais.includes(t.status)) {
-    // Tempo esgotado, HTTP 429, 5xx ou rede, sem recibo: a reserva inteira continua contada como gasta.
-    t.operacional = true
+  } else {
+    // Tempo esgotado comprovado, HTTP 429 ou 5xx estruturado, sem recibo: a reserva inteira continua contada como gasta.
+    const falha = classificar(eventos, t.status)
+    if (falha) Object.assign(t, { operacional: true, falha })
   }
+  const retorno = eventos.find(e => e.tipo === 'retorno')
+  t.http = retorno ? retorno.http : null
   return proposta
 }
 

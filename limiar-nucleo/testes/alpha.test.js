@@ -358,15 +358,7 @@ for (const modo of ['timeout', 'ausente', 'excesso', 'normal']) {
     const repetida = await outro.executar(c.id, 'texto', p)
     assert.deepEqual(repetida.orcamento, r.orcamento)
     if (modo === 'normal') assert.equal(r.orcamento.saldo, 0.999)
-    else if (modo === 'timeout') {
-      // Falha operacional: a reserva continua gasta, a campanha não muda e a sessão aceita um novo pedido.
-      assert.equal(registro.operacional, true)
-      assert.equal(r.orcamento.bloqueio, null)
-      assert.equal(r.orcamento.saldo, 1 - r.orcamento.reserva)
-      assert.equal(r.revisao, c.revisao)
-      assert.equal(r.pendente, null)
-      assert.match(r.erroAlpha, /não respondeu/)
-    } else {
+    else {
       assert.match(r.orcamento.bloqueio, /sem recibo|acima da reserva/)
       const livre = r.pendente ? await cancelar(outro, r) : r
       assert.ok((await texto(outro, livre, 'outro')).erroAlpha)

@@ -182,3 +182,14 @@ Tarefa: [ALPHA.INT.01](tasks/ALPHA.INT.01.md) | autor Claude Code | base master 
   `alpha-navegador.js` em Chromium e fluxo pela interface com OpenRouter falso.
 - Limitações: nenhuma chamada real; 429, 5xx e rede no mesmo status; consequência sem narração generativa.
 - Próximo passo: revisão GPT; Lucas decide a regra de falhas e autoriza (ou não) a primeira sessão real com teto próprio.
+
+### Correção da revisão GPT do PR #24 (2026-12-20)
+
+- Achado: 401 com `error.code` 429, 503 com uso no corpo e 503 com corpo nulo deixavam a sessão aberta.
+- Correção: `servidor/alpha/falhas.js` observa envio e retorno pelo `fetch`, só durante a consulta, e aplica a regra
+  de `classificarFalha` da BENCH.01.2. Só TIMEOUT comprovado, RATE_LIMIT e PROVIDER_5XX seguros ficam recuperáveis;
+  o resto bloqueia com a reserva retida. Rede sem retorno agora bloqueia. Gateway, adaptador e intérprete intactos.
+- Testes: 7 novos (os três da revisão, 500 de outro fornecedor, rede, tempo esgotado comprovado e paridade com a
+  BENCH.01.2); falham em `ee5e838`. Núcleo 369/369, legado 200/200, demonstração, ciclo e navegador ok.
+- Pendente: após o merge do #23, sincronizar com a master e renumerar a mensagem da INBOX (as duas usam
+  MSG-20261220-CLAUDE-039).
