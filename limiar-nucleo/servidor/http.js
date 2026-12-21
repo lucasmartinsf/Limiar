@@ -79,8 +79,8 @@ function projetar(a, { id, revisao, estado, situacao, chat, podeDesfazer, propos
       inventario: p.inventario.map(({ id, quantidade }) => {
         const item = a.itens.find(i => i.id === id)
         const equipado = item.slot && p.equipamento[item.slot] === id ? item.slot : null
-        const usar = livre && Boolean(item.uso) && p.pv.atuais < p.pv.maximo &&
-          quantidade >= item.uso.consumir
+        const usar = livre && (acoes.narrativo(item) ||
+          (Boolean(item.uso) && p.pv.atuais < p.pv.maximo && quantidade >= item.uso.consumir))
         return { id, nome: item.nome, quantidade, equipado, usar }
       })
     },

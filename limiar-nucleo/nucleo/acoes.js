@@ -222,10 +222,20 @@ function comprar(a, e, { oferta, quantidade }) {
   return resposta('Comprar ' + nome + ' × ' + delta, recibo, [debito, { tipo: 'inventario', item, delta }])
 }
 
+const narrativo = item => Boolean(item) && !item.slot && !item.uso
+
+// Ordem das verificações: consumível narrativo (sem slot e sem uso) gasta 1 com qualquer PV e não tem outro efeito;
+// item com uso (tônico) só é gasto quando cura; item com slot ou desconhecido não pode ser usado.
 function usar(a, e, item) {
   const produto = a.itens.find(i => i.id === item)
-  const uso = produto?.uso
   const posse = e.personagem.inventario.find(i => i.id === item)
+  if (narrativo(produto)) {
+    if (!posse) return resposta('Usar item', 'Você não tem ' + produto.nome + '.')
+    return resposta('Usar ' + produto.nome, 'Item consumido: ' + produto.nome + '.', [
+      { tipo: 'inventario', item, delta: -1 }
+    ])
+  }
+  const uso = produto?.uso
   if (!uso || !posse || posse.quantidade < uso.consumir) {
     return resposta('Usar item', uso && !posse ? 'Sem tônico. Procure Rui no pátio.' : 'Não pode usar esse item.')
   }
@@ -293,5 +303,6 @@ function tratarMissao(a, e, { tipo, missao: id }) {
 }
 
 module.exports = {
-  validar, caminhos, opcoes, resolver, descricao, ofertas, podeDescansar, minutosDescanso, cumpriu, podeEntregar
+  validar, caminhos, opcoes, resolver, descricao, ofertas, podeDescansar, minutosDescanso, cumpriu, podeEntregar,
+  narrativo
 }
