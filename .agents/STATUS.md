@@ -19,13 +19,15 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 | A2 — pendência de esclarecimento | Prometeu, revisão Têmis | Integrada no [PR #46](https://github.com/lucasmartinsf/Limiar/pull/46) |
 | A3 — confirmação seletiva | Prometeu, revisão Têmis | Integrada no [PR #49](https://github.com/lucasmartinsf/Limiar/pull/49) |
 | A4 — consumíveis (beber a cerveja) | Prometeu, revisão Têmis | Integrada no [PR #51](https://github.com/lucasmartinsf/Limiar/pull/51) |
-| A5 — regressões do diário | Prometeu, revisão Têmis | Especificação. [Tarefa](tasks/ALPHA.A5.md) |
+| A5 — regressões do diário | Prometeu, revisão Têmis | [PR #53](https://github.com/lucasmartinsf/Limiar/pull/53) em revisão, só testes. [Tarefa](tasks/ALPHA.A5.md) |
+| Auditoria do Bloco A | Atena (Codex), aberta por Lucas | Pedido pronto em [tasks/ALPHA.AUDITORIA.md](tasks/ALPHA.AUDITORIA.md), após a A5 |
+| Para depois do 2º playtest | Cronos decide com evidência | Pedido composto com uma revisão só e Desfazer composto num clique (hoje dois); dependem do contrato R3 e do formato do save |
 | Pendências menores | a atribuir | Rótulo próprio no cartão do "Sim" (PR #46); `parar` fora de `disco.exclusivo` retém a reserva se coincidir com resposta direta (PR #49); observar no 2º playtest o cartão de uso sem o item e o ícone do botão da cerveja (PR #51) |
 | [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md) — referências do avaliador QA.02.2 | Codex | **SUSPENSA** em 21/12. Sem entrega local ou remota. Não retomar sem decisão de Lucas |
 
 ## Pendências de Lucas
 
-- Abrir a sessão do Codex (Atena) para a auditoria única do Bloco A, quando Cronos entregar o pedido.
+- Abrir a sessão do Codex (Atena) para a auditoria do Bloco A com o pedido de [tasks/ALPHA.AUDITORIA.md](tasks/ALPHA.AUDITORIA.md), depois do merge da A5.
 
 - Issues #36 e #37 seguem abertas embora a homologação esteja registrada no PR #38.
 
