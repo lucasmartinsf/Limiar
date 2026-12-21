@@ -22,6 +22,7 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 
 ## Pendências de Lucas
 
+- Confirmar a leitura de "validações da Teia" na [COORD-007](DECISIONS.md#coord-007--2026-12-21-aprovado-pelo-mantenedor).
 - Abrir a sessão do Codex (Atena) para a auditoria única do Bloco A, quando Cronos entregar o pedido.
 
 - Issues #36 e #37 seguem abertas embora a homologação esteja registrada no PR #38.

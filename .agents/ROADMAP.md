@@ -16,4 +16,4 @@ Mantido por Cronos. Ordem aprovada por Lucas em 21/12/2026. Itens com ID são fr
 4. **Bloco B — narrador**, só depois do segundo playtest e com autorização própria.
 
 Restrições vigentes: modo fluido desabilitado; sem benchmark novo, narrador generativo ou inferência paga;
-merges e sessões reais dependem de Lucas.
+sessões reais dependem de Lucas; merges seguem a COORD-007.

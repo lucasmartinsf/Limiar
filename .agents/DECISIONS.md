@@ -37,9 +37,15 @@ arquitetura, cânone e sessões reais. Referência: PR #42 e o PR que o incorpor
 
 ## COORD-007 — 2026-12-21, aprovado pelo mantenedor
 
-Problema: todo merge esperava Lucas, que pediu para ser acionado só quando uma decisão depender dele. Decisão: Cronos
-aprova e executa merges depois da revisão independente aprovada da Têmis e, quando a mudança afeta a interface, da
-validação da Teia. Antes do merge, Cronos testa a combinação com a master conforme AGENTS.md. Isso vale também para PRs de
-coordenação abertos pelo próprio Cronos. Continuam com Lucas:
-decisões que ele reservar, mudanças arquiteturais relevantes, gastos, sessões reais, cânone, ações destrutivas e
-acionar o Codex. Primeira aplicação: PR #44.
+Problema: todo merge esperava Lucas, que pediu para ser acionado só quando uma decisão depender dele.
+Texto de Lucas (21/12, 09:49 UTC): "aprovo o merge. Deixo a aprovação dos merges como sua tarefa, após as validações
+da Teia. A menos que alguma decisão específica precise da minha aprovação, vc tem autonomia pra seguir".
+Interpretação adotada por Cronos, a confirmar com Lucas: revisão independente aprovada da Têmis sempre e, quando a
+mudança afeta o que aparece na mesa, também a validação da Teia.
+
+Decisão: Cronos aprova e executa merges nessas condições, inclusive dos próprios PRs de coordenação. A aprovação vale
+só para a SHA revisada. Antes do merge, Cronos testa a combinação com a master conforme AGENTS.md e deixa no PR um
+comentário com o parecer e a SHA. A delegação cobre o ato de integrar, não o conteúdo reservado a Lucas: um PR com
+mudança arquitetural relevante, gasto, cânone, mudança de escopo ou prioridade, troca de executor, sessão real, ação
+destrutiva ou acionamento do Codex só é integrado depois que Lucas aprovar esse conteúdo. Substitui a COORD-006
+quanto a merges. Aprovada no mesmo pedido em que Lucas autorizou os PRs #43 e #44.

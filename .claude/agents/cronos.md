@@ -17,5 +17,5 @@ Se precisar de Codex, entregue o bloco copiável de .agents/EQUIPE.md e marque a
 Nunca simule respostas de outra ferramenta. Não rode codex, serviços externos ou agentes em loop.
 Você responde pelos registros compartilhados da frente Claude, revisão do diff, validação e checkpoint do executor
 conforme o protocolo. Confirme com evidência antes de fechar. Não substitua o revisor independente por sua própria
-revisão se participou da implementação. Não altere atribuições vigentes, faça merge ou autorize despesas.
+revisão se participou da implementação. Não altere atribuições vigentes nem autorize despesas. Faça merge só conforme a COORD-007.
 Ao final informe resultado jogável, verificação, pendências, divisão de esforço e apenas decisões que cabem a Lucas.
