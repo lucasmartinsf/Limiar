@@ -15,11 +15,15 @@ preservado. Esta frente é de verificação primeiro. Corrige só o que um teste
    etapas e nada é cobrado antes do aceite; no aceite, moedas −1, cerveja +1 e cerveja −1, uma vez só; PV inalterado.
 2. **Aceite repetido.** Reenviar o mesmo aceite (mesma operação) ou aceitar de novo após recarregar a página não
    cobra nem consome outra vez. Aceite com operação nova depois da proposta encerrada recebe `proposta_vencida`.
-3. **Plano de duas etapas mutáveis.** Uma etapa de movimento seguida de outra ação (por exemplo, ir ao pátio e
-   falar com Rui): uma revisão, um registro no diário, efeitos na ordem; falha da segunda etapa não desfaz nem repete
-   a primeira e o texto diz o que não aconteceu.
-4. **Desfazer composto.** Desfazer o registro dos cenários 1 e 3 reverte todas as etapas juntas (moedas, inventário,
-   local), some do chat e do percurso, e não deixa proposta nem pergunta da A2 abertas.
+3. **Plano de duas etapas mutáveis.** Uma etapa de movimento seguida de outra ação (por exemplo, ir ao pátio, já
+   visitado, e falar com Rui): cada etapa mutável passa pelo próprio cartão e gera uma revisão e um registro, na
+   ordem; falha da segunda etapa não desfaz nem repete a primeira e o texto diz o que não aconteceu. (Corrigido em
+   21/12 após o PR #53: a versão anterior pedia uma revisão só, o que exigiria mudar o contrato R3 para compostos.)
+4. **Desfazer composto.** Cada Desfazer reverte o último registro com efeito e oculta os registros sem efeito
+   posteriores. No cenário 3, um Desfazer volta ao estado anterior; na compra composta, o primeiro devolve a cerveja
+   e o segundo a moeda, sem nunca sobrar cobrança sem o item. Some do chat e do percurso e não deixa proposta nem
+   pergunta da A2 abertas. (Corrigido em 21/12 após o PR #53: desfazer o grupo de uma vez exigiria mudar o formato do
+   save e a transação.)
 5. **Retomada após falha do intérprete.** Com timeout, 429 ou 5xx classificados (reserva retida), o mesmo pedido com
    a mesma operação não chama o intérprete de novo nem cria registro; um pedido novo funciona e não executa nada da
    tentativa anterior. Recarregar com o cartão aberto e aprovar executa uma vez.
@@ -35,6 +39,11 @@ preservado. Esta frente é de verificação primeiro. Corrige só o que um teste
    corrigir: pode ser caso para Hefesto (Codex), que depende de Lucas.
 4. Nenhum texto do motor muda sem necessidade. Núcleo, demonstração, ciclo e legado verdes. Capturas só se a
    interface mudar.
+
+## Mantido para depois do 2º playtest
+
+Decisão da coordenação em 21/12: pedido composto com uma revisão só e Desfazer do pedido composto num clique
+dependem do contrato R3 para compostos e do formato do save. Ficam para depois do 2º playtest, com evidência de uso.
 
 ## Fora do escopo
 
