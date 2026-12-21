@@ -148,7 +148,7 @@ test('HTTP: quarto → "Sim" descansa sem consultar o intérprete', async t => {
 test('HTTP: "Não", frase qualquer, outra ação ou Desfazer expiram a pergunta', async t => {
   for (const antes of ['Não', 'Vou pensar', 'outra ação', 'desfazer']) {
     const m = await mesa(t)
-    await m.dizer(frase)
+    assert.match((await m.dizer(frase)).chat.at(-1).texto, /Quer descansar\?$/)
     // Desfazer volta antes da preparação da cena; o que importa é que "Sim" não muda nada.
     const c = antes === 'outra ação' ? await m.postar('/acao', { acao: { tipo: 'examinar' } })
       : antes === 'desfazer' ? await m.postar('/desfazer', {}) : await m.dizer(antes)
@@ -212,6 +212,7 @@ test('Alpha: quarto → pergunta → "Sim" vira cartão de descanso, sem inferê
 test('Alpha: "Sim" depois de outra ação não executa nada', async t => {
   const { c, enviar, aprovar, textos } = await alpha(t)
   const pergunta = await aprovar(await enviar(c, 'texto', { texto: frase }))
+  assert.match(pergunta.chat.at(-1).texto, /Quer descansar\?$/)
   const outra = await aprovar(await enviar(pergunta, 'acao', { acao: { tipo: 'examinar' } }))
   const sim = await enviar(outra, 'texto', { texto: 'Sim' })
   assert.deepEqual(textos, [frase, 'Sim'])
