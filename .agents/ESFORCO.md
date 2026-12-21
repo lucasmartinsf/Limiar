@@ -17,3 +17,9 @@ sem criar trabalho nem dispensar revisão crítica.
 | Revisões COORD-007 | 2026-12-21 | Claude/Têmis | 2 | 3 | pareceres nos PRs #45 e #47 |
 | ALPHA.A2 | 2026-12-21 | Claude/Prometeu | 3 | 5 | PR #46 (servidor, Alpha e HTTP) |
 | Revisão A2 | 2026-12-21 | Claude/Têmis | 2 | 2 | pareceres no PR #46 |
+| Spec A3 | 2026-12-21 | Claude/Cronos | 2 | 3 | PR #48 (uma rodada de ajuste) |
+| ALPHA.A3 | 2026-12-21 | Claude/Prometeu | 3 | 5 | PR #49 (servidor, Alpha e interface) |
+| Revisões A3 | 2026-12-21 | Claude/Têmis | 2 | 3 | pareceres nos PRs #48 e #49 |
+
+Apuração em 21/12 (10 primeiras entregas, até Spec A3): Claude 28 de 31 pontos, cerca de 90%, acima da faixa.
+Próxima tarefa elegível ao Codex: a auditoria de Atena do Bloco A, já prevista. Sem trabalho criado para ajustar.

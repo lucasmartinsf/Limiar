@@ -5,7 +5,7 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 
 ## Base
 
-- Master `3a67f97` (A1 no PR #44, A2 no PR #46, COORD-007 nos PRs #45 e #47). Área ativa: `limiar-nucleo/`. Legado preservado.
+- Master `75d2747` (A1 no PR #44, A2 no PR #46, A3 nos PRs #48 e #49, COORD-007 nos PRs #45 e #47). Área ativa: `limiar-nucleo/`. Legado preservado.
 - Intérprete do Alpha: GPT-6 Luna principal, GPT-5.1 alternativo manual. Modo fluido desabilitado até validar as
   proteções contra execução de intenções incorretas.
 - Primeiro playtest real em 20/12: 40 chamadas ao Luna, US$ 0,0026, sem falha operacional. Experiência ainda
@@ -17,9 +17,10 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 |---|---|---|
 | A1 — destino e NPC ("Vou até Bram") | Prometeu, revisão Têmis | Integrada no [PR #44](https://github.com/lucasmartinsf/Limiar/pull/44) |
 | A2 — pendência de esclarecimento | Prometeu, revisão Têmis | Integrada no [PR #46](https://github.com/lucasmartinsf/Limiar/pull/46) |
-| A3 — confirmação seletiva | Prometeu, revisão Têmis | Em andamento. [Tarefa](tasks/ALPHA.A3.md) |
-| A4 e A5 do Bloco A | a atribuir por Cronos | Aguardam A3 |
-| Pendência menor da A2 | a atribuir | Rótulo próprio no cartão de revisão do "Sim" (sugestão da Têmis no PR #46) |
+| A3 — confirmação seletiva | Prometeu, revisão Têmis | Integrada no [PR #49](https://github.com/lucasmartinsf/Limiar/pull/49) |
+| A4 — consumíveis (beber a cerveja) | Prometeu, revisão Têmis | Especificação. [Tarefa](tasks/ALPHA.A4.md) |
+| A5 — regressões do diário | a atribuir por Cronos | Aguarda A4 |
+| Pendências menores | a atribuir | Rótulo próprio no cartão do "Sim" (PR #46); `parar` fora de `disco.exclusivo` retém a reserva se coincidir com resposta direta (PR #49) |
 | [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md) — referências do avaliador QA.02.2 | Codex | **SUSPENSA** em 21/12. Sem entrega local ou remota. Não retomar sem decisão de Lucas |
 
 ## Pendências de Lucas
