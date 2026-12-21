@@ -8,6 +8,8 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 
 - A1 integrada no PR #44 (merge `6d1ff04`) após o [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/44#pullrequestreview-6437894431).
   Antes do merge, Cronos testou a combinação com a master: núcleo 395/395, demonstração, ciclo e legado 200/200.
-- A2 em andamento com Prometeu, especificação em [tasks/ALPHA.A2.md](tasks/ALPHA.A2.md). Revisão da Têmis em seguida.
+- A2 integrada no PR #46 (merge `151b5a9`) após o [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/46#pullrequestreview-6438298333).
+  Combinação com a master testada antes: núcleo 403/403, demonstração, ciclo e legado 200/200.
+- A3 em andamento com Prometeu, especificação em [tasks/ALPHA.A3.md](tasks/ALPHA.A3.md).
 - Limitações: os dois ensaios do EQUIPE (perfil de Cronos no Claude Code local e perfis Codex) seguem sem execução.
-- Próximo passo: A3 a A5 depois da A2; auditoria única de Atena no fim do bloco.
+- Próximo passo: A4 e A5 depois da A3; auditoria única de Atena no fim do bloco.
