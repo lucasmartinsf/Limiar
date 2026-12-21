@@ -150,7 +150,9 @@ function procurar(a, e, passo, pedido, r = ref.conhecidas(a, e)) {
   if (r.lugares.some(l => l.id === id) && citado(pedido, id, r.lugares)) return null
   const conhecida = r.npcs.find(n => n.id === pessoa.id)
   const visiveis = saidas(a, e)
-  const ficar = texto => ({ resposta: simples('esclarecimento', texto + ' Diga para onde quer ir. ' +
+  // `pessoa` é o nome que Lia conhece, para a linha de leitura da ALPHA.A3. O texto da resposta não muda.
+  const ficar = texto => ({ pessoa: conhecida.nome, resposta: simples('esclarecimento', texto +
+    ' Diga para onde quer ir. ' +
     (visiveis.length ? 'Saídas visíveis: ' + visiveis.join(', ') + '.' : 'Sem saída disponível agora.')) })
   if (!conhecida) return { resposta: naoReconhecido(a, e, r, 'lugares') }
   if (conhecida.presente) return ficar(conhecida.nome + ' está aqui. Você não saiu do lugar.')

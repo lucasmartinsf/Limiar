@@ -24,6 +24,7 @@ globalThis.alphaRelatorio = (() => {
       falhas: falhas ? numero(falhas.reduce((soma, [, n]) => soma + n, 0)) : null,
       propostasRecusadas: numero(c.resumo?.recusadas),
       bloqueiosAntesDoEnvio: numero(c.resumo?.bloqueios),
+      respostasSemCartao: numero(c.resumo?.diretas),
       marcacoesTemporarias: parciais,
       marcacoes: Object.fromEntries(categorias.map(k => {
         const n = numero(notas?.totais[k])
@@ -77,6 +78,7 @@ globalThis.alphaRelatorio = (() => {
     item('Falhas de interpretação ou provedor', fmt(r.falhas))
     item('Propostas recusadas por você', fmt(r.propostasRecusadas))
     item('Bloqueios antes do envio', fmt(r.bloqueiosAntesDoEnvio))
+    item('Respostas sem cartão', fmt(r.respostasSemCartao))
     painel.append(lista)
     if (r.recibosPendentes) {
       painel.append(criar('p', 'Recibo pendente. Resumo provisório. Após um minuto, recarregue para conferir.',

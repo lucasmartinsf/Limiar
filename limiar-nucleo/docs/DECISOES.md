@@ -149,6 +149,17 @@ intérprete.
   lista `aceites`, decidida pelo servidor antes do intérprete (sem chamada e sem custo), responde: executa só a etapa
   citada, pela revisão do Alpha. “Não”, outra frase, outra ação ou Desfazer gravam outro registro e a expiram. Uma
   compra pendente volta como proposta, com o próprio aceite. O `confirmar` do R3 e os botões não respondem à pergunta.
+- ALPHA.A3 (resposta sem cartão): leitura da JOGO.01 item 4. A revisão é exigida para o que altera o estado; uma
+  resposta que não muda nada não exige. A mesa só dispensa o cartão quando duas condições do motor valem: a etapa
+  traduzida é `informar`, `interagir`, `esclarecer` ou `naoSuportada` (ou a resposta da A1 que não sai do lugar), e a
+  prévia, sem dados e sem gravar, não tem evento, termos, proposta nem pergunta. Exige um pedido de uma etapa, vindo
+  do intérprete, sem proposta ou pergunta aberta (o novo registro as encerraria), sem combate e sem teste pendente.
+  Botões, aceites e o “Sim” da A2 passam sempre pelo cartão; tipos mutáveis também, mesmo quando falham sem efeito.
+  A resposta grava o mesmo registro da confirmação (`revisada`), na mesma escrita da sessão, sob a trava e com a
+  versão da reserva; se a sessão mudou durante a espera, volta o cartão, sem nova chamada. A linha “Entendido como:
+  … · nada mudou no jogo.” é montada pelo servidor com o rótulo de `intencoes.rotulo` (sem palavras do modelo) e fica
+  só na tela Alpha, fora do diário da campanha. A parada pedida durante a espera vale se, depois da revisão vista,
+  só houver respostas diretas. `playtest.diretas` conta essas respostas.
 
 `nucleo/intencoes.js` é o resolvedor histórico e não mudou. O jogo usa `nucleo/jogada.js`. A especificação
 previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216

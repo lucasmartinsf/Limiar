@@ -216,8 +216,10 @@ test('Alpha: "Sim" depois de outra ação não executa nada', async t => {
   const outra = await aprovar(await enviar(pergunta, 'acao', { acao: { tipo: 'examinar' } }))
   const sim = await enviar(outra, 'texto', { texto: 'Sim' })
   assert.deepEqual(textos, [frase, 'Sim'])
-  assert.notEqual(sim.pendente?.tipo, 'descansar')
-  const depois = await aprovar(sim)
+  // ALPHA.A3: o esclarecimento sem efeito responde sem cartão.
+  assert.equal(sim.pendente, null)
+  assert.equal(sim.chat.at(-1).pedido, 'Sim')
+  const depois = sim
   assert.equal(depois.hospedagem, true)
   assert.deepEqual(depois.relogio, outra.relogio)
 })

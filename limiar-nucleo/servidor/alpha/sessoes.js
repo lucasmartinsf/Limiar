@@ -9,7 +9,7 @@ const { aceiteTextual } = require('../../nucleo/jogada')
 const acoes = require('../../nucleo/acoes')
 const { motor } = require('./disco')
 const { extrato, reservar, consultar, telemetria } = require('./orcamento')
-const { propor, confirmar } = require('./revisao')
+const { propor, confirmar, semEfeito } = require('./revisao')
 
 const extras = {
   criar: ['perfil', 'autorizar'], texto: ['texto'], acao: ['acao'], pendencia: ['acao'],
@@ -54,6 +54,14 @@ function contexto(a, c) {
   return { ...projetar(a, { ...c, chat: c.chat.slice(-3) }), origem }
 }
 
+// ALPHA.A3. A parada pedida durante a espera do intérprete pode chegar depois de uma resposta direta, que não mudou
+// nada no jogo. Ela vale se todo registro posterior à revisão vista por quem joga for uma resposta direta.
+function soDiretas(s, revisao) {
+  const diretas = new Set((s.diretas ?? []).map(([operacao]) => operacao))
+  const depois = JSON.parse(s.save).diario.slice(revisao)
+  return revisao > 0 && depois.length > 0 && depois.every(r => diretas.has(r.operacao))
+}
+
 function servico(disco, politica, mock) {
   function menu() {
     const perfis = politica.opcoes.map(perfil => extrato({
@@ -71,15 +79,22 @@ function servico(disco, politica, mock) {
     // Só a tela Alpha recebe o número permanente de cada interação. Desfazer pode ocultar várias.
     const { diario } = JSON.parse(s.save)
     const ocultas = new Set(diario.filter(r => r.tipo === 'desfazer').flatMap(r => [r.alvo, ...(r.ocultas ?? [])]))
-    const revisoes = diario.flatMap((r, i) => r.interacao && !ocultas.has(r.operacao) ? [i + 1] : [])
-    if (revisoes.length === visao.chat.length) {
-      visao.chat.forEach((entrada, i) => { entrada.revisaoAlpha = revisoes[i] })
+    const visiveis = diario.flatMap((r, i) => r.interacao && !ocultas.has(r.operacao) ? [[i + 1, r.operacao]] : [])
+    // ALPHA.A3. A linha de leitura da resposta direta fica fora do diário da campanha, só na tela Alpha.
+    const diretas = new Map(s.diretas ?? [])
+    if (visiveis.length === visao.chat.length) {
+      visao.chat.forEach((entrada, i) => {
+        const [revisao, operacao] = visiveis[i]
+        entrada.revisaoAlpha = revisao
+        if (diretas.has(operacao)) entrada.entendidoAlpha = diretas.get(operacao)
+      })
     }
     return {
       ...visao, versao: s.versao, parada: s.parada, pendente,
       ...(s.parada && { resumo: {
         duracaoMs: s.playtest?.duracaoMs ?? null,
         recusadas: s.playtest?.recusadas ?? null,
+        diretas: s.playtest ? s.playtest.diretas ?? 0 : null,
         bloqueios: s.playtest?.bloqueios ?? null
       } }),
       orcamento: extrato(s, politica), erroAlpha: s.erro, telemetria: telemetria(s),
@@ -94,7 +109,7 @@ function servico(disco, politica, mock) {
     verificar(perfil && politica.vigente(), 'configuracao_invalida')
     const s = {
       autorizacao: politica.autorizacao, assinatura: politica.assinatura, perfil, tentativas: [],
-      playtest: { inicio: Date.now(), recusadas: 0, bloqueios: 0 },
+      playtest: { inicio: Date.now(), recusadas: 0, bloqueios: 0, diretas: 0 },
       operacoes: [], pendente: null, depois: null, parada: false, erro: null
     }
     const operacao = hash(JSON.stringify(['alpha', politica.assinatura, p.operacao]))
@@ -149,6 +164,42 @@ function servico(disco, politica, mock) {
       plano = { ...plano, texto, passos: listar(resposta), excedente: resposta.excedente }
     }
     s.pendente = propor(a, c, plano)
+    if (plano.ordem === 1 && !plano.manual && !plano.aceite && !plano.resposta && semEfeito(a, c, plano)) {
+      return disco.exclusivo(c.id, () => direta(s, c, plano, operacao))
+    }
+  }
+
+  // ALPHA.A3. Fora da trava ficou só o intérprete. Sob a trava, a sessão gravada precisa ser a da reserva e a
+  // campanha, a mesma revisão da prévia; a prévia é refeita e a etapa, confirmada com o mesmo registro que o cartão
+  // geraria. Se algo mudou, a mesa adota a sessão atual e mostra o cartão, sem nova inferência nem nova reserva.
+  // Em todos os casos, o recibo da chamada é gravado aqui, sob a trava.
+  async function direta(s, c, plano, operacao) {
+    const atual = disco.ler(c.id)
+    const a = motor(atual).aventura
+    if (atual.versao !== s.versao || atual.parada) {
+      const registro = s.operacoes.at(-1)
+      Object.assign(s, atual, { tentativas: s.tentativas, operacoes: [...atual.operacoes, registro] })
+      if (!s.parada && !s.pendente) s.pendente = propor(a, await motor(s).carregar(c.id), plano)
+    } else {
+      const jogo = motor(s)
+      const agora = await jogo.carregar(c.id)
+      const leitura = agora.revisao === c.revisao && semEfeito(a, agora, plano)
+      if (leitura) {
+        const cartao = propor(a, agora, plano)
+        s.pendente = cartao
+        try {
+          await confirmar(jogo, agora, s, { operacao })
+          s.diretas = [...(s.diretas ?? []), [operacao, leitura]]
+          if (s.playtest) s.playtest.diretas = (s.playtest.diretas ?? 0) + 1
+        } catch (erro) {
+          // O motor só grava no fim; um conflito deixa a campanha intacta e devolve o cartão.
+          if (!(erro instanceof ErroOperacao) || erro.status !== 409) throw erro
+          s.pendente = cartao
+        }
+      }
+    }
+    disco.gravar(s)
+    return true
   }
 
   async function executar(id, rota, p) {
@@ -170,7 +221,8 @@ function servico(disco, politica, mock) {
     verificar(!s.parada, 'sessao_encerrada')
     const jogo = motor(s)
     const c = await jogo.carregar(id)
-    verificar(c.revisao === p.revisao && (rota === 'parar' || s.versao === p.versao))
+    verificar(c.revisao === p.revisao || (rota === 'parar' && soDiretas(s, p.revisao)))
+    verificar(rota === 'parar' || s.versao === p.versao)
     s.operacoes.push({ id: p.operacao, digest })
     s.erro = null
     if (rota === 'parar') {
@@ -192,7 +244,7 @@ function servico(disco, politica, mock) {
       if (rota === 'desfazer') {
         await jogo.desfazer(id, { operacao: p.operacao, revisao: c.revisao })
         s.depois = null
-      } else await preparar(s, jogo, c, p)
+      } else if (await preparar(s, jogo, c, p)) return mostrar(s)
     }
     disco.gravar(s)
     return mostrar(s)

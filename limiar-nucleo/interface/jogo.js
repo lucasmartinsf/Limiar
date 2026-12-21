@@ -415,7 +415,7 @@ function natureza(resultado, teste) {
   return ['informacao', 'interacao'].includes(resultado) ? 'resposta' : null
 }
 
-function registro({ pedido, texto, teste, etapas: passos, resultado }) {
+function registro({ pedido, texto, teste, etapas: passos, resultado, entendidoAlpha }) {
   const artigo = document.createElement('article')
   const fala = criar('div', '', 'fala')
   fala.append(criar('small', 'Lia'), criar('p', pedido))
@@ -452,6 +452,8 @@ function registro({ pedido, texto, teste, etapas: passos, resultado }) {
     resposta.append(lista)
   }
   resposta.append(criar('p', texto, 'texto'))
+  // ALPHA.A3. Montada pelo servidor quando a mesa respondeu sem cartão.
+  if (entendidoAlpha) resposta.append(criar('p', entendidoAlpha, 'entendido'))
   artigo.append(fala, resposta)
   return artigo
 }
