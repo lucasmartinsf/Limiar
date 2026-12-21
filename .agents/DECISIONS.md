@@ -39,7 +39,7 @@ arquitetura, cânone e sessões reais. Referência: PR #42 e o PR que o incorpor
 
 Problema: todo merge esperava Lucas, que pediu para ser acionado só quando uma decisão depender dele. Decisão: Cronos
 aprova e executa merges depois da revisão independente aprovada da Têmis e, quando a mudança afeta a interface, da
-validação da Teia. Antes do merge, Cronos testa a combinação com a master conforme AGENTS.md. PRs só com registros de
-coordenação que reproduzem decisões já tomadas podem ser integrados por Cronos sem revisão. Continuam com Lucas:
+validação da Teia. Antes do merge, Cronos testa a combinação com a master conforme AGENTS.md. Isso vale também para PRs de
+coordenação abertos pelo próprio Cronos. Continuam com Lucas:
 decisões que ele reservar, mudanças arquiteturais relevantes, gastos, sessões reais, cânone, ações destrutivas e
 acionar o Codex. Primeira aplicação: PR #44.
