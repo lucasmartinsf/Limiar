@@ -4,10 +4,10 @@ Auditoria única e independente das frentes A1 a A5, prevista no [roadmap](../RO
 leitura, numa sessão Codex aberta por Lucas. Cronos registra o parecer e apresenta as decisões a Lucas.
 
 - Base (antes da A1): master `3eeb038`.
-- Alvo: master após o merge da A5 (PR #53). Cronos preenche a SHA aqui no merge: **`<alvo>`**.
-- Diferença de código (sem testes, cerca de 400 linhas): `nucleo/jogada.js`, `nucleo/acoes.js`,
-  `servidor/alpha/revisao.js`, `servidor/alpha/sessoes.js`, `servidor/campanhas.js`, `servidor/http.js`,
-  `interface/jogo.js` e `interface/alpha-relatorio.js`, todos em `limiar-nucleo/`.
+- Alvo: master `5fe0edd`, merge da A5 (PR #53).
+- Diferença de código (sem testes e sem `docs/`): 9 arquivos, 271 inserções e 39 remoções, em `limiar-nucleo/`:
+  `nucleo/jogada.js`, `nucleo/acoes.js`, `servidor/alpha/revisao.js`, `servidor/alpha/sessoes.js`,
+  `servidor/campanhas.js`, `servidor/http.js`, `interface/jogo.js`, `interface/alpha-relatorio.js` e `interface/tema.css`.
 - PRs e pareceres da Têmis: #44 (A1), #46 (A2), #48 e #49 (A3), #50 e #51 (A4), #52 e #53 (A5). As especificações estão
   em `.agents/tasks/ALPHA.A1.md` a `ALPHA.A5.md`.
 
@@ -16,13 +16,14 @@ leitura, numa sessão Codex aberta por Lucas. Cronos registra o parecer e aprese
 ~~~text
 Use explicitamente o perfil atena de .codex/agents/atena.toml. Não abra outros agentes.
 Tarefa e autorização de Lucas: auditoria única, somente leitura, do Bloco A do Alpha (A1 a A5), antes do 2º playtest.
-Repositório lucasmartinsf/Limiar. Base 3eeb038, alvo <alvo> (master). Comece por .agents/tasks/ALPHA.AUDITORIA.md.
+Repositório lucasmartinsf/Limiar. Base 3eeb038, alvo 5fe0edd (master). Comece por .agents/tasks/ALPHA.AUDITORIA.md.
 Entrada sintética e comportamento esperado: o servidor Alpha com mock nunca executa uma ação diferente da intenção
 nem muda estado sem cartão de revisão; nada é cobrado, consumido ou movido duas vezes; Desfazer restaura o estado.
 Pontos a auditar, por prioridade:
 1. A3: resposta direta sem cartão (semEfeito e direta em servidor/alpha/revisao.js e sessoes.js). Alguma etapa com
    efeito, proposta ou pergunta aberta passa sem cartão? A trava disco.exclusivo e o CAS de versão cobrem a corrida
-   entre prévia, intérprete e gravação? Atenção a parar, que grava fora da trava (pendência conhecida).
+   entre prévia, intérprete e gravação? Atenção a parar, que grava fora da trava (pendência conhecida). A trava
+   disco.exclusivo não tem teste próprio: o teste de aceites simultâneos da A5 passa também só pelo CAS.
 2. A2: pergunta de sim ou não em interacao.pergunta. Um "Sim" pode executar outra etapa que não a perguntada, ou
    uma pergunta expirada?
 3. A1: procurar em nucleo/jogada.js. "Vou até <pessoa>" pode mover Lia com a pessoa presente ou ausente?

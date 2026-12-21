@@ -16,6 +16,9 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 - A4 integrada: especificação no PR #50 (merge `ee70179`, sem mudar a aventura para não quebrar o hash das campanhas)
   e implementação no PR #51 (merge `ae88ecd`) após o [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/51#pullrequestreview-6438795584).
   Conferido em `f33ff4d` (base = master): núcleo 421/421, demonstração, ciclo e legado 200/200.
-- A5 em especificação: [tasks/ALPHA.A5.md](tasks/ALPHA.A5.md). Inclui o teste de "Compro uma cerveja e bebo." sugerido pela Têmis.
+- A5 integrada: especificação nos PRs #52 e #54, testes no PR #53 (merge `5fe0edd`), 12 guardas e nenhuma correção.
+  Combinação de `2f221b4` com a master `8189727` testada: núcleo 433/433, demonstração, ciclo e legado 200/200.
+  Pedido composto numa revisão e Desfazer composto num clique ficam para depois do 2º playtest.
 - Limitações: os dois ensaios do EQUIPE (perfil de Cronos no Claude Code local e perfis Codex) seguem sem execução.
-- Próximo passo: A5; depois, auditoria única de Atena (Lucas abre a sessão do Codex).
+- Próximo passo: auditoria única de Atena com [tasks/ALPHA.AUDITORIA.md](tasks/ALPHA.AUDITORIA.md) (Lucas abre o Codex);
+  depois, o 2º playtest.

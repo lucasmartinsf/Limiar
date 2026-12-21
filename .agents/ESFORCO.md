@@ -23,6 +23,9 @@ sem criar trabalho nem dispensar revisão crítica.
 | Spec A4 | 2026-12-21 | Claude/Cronos | 2 | 3 | PR #50 (uma rodada de ajuste) |
 | ALPHA.A4 | 2026-12-21 | Claude/Prometeu | 3 | 3 | PR #51 |
 | Revisões A4 | 2026-12-21 | Claude/Têmis | 2 | 3 | pareceres nos PRs #50 e #51 |
+| Spec A5 e pedido da auditoria | 2026-12-21 | Claude/Cronos | 2 | 3 | PRs #52 e #54 |
+| ALPHA.A5 | 2026-12-21 | Claude/Prometeu | 3 | 3 | PR #53 (só testes) |
+| Revisões A5 | 2026-12-21 | Claude/Têmis | 2 | 3 | pareceres nos PRs #52, #53 e #54 |
 
 Apuração em 21/12 (10 primeiras entregas, até Spec A3): Claude 28 de 31 pontos, cerca de 90%, acima da faixa.
 Próxima tarefa elegível ao Codex: a auditoria de Atena do Bloco A, já prevista. Sem trabalho criado para ajustar.
