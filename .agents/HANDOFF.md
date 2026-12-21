@@ -13,5 +13,8 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 - Alterações: STATUS, HANDOFF e INBOX arquivados com prefixo `ARQUIVO-` e reescritos curtos; [ROADMAP](ROADMAP.md)
   e [ESFORCO](ESFORCO.md) novos; EQUIPE, README e AGENTS ajustados; REF.01 suspensa.
 - Testes: só documentação. `git diff --check` e conferência de links relativos. Suítes do jogo não afetadas.
-- Limitações: a sintaxe `Agent(...)` do perfil de Cronos ainda não foi validada no Claude Code local de Lucas.
-- Próximo passo: A1 em conversa própria, a partir da master depois do merge, ou da base `679ab22` se o merge atrasar.
+- Revisão: [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/43#pullrequestreview-6437879980), itens 1 a 10
+  aplicados (uma regra para registros, publicação por modo, atribuição, destino do parecer, registros atualizados).
+- Limitações: os dois ensaios do EQUIPE (perfil de Cronos com `Agent(...)` no Claude Code local e reconhecimento dos
+  perfis Codex) ainda não foram executados nos clientes de Lucas.
+- Próximo passo: A1 entregue no PR #44 a partir de `679ab22`; revisão da Têmis em conversa separada.

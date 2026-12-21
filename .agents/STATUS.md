@@ -15,14 +15,16 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 
 | Frente | Dono | Estado |
 |---|---|---|
-| COORD.01 — transição de governança (este PR, incorpora o PR #42) | Cronos | Aguarda revisão e merge de Lucas |
-| A1 — destino e NPC ("Vou até Bram") | Prometeu (Claude), revisão Têmis | Próxima. Evidência em [tasks/ALPHA.A1.md](tasks/ALPHA.A1.md) |
+| COORD.01 — transição de governança ([PR #43](https://github.com/lucasmartinsf/Limiar/pull/43), incorpora o PR #42) | Cronos | Revisado pela Têmis, ajustes aplicados. Aguarda merge |
+| A1 — destino e NPC ("Vou até Bram") | Prometeu (Claude), revisão Têmis | Entregue no [PR #44](https://github.com/lucasmartinsf/Limiar/pull/44). Aguarda revisão. [Tarefa](tasks/ALPHA.A1.md) |
 | A2 a A5 do Bloco A | a definir por Cronos | Aguardam A1 |
 | [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md) — referências do avaliador QA.02.2 | Codex | **SUSPENSA** em 21/12. Sem entrega local ou remota. Não retomar sem decisão de Lucas |
 
 ## Pendências de Lucas
 
-- Merge do PR de coordenação. O PR #40 foi encerrado sem merge; o fato útil dele está no HANDOFF arquivado.
+- Merge do PR #43 e, depois, fechamento do PR #42 como incorporado. O PR #40 foi encerrado sem merge.
+- Confirmar se as diretrizes de design de [VISAO](VISAO.md) (segunda pessoa, treino com retornos decrescentes,
+  amizade e romance) são só referência ou devem valer como regra.
 - Issues #36 e #37 seguem abertas embora a homologação esteja registrada no PR #38.
 
 Atualize este arquivo quando tarefa, dono ou checkpoint mudar. No máximo 40 linhas.

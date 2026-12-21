@@ -12,20 +12,15 @@ GPT atua como consultor estratégico e revisor independente quando Lucas pedir.
 
 ## Começar no Windows
 
-Use a pasta do repositório que contém CLAUDE.md, AGENTS.md e limiar-nucleo. Para experimentar um PR sem
-alterar o trabalho atual, crie uma cópia de trabalho separada no PowerShell a partir dessa pasta.
+Use a pasta do repositório que contém CLAUDE.md, AGENTS.md e limiar-nucleo, na master limpa e atualizada.
 
 ~~~powershell
-git fetch origin codex/equipe-80-20
-git worktree add --detach ../Limiar-Equipe FETCH_HEAD
-Set-Location ../Limiar-Equipe
-git rev-parse --short HEAD
+git switch master
+git pull --ff-only
 claude --version
 claude --agent cronos
 ~~~
-
-Use essa cópia destacada só para teste. Depois do merge, em sua master limpa e atualizada,
-use apenas `claude --agent cronos` na raiz. Para escrever código use uma branch de tarefa.
+ Para escrever código use uma branch de tarefa.
 Se você usa o aplicativo, abra o repositório na revisão que contém os perfis, inicie uma sessão nova
 e peça para seguir o arquivo de Cronos como coordenador. Isso pode ser uma simulação de papel.
 No Claude Code, confira os perfis de projeto com `/agents`. Se faltar algum, verifique a pasta,
@@ -90,7 +85,7 @@ Têmis 3, Hefesto 2 e Atena 2. Os dois últimos podem atuar em entregas diferent
 ## Rotina de cada pedido
 
 1. Lucas define objetivo, limites e autorizações. Cronos confere base remota e registros, separa relato
-   de reprodução e seleciona um dono. A meta de esforço não transfere uma tarefa vigente.
+   de reprodução e atribui um perfil Claude dentro do roadmap aprovado. Acionar Codex ou trocar executor exige Lucas. A meta de esforço não transfere uma tarefa vigente.
 2. Baixo risco fica no Claude. Acione Têmis quando a verificação independente tiver valor.
    Em mudança crítica de estado, recibos, repetição ou concorrência, considere Hefesto para a parte difícil
    ou Atena para auditar uma solução de Claude. Não envie a ambos o mesmo problema por rotina.

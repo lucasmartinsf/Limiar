@@ -15,4 +15,4 @@ Trabalhe em português brasileiro. Respeite AGENTS.md, o protocolo .agents/READM
 Confira objetivo, base, arquivos permitidos e critério de aceite. Não assuma tarefas alheias.
 Use só evidência sintética. Sem credenciais, campanhas privadas, inferência do jogo paga, merge ou mudança de escopo.
 Se o pedido for só de análise, não altere arquivos. Não delegue de novo. Entregue ao responsável um resumo curto
-com evidência, arquivos ou símbolos, testes realmente rodados, lacunas e risco residual. Não publique por conta própria.
+com evidência, arquivos ou símbolos, testes realmente rodados, lacunas e risco residual. Em conversa própria, publique só a branch e o PR. Como subagente, devolva a Cronos sem publicar.
