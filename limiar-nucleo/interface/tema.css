@@ -130,6 +130,7 @@ body:not(.em-jogo) h1 { font-size: clamp(40px, 4.6vw, 62px) }
 .fala p { color: #dce8f3; font-size: 15px; overflow-wrap: anywhere; white-space: pre-line }
 .resposta { max-width: 68ch; padding: 2px 0 2px 16px; border-left: 3px solid #6b5536 }
 .resposta .texto { font: 17px/1.6 Georgia, serif; color: #ebe6dc; white-space: pre-line; overflow-wrap: break-word }
+.resposta .entendido { margin: 6px 0 0; font-size: 14px; color: var(--muted) }
 /* Natureza do registro: texto, cor e traço distinguem proposta, execução e recusa. */
 .resposta .natureza { display: block; margin-bottom: 6px; letter-spacing: .12em }
 [data-natureza="execucao"] .resposta { border-left: 3px solid #2f8a73 }

@@ -83,7 +83,7 @@ test('Sessão Alpha anterior aos contadores distingue dados ausentes de zero', a
   delete s.playtest
   banco.gravar(s)
   const fim = await enviar('parar', pedido(await ler()))
-  assert.deepEqual(fim.resumo, { duracaoMs: null, recusadas: null, bloqueios: null })
+  assert.deepEqual(fim.resumo, { duracaoMs: null, recusadas: null, diretas: null, bloqueios: null })
   assert.equal(fim.telemetria.chamadas, 0)
   assert.equal(fim.telemetria.msMediana, null)
 })

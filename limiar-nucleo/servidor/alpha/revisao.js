@@ -7,6 +7,7 @@ const { traduzir } = require('../../nucleo/etapas')
 const ref = require('../../nucleo/referencias')
 const jogada = require('../../nucleo/jogada')
 const acoes = require('../../nucleo/acoes')
+const intencoes = require('../../nucleo/intencoes')
 
 const efeitos = {
   mover: 'Mudar de lugar. Pode iniciar combate, iniciativa e turnos inimigos, com risco de dano.',
@@ -107,6 +108,36 @@ function previa(a, c, plano) {
   }
 }
 
+// ALPHA.A3. Tipos que só respondem. Nenhum deles tem alvo em `ref.campos`, então o rótulo de intencoes.js nunca usa
+// palavras do modelo. Outro tipo, mesmo sem efeito na prévia, mostra no cartão a ação interpretada.
+const consultas = ['informar', 'interagir', 'esclarecer', 'naoSuportada']
+
+// A mesa responde sem cartão só quando as duas condições do motor valem: a etapa traduzida é uma consulta, ou a
+// resposta da proteção da A1, que não sai do lugar; e a prévia não muda nada. Exige uma só etapa, vinda do
+// intérprete; sem combate, teste, proposta ou pergunta em aberto, que o novo registro encerraria; sem dado, evento,
+// termos nem nova pergunta. Devolve a linha de leitura montada pelo servidor, ou null para o cartão.
+function semEfeito(a, c, plano) {
+  if (plano.manual || plano.aceite || plano.resposta || !sozinha(plano)) return null
+  if (c.proposta || c.pergunta || c.estado.combate || c.estado.pendencia) return null
+  const p = traduzir(a, c.estado, plano.passos[0])
+  let leitura = consultas.includes(p.tipo) ? intencoes.rotulo(a, c.estado, p) : null
+  if (!leitura) {
+    // "Vou até Bram" com Bram presente: o nome vem do acervo que Lia conhece, nunca da referência do modelo.
+    const procura = jogada.procurar(a, c.estado, p, plano.texto)
+    if (!procura?.resposta) return null
+    leitura = 'ir até ' + (procura.pessoa ?? 'alguém')
+  }
+  try {
+    const semDado = () => { throw new RequerDado() }
+    const { interacao, eventos } = resolver(a, c.estado, semDado, plano, c.proposta, c.pergunta)
+    if (eventos.length || interacao.proposta || interacao.pergunta || interacao.termos) return null
+    return 'Entendido como: ' + leitura + ' · nada mudou no jogo.'
+  } catch (erro) {
+    if (erro instanceof RequerDado) return null
+    throw erro
+  }
+}
+
 function vincular(a, c, plano) {
   const resumo = previa(a, c, plano)
   const vinculo = [c.id, c.revisao, plano, resumo]
@@ -138,4 +169,4 @@ async function confirmar(servico, c, s, pedido) {
   }
 }
 
-module.exports = { propor, confirmar }
+module.exports = { propor, confirmar, semEfeito }
