@@ -40,10 +40,10 @@ arquitetura, cânone e sessões reais. Referência: PR #42 e o PR que o incorpor
 Problema: todo merge esperava Lucas, que pediu para ser acionado só quando uma decisão depender dele.
 Texto de Lucas (21/12, 09:49 UTC): "aprovo o merge. Deixo a aprovação dos merges como sua tarefa, após as validações
 da Teia. A menos que alguma decisão específica precise da minha aprovação, vc tem autonomia pra seguir".
-Interpretação adotada por Cronos, a confirmar com Lucas: revisão independente aprovada da Têmis sempre e, quando a
-mudança afeta o que aparece na mesa, também a validação da Teia.
+Esclarecimento de Lucas (21/12, 10:10 UTC): "me confundi, quis dizer Temis". A condição é só a revisão
+independente aprovada da Têmis. Teia valida a interface quando Cronos julgar útil, sem ser condição de merge.
 
-Decisão: Cronos aprova e executa merges nessas condições, inclusive dos próprios PRs de coordenação. A aprovação vale
+Decisão: Cronos aprova e executa merges nessa condição, inclusive dos próprios PRs de coordenação. A aprovação vale
 só para a SHA revisada. Antes do merge, Cronos testa a combinação com a master conforme AGENTS.md e deixa no PR um
 comentário com o parecer e a SHA. A delegação cobre o ato de integrar, não o conteúdo reservado a Lucas: um PR com
 mudança arquitetural relevante, gasto, cânone, mudança de escopo ou prioridade, troca de executor, sessão real, ação
