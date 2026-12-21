@@ -38,7 +38,7 @@ campanha real e integração do narrador. Entrega por PR, sem merge.
 - As suítes do núcleo e do legado passam. Uma campanha criada pelo código da base abre, joga e desfaz.
 - Proposta, confirmação e Desfazer verificados na interface.
 
-O resultado de cada critério está no [HANDOFF](../HANDOFF.md). As regras aprovadas estão em
+O resultado de cada critério está no [HANDOFF](../ARQUIVO-HANDOFF-2026-12.md). As regras aprovadas estão em
 [DECISOES.md](../../limiar-nucleo/docs/DECISOES.md#consentimento-comercial-05r3a).
 
 ## Registros para a Parte 2

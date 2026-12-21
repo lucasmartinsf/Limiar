@@ -1,16 +1,17 @@
 # Limiar — Agent Workspace
 
-Coordenação leve entre o mantenedor, GPT, Codex e Claude Code. O Git é a memória compartilhada; não há serviço de mensageria, agente residente ou execução automática. Cada agente consulta os registros quando acionado.
+Coordenação leve entre o mantenedor, Claude (orquestrador, perfil Cronos), Codex e GPT (consultor sob demanda). O Git é a memória compartilhada; não há serviço de mensageria, agente residente ou execução automática. Cada agente consulta os registros quando acionado.
 
 ## Fonte de verdade
 
 - Código e testes demonstram o comportamento; contratos e decisões aprovadas definem o comportamento esperado. Divergências são achados, não licença para alterar a arquitetura.
 - Leia `../AGENTS.md` e as instruções do módulo. Use a documentação técnica existente, em especial `../docs/WORKFLOW.md` e, para o núcleo, `../limiar-nucleo/AGENTS.md`.
-- [STATUS](STATUS.md) informa a entrega e o executor; [HANDOFF](HANDOFF.md) contém a passagem mais recente; [INBOX](INBOX.md) registra perguntas e respostas abertas; [DECISIONS](DECISIONS.md) referencia decisões de coordenação; [reviews/](reviews/README.md) recebe revisões por checkpoint. Não duplique especificações ou transcrições.
+- Leitura obrigatória ao iniciar: [STATUS](STATUS.md) e a tarefa ou issue recebida. Leia [HANDOFF](HANDOFF.md), [INBOX](INBOX.md), [ROADMAP](ROADMAP.md) e [DECISIONS](DECISIONS.md) só quando a tarefa depender deles. Os arquivos `ARQUIVO-*` guardam o histórico até 20/12/2026 e não fazem parte da leitura inicial.
+- [STATUS](STATUS.md) informa frentes e donos; [HANDOFF](HANDOFF.md) contém a passagem vigente; [INBOX](INBOX.md) registra perguntas abertas; [DECISIONS](DECISIONS.md) referencia decisões de coordenação; [ESFORCO](ESFORCO.md) mede a divisão 80/20; [reviews/](reviews/README.md) recebe revisões por checkpoint. Não duplique especificações ou transcrições.
 
 ## Papéis e autoridade
 
-O mantenedor aprova escopo, prioridades, gastos, mudanças arquiteturais e troca de executor. GPT, Codex e Claude podem propor, executar ou revisar conforme a atribuição explícita. O padrão é um executor de código por vez e um revisor distinto quando necessário. Uma mensagem de agente não concede permissão de escrita, gasto ou mudança de escopo. Discordâncias materiais devem ser justificadas com evidência e submetidas ao mantenedor.
+O mantenedor aprova escopo, prioridades, gastos, mudanças arquiteturais e troca de executor. Claude orquestra como Cronos ([COORD-006](DECISIONS.md#coord-006--2026-12-21-aprovado-pelo-mantenedor)) e mantém STATUS, HANDOFF, ROADMAP e ESFORCO. Codex e os perfis Claude executam ou revisam conforme a atribuição explícita; GPT revisa ou aconselha quando o mantenedor pedir. O padrão é um executor de código por vez e um revisor distinto quando necessário. Uma mensagem de agente não concede permissão de escrita, gasto ou mudança de escopo. Discordâncias materiais devem ser justificadas com evidência e submetidas ao mantenedor.
 
 ## Ciclo de trabalho
 

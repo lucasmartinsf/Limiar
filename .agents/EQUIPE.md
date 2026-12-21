@@ -1,5 +1,15 @@
 # Operar a equipe do Limiar
 
+## Onde a coordenação acontece
+
+Cronos é o Claude que orquestra o Limiar ([COORD-006](DECISIONS.md#coord-006--2026-12-21-aprovado-pelo-mantenedor)).
+O posto principal é o projeto Limiar no Claude: lá Cronos mantém STATUS, HANDOFF, ROADMAP e ESFORCO e pede
+conversas separadas para Prometeu, Teia, Mnemosine e Têmis, cada uma lendo o próprio perfil em `.claude/agents/`.
+Conversa separada isola o contexto da tarefa e garante revisão independente.
+No terminal, `claude --agent cronos` assume o mesmo papel com os mesmos registros; ali os perfis podem rodar como
+subagentes. Codex (Hefesto e Atena) é sempre aberto por Lucas com o pedido copiável abaixo.
+GPT atua como consultor estratégico e revisor independente quando Lucas pedir.
+
 ## Começar no Windows
 
 Use a pasta do repositório que contém CLAUDE.md, AGENTS.md e limiar-nucleo. Para experimentar um PR sem
@@ -69,23 +79,10 @@ não pode validar o próprio trabalho. Atribua a plataforma pela responsabilidad
 
 ### Medir sem desperdiçar
 
-Estime cada atividade antes de começar. 1 ponto para verificação localizada, 2 para alteração pequena,
-3 para mudança com testes em um fluxo, 5 para investigação ou alteração entre camadas. Divida trabalhos maiores.
-Inclua coordenação, revisão e retrabalho uma vez cada. Ao fechar, registre o esforço reestimado com a mesma escala
-e o motivo de desvios. Se houver duração ativa confiável, registre também os minutos por plataforma, sem espera
-ou dupla contagem dentro da mesma atividade. Nunca invente duração nem consumo.
-
-No HANDOFF da entrega, use uma linha por atividade encerrada, com identificador único.
-
-~~~text
-ID | SHA | plataforma/perfil | previsto | final | minutos ativos ou n/d | evidência | motivo do desvio
-~~~
-
-Cronos soma as últimas 10 entregas encerradas, ou a amostra disponível, descontando duplicatas por ID.
-Percentual Claude = 100 × pontos finais Claude / pontos finais totais. Sem dados, informe “sem medição”.
-Exiba minutos à parte quando completos. Pontos são aproximação. Não representam tokens, custo ou cotas.
-Entre 75% e 85% mantenha o plano. Fora da faixa, ajuste a próxima tarefa elegível. Nunca crie trabalho
-para fechar percentual nem dispense uma revisão crítica por causa da meta.
+Estime cada entrega antes de começar com a escala de [ESFORCO](ESFORCO.md). Ao fechar, Cronos registra lá uma linha
+com os pontos previstos e finais. A executora informa apenas a reestimativa e o motivo de desvio, sem minutos
+nem atividades separadas. Pontos não representam tokens, custo ou cotas. Nunca crie trabalho para fechar percentual
+nem dispense uma revisão crítica por causa da meta.
 
 Exemplo hipotético de 20 pontos em várias entregas: Cronos 2, Prometeu 5, Teia 3, Mnemosine 3,
 Têmis 3, Hefesto 2 e Atena 2. Os dois últimos podem atuar em entregas diferentes.
