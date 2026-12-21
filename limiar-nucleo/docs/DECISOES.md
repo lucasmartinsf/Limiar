@@ -133,6 +133,13 @@ intérprete.
   segunda é recusada como qualquer ação impossível, sem trocar o alvo e sem perder o que já foi feito.
 - Continuam possíveis erros de intenção sem cobrança, como andar, atacar o alvo citado ou abrir uma conversa que
   a pessoa não pediu. O servidor não tem como detectá-los.
+- ALPHA.A1 (“Vou até Bram”): num pedido de uma etapa só, se a frase cita uma pessoa e não cita o destino, o
+  deslocamento escolhido pelo intérprete não vale. Com a pessoa ali, Lia fica, e a resposta diz isso e lista as
+  saídas. Longe, só vale ir aonde Lia a viu, se o intérprete deixou o alvo nulo, nomeou a pessoa ou esse lugar;
+  outro destino pergunta. Pessoa que Lia não conhece recebe a resposta de lugar não reconhecido. O cartão de revisão
+  usa a mesma regra.
+  Com duas etapas (“Saio e falo com Bram.”), a citação pode ser da outra e nada muda; “Vou até Bram e falo com ele.”
+  continua sujeito ao erro. Mesmas palavras inteiras e mesmos limites da citação acima.
 
 `nucleo/intencoes.js` é o resolvedor histórico e não mudou. O jogo usa `nucleo/jogada.js`. A especificação
 previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216

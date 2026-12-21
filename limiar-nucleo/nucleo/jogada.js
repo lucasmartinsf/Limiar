@@ -121,6 +121,33 @@ function citado(pedido, id, lista) {
   return lista.find(x => x.id === id).palavras.some(p => !comuns.has(p) && frase.has(p))
 }
 
+// ALPHA.A1: pessoa citada não é lugar. Se o pedido é só o deslocamento e a frase cita alguém sem citar o destino,
+// a saída escolhida pelo intérprete ou completada pela referência implícita não vale. Com a pessoa ali, Lia fica.
+// Longe, só vale ir até onde Lia a viu. Com outra etapa no pedido ("Saio e falo com Bram") a citação pode ser dela,
+// e nada muda. Compara palavras inteiras, como citado(), e tem as mesmas limitações.
+function procurar(a, e, passo, pedido, r = ref.conhecidas(a, e)) {
+  if (passo.tipo !== 'mover' || !pedido || passo.ressalva || e.pendencia || e.combate) return null
+  const frase = new Set(ref.palavras(pedido))
+  const lugares = new Set(a.locais.flatMap(l => ref.palavras(l.id + ' ' + l.nome)))
+  const pessoa = a.npcs.find(n => ref.palavras([n.id, n.nome, n.papel].join(' '))
+    .some(p => !lugares.has(p) && frase.has(p)))
+  if (!pessoa) return null
+  const { id } = ref.resolverReferencia(a, e, passo, r)
+  if (r.lugares.some(l => l.id === id) && citado(pedido, id, r.lugares)) return null
+  const conhecida = r.npcs.find(n => n.id === pessoa.id)
+  const visiveis = saidas(a, e)
+  const ficar = texto => ({ resposta: simples('esclarecimento', texto + ' Diga para onde quer ir. ' +
+    (visiveis.length ? 'Saídas visíveis: ' + visiveis.join(', ') + '.' : 'Sem saída disponível agora.')) })
+  if (!conhecida) return { resposta: naoReconhecido(a, e, r, 'lugares') }
+  if (conhecida.presente) return ficar(conhecida.nome + ' está aqui. Você não saiu do lugar.')
+  const local = e.npcs.find(n => n.id === pessoa.id).local
+  const ali = r.lugares.find(l => l.id === local && l.saida)
+  // O intérprete pode ter dado a própria pessoa como alvo. Outro lugar, conhecido ou não, pede esclarecimento.
+  const pessoaComoAlvo = !passo.referencia || ref.corresponder([conhecida], passo.referencia).length
+  if (ali && (id ? id === local : pessoaComoAlvo)) return { comando: { tipo: 'mover', destino: local } }
+  return ficar(conhecida.nome + ' não está aqui.')
+}
+
 // Comando com a entidade resolvida ou a resposta que o substitui. Com `pedido`, gastar item ou turno exige citação.
 function preparar(a, e, passo, pedido) {
   const { tipo } = passo
@@ -283,8 +310,10 @@ function condicionada(a, e, passo) {
 }
 
 // Proposta validada do intérprete, nos contratos R2 ou R3. `aberta` é a proposta comercial exibida na revisão atual.
+// `sozinha` diz se o pedido tinha só esta etapa; a revisão do Alpha entrega uma etapa de cada vez.
 function resolver(a, e, rolar, proposta, pedido, aberta = null) {
   const pedidas = listar(proposta)
+  const sozinha = proposta.sozinha ?? (pedidas.length === 1 && !proposta.excedente)
   const eventos = []
   const etapas = []
   const linhas = []
@@ -311,7 +340,8 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
       break
     }
     const { comando, resposta } = semEfeito(passo) ? { resposta: consultar(a, e, passo, pedido, i ? null : { aberta }) }
-      : passo.ressalva ? { resposta: condicionada(a, e, passo) } : preparar(a, e, passo, pedido)
+      : passo.ressalva ? { resposta: condicionada(a, e, passo) }
+        : (sozinha && procurar(a, e, passo, pedido)) || preparar(a, e, passo, pedido)
     const r = resposta ?? motor(a, e, rolar, comando)
     etapas.push(etapa(passo.tipo, r))
     linhas.push(r.texto)
@@ -353,4 +383,4 @@ function aceitar(a, e, rolar, aberta, pedido = 'Confirmar · ' + aberta.etapas.j
   return { eventos, interacao }
 }
 
-module.exports = { resolver, aceitar, aceiteTextual, aceites }
+module.exports = { resolver, aceitar, aceiteTextual, aceites, procurar }
