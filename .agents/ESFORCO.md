@@ -13,3 +13,7 @@ sem criar trabalho nem dispensar revisão crítica.
 | Revisão COORD.01 | 2026-12-21 | Claude/Têmis | 2 | 2 | parecer no PR #43 |
 | ALPHA.A1 | 2026-12-21 | Claude/Prometeu | 3 | 3 | PR #44 |
 | Revisão A1 | 2026-12-21 | Claude/Têmis | 2 | 2 | parecer no PR #44 |
+| COORD-007 | 2026-12-21 | Claude/Cronos | 2 | 3 | PRs #45 e #47 (duas rodadas de ajuste) |
+| Revisões COORD-007 | 2026-12-21 | Claude/Têmis | 2 | 3 | pareceres nos PRs #45 e #47 |
+| ALPHA.A2 | 2026-12-21 | Claude/Prometeu | 3 | 5 | PR #46 (servidor, Alpha e HTTP) |
+| Revisão A2 | 2026-12-21 | Claude/Têmis | 2 | 2 | pareceres no PR #46 |
