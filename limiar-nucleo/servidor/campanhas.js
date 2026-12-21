@@ -70,6 +70,13 @@ function propostaAberta(c) {
   return interacao?.proposta ? { id: operacao, ...interacao.proposta } : null
 }
 
+// ALPHA.A2. Pergunta de sim ou não da revisão atual, com o mesmo vínculo da proposta: vale só enquanto o registro que
+// a fez for o último. "Não", outra frase, outra ação ou Desfazer gravam um registro novo e a expiram.
+function perguntaAberta(c) {
+  const { operacao, interacao } = c.diario.at(-1)
+  return interacao?.pergunta && !interacao.proposta ? { id: operacao, ...interacao.pergunta } : null
+}
+
 function resposta(c, situacao, rolagens) {
   const desfeitas = revertidas(c)
   const chat = c.diario.filter(r => r.interacao && !desfeitas.has(r.operacao)).map(r => r.interacao)
@@ -79,6 +86,8 @@ function resposta(c, situacao, rolagens) {
     .filter(ev => ev.tipo === 'mover').map(ev => ev.local).slice(-2)
   const proposta = propostaAberta(c)
   if (proposta) dados.proposta = proposta
+  const pergunta = perguntaAberta(c)
+  if (pergunta) dados.pergunta = pergunta
   if (situacao) dados.situacao = situacao
   if (rolagens?.length) dados.rolagens = rolagens
   return congelar(dados)
@@ -111,7 +120,8 @@ function aplicarAcao(a, c, registro, resolver) {
 
   let eventos
   try {
-    eventos = resolver(anterior.estado, sortear, congelar(registro.acao), congelar(propostaAberta(c)))
+    eventos = resolver(anterior.estado, sortear, congelar(registro.acao), congelar(propostaAberta(c)),
+      congelar(perguntaAberta(c)))
   } finally {
     aberto = false
   }
@@ -207,8 +217,8 @@ function criarServico({
         if (interpretar) {
           registro.proposta = await interpretar(resposta(c))
           const executarProposta = resolver
-          resolver = (e, rolar, acao, aberta) =>
-            executarProposta(e, rolar, congelar(registro.proposta), acao.texto, aberta)
+          resolver = (e, rolar, acao, aberta, pergunta) =>
+            executarProposta(e, rolar, congelar(registro.proposta), acao.texto, aberta, pergunta)
         }
         aplicarAcao(a, c, registro, resolver)
       }

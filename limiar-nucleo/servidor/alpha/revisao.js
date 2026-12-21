@@ -58,17 +58,23 @@ function descrever(a, e, etapa, texto) {
 // O pedido tinha só esta etapa. A continuação (ordem 2) veio de um pedido com duas.
 const sozinha = plano => plano.passos.length === 1 && plano.ordem === 1 && !plano.excedente
 
-// Nunca entregar a sequência inteira ao motor, nem mesmo no aceite R3.A.
-function resolver(a, e, rolar, plano, aberta) {
-  const { passos: [passo], texto, aceite, manual } = plano
+// Nunca entregar a sequência inteira ao motor, nem mesmo no aceite R3.A. A etapa seguinte só entra no texto de
+// "Não executado" e, se for a única que sobrou, na pergunta de sim ou não (ALPHA.A2).
+function resolver(a, e, rolar, plano, aberta, pergunta) {
+  const { passos: [passo, seguinte], texto, aceite, manual, resposta } = plano
   if (aceite) {
     if (aberta?.id !== aceite || aberta.depois || aberta.cobrancas.length !== 1) {
       throw new ErroOperacao(409, 'proposta_vencida')
     }
     return jogada.aceitar(a, e, rolar, aberta)
   }
+  if (resposta) {
+    if (pergunta?.id !== resposta) throw new ErroOperacao(409, 'proposta_vencida')
+    return jogada.responder(a, e, rolar, pergunta, texto)
+  }
   if (manual && !['comprar', 'subornar'].includes(passo.tipo)) return acoes.resolver(a, e, rolar, passo)
-  return jogada.resolver(a, e, rolar, { passos: [passo], sozinha: sozinha(plano) }, texto, aberta)
+  const proposta = { passos: [passo], sozinha: sozinha(plano), seguinte: plano.excedente ? null : seguinte }
+  return jogada.resolver(a, e, rolar, proposta, texto, aberta)
 }
 
 class RequerDado extends Error {}
@@ -83,7 +89,7 @@ function previa(a, c, plano) {
   try {
     // Sem acesso à semente, sem revelar descobertas ou resultados antecipados.
     const semDado = () => { throw new RequerDado() }
-    const { interacao, eventos } = resolver(a, c.estado, semDado, plano, c.proposta)
+    const { interacao, eventos } = resolver(a, c.estado, semDado, plano, c.proposta, c.pergunta)
     termos = plano.aceite ? c.proposta : interacao.proposta
     if (eventos.length && resumo.alvo === 'alvo não identificado') throw new ErroOperacao(409, 'alvo_inseguro')
     if (['esclarecimento', 'falha'].includes(interacao.resultado)) aviso = interacao.texto
@@ -118,7 +124,7 @@ async function confirmar(servico, c, s, pedido) {
   if (vincular(a, c, plano).digest !== digest) throw new ErroOperacao(409, 'proposta_vencida')
   const acao = { tipo: 'revisada', proposta: s.pendente.id }
   const resultado = await servico.confirmar(c.id, { operacao: pedido.operacao, revisao: c.revisao, acao },
-    (e, rolar, _, aberta) => resolver(a, e, rolar, plano, aberta))
+    (e, rolar, _, aberta, pergunta) => resolver(a, e, rolar, plano, aberta, pergunta))
   s.pendente = null
   s.depois = null
   const passo = plano.passos[1]

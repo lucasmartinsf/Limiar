@@ -121,6 +121,9 @@ function servico(disco, politica, mock) {
       plano.aceite = c.proposta.id
       plano.texto = depois?.texto ?? texto ?? 'Confirmar pagamento'
       plano.passos = [{ tipo: 'confirmar' }, ...(depois?.passos ?? [])]
+    } else if (c.pergunta && texto && aceiteTextual(texto)) {
+      // ALPHA.A2. Responde à pergunta da revisão atual sem consultar o intérprete. A etapa passa pela revisão.
+      plano = { ...plano, texto, passos: [c.pergunta.etapa], resposta: c.pergunta.id }
     } else if (acao) {
       plano = { ...plano, manual: true, texto: acao.tipo, passos: [acao] }
     } else {

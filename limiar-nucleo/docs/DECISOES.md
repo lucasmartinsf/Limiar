@@ -140,6 +140,15 @@ intérprete.
   usa a mesma regra.
   Com duas etapas (“Saio e falo com Bram.”), a citação pode ser da outra e nada muda; “Vou até Bram e falo com ele.”
   continua sujeito ao erro. Mesmas palavras inteiras e mesmos limites da citação acima.
+- ALPHA.A2 (pergunta pendente): só há pendência quando a resposta exibida termina numa pergunta de sim ou não que
+  cita uma única etapa possível agora: “Você quer ir para X?”, “Você quer X por N moedas?”, “Quer fazer assim
+  mesmo?” (condição) ou “Quer descansar?”, que o motor acrescenta quando sobra uma única etapa em “Não executado”.
+  Perguntas com várias opções, termos vencidos, pedidos com mais de duas etapas, combate e teste pendente não deixam
+  pendência. Ela fica em `interacao.pergunta` e tem o vínculo da proposta: vale enquanto o registro que perguntou for
+  o último. Um registro nunca guarda proposta e pergunta juntas, e a proposta tem precedência. Só a frase inteira da
+  lista `aceites`, decidida pelo servidor antes do intérprete (sem chamada e sem custo), responde: executa só a etapa
+  citada, pela revisão do Alpha. “Não”, outra frase, outra ação ou Desfazer gravam outro registro e a expiram. Uma
+  compra pendente volta como proposta, com o próprio aceite. O `confirmar` do R3 e os botões não respondem à pergunta.
 
 `nucleo/intencoes.js` é o resolvedor histórico e não mudou. O jogo usa `nucleo/jogada.js`. A especificação
 previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216
