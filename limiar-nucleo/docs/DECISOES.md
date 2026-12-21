@@ -205,3 +205,21 @@ semântica. Sem narração válida, o texto é a resposta determinística, e o r
 Uma rota própria (`narrador`), uma tentativa e só MockProvider nesta etapa. A ligação ao fluxo, a persistência
 e o Desfazer da narração ficam para a 06. Detalhes em [NARRADOR-06P.md](NARRADOR-06P.md).
 
+
+## Consumíveis narrativos ALPHA.A4
+
+Especificação em `.agents/tasks/ALPHA.A4.md`, revisada pela Têmis. No primeiro playtest, Lia comprou cerveja e não
+conseguiu bebê-la, porque `acoes.usar` só aceitava itens com `uso`.
+
+- Item sem `slot` e sem `uso` é consumível narrativo. Se Lia o possui, usar gasta 1 e não tem outro efeito, com
+  qualquer PV. O texto vem do motor e é genérico ("Item consumido: Cerveja."). Sem o item, a recusa nomeia o item
+  pedido ("Você não tem Cerveja.") e não cita tônico nem Rui.
+- Ordem em `acoes.usar`: consumível narrativo; depois item com `uso` (tônico), que só é gasto quando cura e mantém o
+  texto literal "Sem tônico. Procure Rui no pátio."; por fim item com `slot` ou desconhecido, "Não pode usar esse item."
+- O botão "Usar" aparece para consumível narrativo fora de combate e sem pendência, com qualquer PV. Para itens com
+  `uso`, só com PV incompletos. No cartão do Alpha, o efeito do consumível narrativo é "Consumir 1 unidade do item, sem
+  outro efeito no jogo.", sem prometer PV; o tônico mantém o texto de cura.
+- `fortaleza-fatia.json` e `conteudo.js` não mudaram: o hash da aventura entra em cada campanha e outro conteúdo daria
+  `409 aventura_incompativel`. Um teste fixa o hash atual.
+- Limite: a regra é implícita. Um item futuro sem `slot` que não deva ser gasto (chave, carta) terá de declarar isso no
+  conteúdo, o que já muda o hash da aventura. Efeitos mecânicos da cerveja são decisão de design do mantenedor.

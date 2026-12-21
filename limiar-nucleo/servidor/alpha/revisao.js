@@ -31,12 +31,15 @@ const efeitos = {
   naoSuportada: 'Responder sobre um pedido indisponível.'
 }
 
+const efeitoNarrativo = 'Consumir 1 unidade do item, sem outro efeito no jogo.'
+
 // O cartão usa a mesma resolução do motor. Com `texto`, inclui a proteção de ALPHA.A1 para "Vou até Bram".
 function descrever(a, e, etapa, texto) {
   const p = traduzir(a, e, etapa)
   const r = ref.conhecidas(a, e)
   const procura = jogada.procurar(a, e, p, texto, r)
   let alvo = ''
+  let efeito = efeitos[p.tipo]
   if (procura?.resposta) {
     return { tipo: p.tipo, alvo, quantidade: '', efeito: 'Nenhum deslocamento. Nada muda no jogo.',
       detalhe: etapa.detalhe ?? '', limite: null }
@@ -46,12 +49,14 @@ function descrever(a, e, etapa, texto) {
   } else if (Object.hasOwn(ref.campos, p.tipo)) {
     const { colecao, id } = ref.resolverReferencia(a, e, p, r)
     alvo = r[colecao].find(x => x.id === id)?.nome ?? 'alvo não identificado'
+    // ALPHA.A4: o consumível narrativo não cura; o cartão não promete PV.
+    if (p.tipo === 'usar' && acoes.narrativo(a.itens.find(i => i.id === id))) efeito = efeitoNarrativo
   } else if (p.tipo === 'informar') {
     alvo = ref.todas(r).find(x => x.id === p.sobre)?.nome ?? p.assunto
   }
   const quantidade = p.quantidade ? ' × ' + p.quantidade : ''
   return {
-    tipo: p.tipo, alvo, quantidade, efeito: efeitos[p.tipo], detalhe: etapa.detalhe ?? '',
+    tipo: p.tipo, alvo, quantidade, efeito, detalhe: etapa.detalhe ?? '',
     limite: p.total ?? null
   }
 }
