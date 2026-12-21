@@ -44,22 +44,44 @@ Uma lista de comandos tecnicamente correta ainda pode deixar a partida cansativa
 
 ## Como uma boa campanha se comporta
 
-- O jogador controla ações, pensamentos, falas, consentimento e objetivos do protagonista.
-  Narrar em segunda pessoa, com detalhes sensoriais e diálogo natural. Deixar espaço para silêncio,
-  humor e rotina. Mostrar consequências em vez de explicar a emoção que o jogador deveria sentir.
-- Cada NPC tem motivos próprios e conhecimento limitado. Distinguir o presenciado, o informado por uma
-  fonte plausível, o inferido, o suspeitado e o desconhecido. Um rumor leva tempo para circular.
-  Uma conversa privada não vira conhecimento coletivo. Personagens podem recusar, enganar ou se enganar.
-- Guardar continuidade de tempo, lugar, grupo, ferimentos, recursos e destino dos itens. Preservar
-  incerteza quando faltar evidência. Um diário ajuda a explicar o estado. Texto livre não substitui o estado.
-- O mundo pode avançar fora de cena. Eventos têm causa, janela e consequências persistentes. Descanso
-  pode ser tranquilo. Exploração oferece achados com origem plausível, inclusive ferramentas, registros
-  e pistas incompletas. Perdas e fracassos podem abrir outros caminhos.
-- Na fantasia própria, evolução orgânica, treino com retornos decrescentes, possibilidades emergentes
-  e uma interface de conhecimento limitado são referências de design. Respeitar regras de cada sistema.
-  Amizade e romance podem divergir. Evitar reduzir toda interação a otimizar uma barra.
-- Combate, inventário, relações, memória longa e simulação de mundo são frentes possíveis.
-  Verifique o que já existe antes de propor trabalho. Priorize a menor melhoria jogável observável.
+Parte destas ideias vem das diretrizes originais da campanha do Wyrdal, anteriores à arquitetura atual. Elas ficam
+em três categorias. Só a primeira vale para toda a plataforma. Nenhuma delas autoriza implementação por si só.
+
+### 1. Princípios universais do produto
+
+Valem para qualquer sistema e campanha.
+
+- Autonomia do jogador: ele controla ações, pensamentos, falas, consentimento e objetivos do protagonista.
+  Nunca executar uma ação diferente da intenção.
+- Autoridade mecânica do servidor: a IA interpreta e narra, e o motor decide o que acontece.
+- Conhecimento limitado dos NPCs: cada NPC tem motivos próprios e sabe só o que presenciou, ouviu de uma fonte
+  plausível ou inferiu. Uma conversa privada não vira conhecimento coletivo. NPCs podem recusar, enganar ou se enganar.
+- Persistência: tempo, lugar, grupo, ferimentos, recursos e destino dos itens continuam valendo após pausa,
+  falha ou reabertura. Um diário ajuda a explicar o estado, mas texto livre não o substitui.
+- Coerência: narrativa e estado contam a mesma história. Na falta de evidência, preservar a incerteza.
+
+### 2. Preferências configuráveis de narrativa
+
+São o padrão atual, ajustável por campanha.
+
+- Narração em segunda pessoa, com detalhes sensoriais e diálogo natural.
+- Espaço para silêncio, humor e rotina. Descanso pode ser tranquilo.
+- Mostrar consequências em vez de explicar a emoção que o jogador deveria sentir.
+
+### 3. Referências de design para sistemas e campanhas
+
+São mecânicas particulares de sistemas e campanhas, como o universo original do Wyrdal. Servem de inspiração e
+seguem as regras de cada sistema. Nenhuma vira regra universal sem decisão de Lucas.
+
+- Treinamento com retornos decrescentes e progressão por experiência vivida.
+- Possibilidades emergentes e uma interface de conhecimento limitado.
+- Sistemas de relacionamento: amizade e romance podem divergir. Evitar reduzir toda interação a otimizar uma barra.
+- Mundo que avança fora de cena: eventos com causa, janela e consequências persistentes. Rumores levam tempo
+  para circular.
+- Exploração com achados de origem plausível, inclusive ferramentas, registros e pistas incompletas. Perdas e
+  fracassos podem abrir outros caminhos.
+- Combate, inventário, relações, memória longa e simulação de mundo são frentes possíveis. Antes de propor
+  trabalho, verifique o que já existe e priorize a menor melhoria jogável observável.
 
 ## Aprendizados para o próximo ciclo
 

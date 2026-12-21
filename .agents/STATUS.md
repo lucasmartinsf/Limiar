@@ -23,8 +23,6 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 ## Pendências de Lucas
 
 - Merge do PR #43 e, depois, fechamento do PR #42 como incorporado. O PR #40 foi encerrado sem merge.
-- Confirmar se as diretrizes de design de [VISAO](VISAO.md) (segunda pessoa, treino com retornos decrescentes,
-  amizade e romance) são só referência ou devem valer como regra.
 - Issues #36 e #37 seguem abertas embora a homologação esteja registrada no PR #38.
 
 Atualize este arquivo quando tarefa, dono ou checkpoint mudar. No máximo 40 linhas.

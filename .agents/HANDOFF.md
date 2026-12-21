@@ -13,6 +13,8 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 - Alterações: STATUS, HANDOFF e INBOX arquivados com prefixo `ARQUIVO-` e reescritos curtos; [ROADMAP](ROADMAP.md)
   e [ESFORCO](ESFORCO.md) novos; EQUIPE, README e AGENTS ajustados; REF.01 suspensa.
 - Testes: só documentação. `git diff --check` e conferência de links relativos. Suítes do jogo não afetadas.
+- VISAO organizada em princípios universais, preferências narrativas configuráveis e referências de design por
+  sistema, conforme Lucas em 21/12.
 - Revisão: [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/43#pullrequestreview-6437879980), itens 1 a 10
   aplicados (uma regra para registros, publicação por modo, atribuição, destino do parecer, registros atualizados).
 - Limitações: os dois ensaios do EQUIPE (perfil de Cronos com `Agent(...)` no Claude Code local e reconhecimento dos
