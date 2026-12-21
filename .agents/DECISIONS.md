@@ -34,3 +34,12 @@ quando for mais eficiente; Codex (Hefesto e Atena) é acionado só por Lucas. Me
 Revisor padrão: Têmis, em sessão separada da implementação; Atena para mudanças críticas de estado, consentimento ou
 cobrança. STATUS, HANDOFF e INBOX ficam curtos; históricos com prefixo `ARQUIVO-`. Lucas decide merges, gastos,
 arquitetura, cânone e sessões reais. Referência: PR #42 e o PR que o incorpora.
+
+## COORD-007 — 2026-12-21, aprovado pelo mantenedor
+
+Problema: todo merge esperava Lucas, que pediu para ser acionado só quando uma decisão depender dele. Decisão: Cronos
+aprova e executa merges depois da revisão independente aprovada da Têmis e, quando a mudança afeta a interface, da
+validação da Teia. Antes do merge, Cronos testa a combinação com a master conforme AGENTS.md. PRs só com registros de
+coordenação que reproduzem decisões já tomadas podem ser integrados por Cronos sem revisão. Continuam com Lucas:
+decisões que ele reservar, mudanças arquiteturais relevantes, gastos, sessões reais, cânone, ações destrutivas e
+acionar o Codex. Primeira aplicação: PR #44.

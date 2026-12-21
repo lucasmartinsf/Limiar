@@ -11,3 +11,5 @@ sem criar trabalho nem dispensar revisão crítica.
 | EQUIPE.01 | 2026-12-20 | Codex | — | 3 | PR #42, commit `0b5977c` (estimativa posterior de Cronos) |
 | COORD.01 | 2026-12-21 | Claude/Cronos | 5 | 5 | PR #43 |
 | Revisão COORD.01 | 2026-12-21 | Claude/Têmis | 2 | 2 | parecer no PR #43 |
+| ALPHA.A1 | 2026-12-21 | Claude/Prometeu | 3 | 3 | PR #44 |
+| Revisão A1 | 2026-12-21 | Claude/Têmis | 2 | 2 | parecer no PR #44 |
