@@ -18,11 +18,11 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 | A1 — destino e NPC ("Vou até Bram") | Prometeu, revisão Têmis | Integrada no [PR #44](https://github.com/lucasmartinsf/Limiar/pull/44) |
 | A2 — pendência de esclarecimento | Prometeu, revisão Têmis | Em andamento. [Tarefa](tasks/ALPHA.A2.md) |
 | A3 a A5 do Bloco A | a atribuir por Cronos | Aguardam A2 |
+| Pendência menor da A2 | a atribuir | Rótulo próprio no cartão de revisão do "Sim" (sugestão da Têmis no PR #46) |
 | [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md) — referências do avaliador QA.02.2 | Codex | **SUSPENSA** em 21/12. Sem entrega local ou remota. Não retomar sem decisão de Lucas |
 
 ## Pendências de Lucas
 
-- Confirmar a leitura de "validações da Teia" na [COORD-007](DECISIONS.md#coord-007--2026-12-21-aprovado-pelo-mantenedor).
 - Abrir a sessão do Codex (Atena) para a auditoria única do Bloco A, quando Cronos entregar o pedido.
 
 - Issues #36 e #37 seguem abertas embora a homologação esteja registrada no PR #38.

@@ -40,8 +40,8 @@ existem para a proposta comercial (NUCLEO-R3A-001 e 002). Um "Sim" não tem a qu
 6. Regressões que falham em `6d1ff04`: estado sintético com diária paga e Bram presente para quarto → pergunta →
    "Sim" → descansar; "Não" e uma frase qualquer depois da pergunta, sem execução e com a pendência expirada; "Sim"
    depois de outra ação, sem efeito. Núcleo, demonstração, ciclo e legado verdes.
-7. O texto da mesa muda, então o merge exige também a validação da Teia (COORD-007): fluxo no Alpha com mock e
-   capturas da pergunta e do cartão de revisão.
+7. Fluxo no Alpha com mock e capturas da pergunta e do cartão de revisão. (A exigência de validação da Teia caiu
+   com o esclarecimento da COORD-007 em 21/12.)
 
 ## Fora do escopo
 
