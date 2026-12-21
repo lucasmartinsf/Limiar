@@ -129,12 +129,18 @@ function criarServidor(servico = criarServico(), interpretar = criarInterprete()
     const { operacao, revisao, texto } = pedido
     const chave = JSON.stringify([id, operacao, revisao, texto])
     // O aceite literal é decidido aqui, sob a trava da campanha e sem inferência. A saída do modelo não o alcança.
+    // A pergunta de sim ou não (ALPHA.A2) também. A proposta comercial tem precedência e nunca coexiste com ela.
     let aceite = false
-    const executar = (e, rolar, proposta, _, aberta) => aceite ? jogada.aceitar(a, e, rolar, aberta, texto)
-      : jogada.resolver(a, e, rolar, proposta, texto, aberta)
+    const executar = (e, rolar, proposta, _, aberta, pergunta) => {
+      if (aceite) return jogada.aceitar(a, e, rolar, aberta, texto)
+      if (!proposta.resposta) return jogada.resolver(a, e, rolar, proposta, texto, aberta)
+      if (pergunta?.id !== proposta.resposta) throw new ErroOperacao(409, 'proposta_vencida')
+      return jogada.responder(a, e, rolar, pergunta, texto)
+    }
     const preparar = async c => {
       aceite = Boolean(c.proposta) && jogada.aceiteTextual(texto)
       if (aceite) return { aceite: c.proposta.id }
+      if (c.pergunta && jogada.aceiteTextual(texto)) return { resposta: c.pergunta.id }
       if (pendentes.has(chave)) return pendentes.get(chave)
       try {
         const visao = { ...projetar(a, { ...c, chat: c.chat.slice(-3) }), origem: origem(a, c.percurso) }

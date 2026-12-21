@@ -69,14 +69,28 @@ function termosVencidos({ cobrancas, etapas, depois, total }) {
 function esclarecer(a, e, { opcoes }, inicio) {
   const r = ref.conhecidas(a, e)
   const pergunta = intencoes.perguntar(a, e, opcoes, r)
-  if (e.pendencia || ref.todas(r).some(x => opcoes.includes(x.id))) return simples('esclarecimento', pergunta)
-  if (inicio?.aberta) return simples('esclarecimento', termosVencidos(inicio.aberta))
+  if (e.pendencia || ref.todas(r).some(x => opcoes.includes(x.id))) {
+    return { ...simples('esclarecimento', pergunta), ...alvoUnico(r, opcoes) }
+  }
+  // A proposta que este pedido encerrou pede um novo pedido; não deixa outra etapa à espera de um "Sim".
+  if (inicio?.aberta) return { ...simples('esclarecimento', termosVencidos(inicio.aberta)), aberta: true }
   const visivel = { 'De pé': dePe(r), 'À venda aqui': vendas(r), 'Saídas': saidas(a, e) }
   const linhas = Object.entries(visivel).filter(([, nomes]) => nomes.length)
     .map(([rotulo, nomes]) => rotulo + ': ' + nomes.join(', ') + '.')
   if (inicio && e.combate) linhas.push('Nenhuma ação foi gasta.')
   if (inicio && visivel['À venda aqui'].length) linhas.push('Nada foi cobrado.')
-  return simples('esclarecimento', [pergunta, ...linhas].join(' '))
+  return { ...simples('esclarecimento', [pergunta, ...linhas].join(' ')), aberta: true }
+}
+
+// ALPHA.A2. "Você quer ir para X?" e "Você quer X por N moedas?" perguntam sim ou não sobre uma única etapa.
+// Qualquer outra pergunta tem várias respostas possíveis e não deixa pendência.
+function alvoUnico(r, opcoes) {
+  const [id] = opcoes
+  if (opcoes.length === 1 && r.lugares.some(l => l.id === id)) return { sim: { tipo: 'mover', destino: id } }
+  if (opcoes.length === 1 && r.ofertas.some(o => o.id === id)) {
+    return { sim: { tipo: 'comprar', oferta: id, referencia: null, quantidade: 1 } }
+  }
+  return { aberta: true }
 }
 
 function consultar(a, e, passo, pedido, inicio = null) {
@@ -156,7 +170,9 @@ function preparar(a, e, passo, pedido) {
   if (!colecao || e.pendencia || (e.combate && colecao !== 'inimigos')) return { comando: { tipo } }
   const r = ref.conhecidas(a, e)
   const { campo, id, ambiguos } = ref.resolverReferencia(a, e, passo, r)
-  const perguntar = ids => ({ resposta: simples('esclarecimento', intencoes.perguntar(a, e, ids, r)) })
+  const perguntar = ids => ({
+    resposta: { ...simples('esclarecimento', intencoes.perguntar(a, e, ids, r)), aberta: true }
+  })
   if (ambiguos) return perguntar(ambiguos)
   if (!id) return { resposta: naoReconhecido(a, e, r, colecao) }
   // O ID valia na cena em que o intérprete respondeu. Uma etapa anterior pode ter gasto o item ou saído da loja.
@@ -169,7 +185,7 @@ function preparar(a, e, passo, pedido) {
   }
   if (pedido && tipo === 'usar' && !citado(pedido, id, r.itens)) {
     const texto = 'Qual item você quer usar? Você tem: ' + posse(r).join(', ') + '. Nada foi usado.'
-    return { resposta: simples('esclarecimento', texto) }
+    return { resposta: { ...simples('esclarecimento', texto), aberta: true } }
   }
   return { comando: { tipo, [campo]: id } }
 }
@@ -305,12 +321,38 @@ function continuar(tipo, resultado, e) {
 
 // Uma condição não autoriza a ação. Como o servidor não sabe conferi-la, devolve a decisão a quem joga.
 function condicionada(a, e, passo) {
-  return simples('esclarecimento', maiuscula(nomear(a, e, passo)) +
-    ': o pedido depende de uma condição que não posso conferir. Essa etapa não foi executada. Quer fazer assim mesmo?')
+  const { ressalva, ...sim } = passo
+  return { ...simples('esclarecimento', maiuscula(nomear(a, e, passo)) +
+    ': o pedido depende de uma condição que não posso conferir. Essa etapa não foi executada. Quer fazer assim mesmo?'),
+  sim }
+}
+
+// ALPHA.A2. A etapa que um "Sim" executaria, já com a entidade resolvida, ou null se ela não puder acontecer agora.
+// Uma etapa comercial só pode virar a proposta comercial, que pede o próprio aceite (R3A-001).
+function possivel(a, e, passo, pedido) {
+  if (['confirmar', 'rolar', 'cancelar'].includes(passo.tipo) || semEfeito(passo)) return null
+  if (comercial(passo)) {
+    const t = orcar(a, e, passo)
+    return t.recusa || t.total > e.personagem.dinheiro.moedas ? null : { ...t.comando }
+  }
+  return guardar(a, e, passo, pedido).comando ?? null
+}
+
+// Só há pendência quando a resposta termina numa pergunta de sim ou não que cita uma única etapa possível.
+// "Não executado: X." sozinho não pergunta nada; por isso o motor acrescenta "Quer X?" quando sobra uma etapa.
+function perguntaPendente(a, e, { candidatas, aberta }, interacao, pedido, linhas) {
+  if (aberta || candidatas.length !== 1 || interacao.resultado !== 'esclarecimento' || interacao.proposta) return
+  if (e.pendencia || e.combate) return
+  const [{ passo, perguntar }] = candidatas
+  const etapa = possivel(a, e, passo, pedido)
+  if (!etapa) return
+  if (perguntar) linhas.push('Quer ' + intencoes.rotulo(a, e, etapa) + '?')
+  interacao.pergunta = { etapa }
 }
 
 // Proposta validada do intérprete, nos contratos R2 ou R3. `aberta` é a proposta comercial exibida na revisão atual.
 // `sozinha` diz se o pedido tinha só esta etapa; a revisão do Alpha entrega uma etapa de cada vez.
+// `seguinte` é a etapa que a revisão do Alpha só apresentará depois desta; se esta parar, ela também não acontece.
 function resolver(a, e, rolar, proposta, pedido, aberta = null) {
   const pedidas = listar(proposta)
   const sozinha = proposta.sozinha ?? (pedidas.length === 1 && !proposta.excedente)
@@ -318,14 +360,19 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
   const etapas = []
   const linhas = []
   const interacao = { pedido, etapas }
-  const naoExecutado = lista => {
+  const pendencia = { candidatas: [], aberta: Boolean(proposta.excedente) }
+  const naoExecutado = (lista, depois = proposta.seguinte ? [traduzir(a, e, proposta.seguinte)] : []) => {
+    lista = [...lista, ...depois]
     if (lista.length) linhas.push('Não executado: ' + lista.map(p => nomear(a, e, p)).join('; ') + '.')
+    if (lista.length === 1) pendencia.candidatas.push({ passo: lista[0], perguntar: true })
+    if (lista.length > 1) pendencia.aberta = true
   }
   for (const i of pedidas.keys()) {
     const passos = pedidas.slice(i).map(p => traduzir(a, e, p))
     const [passo] = passos
     if (comercial(passo)) {
       // Encerra o pedido: perguntas são respondidas agora e a etapa posterior entra na proposta ou fica de fora.
+      pendencia.aberta = true
       const r = propor(a, e, passos, pedido, aberta)
       for (const p of passos.filter(p => comercial(p) || semEfeito(p))) {
         const resposta = comercial(p) ? r : consultar(a, e, p, pedido)
@@ -343,6 +390,8 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
       : passo.ressalva ? { resposta: condicionada(a, e, passo) }
         : (sozinha && procurar(a, e, passo, pedido)) || preparar(a, e, passo, pedido)
     const r = resposta ?? motor(a, e, rolar, comando)
+    if (r.aberta) pendencia.aberta = true
+    if (r.sim) pendencia.candidatas.push({ passo: r.sim })
     etapas.push(etapa(passo.tipo, r))
     linhas.push(r.texto)
     eventos.push(...r.eventos)
@@ -357,6 +406,7 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
     linhas.push('O pedido tinha mais de duas etapas. As demais não foram executadas; peça-as ' +
       (interacao.proposta ? 'depois de confirmar.' : 'em seguida.'))
   }
+  perguntaPendente(a, e, pendencia, interacao, pedido, linhas)
   interacao.texto = linhas.join('\n')
   exigir(!eventos.some(x => x.tipo === 'moedas' && x.delta < 0), 'Cobrança sem aceite')
   return { eventos, interacao }
@@ -383,4 +433,12 @@ function aceitar(a, e, rolar, aberta, pedido = 'Confirmar · ' + aberta.etapas.j
   return { eventos, interacao }
 }
 
-module.exports = { resolver, aceitar, aceiteTextual, aceites, procurar }
+// ALPHA.A2. Um aceite da lista fechada responde à pergunta da revisão atual e executa só a etapa citada nela, como
+// um pedido de uma etapa. A frase do aceite não cita nada; a citação exigida para gastar item já foi conferida na
+// frase que levou à pergunta. Uma etapa comercial volta como proposta e não cobra.
+function responder(a, e, rolar, pergunta, pedido) {
+  const { eventos, interacao } = resolver(a, e, rolar, { passos: [pergunta.etapa], sozinha: true }, null)
+  return { eventos, interacao: { ...interacao, pedido } }
+}
+
+module.exports = { resolver, aceitar, aceiteTextual, aceites, procurar, responder }
