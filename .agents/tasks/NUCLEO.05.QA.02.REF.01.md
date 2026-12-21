@@ -1,5 +1,9 @@
 # NÚCLEO.05.QA.02.REF.01 — divergência em referências
 
+> **SUSPENSA em 2026-12-21 por decisão do mantenedor.** Nenhuma entrega no GitHub. Nos metadados Git locais do
+> checkout de Lucas (branches, worktrees registradas e reflog) não há branch, worktree ou commit relacionado.
+> Escopo e histórico abaixo preservados. Não retomar sem nova decisão; não bloqueia o Bloco A. Não concluída.
+
 Atribuição aprovada em 2026-12-18. Codex executa em branch e checkout exclusivos a partir da master com MSG-20261218-GPT-031. GPT revisa. Base integrada 16262e4. Entrega em PR separado, sem merge, gasto ou nova arbitragem.
 
 ## Problema e limites

@@ -21,4 +21,16 @@ Para nova decisão, registre ID, data, problema, alternativas, decisão, aprovad
 
 ## COORD-005 — 2026-12-18, aprovado pelo mantenedor
 
-Após 18/19 em referências, o mantenedor encerrou QA.02.2 reprovada e escolheu benchmark exploratório supervisionado antes do PLAY.01 em vez de nova homologação imediata. Permitiu duas frentes em paralelo com escopos separados, sem sobreposição de código. O avaliador não certifica nem promove modelos. Ver [roadmap vigente](HANDOFF.md#roadmap), merge 16262e4 e MSG-20261218-GPT-029 a 031. Orçamento autorizado para execução externa US$ 0.
+Após 18/19 em referências, o mantenedor encerrou QA.02.2 reprovada e escolheu benchmark exploratório supervisionado antes do PLAY.01 em vez de nova homologação imediata. Permitiu duas frentes em paralelo com escopos separados, sem sobreposição de código. O avaliador não certifica nem promove modelos. Ver [roadmap vigente](ARQUIVO-HANDOFF-2026-12.md#roadmap), merge 16262e4 e MSG-20261218-GPT-029 a 031. Orçamento autorizado para execução externa US$ 0.
+
+## COORD-006 — 2026-12-21, aprovado pelo mantenedor
+
+Problema: a coordenação estava com o GPT, os registros cresciam sem limite (cerca de 100 KB lidos no início de cada
+sessão) e o PR #42 propunha uma equipe sem definir onde o coordenador vive. Alternativas: manter o GPT coordenando;
+adotar o PR #42 como estava; adotar o #42 com ajustes. Decisão: Claude é o orquestrador (Cronos), a partir do projeto
+Limiar e, no terminal, pelo perfil `.claude/agents/cronos.md`. Especialistas Claude trabalham em conversas separadas
+quando for mais eficiente; Codex (Hefesto e Atena) é acionado só por Lucas. Meta de cerca de 80/20 por pontos em
+[ESFORCO](ESFORCO.md). GPT é consultor estratégico e revisor independente sob demanda, sem obrigação em todo PR.
+Revisor padrão: Têmis, em sessão separada da implementação; Atena para mudanças críticas de estado, consentimento ou
+cobrança. STATUS, HANDOFF e INBOX ficam curtos; históricos com prefixo `ARQUIVO-`. Lucas decide merges, gastos,
+arquitetura, cânone e sessões reais. Referência: PR #42 e o PR que o incorpora.
