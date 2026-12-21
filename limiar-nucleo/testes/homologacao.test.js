@@ -568,8 +568,9 @@ test('QA-04: a rubrica descreve detalhe como o servidor trata: assunto em falas,
   const iguais = async (a, b) => assert.deepEqual(await jogar(a), await jogar(b))
   await iguais(E('perguntar', 'bram', { ...bram, detalhe: 'a vida dele' }), E('perguntar', 'bram', bram))
   await iguais(E('falar', 'bram', { detalhe: 'o tempo' }), E('falar', 'bram'))
-  assert.deepEqual(await jogar(E('mover', 'patio')), ['mover sucesso'])
-  assert.deepEqual(await jogar(E('mover', 'patio', { detalhe: 'se for de graça' })), ['mover esclarecimento'])
+  // A frase cita Bram, presente, e nenhum lugar: desde ALPHA.A1 um mover sozinho não sai dela. Examinar mantém a prova.
+  assert.deepEqual(await jogar(E('examinar')), ['examinar informacao'])
+  assert.deepEqual(await jogar(E('examinar', null, { detalhe: 'se for de graça' })), ['examinar esclarecimento'])
   const { formas, orientacao } = v.rubrica
   assert.match(formas['primeiro-segundo'], /Em perguntar, falar, interagir e esclarecer, detalhe é só o assunto/)
   assert.doesNotMatch(orientacao.join(), /detalhe preenchido/)

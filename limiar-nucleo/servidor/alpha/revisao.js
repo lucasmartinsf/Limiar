@@ -30,11 +30,19 @@ const efeitos = {
   naoSuportada: 'Responder sobre um pedido indisponível.'
 }
 
-function descrever(a, e, etapa) {
+// O cartão usa a mesma resolução do motor. Com `texto`, inclui a proteção de ALPHA.A1 para "Vou até Bram".
+function descrever(a, e, etapa, texto) {
   const p = traduzir(a, e, etapa)
   const r = ref.conhecidas(a, e)
+  const procura = jogada.procurar(a, e, p, texto, r)
   let alvo = ''
-  if (Object.hasOwn(ref.campos, p.tipo)) {
+  if (procura?.resposta) {
+    return { tipo: p.tipo, alvo, quantidade: '', efeito: 'Nenhum deslocamento. Nada muda no jogo.',
+      detalhe: etapa.detalhe ?? '', limite: null }
+  }
+  if (procura) {
+    alvo = r.lugares.find(x => x.id === procura.comando.destino).nome
+  } else if (Object.hasOwn(ref.campos, p.tipo)) {
     const { colecao, id } = ref.resolverReferencia(a, e, p, r)
     alvo = r[colecao].find(x => x.id === id)?.nome ?? 'alvo não identificado'
   } else if (p.tipo === 'informar') {
@@ -47,6 +55,9 @@ function descrever(a, e, etapa) {
   }
 }
 
+// O pedido tinha só esta etapa. A continuação (ordem 2) veio de um pedido com duas.
+const sozinha = plano => plano.passos.length === 1 && plano.ordem === 1 && !plano.excedente
+
 // Nunca entregar a sequência inteira ao motor, nem mesmo no aceite R3.A.
 function resolver(a, e, rolar, plano, aberta) {
   const { passos: [passo], texto, aceite, manual } = plano
@@ -57,14 +68,16 @@ function resolver(a, e, rolar, plano, aberta) {
     return jogada.aceitar(a, e, rolar, aberta)
   }
   if (manual && !['comprar', 'subornar'].includes(passo.tipo)) return acoes.resolver(a, e, rolar, passo)
-  return jogada.resolver(a, e, rolar, { passos: [passo] }, texto, aberta)
+  return jogada.resolver(a, e, rolar, { passos: [passo], sozinha: sozinha(plano) }, texto, aberta)
 }
 
 class RequerDado extends Error {}
 
 function previa(a, c, plano) {
   const [atual, seguinte] = plano.passos
-  const resumo = descrever(a, c.estado, atual)
+  // Botões manuais e pedidos com duas etapas não passam pela proteção de ALPHA.A1, nem no motor nem no cartão.
+  const frase = plano.manual || !sozinha(plano) ? '' : plano.texto
+  const resumo = descrever(a, c.estado, atual, frase)
   let termos = null
   let aviso = ''
   try {
@@ -83,7 +96,7 @@ function previa(a, c, plano) {
   return {
     ...resumo, aviso, texto: plano.manual ? '' : plano.texto, pagamento: Boolean(plano.aceite),
     termos: termos ? { etapas: termos.etapas, total: termos.total } : null,
-    ordem: plano.ordem, seguinte: seguinte ? descrever(a, c.estado, seguinte) : null,
+    ordem: plano.ordem, seguinte: seguinte ? descrever(a, c.estado, seguinte, frase) : null,
     excedente: Boolean(plano.excedente), encerraOferta: Boolean(c.proposta && !plano.aceite)
   }
 }
