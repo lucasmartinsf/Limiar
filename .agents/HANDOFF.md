@@ -23,5 +23,5 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 - Auditoria interina do Bloco A (23/12, COORD-008): Claude em conversa separada, alvo `5fe0edd`, sem P0/P1;
   [parecer](https://github.com/lucasmartinsf/Limiar/pull/53#issuecomment-7976019836). Rodou núcleo 433/433, legado 200/200,
   360 sequências aleatórias e 12 mutações, só com mock. Não é validação independente do Codex.
-- Próximo passo: 2º playtest (Lucas define teto e momento), observando P2-1 e P2-2 do parecer; depois, a Atena
-  confere os três pontos indicados.
+- Próximo passo: A6 ([tarefa](tasks/ALPHA.A6.md)) integrada até 26/12; 2º playtest de Lucas em 27/12, teto US$ 1,00;
+  depois, a Atena confere os três pontos indicados e o que a A6 mudou em `procurar` e `semEfeito`.
