@@ -13,7 +13,8 @@ Mantido por Cronos. Ordem aprovada por Lucas em 21/12/2026. Itens com ID são fr
    - A5 regressões do diário: ação composta e retomada sem efeito duplicado.
    - Auditoria única do bloco por Atena (Codex). Feita de forma interina pelo Claude em 23/12 (COORD-008); a
      Atena confere depois os pontos indicados.
-3. **Segundo playtest** — sessão real curta com o Luna, teto definido por Lucas.
+   - A6 (23/12, pedida por Lucas): corrigir P2-1 e P2-2 da auditoria antes do playtest.
+3. **Segundo playtest** — sessão real com o Luna em 27/12/2026, teto de US$ 1,00 definido por Lucas.
 4. **Bloco B — narrador**, só depois do segundo playtest e com autorização própria.
 
 Restrições vigentes: modo fluido desabilitado; sem benchmark novo, narrador generativo ou inferência paga;
