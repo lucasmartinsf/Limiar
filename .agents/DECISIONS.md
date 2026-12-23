@@ -49,3 +49,15 @@ comentário com o parecer e a SHA. A delegação cobre o ato de integrar, não o
 mudança arquitetural relevante, gasto, cânone, mudança de escopo ou prioridade, troca de executor, sessão real, ação
 destrutiva ou acionamento do Codex só é integrado depois que Lucas aprovar esse conteúdo. Substitui a COORD-006
 quanto a merges. Aprovada no mesmo pedido em que Lucas autorizou os PRs #43 e #44.
+
+## COORD-008 — 2026-12-23, aprovado pelo mantenedor (temporária)
+
+Problema: a auditoria do Bloco A, reservada à Atena (Codex), estava parada por limite de uso do Codex e bloqueava o
+2º playtest. Texto de Lucas (23/12, 02:03 UTC), respondendo à proposta do coordenador: "pode seguir essa semana por
+limitações de uso do codex".
+
+Decisão: só na semana de 21 a 27/12/2026, agentes do Claude assumem as tarefas reservadas a Hefesto e Atena, em
+conversa separada de quem escreveu e revisou o trabalho. O resultado é **interino**: não conta como validação
+independente do Codex e é registrado assim. O esforço conta como Claude no ESFORCO. Merges, gastos e demais
+reservas a Lucas seguem a COORD-007. A partir de 28/12 volta a divisão da COORD-006; os pontos que a auditoria interina
+indicar ficam para a Atena conferir quando houver uso disponível.

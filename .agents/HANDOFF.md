@@ -20,5 +20,8 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
   Combinação de `2f221b4` com a master `8189727` testada: núcleo 433/433, demonstração, ciclo e legado 200/200.
   Pedido composto numa revisão e Desfazer composto num clique ficam para depois do 2º playtest.
 - Limitações: os dois ensaios do EQUIPE (perfil de Cronos no Claude Code local e perfis Codex) seguem sem execução.
-- Próximo passo: auditoria única de Atena com [tasks/ALPHA.AUDITORIA.md](tasks/ALPHA.AUDITORIA.md) (Lucas abre o Codex);
-  depois, o 2º playtest.
+- Auditoria interina do Bloco A (23/12, COORD-008): Claude em conversa separada, alvo `5fe0edd`, sem P0/P1;
+  [parecer](https://github.com/lucasmartinsf/Limiar/pull/53#issuecomment-7976019836). Rodou núcleo 433/433, legado 200/200,
+  360 sequências aleatórias e 12 mutações, só com mock. Não é validação independente do Codex.
+- Próximo passo: 2º playtest (Lucas define teto e momento), observando P2-1 e P2-2 do parecer; depois, a Atena
+  confere os três pontos indicados.
