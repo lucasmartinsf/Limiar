@@ -6,7 +6,7 @@ modelo pago ou lê campanha privada.
 
 ## Parte 1 · Mnemosine · ficha de avaliação
 
-Prazo: integrada até 25/12. Entrega: `.agents/tasks/PLAYTEST.02-FICHA.md`, até 95 linhas, em PR próprio, revisão da Têmis.
+Prazo: integrada até 25/12. Entrega: `.agents/tasks/PLAYTEST.02-FICHA.md`, até 100 linhas, em PR próprio, revisão da Têmis.
 
 - Separar cinco dimensões, cada uma com o que observar, onde está a evidência e o que conta como falha: compreensão da
   intenção, correção mecânica, qualidade da resposta, consistência e experiência de quem joga.
