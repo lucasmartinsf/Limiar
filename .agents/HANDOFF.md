@@ -27,6 +27,12 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
   [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/58#pullrequestreview-6477850743). Conferido em `4eafac1`
   (base = master): núcleo 443/443, demonstração, ciclo e legado 200/200. Observar no 2º playtest a oferta do pátio para
   "Vou até Bram" e a linha "Entendido como: ir até Bram" numa despedida.
-- Próximo passo: [A7](tasks/ALPHA.A7.md) e ficha de avaliação até 25/12, código congelado, ensaio da Têmis em 26/12
-  ([PLAYTEST.02](tasks/PLAYTEST.02.md)); 2º playtest de Lucas em 27/12, teto US$ 1,00; depois, a Atena confere os três
-  pontos indicados e o que a A6 mudou em `procurar` e `semEfeito`.
+- A7 integrada: especificação no PR #59 (merge `e1f4aab`) e implementação no PR #61 (merge `4826b7a`) após o
+  [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/61#pullrequestreview-6478759612). Combinação testada:
+  núcleo 453/453, demonstração, ciclo e legado 200/200. A leitura fica em `s.leituras`, só na sessão local.
+- Preparação do 2º playtest: ficha da Mnemosine no PR #60 (merge `aed24e0`) e
+  [ensaio da Têmis](https://github.com/lucasmartinsf/Limiar/pull/61#issuecomment-7992073864) em `4826b7a`, com OpenRouter
+  falso: sem P0/P1. Não conferidos: PowerShell e navegador no Windows, preço real e compreensão do Luna.
+- Próximo passo: código congelado; 2º playtest de Lucas em 27/12, teto US$ 1,00. Depois, Cronos preenche a
+  [ficha](tasks/PLAYTEST.02-FICHA.md) e pede a Lucas a cópia da sessão; a Atena confere os três pontos indicados e o
+  que a A6 mudou em `procurar` e `semEfeito`.
