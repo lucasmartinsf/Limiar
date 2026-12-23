@@ -62,3 +62,15 @@ conversa separada de quem escreveu e revisou o trabalho. O resultado é **interi
 independente do Codex e é registrado assim. O esforço conta como Claude no ESFORCO. Merges, gastos e demais
 reservas a Lucas seguem a COORD-007. A partir de 28/12 volta a divisão da COORD-006; os pontos que a auditoria interina
 indicar ficam para a Atena conferir quando houver uso disponível.
+
+## COORD-009 — 2026-12-23, aprovado pelo mantenedor
+
+Problema: a equipe constrói e revisa, mas ninguém tem a missão de contestar o rumo, e os agentes podem compartilhar
+os mesmos vieses. Texto de Lucas (23/12, 21:00 UTC), ao trazer a proposta do Typhon: "faz sentido essa criação do
+typhon? se sim pode seguir, ele vai ser um agente do claude."
+
+Decisão: criar Typhon, auditor adversarial independente, no Claude. Ele se subordina só a Lucas, não altera nada e
+entrega o relatório a Lucas sem filtro nem edição de Cronos ou da equipe. Papel e limites em
+[typhon.md](../.claude/agents/typhon.md). A proposta original o punha no Codex para reduzir vieses; Lucas escolheu o Claude.
+Limite conhecido: ele usa a mesma família de modelos da equipe, então a independência vem do contexto novo e da
+avaliação feita antes de ler os pareceres. Não equivale à validação independente do Codex.
