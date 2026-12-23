@@ -26,6 +26,15 @@ de modo que os hashes da matriz `a47797dd…88cc` e o mapa congelado da QA conti
 - **Telemetria**. Cada tentativa guarda status, duração, tokens, custo ou reserva retida e o modelo informado pelo
   recibo (`modeloReal`). A sessão expõe os agregados (chamadas, falhas por status, mediana e máximo de latência,
   tokens, custo confirmado, reservas retidas) e a faixa da Alpha os mostra. Nada de prompt, resposta ou chave.
+- **Leitura do intérprete** (ALPHA.A7, `sessoes.js`). Para saber depois do playtest se uma frase falhou no modelo ou no
+  motor, a sessão local (`sessoes.sqlite`) guarda em `leituras`, por chamada: a operação do pedido, a frase digitada,
+  as etapas já validadas pelo contrato (com `alvo` e `detalhe`; `null` sem resposta válida), `excedente` e os
+  desfechos. Cada desfecho traz a ordem da etapa e `direta`, `confirmada`, `cancelada`, `parada` ou `falha`; os dois
+  primeiros levam também o resultado do motor. Etapa sem desfecho em sessão encerrada nunca chegou a um cartão.
+  Botões, aceite de pagamento e o “Sim” local não criam leitura, e Desfazer não as altera. Continuam fora: prompt,
+  contexto enviado, resposta bruta, erro do provedor e chave. A leitura não vai para respostas HTTP, resumo,
+  diagnóstico, save da campanha ou contexto do intérprete; as tentativas seguem sem conteúdo. O arquivo não é
+  criptografado e fica fora do Git. Uma parada ou queda na janela em que o recibo já se perde também perde a leitura.
 
 ## Falhas
 
