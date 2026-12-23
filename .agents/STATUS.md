@@ -20,14 +20,17 @@ Visão curta atual, mantida por Cronos (Claude, orquestrador). Histórico até 2
 | A3 — confirmação seletiva | Prometeu, revisão Têmis | Integrada no [PR #49](https://github.com/lucasmartinsf/Limiar/pull/49) |
 | A4 — consumíveis (beber a cerveja) | Prometeu, revisão Têmis | Integrada no [PR #51](https://github.com/lucasmartinsf/Limiar/pull/51) |
 | A5 — regressões do diário | Prometeu, revisão Têmis | Integrada no [PR #53](https://github.com/lucasmartinsf/Limiar/pull/53): 12 guardas, nenhuma correção necessária |
-| Auditoria do Bloco A | Atena (Codex), aberta por Lucas | Pedido pronto em [tasks/ALPHA.AUDITORIA.md](tasks/ALPHA.AUDITORIA.md), alvo `5fe0edd` |
+| Auditoria do Bloco A | Claude como Atena interina ([COORD-008](DECISIONS.md)) | [Parecer interino](https://github.com/lucasmartinsf/Limiar/pull/53#issuecomment-7976019836) em `5fe0edd`: sem P0/P1, nada bloqueia o 2º playtest. Não é validação independente do Codex |
+| Observar no 2º playtest | Lucas joga, Cronos analisa | P2-1: "Agradeço a Nara e entro" ou "Me despeço de Bram e saio" recusam a saída citando a pessoa, sem cartão. P2-2: "Sim" ignorado quando não há pergunta registrada (em combate, condição sem alvo ou item) |
+| Atena confere depois (a partir de 28/12) | Atena (Codex), aberta por Lucas | `direta`, `parar` e CAS em `sessoes.js`/`disco.js`; escolha recusar × cartão em `procurar` (A1); `semEfeito` em `revisao.js` |
 | Para depois do 2º playtest | Cronos decide com evidência | Pedido composto com uma revisão só e Desfazer composto num clique (hoje dois); dependem do contrato R3 e do formato do save |
-| Pendências menores | a atribuir | Rótulo próprio no cartão do "Sim" (PR #46); `parar` fora de `disco.exclusivo` retém a reserva se coincidir com resposta direta (PR #49); observar no 2º playtest o cartão de uso sem o item e o ícone do botão da cerveja (PR #51) |
+| Pendências menores | a atribuir | Rótulo próprio no cartão do "Sim" (PR #46); `parar` fora de `disco.exclusivo` retém a reserva se coincidir com resposta direta (PR #49); observar no 2º playtest o cartão de uso sem o item e o ícone do botão da cerveja (PR #51); adiados da auditoria interina: P3-1 a P3-5 (`parar` × resposta direta, trava e CAS sem teste isolado, plural de item, nome de pessoa desconhecida, pergunta sem resposta com chamadas bloqueadas) |
 | [REF.01](tasks/NUCLEO.05.QA.02.REF.01.md) — referências do avaliador QA.02.2 | Codex | **SUSPENSA** em 21/12. Sem entrega local ou remota. Não retomar sem decisão de Lucas |
 
 ## Pendências de Lucas
 
-- Abrir a sessão do Codex (Atena) para a auditoria do Bloco A com o pedido de [tasks/ALPHA.AUDITORIA.md](tasks/ALPHA.AUDITORIA.md).
+- Definir teto e momento do 2º playtest (sessão real com o Luna).
+- A partir de 28/12, quando houver uso do Codex: abrir a Atena para conferir os três pontos acima.
 
 - Issues #36 e #37 seguem abertas embora a homologação esteja registrada no PR #38.
 
