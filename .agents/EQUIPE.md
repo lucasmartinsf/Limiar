@@ -68,9 +68,17 @@ técnico. Confira permissões no cliente. Para Claude sem perfis, use a mesma al
 | Codex | Hefesto | 12 | Correção difícil, persistência, concorrência e atomicidade |
 | Codex | Atena | 8 | Auditoria independente de mudanças de alto impacto |
 
-São sete perfis sob demanda. Cronos abre uma frente por vez por padrão. Não divida uma correção entre dois
+São sete perfis de trabalho sob demanda, além do Typhon, descrito abaixo. Cronos abre uma frente por vez por padrão. Não divida uma correção entre dois
 implementadores. Paralelismo exige escopos independentes e autorização conforme o protocolo. Um revisor
 não pode validar o próprio trabalho. Atribua a plataforma pela responsabilidade, sem inferir superioridade geral.
+
+### Typhon, auditor adversarial
+
+[Typhon](../.claude/agents/typhon.md) (Claude) procura provar que a equipe está errada ([COORD-009](DECISIONS.md)).
+Responde só a Lucas, que decide quando ele atua, em marcos relevantes. Não entra na tabela de pontos nem substitui
+Têmis ou Atena. O relatório vai direto a Lucas: Cronos e os demais não filtram, editam, atrasam nem impedem a entrega.
+Respostas da equipe ficam em texto separado, depois dela. Antes da primeira avaliação, ninguém envia a ele pareceres
+ou justificativas. As recomendações só viram tarefa se Lucas decidir.
 
 ### Medir sem desperdiçar
 
