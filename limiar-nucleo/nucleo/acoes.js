@@ -104,15 +104,19 @@ function conversar(a, e, id) {
       return dialogo(pedido, npc.nome + ' — “Ouvi o sino se calar. Como foi a jornada?”', eventos)
     }
   }
+  // Depois da vitória, ninguém fala dos lobos como ameaça presente.
+  const calmaria = Object.values(a.missoes).some(m => cumpriu(e, m))
   let fala
   if (npc.id === a.entrada.npc) {
     if (!entradaDisponivel(a, e)) fala = 'Pode passar, Lia. A autorização continua valendo.'
     else if (opcoes(a, e).persuadir) fala = 'Alto, viajante. Por que eu deveria deixar você entrar?'
     else fala = 'Ainda não me convenceu. Algumas moedas talvez mudem minha opinião.'
   } else if (npc.id === 'rui') {
-    fala = 'Essas pegadas na neve são recentes. Bram sabe mais sobre os lobos. Procure a lamparina azul.'
+    fala = calmaria ? 'Sem uivos, a feira volta a respirar.' :
+      'Essas pegadas na neve são recentes. Bram sabe mais sobre os lobos. Procure a lamparina azul.'
   } else {
-    fala = 'Entre, aqueça as mãos. Deixo a luz azul acesa para quem volta da trilha. Ouviu os uivos?'
+    fala = 'Entre, aqueça as mãos. ' + (calmaria ? 'A trilha está calma, graças a você.' :
+      'Deixo a luz azul acesa para quem volta da trilha. Ouviu os uivos?')
   }
   return dialogo('Falar com ' + npc.nome, npc.nome + ' — “' + fala + '”')
 }
