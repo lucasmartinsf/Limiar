@@ -6,7 +6,7 @@ modelo pago ou lê campanha privada.
 
 ## Parte 1 · Mnemosine · ficha de avaliação
 
-Prazo: integrada até 25/12. Entrega: `.agents/tasks/PLAYTEST.02-FICHA.md`, até 80 linhas, em PR próprio, revisão da Têmis.
+Prazo: integrada até 25/12. Entrega: `.agents/tasks/PLAYTEST.02-FICHA.md`, até 95 linhas, em PR próprio, revisão da Têmis.
 
 - Separar cinco dimensões, cada uma com o que observar, onde está a evidência e o que conta como falha: compreensão da
   intenção, correção mecânica, qualidade da resposta, consistência e experiência de quem joga.
@@ -15,8 +15,9 @@ Prazo: integrada até 25/12. Entrega: `.agents/tasks/PLAYTEST.02-FICHA.md`, até
 - Comparar com o 1º playtest só no que há registro (40 chamadas, US$ 0,0026, casos "Vou até Bram", "Sim" e cerveja). Dizer
   o que não é comparável; não inventar linha de base.
 - No máximo seis perguntas simples para Lucas responder depois de jogar, sem induzir a resposta.
-- Critérios, escritos antes da sessão, para recomendar uma de três saídas: narrador é o próximo passo, corrigir a
-  interação antes, ou evidência insuficiente. São recomendação: a decisão é de Lucas.
+- Critérios, escritos antes da sessão, para recomendar uma de quatro saídas: narrador é o próximo passo, corrigir a
+  interação antes, dar conteúdo às conversas antes do narrador (acrescentada em 23/12, aprovada por Lucas), ou evidência
+  insuficiente. São recomendação: a decisão é de Lucas.
 - Funcionar com e sem a [A7](ALPHA.A7.md). Não especificar nem implementar o narrador.
 
 ## Parte 2 · Têmis · ensaio geral
