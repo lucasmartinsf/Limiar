@@ -37,9 +37,21 @@ function textoTrabalho(a, e) {
   return 'Os lobos atacam as provisões. Procure Bram na Estalagem Azul.'
 }
 
+// O pedido só é repetido enquanto falta cumpri-lo. Depois, o texto diz o que resta fazer ou que já foi pago.
+function textoMissao(a, e, id, m) {
+  const npc = a.npcs.find(n => n.id === m.npc).nome
+  if (e.missoes[id] === m.recompensa.para) {
+    return m.nome + ' · concluída. ' + npc + ' já pagou ' + moedas(m.recompensa.moedas) + '.'
+  }
+  if (e.missoes[id] === m.objetivo.para) {
+    return m.nome + ' · pronta para entrega. Volte a ' + npc + ' para receber ' + moedas(m.recompensa.moedas) + '.'
+  }
+  return m.nome + ' · ' + e.missoes[id] + '. ' + m.pedido
+}
+
 function textoMissoes(a, e, filtro = () => true) {
   return Object.entries(a.missoes).filter(([id, m]) => e.missoes[id] !== m.oferta.de && filtro(id))
-    .map(([id, m]) => m.nome + ' · ' + e.missoes[id] + '. ' + m.pedido).join('\n') || 'Nenhuma missão conhecida.'
+    .map(([id, m]) => textoMissao(a, e, id, m)).join('\n') || 'Nenhuma missão conhecida.'
 }
 
 function textoSaidas(a, e) {
