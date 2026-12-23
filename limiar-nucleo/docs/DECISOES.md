@@ -160,6 +160,17 @@ intérprete.
   … · nada mudou no jogo.” é montada pelo servidor com o rótulo de `intencoes.rotulo` (sem palavras do modelo) e fica
   só na tela Alpha, fora do diário da campanha. A parada pedida durante a espera vale se, depois da revisão vista,
   só houver respostas diretas. `playtest.diretas` conta essas respostas.
+- ALPHA.A6 (saída com despedida e “Sim” sem pergunta): decisão do mantenedor de 23/12/2026, que substitui a A1 só
+  neste caso. A frase não distingue “Vou até Bram” de “Me despeço de Bram e saio”; com a pessoa citada presente, quem
+  joga decide, sempre antes do deslocamento. Se o intérprete deu um alvo, como ID ou texto, que é uma saída visível, o
+  cartão propõe esse lugar com o aviso “Você citou Bram, que está aqui. Se confirmar, Lia sai daqui.”; se o motor
+  recusa a passagem, o cartão mostra a recusa no lugar do aviso. Com alvo nulo e uma única saída visível que o motor
+  aceita, Lia fica, a resposta continua direta (exceção da A3, reconhecida pela etapa oferecida) e termina em “Quer ir
+  para X?”, com a pendência da A2. Nos demais casos, a A1 não mudou. O lugar do intérprete só vale em quem mostra o
+  cartão (`cartao` em `jogada.resolver`, usado pela revisão do Alpha). A rota de texto do núcleo executa sem cartão e
+  continua recusando essa saída.
+  A resposta de condição só termina em “Quer fazer assim mesmo?” quando a pergunta foi registrada. Sem registro (em
+  combate, alvo não reconhecido, item não citado, duas etapas), termina em “Se quiser, peça sem a condição.”
 
 `nucleo/intencoes.js` é o resolvedor histórico e não mudou. O jogo usa `nucleo/jogada.js`. A especificação
 previa alterar `intencoes.js`; o módulo separado evita confundir os dois caminhos e mantém reproduzíveis as 216

@@ -31,13 +31,16 @@ const efeitos = {
   naoSuportada: 'Responder sobre um pedido indisponível.'
 }
 
+// No Alpha, todo deslocamento passa pelo cartão; por isso a ALPHA.A6 aceita aqui o lugar dado pelo intérprete.
+const procurar = (a, e, passo, texto) => jogada.procurar(a, e, passo, texto, true)
+
 const efeitoNarrativo = 'Consumir 1 unidade do item, sem outro efeito no jogo.'
 
 // O cartão usa a mesma resolução do motor. Com `texto`, inclui a proteção de ALPHA.A1 para "Vou até Bram".
 function descrever(a, e, etapa, texto) {
   const p = traduzir(a, e, etapa)
   const r = ref.conhecidas(a, e)
-  const procura = jogada.procurar(a, e, p, texto, r)
+  const procura = procurar(a, e, p, texto)
   let alvo = ''
   let efeito = efeitos[p.tipo]
   if (procura?.resposta) {
@@ -79,7 +82,9 @@ function resolver(a, e, rolar, plano, aberta, pergunta) {
     return jogada.responder(a, e, rolar, pergunta, texto)
   }
   if (manual && !['comprar', 'subornar'].includes(passo.tipo)) return acoes.resolver(a, e, rolar, passo)
-  const proposta = { passos: [passo], sozinha: sozinha(plano), seguinte: plano.excedente ? null : seguinte }
+  const proposta = {
+    passos: [passo], sozinha: sozinha(plano), cartao: true, seguinte: plano.excedente ? null : seguinte
+  }
   return jogada.resolver(a, e, rolar, proposta, texto, aberta)
 }
 
@@ -91,7 +96,9 @@ function previa(a, c, plano) {
   const frase = plano.manual || !sozinha(plano) ? '' : plano.texto
   const resumo = descrever(a, c.estado, atual, frase)
   let termos = null
-  let aviso = ''
+  // ALPHA.A6: a frase cita quem está ali e o cartão propõe sair. Uma recusa do motor substitui o aviso.
+  const saindo = (frase && procurar(a, c.estado, traduzir(a, c.estado, atual), frase)?.aviso) || ''
+  let aviso = saindo
   try {
     // Sem acesso à semente, sem revelar descobertas ou resultados antecipados.
     const semDado = () => { throw new RequerDado() }
@@ -102,7 +109,8 @@ function previa(a, c, plano) {
   } catch (erro) {
     if (!(erro instanceof RequerDado)) throw erro
     if (resumo.alvo === 'alvo não identificado') throw new ErroOperacao(409, 'alvo_inseguro')
-    aviso = 'A resolução pode exigir dados. Os resultados só serão sorteados após a confirmação.'
+    const dados = 'A resolução pode exigir dados. Os resultados só serão sorteados após a confirmação.'
+    aviso = saindo ? saindo + ' ' + dados : dados
   }
   if (plano.aceite) resumo.efeito = 'Autorizar o débito pelos termos abaixo, sujeito à validação da mesa.'
   return {
@@ -120,22 +128,27 @@ const consultas = ['informar', 'interagir', 'esclarecer', 'naoSuportada']
 // A mesa responde sem cartão só quando as duas condições do motor valem: a etapa traduzida é uma consulta, ou a
 // resposta da proteção da A1, que não sai do lugar; e a prévia não muda nada. Exige uma só etapa, vinda do
 // intérprete; sem combate, teste, proposta ou pergunta em aberto, que o novo registro encerraria; sem dado, evento,
-// termos nem nova pergunta. Devolve a linha de leitura montada pelo servidor, ou null para o cartão.
+// termos nem nova pergunta, salvo a da ALPHA.A6: a proteção da A1 oferece a única saída, e o "Sim" abre o cartão dela.
+// Devolve a linha de leitura montada pelo servidor, ou null para o cartão.
 function semEfeito(a, c, plano) {
   if (plano.manual || plano.aceite || plano.resposta || !sozinha(plano)) return null
   if (c.proposta || c.pergunta || c.estado.combate || c.estado.pendencia) return null
   const p = traduzir(a, c.estado, plano.passos[0])
+  let oferecida = null
   let leitura = consultas.includes(p.tipo) ? intencoes.rotulo(a, c.estado, p) : null
   if (!leitura) {
     // "Vou até Bram" com Bram presente: o nome vem do acervo que Lia conhece, nunca da referência do modelo.
-    const procura = jogada.procurar(a, c.estado, p, plano.texto)
+    const procura = procurar(a, c.estado, p, plano.texto)
     if (!procura?.resposta) return null
     leitura = 'ir até ' + (procura.pessoa ?? 'alguém')
+    oferecida = procura.resposta.sim
   }
   try {
     const semDado = () => { throw new RequerDado() }
     const { interacao, eventos } = resolver(a, c.estado, semDado, plano, c.proposta, c.pergunta)
-    if (eventos.length || interacao.proposta || interacao.pergunta || interacao.termos) return null
+    if (eventos.length || interacao.proposta || interacao.termos) return null
+    const etapa = interacao.pergunta?.etapa
+    if (etapa && !(oferecida && etapa.tipo === 'mover' && etapa.destino === oferecida.destino)) return null
     return 'Entendido como: ' + leitura + ' · nada mudou no jogo.'
   } catch (erro) {
     if (erro instanceof RequerDado) return null
