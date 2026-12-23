@@ -27,6 +27,9 @@ sem criar trabalho nem dispensar revisão crítica.
 | ALPHA.A5 | 2026-12-21 | Claude/Prometeu | 3 | 3 | PR #53 (só testes) |
 | Revisões A5 | 2026-12-21 | Claude/Têmis | 2 | 3 | pareceres nos PRs #52, #53 e #54 |
 | Auditoria interina do Bloco A | 2026-12-23 | Claude/Atena interina | 5 | 5 | [parecer no PR #53](https://github.com/lucasmartinsf/Limiar/pull/53#issuecomment-7976019836), COORD-008 |
+| Spec A6 e registro da auditoria | 2026-12-23 | Claude/Cronos | 2 | 3 | PRs #56 e #57 |
+| ALPHA.A6 | 2026-12-23 | Claude/Prometeu | 3 | 3 | PR #58 |
+| Revisões A6 | 2026-12-23 | Claude/Têmis | 2 | 3 | pareceres nos PRs #56, #57 e #58 |
 
 Apuração em 21/12 (10 primeiras entregas, até Spec A3): Claude 28 de 31 pontos, cerca de 90%, acima da faixa.
 Próxima tarefa elegível ao Codex: a auditoria de Atena do Bloco A, já prevista. Sem trabalho criado para ajustar.
