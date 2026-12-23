@@ -23,5 +23,10 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 - Auditoria interina do Bloco A (23/12, COORD-008): Claude em conversa separada, alvo `5fe0edd`, sem P0/P1;
   [parecer](https://github.com/lucasmartinsf/Limiar/pull/53#issuecomment-7976019836). Rodou núcleo 433/433, legado 200/200,
   360 sequências aleatórias e 12 mutações, só com mock. Não é validação independente do Codex.
-- Próximo passo: A6 ([tarefa](tasks/ALPHA.A6.md)) integrada até 26/12; 2º playtest de Lucas em 27/12, teto US$ 1,00;
-  depois, a Atena confere os três pontos indicados e o que a A6 mudou em `procurar` e `semEfeito`.
+- A6 integrada: especificação no PR #57 (merge `a60df95`) e implementação no PR #58 (merge `a34ea31`) após o
+  [parecer da Têmis](https://github.com/lucasmartinsf/Limiar/pull/58#pullrequestreview-6477850743). Conferido em `4eafac1`
+  (base = master): núcleo 443/443, demonstração, ciclo e legado 200/200. Observar no 2º playtest a oferta do pátio para
+  "Vou até Bram" e a linha "Entendido como: ir até Bram" numa despedida.
+- Próximo passo: [A7](tasks/ALPHA.A7.md) e ficha de avaliação até 25/12, código congelado, ensaio da Têmis em 26/12
+  ([PLAYTEST.02](tasks/PLAYTEST.02.md)); 2º playtest de Lucas em 27/12, teto US$ 1,00; depois, a Atena confere os três
+  pontos indicados e o que a A6 mudou em `procurar` e `semEfeito`.
