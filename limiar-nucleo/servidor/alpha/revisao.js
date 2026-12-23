@@ -166,6 +166,7 @@ function propor(a, c, plano) {
   return { ...vincular(a, c, plano), id: randomUUID() }
 }
 
+// Devolve o resultado do motor para a etapa confirmada.
 async function confirmar(servico, c, s, pedido) {
   const { plano, digest } = s.pendente
   const tipo = s.pendente.resumo.tipo
@@ -174,17 +175,21 @@ async function confirmar(servico, c, s, pedido) {
   const acao = { tipo: 'revisada', proposta: s.pendente.id }
   const resultado = await servico.confirmar(c.id, { operacao: pedido.operacao, revisao: c.revisao, acao },
     (e, rolar, _, aberta, pergunta) => resolver(a, e, rolar, plano, aberta, pergunta))
+  const { resultado: obtido } = resultado.chat.at(-1)
+  // ALPHA.A7: a retomada depois do pagamento continua ligada ao pedido original, não ao aceite.
+  const { operacao } = plano.aceite && s.depois?.oferta === plano.aceite ? s.depois.proxima : plano
   s.pendente = null
   s.depois = null
   const passo = plano.passos[1]
-  if (!passo) return
-  const proxima = { operacao: plano.operacao, texto: plano.texto, passos: [passo], ordem: 2 }
+  if (!passo) return obtido
+  const proxima = { operacao, texto: plano.texto, passos: [passo], ordem: 2 }
   // Uma oferta não é pagamento. A continuação só pode ser reapresentada após o aceite explícito.
   if (resultado.proposta) s.depois = { oferta: resultado.proposta.id, proxima }
-  else if (!resultado.estado.pendencia && ['sucesso', 'interacao', 'informacao'].includes(
-    resultado.chat.at(-1).resultado) && !['atacar', 'passar', 'rolar', 'cancelar'].includes(tipo)) {
+  else if (!resultado.estado.pendencia && ['sucesso', 'interacao', 'informacao'].includes(obtido) &&
+    !['atacar', 'passar', 'rolar', 'cancelar'].includes(tipo)) {
     s.pendente = propor(a, resultado, proxima)
   }
+  return obtido
 }
 
 module.exports = { propor, confirmar, semEfeito }

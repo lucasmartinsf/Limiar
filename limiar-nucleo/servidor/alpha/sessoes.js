@@ -62,6 +62,22 @@ function soDiretas(s, revisao) {
   return revisao > 0 && depois.length > 0 && depois.every(r => diretas.has(r.operacao))
 }
 
+// ALPHA.A7. Cada chamada ao intérprete deixa em `s.leituras` a frase, as etapas validadas pelo contrato (null se não
+// houve resposta válida) e o desfecho de cada cartão. Fica só na sessão local: `mostrar`, o contexto do intérprete e o
+// save não a leem. `s.tentativas` continua sem conteúdo. Nunca guardar aqui o erro ou a resposta bruta do provedor.
+function guardar(s, operacao, texto, resposta) {
+  const leitura = { operacao, texto, passos: resposta ? listar(resposta) : null,
+    excedente: resposta ? resposta.excedente : null, desfechos: [] }
+  s.leituras = [...(s.leituras ?? []), leitura]
+  if (!resposta) anotar(s, { operacao, ordem: 1 }, 'falha')
+}
+
+// Botões, aceites de pagamento e o "Sim" local têm operação própria, sem leitura; sessões antigas não têm a lista.
+function anotar(s, { operacao, ordem }, desfecho, resultado) {
+  const leitura = s.leituras?.find(l => l.operacao === operacao)
+  leitura?.desfechos.push({ ordem, desfecho, ...(resultado && { resultado }) })
+}
+
 function servico(disco, politica, mock) {
   function menu() {
     const perfis = politica.opcoes.map(perfil => extrato({
@@ -149,10 +165,12 @@ function servico(disco, politica, mock) {
       }
       disco.gravar(s)
       const resposta = await consultar(s, contexto(a, c), texto, mock)
+      guardar(s, operacao, texto, resposta)
       // Parar durante a espera preserva o recibo, mas nunca oferece a resposta tardia.
       const atual = disco.ler(c.id)
       if (atual.parada) {
-        Object.assign(s, atual, { tentativas: s.tentativas })
+        Object.assign(s, atual, { tentativas: s.tentativas, leituras: s.leituras })
+        if (resposta) anotar(s, plano, 'parada')
         return
       }
       if (!resposta) {
@@ -178,7 +196,9 @@ function servico(disco, politica, mock) {
     const a = motor(atual).aventura
     if (atual.versao !== s.versao || atual.parada) {
       const registro = s.operacoes.at(-1)
-      Object.assign(s, atual, { tentativas: s.tentativas, operacoes: [...atual.operacoes, registro] })
+      Object.assign(s, atual, { tentativas: s.tentativas, leituras: s.leituras,
+        operacoes: [...atual.operacoes, registro] })
+      if (s.parada) anotar(s, plano, 'parada')
       if (!s.parada && !s.pendente) s.pendente = propor(a, await motor(s).carregar(c.id), plano)
     } else {
       const jogo = motor(s)
@@ -188,7 +208,8 @@ function servico(disco, politica, mock) {
         const cartao = propor(a, agora, plano)
         s.pendente = cartao
         try {
-          await confirmar(jogo, agora, s, { operacao })
+          const resultado = await confirmar(jogo, agora, s, { operacao })
+          anotar(s, plano, 'direta', resultado)
           s.diretas = [...(s.diretas ?? []), [operacao, leitura]]
           if (s.playtest) s.playtest.diretas = (s.playtest.diretas ?? 0) + 1
         } catch (erro) {
@@ -231,13 +252,16 @@ function servico(disco, politica, mock) {
         const duracao = Date.now() - s.playtest.inicio
         s.playtest.duracaoMs = duracao >= 0 ? duracao : null
       }
+      if (s.pendente) anotar(s, s.pendente.plano, 'parada')
       s.pendente = s.depois = null
     } else if (rota === 'aprovar' || rota === 'cancelar') {
       verificar(s.pendente && s.pendente.id === p.proposta, 'proposta_vencida')
+      const { plano } = s.pendente
       if (rota === 'cancelar') {
         if (s.playtest) s.playtest.recusadas++
         s.pendente = null
-      } else await confirmar(jogo, c, s, p)
+        anotar(s, plano, 'cancelada')
+      } else anotar(s, plano, 'confirmada', await confirmar(jogo, c, s, p))
     } else {
       verificar(!s.pendente, 'proposta_vencida')
       verificar(s.tentativas.at(-1)?.status !== 'RESERVADA', 'reserva_pendente')
