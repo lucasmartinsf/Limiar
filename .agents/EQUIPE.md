@@ -68,17 +68,22 @@ técnico. Confira permissões no cliente. Para Claude sem perfis, use a mesma al
 | Codex | Hefesto | 12 | Correção difícil, persistência, concorrência e atomicidade |
 | Codex | Atena | 8 | Auditoria independente de mudanças de alto impacto |
 
-São sete perfis de trabalho sob demanda, além do Typhon, descrito abaixo. Cronos abre uma frente por vez por padrão. Não divida uma correção entre dois
-implementadores. Paralelismo exige escopos independentes e autorização conforme o protocolo. Um revisor
+São sete perfis de trabalho sob demanda, além do Typhon, descrito abaixo. Cronos abre uma frente por vez por padrão.
+Não divida uma correção entre dois implementadores. Paralelismo exige escopos independentes e autorização conforme o protocolo. Um revisor
 não pode validar o próprio trabalho. Atribua a plataforma pela responsabilidade, sem inferir superioridade geral.
 
 ### Typhon, auditor adversarial
 
 [Typhon](../.claude/agents/typhon.md) (Claude) procura provar que a equipe está errada ([COORD-009](DECISIONS.md)).
-Responde só a Lucas, que decide quando ele atua, em marcos relevantes. Não entra na tabela de pontos nem substitui
-Têmis ou Atena. O relatório vai direto a Lucas: Cronos e os demais não filtram, editam, atrasam nem impedem a entrega.
-Respostas da equipe ficam em texto separado, depois dela. Antes da primeira avaliação, ninguém envia a ele pareceres
-ou justificativas. As recomendações só viram tarefa se Lucas decidir.
+Responde só a Lucas, que decide quando ele atua, em marcos relevantes, e escolhe o modelo. Não substitui Têmis ou
+Atena. Interpretação de Cronos: fica fora da tabela de pontos, porque audita a equipe em vez de produzir entregas.
+
+- **Abertura:** a coordenação só abre a conversa a pedido de Lucas, com o texto dele, os limites do perfil e nada mais.
+  Depois disso, Cronos e os demais não enviam mensagens próprias ao Typhon; levam só as de Lucas.
+- **Primeira fase:** ele não lê registros da equipe, memória do projeto nem PRs. O perfil lista o que pode ler.
+- **Relatório:** vai direto a Lucas, na conversa do Typhon ou em arquivo do projeto. Cronos e os demais não filtram,
+  editam, atrasam nem impedem a entrega, e nenhum resumo o substitui. Respostas da equipe ficam em texto separado.
+- **Recomendações:** só viram tarefa se Lucas decidir.
 
 ### Medir sem desperdiçar
 

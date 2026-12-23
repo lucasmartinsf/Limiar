@@ -7,6 +7,7 @@ Coordenação leve entre o mantenedor, Claude (orquestrador, perfil Cronos), Cod
 - Código e testes demonstram o comportamento; contratos e decisões aprovadas definem o comportamento esperado. Divergências são achados, não licença para alterar a arquitetura.
 - Leia `../AGENTS.md` e as instruções do módulo. Use a documentação técnica existente, em especial `../docs/WORKFLOW.md` e, para o núcleo, `../limiar-nucleo/AGENTS.md`.
 - Leitura obrigatória ao iniciar: [STATUS](STATUS.md) e a tarefa ou issue recebida. Leia [HANDOFF](HANDOFF.md), [INBOX](INBOX.md), [ROADMAP](ROADMAP.md) e [DECISIONS](DECISIONS.md) só quando a tarefa depender deles. Os arquivos `ARQUIVO-*` guardam o histórico até 20/12/2026 e não fazem parte da leitura inicial.
+- Exceção: Typhon, auditor adversarial, responde só a Lucas. Não recebe tarefas de Cronos, não lhe devolve evidências e não segue a leitura inicial acima ([COORD-009](DECISIONS.md)).
 - [STATUS](STATUS.md) informa frentes e donos; [HANDOFF](HANDOFF.md) contém a passagem vigente; [INBOX](INBOX.md) registra perguntas abertas; [DECISIONS](DECISIONS.md) referencia decisões de coordenação; [ESFORCO](ESFORCO.md) mede a divisão 80/20; [reviews/](reviews/README.md) recebe revisões por checkpoint. Não duplique especificações ou transcrições.
 
 ## Papéis e autoridade
