@@ -139,13 +139,17 @@ function citado(pedido, id, lista) {
 // a saída escolhida pelo intérprete ou completada pela referência implícita não vale. Com a pessoa ali, Lia fica.
 // Longe, só vale ir até onde Lia a viu. Com outra etapa no pedido ("Saio e falo com Bram") a citação pode ser dela,
 // e nada muda. Compara palavras inteiras, como citado(), e tem as mesmas limitações.
-function procurar(a, e, passo, pedido, r = ref.conhecidas(a, e)) {
+// ALPHA.A6: a frase não distingue "Vou até Bram" de "Me despeço de Bram e saio". Com a pessoa ali, quem joga decide:
+// se o intérprete deu um lugar que é saída visível, vale o deslocamento com aviso, mas só quando quem chama mostra
+// o cartão antes (`cartao`); sem alvo e com uma única saída, Lia fica e a resposta traz a etapa para a pergunta.
+function procurar(a, e, passo, pedido, cartao = false) {
   if (passo.tipo !== 'mover' || !pedido || passo.ressalva || e.pendencia || e.combate) return null
   const frase = new Set(ref.palavras(pedido))
   const lugares = new Set(a.locais.flatMap(l => ref.palavras(l.id + ' ' + l.nome)))
   const pessoa = a.npcs.find(n => ref.palavras([n.id, n.nome, n.papel].join(' '))
     .some(p => !lugares.has(p) && frase.has(p)))
   if (!pessoa) return null
+  const r = ref.conhecidas(a, e)
   const { id } = ref.resolverReferencia(a, e, passo, r)
   if (r.lugares.some(l => l.id === id) && citado(pedido, id, r.lugares)) return null
   const conhecida = r.npcs.find(n => n.id === pessoa.id)
@@ -155,7 +159,20 @@ function procurar(a, e, passo, pedido, r = ref.conhecidas(a, e)) {
     ' Diga para onde quer ir. ' +
     (visiveis.length ? 'Saídas visíveis: ' + visiveis.join(', ') + '.' : 'Sem saída disponível agora.')) })
   if (!conhecida) return { resposta: naoReconhecido(a, e, r, 'lugares') }
-  if (conhecida.presente) return ficar(conhecida.nome + ' está aqui. Você não saiu do lugar.')
+  if (conhecida.presente) {
+    // Vale o alvo que o intérprete mandou, como ID ou como texto, antes de a referência implícita completar o destino.
+    const semAlvo = !passo.destino && !passo.referencia
+    const saidasVisiveis = r.lugares.filter(l => l.saida)
+    if (cartao && !semAlvo && saidasVisiveis.some(l => l.id === id)) {
+      const aviso = 'Você citou ' + conhecida.nome + ', que está aqui. Se confirmar, Lia sai daqui.'
+      return { comando: { tipo: 'mover', destino: id }, aviso }
+    }
+    const fica = ficar(conhecida.nome + ' está aqui. Você não saiu do lugar.')
+    if (semAlvo && saidasVisiveis.length === 1) {
+      Object.assign(fica.resposta, { sim: { tipo: 'mover', destino: saidasVisiveis[0].id }, perguntar: true })
+    }
+    return fica
+  }
   const local = e.npcs.find(n => n.id === pessoa.id).local
   const ali = r.lugares.find(l => l.id === local && l.saida)
   // O intérprete pode ter dado a própria pessoa como alvo. Outro lugar, conhecido ou não, pede esclarecimento.
@@ -321,12 +338,13 @@ function continuar(tipo, resultado, e) {
     !['atacar', 'passar', 'rolar', 'cancelar'].includes(tipo)
 }
 
-// Uma condição não autoriza a ação. Como o servidor não sabe conferi-la, devolve a decisão a quem joga.
+// Uma condição não autoriza a ação. Como o servidor não sabe conferi-la, devolve a decisão a quem joga. A frase final
+// depende de haver pergunta registrada e entra em resolver, depois de perguntaPendente (ALPHA.A6).
 function condicionada(a, e, passo) {
   const { ressalva, ...sim } = passo
   return { ...simples('esclarecimento', maiuscula(nomear(a, e, passo)) +
-    ': o pedido depende de uma condição que não posso conferir. Essa etapa não foi executada. Quer fazer assim mesmo?'),
-  sim }
+    ': o pedido depende de uma condição que não posso conferir. Essa etapa não foi executada.'),
+  sim, condicao: true }
 }
 
 // ALPHA.A2. A etapa que um "Sim" executaria, já com a entidade resolvida, ou null se ela não puder acontecer agora.
@@ -354,6 +372,7 @@ function perguntaPendente(a, e, { candidatas, aberta }, interacao, pedido, linha
 
 // Proposta validada do intérprete, nos contratos R2 ou R3. `aberta` é a proposta comercial exibida na revisão atual.
 // `sozinha` diz se o pedido tinha só esta etapa; a revisão do Alpha entrega uma etapa de cada vez.
+// `cartao` diz que quem chama mostra esta etapa num cartão antes de executá-la; a rota de texto do núcleo não mostra.
 // `seguinte` é a etapa que a revisão do Alpha só apresentará depois desta; se esta parar, ela também não acontece.
 function resolver(a, e, rolar, proposta, pedido, aberta = null) {
   const pedidas = listar(proposta)
@@ -363,6 +382,7 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
   const linhas = []
   const interacao = { pedido, etapas }
   const pendencia = { candidatas: [], aberta: Boolean(proposta.excedente) }
+  let condicao = null
   const naoExecutado = (lista, depois = proposta.seguinte ? [traduzir(a, e, proposta.seguinte)] : []) => {
     lista = [...lista, ...depois]
     if (lista.length) linhas.push('Não executado: ' + lista.map(p => nomear(a, e, p)).join('; ') + '.')
@@ -390,10 +410,11 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
     }
     const { comando, resposta } = semEfeito(passo) ? { resposta: consultar(a, e, passo, pedido, i ? null : { aberta }) }
       : passo.ressalva ? { resposta: condicionada(a, e, passo) }
-        : (sozinha && procurar(a, e, passo, pedido)) || preparar(a, e, passo, pedido)
+        : (sozinha && procurar(a, e, passo, pedido, proposta.cartao)) || preparar(a, e, passo, pedido)
     const r = resposta ?? motor(a, e, rolar, comando)
     if (r.aberta) pendencia.aberta = true
-    if (r.sim) pendencia.candidatas.push({ passo: r.sim })
+    if (r.sim) pendencia.candidatas.push({ passo: r.sim, perguntar: r.perguntar })
+    if (r.condicao) condicao = linhas.length
     etapas.push(etapa(passo.tipo, r))
     linhas.push(r.texto)
     eventos.push(...r.eventos)
@@ -409,6 +430,10 @@ function resolver(a, e, rolar, proposta, pedido, aberta = null) {
       (interacao.proposta ? 'depois de confirmar.' : 'em seguida.'))
   }
   perguntaPendente(a, e, pendencia, interacao, pedido, linhas)
+  // ALPHA.A6: a resposta de condição só pergunta sim ou não se houver etapa registrada para o "Sim".
+  if (condicao !== null) {
+    linhas[condicao] += interacao.pergunta ? ' Quer fazer assim mesmo?' : ' Se quiser, peça sem a condição.'
+  }
   interacao.texto = linhas.join('\n')
   exigir(!eventos.some(x => x.tipo === 'moedas' && x.delta < 0), 'Cobrança sem aceite')
   return { eventos, interacao }

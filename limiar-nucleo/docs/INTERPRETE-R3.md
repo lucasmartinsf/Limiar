@@ -48,8 +48,8 @@ As versões são escolhidas pelo nome em `criarInterprete({ contrato, raciocinio
 `detalhe` tem dois usos. Em `perguntar`, `falar`, `interagir` e `esclarecer`, é o assunto, e fica só no diário. Nas
 demais ações, é uma condição ou limite, e o servidor não sabe conferi-lo:
 
-- Ação sem cobrança com `detalhe`: não é executada. A resposta pergunta se a pessoa quer fazer assim mesmo, e a etapa
-  seguinte também não passa.
+- Ação sem cobrança com `detalhe`: não é executada. A resposta pergunta se a pessoa quer fazer assim mesmo, quando
+  um “Sim” puder executá-la, ou sugere pedir sem a condição (ALPHA.A6). A etapa seguinte também não passa.
 - Compra, suborno ou confirmação com `detalhe`: vira proposta, sem débito, com o aviso de que ela vale só pelos termos
   escritos.
 - Etapa posterior com `detalhe`: fica fora da proposta, com o motivo.

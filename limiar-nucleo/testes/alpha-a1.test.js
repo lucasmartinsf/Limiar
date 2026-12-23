@@ -2,6 +2,8 @@
 
 // ALPHA.A1. Primeiro playtest: na Estalagem Azul, com Bram presente, "Vou até Bram" levou Lia ao pátio. Só dados
 // sintéticos do cenário público; nenhuma sessão real, nenhuma inferência. As etapas imitam respostas R3 possíveis.
+// `dizer` chama o motor sem cartão, como a rota de texto do núcleo; `cartao` passa pela revisão do Alpha. A ALPHA.A6
+// trocou, só no cartão, a recusa pelo aviso quando o intérprete dá um lugar visível.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { a } = require('../avaliacao/cenarios')
@@ -42,13 +44,17 @@ test('Vou até Bram, com Bram na estalagem, não tira Lia do lugar com nenhum al
   }
 })
 
-test('o cartão de revisão não oferece um destino que a frase não citou', () => {
-  for (const alvo of [null, 'bram', 'patio']) {
+test('o cartão de revisão não oferece um destino que nem a frase nem o intérprete deram', () => {
+  for (const alvo of [null, 'bram']) {
     const resumo = cartao(estalagem, 'Vou até Bram', mover(alvo))
     assert.equal(resumo.alvo, '', 'alvo ' + alvo)
     assert.equal(resumo.efeito, 'Nenhum deslocamento. Nada muda no jogo.')
     assert.match(resumo.aviso, /^Bram está aqui/)
   }
+  // ALPHA.A6: com o lugar dado pelo intérprete, o cartão propõe sair e avisa que Bram está ali.
+  const resumo = cartao(estalagem, 'Vou até Bram', mover('patio'))
+  assert.equal(resumo.alvo, 'Pátio da fortaleza')
+  assert.equal(resumo.aviso, 'Você citou Bram, que está aqui. Se confirmar, Lia sai daqui.')
 })
 
 test('contraprovas: sair e voltar continuam levando ao pátio; a estalagem citada continua valendo', () => {
