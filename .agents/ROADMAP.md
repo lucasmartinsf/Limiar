@@ -1,22 +1,68 @@
 # Roadmap vigente
 
-Mantido por Cronos. Ordem aprovada por Lucas em 21/12/2026. Itens com ID são frentes; o detalhamento de A2 a A5
-é proposta de Cronos até virar tarefa. Roteiros anteriores: [proposta do GPT](ROADMAP-REFINO-PROPOSTA.md)
-(histórica) e o [HANDOFF arquivado](ARQUIVO-HANDOFF-2026-12.md#roadmap).
+Mantido por Cronos. Revisto em 24/12/2026, a pedido de Lucas ("adapta o roadmap conforme achar necessário"), depois da
+auditoria geral e dos estudos de 23/12. Substitui a ordem de 21/12, que ia do 2º playtest direto ao narrador.
+Cada item diz se está **decidido** por Lucas, se é **proposta** de Cronos ou se **precisa do ok** dele antes de começar.
 
-1. **COORD.01** — governança e pendências documentais.
-2. **Bloco A — interação**, tudo offline e com regressão que falha antes da correção:
-   - A1 destino e NPC: "Vou até Bram" com Bram presente não pode mudar Lia de lugar.
-   - A2 pendência de esclarecimento: "Sim" responde só à pergunta aberta.
-   - A3 confirmação seletiva.
-   - A4 consumíveis: beber ou usar um item que Lia possui.
-   - A5 regressões do diário: ação composta e retomada sem efeito duplicado.
-   - Auditoria única do bloco por Atena (Codex). Feita de forma interina pelo Claude em 23/12 (COORD-008); a
-     Atena confere depois os pontos indicados.
-   - A6 (23/12, pedida por Lucas): corrigir P2-1 e P2-2 da auditoria antes do playtest. Integrada.
-   - A7 (23/12, aprovada por Lucas): guardar a leitura do intérprete na sessão local. Integrada.
-3. **Segundo playtest** — sessão real com o Luna em 27/12/2026, teto de US$ 1,00 definido por Lucas.
-4. **Bloco B — narrador**, só depois do segundo playtest e com autorização própria.
+**Meta única até a Alpha restrita:** uma aventura curta que Lucas queira jogar de novo. O que não aproxima disso espera.
 
-Restrições vigentes: modo fluido desabilitado; sem benchmark novo, narrador generativo ou inferência paga;
-sessões reais dependem de Lucas; merges seguem a COORD-007.
+## Agora
+
+1. **2º playtest** (decidido): Luna, teto de US$ 1,00, em 27/12 ou antes. Nada entra na master até Lucas jogar.
+2. **Comparação com o ChatGPT** (em preparo por Lucas, com roteiro do Typhon): depois do Limiar e da ficha, nunca antes.
+
+## Bloco B — o mundo responde
+
+Todas as saídas da [ficha](tasks/PLAYTEST.02-FICHA.md) passam por B0 e B1: sem B1, nem uma frase da aventura pode mudar. A ordem do resto depende dela (tabela abaixo).
+Pontos na escala do [ESFORCO](ESFORCO.md), só construção; com especificação e revisão, A1 a A5 custaram cerca do dobro.
+
+| Item | O que Lucas percebe | Pontos | Situação |
+|---|---|---:|---|
+| **B0 — testes de navegador** | Nada. Três dos seis roteiros de navegador falham desde a A3, porque esperam um cartão que deixou de existir. Atualizá-los e rodar os seis em toda entrega que mexa na mesa | 2 | proposta |
+| **B1 — conteúdo destravado** | Dá para corrigir e ampliar a aventura sem perder partidas. Cada campanha abre com a versão da aventura em que nasceu; as falas saem do código do motor | 5 | precisa do ok (formato e leitura de saves); Atena confere |
+| **B2 — perguntas com resposta** | Bram, Nara e Rui respondem sobre o que sabem. Cada um tem uma lista fechada de assuntos: o que sabe, o que esconde e a quem contaria. O motor escolhe a resposta, sem IA nova; assunto fora da lista continua sem resposta. As leituras do playtest (A7) mostram que assuntos o Luna devolve | 5 | proposta; Lucas aprova o texto |
+| **B3 — argumento que conta** | Um bom argumento a Nara pesa mais que um insulto. A IA só classifica a fala em lista fechada; o motor decide o efeito | 5 | precisa do ok (muda o contrato R3 e exige conferência paga, de centavos) |
+| **B4 — mesa mais legível** | Os três primeiros passos do estudo de interface: incômodos já registrados, campo de escrever sempre à vista e pedido em português de jogador | 8 | proposta |
+| **B5 — luta com risco** | Os lobos ameaçam. Hoje Lia vence 100% das simulações | 3 | precisa do ok (quanto risco); depende de B1 |
+| **B6 — voz** | O narrador, com a instrução revista para usar o que cada pessoa sabe (B2), ou a fala de Bram gerada dentro da ficha dele | a estimar | precisa do ok (arquitetura e gasto) |
+
+| O que a ficha disser | Ordem depois de B0 |
+|---|---|
+| Regra 1 ou 3, erro grave, não ser entendido, cartões, tela ou espera | A correção apontada; B4 se for a tela ou os cartões; depois B1 e B2 |
+| Regra 4, o mundo não respondeu | B1, B2, B3, B4, B5, B6 |
+| Regra 5, texto seco, ou nada incomodou | B1, B4, B6; B2 entra junto se a comparação com o ChatGPT apontar conversa |
+| Regra 2 ou 6, sem evidência | B1 e nova sessão curta, ou a prioridade que Lucas escolher |
+
+**3º playtest** ao fim do bloco. Passa se Lucas quiser jogar de novo sem ser por teste. Se não passar, a conversa é sobre o
+produto, não sobre a próxima função.
+
+## Bloco C — Alpha restrita
+
+Proposta: três convidados jogam no computador de Lucas. O jogo só abre na própria máquina e usa a chave dele;
+jogar à distância pediria hospedagem, contas e controle de gasto, e isso não se constrói antes de alguém querer voltar.
+Critério proposto pelo Typhon, **precisa do ok**: se ninguém quiser uma segunda sessão, parar de ampliar e repensar.
+
+## Na gaveta
+
+Estudos guardados e válidos. Nenhum abre antes do 3º playtest, salvo pedido de Lucas.
+
+- **D&D (SRD 5.2.1)** (decidido: sistema separado) e **regras próprias do Limiar**. São dois sistemas novos além das regras
+  atuais de Lia. Só um entra primeiro, e Lucas escolhe qual. B1 já prepara a parte comum, que é ter mais de uma aventura.
+  0 PV é decidido junto. O teste das regras próprias no papel não usa código e pode ser feito quando Lucas quiser.
+- **Aparências Gravura e Penumbra** (decidido: as duas, com troca) e **um aceite por frase** (24 e 25 pontos). Entram
+  depois que a conversa funcionar. A Gravura vem antes da Penumbra.
+- **Mundo**: escrever não depende de código e segue no ritmo de Lucas. Não entra no repositório, que é público.
+- **Avaliador QA.02 e REF.01**: continuam suspensos. Cronos recomenda encerrar de vez, o que **precisa do ok**.
+- **Atena**, a partir de 28/12: os três pontos do Bloco A numa sessão só, junto com a revisão de B1.
+
+## Como trabalhar neste bloco
+
+- Uma frente por vez. Tarefa de até 3 pontos leva a especificação no próprio PR, com uma revisão da Têmis.
+- Nenhum estudo novo enquanto houver item do Bloco B aberto. Mnemosine e Teia entram por tarefa.
+- Restrições que continuam: modo fluido desligado; sem benchmark novo nem inferência paga sem ok; sessão real só com Lucas;
+  merges pela COORD-007.
+
+## Feito
+
+COORD.01; Bloco A (A1 a A8, PRs #44 a #63); auditoria interina do Bloco A; Typhon (COORD-009); ficha com "seco" e "sem
+resposta do mundo" separados (PR #65). Ordem anterior no Git e na [proposta do GPT](ROADMAP-REFINO-PROPOSTA.md) (histórica).

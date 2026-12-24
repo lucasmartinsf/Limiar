@@ -36,3 +36,13 @@ Formato: tarefa / dono / base / checkpoint / alterações / testes e resultados 
 - Próximo passo: código congelado; 2º playtest de Lucas em 27/12, teto US$ 1,00. Depois, Cronos preenche a
   [ficha](tasks/PLAYTEST.02-FICHA.md) e pede a Lucas a cópia da sessão; a Atena confere os três pontos indicados e o
   que a A6 mudou em `procurar` e `semEfeito`.
+
+## Auditoria geral e roadmap · 24/12/2026
+
+- Alvo `a8af193`, sem alterar código do jogo e sem inferência paga. Núcleo 458/458, legado 200/200, demonstração e ciclo ok.
+- Testes de navegador: `alpha-ux01`, `alpha-relatorio` e `alpha-fix01` falham na master. Passam em `bf74bd4` e falham em
+  `75d2747`, o merge da A3. Eles esperam cartão numa pergunta sem efeito e não conhecem `respostasSemCartao`. Com as
+  frases e os campos atualizados numa cópia, os três passam: não é defeito do jogo. Correção é o item B0 do ROADMAP.
+- Argumento a Nara: a instrução do R3 manda descartar o motivo da fala, e o motor trata qualquer `detalhe` em `persuadir`
+  como condição e não abre o teste. Por isso B3 muda o contrato. Já em `perguntar`, o assunto chega ao motor (B2).
+- Próximo passo: resultado do 2º playtest, ficha e escolha da ordem do Bloco B pela tabela do ROADMAP.
