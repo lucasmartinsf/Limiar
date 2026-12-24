@@ -18,7 +18,7 @@ Pontos na escala do [ESFORCO](ESFORCO.md), só construção; com especificação
 
 | Item | O que Lucas percebe | Pontos | Situação |
 |---|---|---:|---|
-| **B0 — testes de navegador** | Nada. Três dos seis roteiros de navegador falham desde a A3, porque esperam um cartão que deixou de existir. Atualizá-los e rodar os seis em toda entrega que mexa na mesa | 2 | proposta |
+| **B0 — testes de navegador** | Nada. Três dos seis roteiros de navegador falham desde a A3, porque esperam a mesa de antes dela. Atualizá-los e rodar os seis em toda entrega que mexa na mesa | 2 | proposta |
 | **B1 — conteúdo destravado** | Dá para corrigir e ampliar a aventura sem perder partidas. Cada campanha abre com a versão da aventura em que nasceu; as falas saem do código do motor | 5 | precisa do ok (formato e leitura de saves); Atena confere |
 | **B2 — perguntas com resposta** | Bram, Nara e Rui respondem sobre o que sabem. Cada um tem uma lista fechada de assuntos: o que sabe, o que esconde e a quem contaria. O motor escolhe a resposta, sem IA nova; assunto fora da lista continua sem resposta. As leituras do playtest (A7) mostram que assuntos o Luna devolve | 5 | proposta; Lucas aprova o texto |
 | **B3 — argumento que conta** | Um bom argumento a Nara pesa mais que um insulto. A IA só classifica a fala em lista fechada; o motor decide o efeito | 5 | precisa do ok (muda o contrato R3 e exige conferência paga, de centavos) |
