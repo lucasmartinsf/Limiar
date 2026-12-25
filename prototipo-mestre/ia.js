@@ -1,0 +1,82 @@
+'use strict'
+// Cliente do OpenRouter com teto. Cada chamada reserva o pior caso antes de sair; o recibo troca a reserva pelo custo real.
+// Sem recibo, a reserva inteira conta como gasta. A chave fica só na memória deste processo.
+const base = 'https://openrouter.ai/api/v1'
+const modelo = 'openai/gpt-6-luna'
+const rotas = ['openai/flex', 'openai']
+const esforco = 'medium'
+const saidaMaxima = 6000
+const precoMaximo = { entrada: 0.2e-6, saida: 1e-6 }
+const dormir = ms => new Promise(r => setTimeout(r, ms))
+
+// Catálogo público, sem chave e sem custo.
+async function cotar(buscar = fetch) {
+  const r = await buscar(base + '/models/' + modelo + '/endpoints', { signal: AbortSignal.timeout(20000) })
+  if (!r.ok) throw new Error('Não consegui ler o catálogo público de preços (HTTP ' + r.status + ').')
+  const lista = (await r.json()).data?.endpoints ?? []
+  for (const tag of rotas) {
+    const e = lista.find(x => x.tag === tag && x.status === 0 && ['tools', 'reasoning', 'max_tokens'].every(p => x.supported_parameters?.includes(p)))
+    if (!e) continue
+    const entrada = Math.max(Number(e.pricing.prompt), Number(e.pricing.input_cache_write ?? 0))
+    const saida = Math.max(Number(e.pricing.completion), Number(e.pricing.internal_reasoning ?? 0))
+    const taxa = Number(e.pricing.request ?? 0)
+    if (!(entrada > 0 && saida > 0 && taxa === 0)) continue
+    if (entrada > precoMaximo.entrada || saida > precoMaximo.saida) throw new Error('O preço subiu além do combinado. Nada foi gasto.')
+    return { tag, entrada, saida, prompt: Number(e.pricing.prompt), completion: Number(e.pricing.completion) }
+  }
+  throw new Error('O modelo não está disponível na rota combinada. Nada foi gasto.')
+}
+
+function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa = 8000 }) {
+  const gasto = () => caixa.itens.reduce((n, i) => n + (i.custo ?? i.reserva), 0)
+  async function enviar({ mensagens, ferramentas, final }) {
+    const corpo = JSON.stringify({
+      model: modelo, messages: mensagens, tools: ferramentas, tool_choice: final ? 'none' : 'auto', max_tokens: saidaMaxima,
+      reasoning: { effort: esforco },
+      provider: { only: [preco.tag], allow_fallbacks: false, require_parameters: true,
+        max_price: { prompt: preco.prompt * 1e6, completion: preco.completion * 1e6 } }
+    })
+    // Cada byte vira no máximo um token.
+    const reserva = Buffer.byteLength(corpo) * preco.entrada + saidaMaxima * preco.saida
+    if (gasto() + reserva > caixa.teto) throw new Error('TETO')
+    const item = { reserva, custo: null, ms: null, status: 'enviada' }
+    caixa.itens.push(item)
+    salvar()
+    const inicio = Date.now()
+    try {
+      const r = await buscar(base + '/chat/completions', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
+        headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' }, body: corpo })
+      const j = await r.json().catch(() => null)
+      if (!r.ok || j?.error || !j?.choices?.[0]?.message) {
+        const codigo = r.ok ? Number(j?.error?.code) || 500 : r.status
+        // 401, 402 e 403 são recusados antes de qualquer cobrança.
+        if ([401, 402, 403].includes(codigo)) item.custo = 0
+        throw Object.assign(new Error('HTTP_' + codigo), { repetir: codigo === 429 || codigo >= 500 })
+      }
+      if (Number.isFinite(j.usage?.cost) && j.usage.cost >= 0) item.custo = j.usage.cost
+      item.tokens = { entrada: j.usage?.prompt_tokens, cache: j.usage?.prompt_tokens_details?.cached_tokens, saida: j.usage?.completion_tokens }
+      item.modelo = j.model
+      item.status = 'ok'
+      const { role, content, tool_calls, reasoning, reasoning_details } = j.choices[0].message
+      if (j.choices[0].finish_reason === 'length') throw new Error('CORTADA')
+      return { role, content, ...(tool_calls?.length && { tool_calls }), ...(reasoning_details ? { reasoning_details } : reasoning ? { reasoning } : {}) }
+    } catch (erro) {
+      item.status = /^(HTTP_\d+|CORTADA)$/.test(erro.message) ? erro.message : erro.name === 'TimeoutError' ? 'TEMPO' : 'REDE'
+      throw Object.assign(new Error(item.status), { repetir: erro.repetir ?? ['TEMPO', 'REDE'].includes(item.status) })
+    } finally {
+      item.ms = Date.now() - inicio
+      salvar()
+    }
+  }
+  async function pedir(p) {
+    for (let n = 1; ; n++) {
+      try { return await enviar(p) } catch (erro) {
+        if (!erro.repetir || n === 3) throw erro
+        await dormir(pausa * n)
+      }
+    }
+  }
+  return { pedir, gasto }
+}
+
+module.exports = { cotar, criarIA, modelo, esforco, saidaMaxima }
