@@ -1,40 +1,45 @@
 # Roadmap vigente
 
 Mantido por Cronos. Revisto em 24/12/2026, a pedido de Lucas ("adapta o roadmap conforme achar necessário"), depois da
-auditoria geral e dos estudos de 23/12. Substitui a ordem de 21/12, que ia do 2º playtest direto ao narrador.
+auditoria geral, dos estudos de 23/12 e do 2º playtest. Substitui a ordem de 21/12, que ia direto ao narrador.
 Cada item diz se está **decidido** por Lucas, se é **proposta** de Cronos ou se **precisa do ok** dele antes de começar.
 
 A meta, a ordem dos blocos e a gaveta são **proposta** de Cronos até Lucas confirmar.
 
 **Meta única até a Alpha restrita:** uma aventura curta que Lucas queira jogar de novo. O que não aproxima disso espera.
 
-## Agora
+## O que o 2º playtest mostrou
 
-1. **2º playtest** (decidido): Luna, teto de US$ 1,00, em 27/12 ou antes. Nada entra na master até Lucas jogar.
-2. **Comparação com o ChatGPT** (em preparo por Lucas, com roteiro do Typhon): depois do Limiar e da ficha, nunca antes.
+Sessão de 24/12 na `a8af193`: 36 pedidos ao Luna, US$ 0,0023, sem falha operacional. Nenhum erro grave, 11 erros médios
+(6 de leitura, 3 do motor, 2 dos dois), 8 pedidos sem resposta do mundo e 4 respostas secas. No combate, nenhum dos seis
+pedidos escritos virou a ação pedida, e foi ali que Lucas quis parar. Na mesma aventura jogada no ChatGPT, de 39 falas e
+ações, 11 o motor já resolve, 15 pedem só texto com conteúdo e 13 pedem regra ou estado novo.
+Valeu a **regra 1** da [ficha](tasks/PLAYTEST.02-FICHA.md): corrigir a interação antes. A classificação é de Cronos, sem segunda
+revisão, e vem de uma pessoa e uma sessão. As frases da sessão não entram no repositório, que é público.
 
 ## Bloco B — o mundo responde (proposta)
 
-B0 vem primeiro. O resto segue as regras da [ficha](tasks/PLAYTEST.02-FICHA.md), fixadas antes da sessão (tabela abaixo).
-Sem B1, nem uma frase do arquivo da aventura pode mudar sem travar as partidas salvas.
 Pontos na escala do [ESFORCO](ESFORCO.md), só construção; com especificação e revisão, A1 a A5 custaram cerca do dobro.
 
 | Item | O que Lucas percebe | Pontos | Situação |
 |---|---|---:|---|
 | **B0 — testes de navegador** | Nada. Três dos seis roteiros de navegador falham desde a A3, porque esperam a mesa de antes dela. Atualizá-los e rodar os seis em toda entrega que mexa na mesa | 2 | proposta |
-| **B1 — conteúdo destravado** | Dá para corrigir e ampliar a aventura sem perder partidas. Cada campanha abre com a versão da aventura em que nasceu; as falas saem do código do motor | 5 | precisa do ok (formato e leitura de saves); Atena confere |
-| **B2 — perguntas com resposta** | Bram, Nara e Rui respondem sobre o que sabem. Cada um tem uma lista fechada de assuntos: o que sabe, o que esconde e a quem contaria. O motor escolhe a resposta, sem IA nova; assunto fora da lista continua sem resposta. As leituras do playtest (A7) mostram que assuntos o Luna devolve | 5 | proposta; Lucas aprova o texto |
-| **B3 — argumento que conta** | Um bom argumento a Nara pesa mais que um insulto. A IA só classifica a fala em lista fechada; o motor decide o efeito | 5 | precisa do ok (muda o contrato R3 e exige conferência paga, de centavos) |
-| **B4 — mesa mais legível** | Os três primeiros passos do estudo de interface: incômodos já registrados, campo de escrever sempre à vista e pedido em português de jogador | 8 | proposta |
-| **B5 — luta com risco** | Os lobos ameaçam. Hoje Lia vence 100% das simulações (Typhon, 4.000 lutas, refeitas na auditoria) | 3 | precisa do ok (quanto risco); depende de B1 |
-| **B6 — voz** | O narrador, ou a fala de Bram gerada dentro da ficha dele. Se B2 já existir, a instrução usa o que cada pessoa sabe | a estimar | precisa do ok (arquitetura e gasto) |
+| **B1 — entender no combate e na missão** | A resposta a uma pergunta do jogo completa o pedido que a gerou. Pronome vale para o único adversário ao alcance. Com o trabalho em jogo, dá para pedir, aceitar e relatar falando. Dá para ir a um lugar já visitado que não é vizinho | 5 | proposta. Só servidor e motor, sem gasto. O erro que for apenas de leitura do modelo espera a revisão da instrução, junto de B2 ou B4 |
+| **B2 — ação improvisada** | Empurrar, chutar, esquivar ou assustar vira um teste com efeito de uma lista curta e fechada. A IA escolhe o mais próximo e guarda o jeito descrito; o motor diz a dificuldade, rola e aplica; o que não cabe é recusado com motivo | 8 | precisa do ok: regra nova, contrato R3 e conferência paga, de centavos |
+| **B3 — conteúdo destravado** | Dá para corrigir e ampliar a aventura sem perder partidas. Cada campanha abre com a versão da aventura em que nasceu; as falas saem do código do motor | 5 | precisa do ok (formato e leitura de saves); Atena confere |
+| **B4 — personagens que respondem** | Bram, Nara e Rui falam com voz própria. Cada um tem uma lista do que sabe, do que esconde e a quem contaria; a IA cria a fala só com isso, sem poder mexer em moedas, itens, missão ou combate. Se a fala falhar, vale um texto escrito | a estimar | precisa do ok (muda a especificação do narrador e tem gasto por fala); Lucas aprova as listas. Depende de B3 |
+| **B5 — luta com risco** | Os lobos ameaçam. Hoje Lia vence 100% das simulações (Typhon, 4.000 lutas, refeitas na auditoria), então improvisar ainda não muda o desfecho | 3 | precisa do ok (quanto risco). Depende de B3 e deve vir perto de B2 |
+| **B6 — argumento que conta** | Um bom argumento a Nara pesa mais que um insulto. A IA só classifica a fala em lista fechada; o motor decide o efeito | 5 | precisa do ok (contrato R3); cabe na mesma revisão de instrução de B2 ou B4 |
+| **B7 — mesa mais legível** | Os três primeiros passos do estudo de interface: incômodos já registrados, campo de escrever sempre à vista e pedido em português de jogador | 8 | proposta. Desceu: a mesa não foi o que pesou na sessão |
 
-| O que a ficha disser | Ordem depois de B0 |
-|---|---|
-| Regra 1 ou 3, erro grave, não ser entendido, cartões, tela ou espera | A correção apontada; B4 se for a tela ou os cartões; depois B1 e B2 |
-| Regra 4, o mundo não respondeu | B1; depois Lucas escolhe entre B2, B3 e a fala gerada de B6. Cronos recomenda B2, B3, B4, B5 e B6 |
-| Regra 5, texto seco, ou nada incomodou | B6 com o narrador, com o ok de Lucas; depois B4 e B1 |
-| Regra 2 ou 6, sem evidência | B1 e nova sessão curta, ou a prioridade que Lucas escolher |
+**Escolha de Lucas, depois de B0 e B1:** B2 antes de B3 e B4 (recomendação de Cronos, porque ele parou no combate) ou B3 e B4
+antes de B2. A terceira saída, ligar o narrador já especificado, é a mais barata, mas ele só reconta o que o motor
+respondeu: onde não há conteúdo, continuaria sem.
+
+- **Mudanças na instrução do R3 vão juntas**, com uma conferência paga por rodada, e não uma por item.
+- **As regras de B2 e B5 são da aventura atual.** Não são cânone do Limiar nem importam regras de D&D.
+- **Uma sessão curta de Lucas depois de B1 e depois de cada item grande**, com a mesma contagem da ficha. Referência para
+  comparar: 11 erros médios em 36 pedidos e 0 de 6 no combate.
 
 **3º playtest** ao fim do bloco. Passa se Lucas quiser jogar de novo sem ser por teste. Se não passar, a conversa é sobre o
 produto, não sobre a próxima função.
@@ -47,17 +52,17 @@ Critério proposto pelo Typhon, **precisa do ok**: se ninguém quiser uma segund
 
 ## Na gaveta
 
-Estudos guardados e válidos. **Proposta:** nenhum abre antes do 3º playtest. Lucas ainda não decidiu se D&D e a interface
-vêm antes ou depois do narrador; se ele escolher outra ordem, vale a dele.
+Estudos guardados e válidos. **Proposta:** nenhum abre antes do 3º playtest. Lucas ainda não decidiu quando entram o D&D e
+a interface; se ele escolher outra ordem, vale a dele.
 
 - **D&D (SRD 5.2.1)** (decidido: sistema separado) e **regras próprias do Limiar**. São dois sistemas novos além das regras
-  atuais de Lia. Só um entra primeiro, e Lucas escolhe qual. B1 já prepara a parte comum, que é ter mais de uma aventura.
+  atuais de Lia. Só um entra primeiro, e Lucas escolhe qual. B3 já prepara a parte comum, que é ter mais de uma aventura.
   0 PV é decidido junto. O teste das regras próprias no papel não usa código e pode ser feito quando Lucas quiser.
 - **Aparências Gravura e Penumbra** (decidido: as duas, com troca) e **um aceite por frase** (24 e 25 pontos). Entram
   depois que a conversa funcionar. Proposta da Teia, sem resposta de Lucas: Gravura antes da Penumbra.
 - **Mundo**: escrever não depende de código e segue no ritmo de Lucas. Não entra no repositório, que é público.
 - **Avaliador QA.02 e REF.01**: continuam suspensos. Cronos recomenda encerrar de vez, o que **precisa do ok**.
-- **Atena**, a partir de 28/12: os três pontos do Bloco A numa sessão só, junto com a revisão de B1.
+- **Atena**, a partir de 28/12: os três pontos do Bloco A numa sessão só, junto com a revisão de B3.
 
 ## Como trabalhar neste bloco
 
@@ -69,4 +74,4 @@ vêm antes ou depois do narrador; se ele escolher outra ordem, vale a dele.
 ## Feito
 
 COORD.01; Bloco A (A1 a A8, PRs #44 a #63); auditoria interina do Bloco A; Typhon (COORD-009); ficha com "seco" e "sem
-resposta do mundo" separados (PR #65). Ordem anterior no Git e na [proposta do GPT](ROADMAP-REFINO-PROPOSTA.md) (histórica).
+resposta do mundo" separados (PR #65); 2º playtest e comparação com o ChatGPT (24/12). Ordem anterior no Git e na [proposta do GPT](ROADMAP-REFINO-PROPOSTA.md) (histórica).
