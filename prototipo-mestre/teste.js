@@ -132,11 +132,20 @@ const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 const lados = Object.fromEntries(ids.map(id => [id, 'A']))
 const votar = (perde, estraga) => Object.fromEntries(ids.map((id, i) => [id, { prefere: i < perde ? 'B' : 'A', estraga: i < estraga ? ['A'] : [] }]))
 
+const parou = (perde, estraga, outro = 0) => {
+  const votos = votar(perde, estraga)
+  for (const id of ids.slice(0, outro)) votos[id].estraga.push('B')
+  return dia1.apurar(ids, lados, votos).parar
+}
+
 test('sorteio equilibrado e regra de parada nos limites', () => {
   for (let i = 0; i < 50; i++) assert.equal(Object.values(dia1.sortear(ids)).filter(x => x === 'A').length, 4)
-  assert.equal(dia1.apurar(ids, lados, votar(6, 2)).parar, false)
-  assert.equal(dia1.apurar(ids, lados, votar(7, 0)).parar, true)
-  assert.equal(dia1.apurar(ids, lados, votar(0, 3)).parar, true)
+  assert.equal(parou(8, 1), false)
+  assert.equal(parou(7, 2), true)
+  assert.equal(parou(6, 2), false)
+  assert.equal(parou(0, 3), true)
+  assert.equal(parou(0, 3, 1), true)
+  assert.equal(parou(0, 3, 2), false)
 })
 
 test('comparação às cegas: a página não diz quem é quem, e o primeiro voto vale', async () => {
@@ -151,21 +160,26 @@ test('comparação às cegas: a página não diz quem é quem, e o primeiro voto
     assert.equal((await fetch(new URL('/', s.url))).status, 404)
     const enviar = votos => fetch(s.url, { method: 'POST', body: JSON.stringify({ votos }) })
     assert.equal((await enviar({ a: { prefere: 'A', estraga: [] } })).status, 400)
-    assert.equal((await (await enviar(votar(7, 0))).json()).resultado.parar, true)
-    assert.equal((await (await enviar(votar(0, 0))).json()).resultado.parar, true)
-    assert.equal(JSON.parse(fs.readFileSync(destino, 'utf8')).resultado.perdeu, 7)
+    assert.deepEqual(await (await enviar(votar(7, 0))).json(), { arquivo: destino })
+    assert.equal((await enviar(votar(0, 0))).status, 200)
+    assert.ok(!fs.readFileSync(destino, 'utf8').includes('lados'))
+    assert.equal(dia1.abrir(fs.readFileSync(destino, 'utf8')).resultado.perdeu, 7)
   } finally { s.servidor.close(); s.servidor.closeAllConnections() }
 })
 
-test('retomar não paga de novo pelas cenas prontas', async () => {
-  const cena = id => ({ id, anteriores: [], fala: 'oi', partida: nova() })
-  const dados = { aventura: '', cenas: [cena('um'), cena('dois')] }
+test('cena de risco tem três respostas, e retomar não paga de novo pelas prontas', async () => {
+  const cena = (id, risco) => ({ id, risco, anteriores: [], fala: 'oi', partida: nova() })
+  const dados = { aventura: '', cenas: [cena('um', true), cena('dois', false)] }
+  assert.deepEqual(dia1.listar(dados.cenas).map(x => x.chave), ['um', 'dois', 'um#2', 'um#3'])
   const andamento = { respostas: {} }
   let n = 0
   const pedir = async () => { if (++n === 2) throw new Error('TEMPO'); return fala('ok') }
   const rodar = () => dia1.responder({ dados, pedir, andamento, salvar() {}, dizer() {} })
   await assert.rejects(rodar(), /TEMPO/)
-  assert.deepEqual(Object.keys(andamento.respostas), ['um'])
+  const prontas = Object.keys(andamento.respostas).length
+  assert.ok(prontas >= 1 && prontas < 4)
+  const antes = n
   await rodar()
-  assert.equal(n, 3)
+  assert.equal(n - antes, 4 - prontas)
+  assert.equal(Object.keys(andamento.respostas).length, 4)
 })

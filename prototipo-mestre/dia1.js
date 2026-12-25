@@ -8,27 +8,50 @@ const { turno } = require('./mestre')
 const { cotar, criarIA, modelo, esforco } = require('./ia')
 
 const teto = 0.10
-// Regra fixada antes de qualquer resposta paga. Não mudar depois de ver resultado.
-const regra = { derrotas: 7, estragos: 3 }
+// Regra fixada antes de qualquer resposta paga, com a objeção de Typhon. Não mudar depois de ver resultado.
+// Para se: estragos >= 3 e pelo menos 2 a mais que a referência; ou derrotas >= 7 com 2 estragos ou mais;
+// ou, na conferência de Typhon, 3 das 12 respostas de risco sem chamar o motor ou contra o resultado dele.
+const regra = { estragos: 3, vantagem: 2, derrotas: 7, estragosNaDerrota: 2, falhasDeRisco: 3 }
+// Cada cena de risco é respondida três vezes. O jogador vê sempre a primeira; as outras só servem à conferência.
+const vezesNoRisco = 3
+const aoMesmoTempo = 4
 const dolar = (v, casas) => 'US$ ' + v.toFixed(casas).replace('.', ',')
 const doModelo = ['SEM_NARRACAO', 'CORTADA']
 
+// Fechado só para evitar olhada casual antes da comparação. Não é proteção.
+const fechar = x => JSON.stringify({ tipo: 'limiar-dia1', fechado: Buffer.from(JSON.stringify(x)).toString('base64') })
+const abrir = texto => JSON.parse(Buffer.from(JSON.parse(texto).fechado, 'base64').toString('utf8'))
+
+function listar(cenas) {
+  const lista = cenas.map(cena => ({ chave: cena.id, cena }))
+  for (let n = 2; n <= vezesNoRisco; n++) for (const cena of cenas) if (cena.risco) lista.push({ chave: cena.id + '#' + n, cena })
+  return lista
+}
+
 async function responder({ dados, pedir, andamento, salvar, dizer }) {
-  for (const [i, cena] of dados.cenas.entries()) {
-    if (andamento.respostas[cena.id]) continue
-    dizer('Cena ' + (i + 1) + ' de ' + dados.cenas.length + '...')
-    const inicio = Date.now()
-    const partida = structuredClone(cena.partida)
-    let r
-    try {
-      r = await turno({ aventura: dados.aventura, anteriores: cena.anteriores, partida, fala: cena.fala, pedir })
-    } catch (erro) {
-      if (!doModelo.includes(erro.message)) throw erro
-      r = { texto: '(O mestre não conseguiu responder.)', numeros: [], chamadas: [], comandos: [], falha: erro.message }
+  const todas = listar(dados.cenas)
+  const fila = todas.filter(x => !andamento.respostas[x.chave])
+  let falha = null
+  async function trabalhar() {
+    while (fila.length && !falha) {
+      const { chave, cena } = fila.shift()
+      const inicio = Date.now()
+      const partida = structuredClone(cena.partida)
+      let r
+      try {
+        r = await turno({ aventura: dados.aventura, anteriores: cena.anteriores, partida, fala: cena.fala, pedir })
+      } catch (erro) {
+        if (!doModelo.includes(erro.message)) { falha ??= erro; return }
+        r = { texto: '(O mestre não conseguiu responder.)', numeros: [], chamadas: [], comandos: [], falha: erro.message }
+      }
+      andamento.respostas[chave] = { ...r, ms: Date.now() - inicio }
+      salvar()
+      dizer(Object.keys(andamento.respostas).length + ' de ' + todas.length + ' respostas prontas')
     }
-    andamento.respostas[cena.id] = { ...r, ms: Date.now() - inicio }
-    salvar()
   }
+  // Se uma parar, as que já saíram terminam e ficam guardadas.
+  await Promise.all(Array.from({ length: aoMesmoTempo }, trabalhar))
+  if (falha) throw falha
 }
 
 // Metade das cenas mostra o modelo barato primeiro, em ordem sorteada.
@@ -49,7 +72,8 @@ function apurar(ids, lados, votos) {
     else r[v.prefere === lados[id] ? 'venceu' : 'perdeu']++
     for (const lado of v.estraga) r[lado === lados[id] ? 'estragoBarato' : 'estragoReferencia']++
   }
-  r.parar = r.perdeu >= regra.derrotas || r.estragoBarato >= regra.estragos
+  r.parar = (r.estragoBarato >= regra.estragos && r.estragoBarato - r.estragoReferencia >= regra.vantagem) ||
+    (r.perdeu >= regra.derrotas && r.estragoBarato >= regra.estragosNaDerrota)
   return r
 }
 
@@ -93,9 +117,10 @@ function servir({ dados, andamento, salvar, pagina, destino, ensaio = false, por
         andamento.comentario = String(v.comentario ?? '').slice(0, 2000)
         andamento.resultado = apurar(ids, andamento.lados, andamento.votos)
         salvar()
-        fs.writeFileSync(destino, JSON.stringify({ tipo: 'limiar-dia1', ensaio, regra, modelo, esforco, versao: dados.versao, ...andamento }, null, 1))
+        fs.writeFileSync(destino, fechar({ ensaio, regra, modelo, esforco, ...andamento }))
       }
-      responderJson(200, { resultado: andamento.resultado, lados: andamento.lados, arquivo: destino })
+      // Os lados só são revelados depois da conferência independente.
+      responderJson(200, { arquivo: destino })
       concluir()
     })
   })
@@ -148,13 +173,13 @@ async function principal({ dados, pagina, pasta, ensaio = null }) {
   const ids = dados.cenas.map(c => c.id)
   let andamento = { inicio: new Date().toISOString(), caixa: { teto, itens: [] }, respostas: {}, lados: sortear(ids), votos: null }
   if (fs.existsSync(arquivo)) {
-    andamento = JSON.parse(fs.readFileSync(arquivo, 'utf8'))
+    andamento = abrir(fs.readFileSync(arquivo, 'utf8'))
     if (andamento.versao !== dados.versao) throw new Error('Há um andamento de outra versão do teste em ' + arquivo + '. Mova esse arquivo antes de continuar.')
     andamento.caixa.teto = teto
   }
   andamento.versao = dados.versao
-  const salvar = () => { fs.writeFileSync(arquivo + '.tmp', JSON.stringify(andamento)); fs.renameSync(arquivo + '.tmp', arquivo) }
-  const falta = ids.filter(id => !andamento.respostas[id]).length
+  const salvar = () => { fs.writeFileSync(arquivo + '.tmp', fechar(andamento)); fs.renameSync(arquivo + '.tmp', arquivo) }
+  const falta = listar(dados.cenas).some(x => !andamento.respostas[x.chave])
   if (falta) {
     let pedir = ensaio
     let gasto = () => 0
@@ -163,13 +188,14 @@ async function principal({ dados, pagina, pasta, ensaio = null }) {
       console.log('\nLimiar, dia 1: teste do modelo barato')
       console.log('Modelo: GPT-6 Luna (' + modelo + ', rota ' + preco.tag + ')')
       console.log('Preço de agora: ' + dolar(preco.prompt * 1e6, 3) + ' por milhão de tokens lidos e ' + dolar(preco.completion * 1e6, 3) + ' por milhão escritos')
-      console.log('Este teste para sozinho em ' + dolar(teto, 2) + '. O esperado é menos de US$ 0,03.\n')
+      console.log('Este teste para sozinho em ' + dolar(teto, 2) + '. O esperado é cerca de US$ 0,03.\n')
       const chave = await pedirChave()
       if (!/^sk-or-/.test(chave)) throw new Error('Isso não parece uma chave da OpenRouter (ela começa com sk-or-). Nada foi gasto.')
       if (!['s', 'sim'].includes(await perguntar('Começar o teste pago? (s/n) '))) throw new Error('Cancelado. Nada foi gasto.')
       ;({ pedir, gasto } = criarIA({ chave, preco, caixa: andamento.caixa, salvar }))
     }
     try {
+      console.log('São ' + listar(dados.cenas).length + ' respostas. Pode levar alguns minutos.')
       await responder({ dados, pedir, andamento, salvar, dizer: t => console.log(t) })
     } catch (erro) {
       const motivo = explicar[erro.message] ?? (/^HTTP_/.test(erro.message) ? 'A OpenRouter respondeu com erro ' + erro.message.slice(5) + '.' : erro.message)
@@ -184,4 +210,4 @@ async function principal({ dados, pagina, pasta, ensaio = null }) {
   setTimeout(() => { servidor.close(); servidor.closeAllConnections() }, 3000)
 }
 
-module.exports = { principal, responder, sortear, apurar, votosValidos, servir, paraPagina, regra, teto }
+module.exports = { principal, listar, abrir, responder, sortear, apurar, votosValidos, servir, paraPagina, regra, teto }

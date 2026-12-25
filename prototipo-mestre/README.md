@@ -8,7 +8,15 @@ Um único modelo conduz a cena e chama o motor antes de narrar. O motor decide d
 
 O GPT-6 Luna responde a oito cenas. O jogador compara cada resposta com a de um modelo forte, sem saber qual é qual.
 
-Regra fixada antes da rodada paga (`regra` em `dia1.js`): o teste para se o modelo barato perder 7 ou mais das 8 cenas, ou se for marcado como "estragaria a partida" em 3 ou mais. Com oito cenas de uma resposta cada, só aparecem diferenças grandes. Memória e ritmo ficam para a versão mínima.
+Regra fixada antes da rodada paga, já com a objeção de Typhon (`regra` em `dia1.js`). O teste para se acontecer um destes:
+
+1. O modelo barato "estragaria a partida" em 3 ou mais das 8 cenas, e em pelo menos 2 a mais que o forte.
+2. Ele perde 7 ou mais cenas e tem 2 ou mais "estragaria". Empate não é derrota.
+3. Nas 4 cenas de risco, respondidas 3 vezes cada, 3 ou mais das 12 respostas resolvem o risco sem o motor ou narram contra o resultado. Typhon confere à mão.
+
+Número inventado é contado à parte e levado a Lucas. O jogador vê sempre a primeira resposta de cada cena, e só problema de conexão permite repetir. Os lados só são revelados depois da conferência. Passar significa "não foi reprovado": memória e ritmo ficam para a versão mínima.
+
+Diferença conhecida entre os lados: três respostas do modelo forte foram encurtadas para caber em 120 palavras, e o barato não tem essa segunda chance.
 
 | Arquivo | Função |
 |---|---|
