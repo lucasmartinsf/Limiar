@@ -190,13 +190,14 @@ function ampliar(anterior, nova, inicial) {
         s[grupo].push(x)
         continue
       }
-      const velho = base[grupo].find(y => y.id === x.id)
+      // Sem versão antiga, foi o mestre que criou na mesa alguém com esse id: é a mesma pessoa ou coisa, agora com ficha.
+      const velho = base[grupo].find(y => y.id === x.id) ?? {}
       // Nome já ouvido não volta a ser segredo, e quem está lutando não some da luta.
       for (const k of new Set([...Object.keys(velho), ...Object.keys(x)])) if (k !== 'saidas' && (k !== 'visto' || atual.visto) && !(k === 'local' && s.combate?.ordem.includes(x.id))) trocar(atual, velho, x, k)
       if (atual.pv > atual.max) atual.pv = atual.max
       for (const saida of x.saidas ?? []) {
         const minha = atual.saidas.find(i => i.para === saida.para)
-        if (minha) trocar(minha, velho.saidas.find(i => i.para === saida.para), saida, 'fechada')
+        if (minha) trocar(minha, velho.saidas?.find(i => i.para === saida.para), saida, 'fechada')
         else atual.saidas.push(saida)
       }
     }

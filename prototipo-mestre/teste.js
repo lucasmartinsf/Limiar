@@ -345,6 +345,13 @@ test('a aventura fechada, com prefixo no nome, vira um arquivo que abre', () => 
   por('abertura.md', 'Você chega.')
   const a = lerAventura(pasta)
   assert.deepEqual([a.mestre, a.abertura, a.titulo], ['Segredo.', 'Você chega.', 'Exemplo'])
+  assert.equal(a.depois, undefined)
+  por('NÃO ABRA - mestre-dia2.mesa', fechar('Manhã.'))
+  assert.throws(() => lerAventura(pasta), /historia-dia2/)
+  por('NÃO ABRA - historia-dia2.mesa', fechar({ ...historia, itens: [] }))
+  assert.throws(() => lerAventura(pasta), /falta lanca/)
+  por('NÃO ABRA - historia-dia2.mesa', fechar(historia))
+  assert.equal(lerAventura(pasta).depois.mestre, 'Manhã.')
   por('NÃO ABRA - mestre.mesa', fechar('x'.repeat(9 * 1024 + 1)))
   assert.throws(() => lerAventura(pasta), /9 KB/)
 })
@@ -464,4 +471,59 @@ test('conserto pega no que a partida ainda não tocou e respeita o que ela já m
 test('quem muda de lugar já recebe a cena nova na resposta do motor', () => {
   const [r] = executarLista(nova(), ['mover galpao'])
   assert.match(r.linhas.join('\n'), /== Galpão \(galpao\)\nCaixas\./)
+})
+
+test('o segundo dia entra sozinho na primeira fala depois de dormir', async () => {
+  const dia2 = structuredClone(historia)
+  dia2.pessoas.push({ id: 'rui', nome: 'Rui', visto: 'o faroleiro', local: 'galpao', sabe: ['a lente quebrou'] })
+  const a = { ...aventura, depois: { mestre: 'Texto da manhã.', historia: dia2 } }
+  const nova2 = () => criarPartida(a, semente)
+  const jogar = async (p, av, ...r) => { const x = roteiro(...r); await jogarFala({ p, aventura: av, fala: 'Vou ao galpão', pedir: x.pedir }); return x.vistas[0].mensagens[0].content }
+  const p = nova2()
+  assert.match(await jogar(p, a, motor('descansar "na rede"'), fala('Você dorme.')), /Texto\./)
+  assert.equal(p.capitulo, 0)
+  // Dormir ainda pode ser desfeito, porque a troca só acontece na fala seguinte.
+  assert.equal(vista(p).podeDesfazer, true)
+  const falhou = async () => { throw new Error('REDE') }
+  await assert.rejects(jogarFala({ p, aventura: a, fala: 'Acordo', pedir: falhou }))
+  assert.equal(p.capitulo, 0)
+  assert.match(await jogar(p, a, motor('mover galpao'), fala('O faroleiro acena.')), /Texto da manhã/)
+  assert.deepEqual([p.capitulo, p.motor.estado.local], [1, 'galpao'])
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jogo-')), 'partida.mesa')
+  salvar(arquivo, p)
+  const q = carregar(arquivo, a)
+  assert.equal(q.motor.registro.length, p.motor.registro.length)
+  assert.equal(conferir(q.motor), null)
+  assert.equal(desfazer(q), true)
+  assert.deepEqual([q.motor.estado.local, desfazer(q), conferir(q.motor)], ['cais', false, null])
+  assert.throws(() => carregar(arquivo, aventura), /segundo dia/)
+
+  // Quem dormiu com o arquivo antigo recebe o segundo dia quando o arquivo novo chegar.
+  const r = criarPartida(aventura, semente)
+  await jogar(r, aventura, motor('descansar "na rede"'), fala('Você dorme.'))
+  await jogar(r, aventura, fala('Amanhece.'))
+  assert.match(await jogar(r, a, fala('Agora sim.')), /Texto da manhã/)
+})
+
+test('id criado na mesa e repetido no segundo dia não trava a partida', async () => {
+  const dia2 = structuredClone(historia)
+  dia2.pessoas.push({ id: 'rui', nome: 'Rui', local: 'galpao', sabe: ['a lente quebrou'] })
+  dia2.itens.push({ id: 'chave', nome: 'Chave', local: 'galpao' })
+  const a = { ...aventura, depois: { mestre: 'Manhã.', historia: dia2 } }
+  const dormir = async (...antes) => {
+    const p = criarPartida(a, semente)
+    await jogarFala({ p, aventura: a, fala: 'Durmo', pedir: roteiro(motor(...antes, 'descansar "na rede"'), fala('Você dorme.')).pedir })
+    await jogarFala({ p, aventura: a, fala: 'Acordo', pedir: roteiro(fala('Amanhece.')).pedir })
+    assert.equal(conferir(p.motor), null)
+    return p
+  }
+  const mesmo = await dormir('pessoa "Rui" --papel faroleiro', 'pegar chave')
+  assert.equal(mesmo.motor.estado.pessoas.filter(x => x.id === 'rui').length, 1)
+  assert.match(cena(mesmo.motor).join(), /a lente quebrou/)
+  assert.deepEqual([mesmo.motor.estado.p.bolsa.chave, mesmo.motor.estado.onde.chave], [1, undefined])
+  const outro = await dormir('lugar "Rui"')
+  assert.deepEqual([outro.capitulo, outro.semHistoriaNova], [1, true])
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jogo-')), 'partida.mesa')
+  salvar(arquivo, outro)
+  assert.equal(carregar(arquivo, a).turnos.length, 2)
 })

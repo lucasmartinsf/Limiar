@@ -28,6 +28,8 @@ Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo t
 
 Uma aventura corrigida ou ampliada serve para a partida já começada. Texto do mestre novo entra direto. História nova entra como jogada do motor: acrescenta o que é novo e corrige o que a partida ainda não tocou, como a defesa de um inimigo ou uma saída fechada. O que o jogador já mudou fica como está. Não pode tirar nada nem trocar id ou título. Nenhuma fala anterior à atualização pode ser desfeita depois dela.
 
+O segundo dia pode ir no mesmo arquivo, em `historia-dia2.mesa` e `mestre-dia2.mesa`. Ele passa a valer sozinho na primeira fala depois que a protagonista dorme.
+
 Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 
 | Arquivo | Função |

@@ -8,8 +8,11 @@ const { turno } = require('./mestre')
 
 const formato = 'partida-ia-1'
 
+// O segundo dia fica guardado no mesmo arquivo e só passa a valer na primeira fala depois que a protagonista dorme.
+const parte = (aventura, capitulo) => capitulo ? aventura.depois : aventura
+
 function criarPartida(aventura, semente = randomBytes(32).toString('hex')) {
-  return { formato, versao: aventura.versao, motor: iniciar(aventura.historia, semente), turnos: [], desfeitos: [], mudancas: 0,
+  return { formato, versao: aventura.versao, motor: iniciar(aventura.historia, semente), turnos: [], desfeitos: [], mudancas: 0, capitulo: 0,
     abertura: aventura.abertura, caixa: { itens: [] } }
 }
 
@@ -29,8 +32,10 @@ function carregar(arquivo, aventura) {
   const erro = conferir(p.motor)
   if (erro) throw new Error('A partida salva não confere com os dados: ' + erro)
   // Texto do mestre novo entra sem mais nada. História nova entra como jogada do motor, para o registro continuar repetível.
-  if (JSON.stringify(p.motor.historia) !== JSON.stringify(aventura.historia)) {
-    try { passo(p.motor, { tipo: 'historia', historia: structuredClone(aventura.historia) }, null) } catch (recusa) {
+  if (p.capitulo && !aventura.depois) throw new Error('A partida salva já está no segundo dia, e este arquivo do jogo só tem o primeiro.')
+  const { historia } = parte(aventura, p.capitulo)
+  if (!p.semHistoriaNova && JSON.stringify(p.motor.historia) !== JSON.stringify(historia)) {
+    try { passo(p.motor, { tipo: 'historia', historia: structuredClone(historia) }, null) } catch (recusa) {
       throw new Error(recusa.message + '\nA partida salva está inteira em ' + arquivo + '. Use o arquivo do jogo com que ela começou, ou mova a partida para outra pasta para começar outra.')
     }
   }
@@ -42,8 +47,17 @@ async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().to
   const motor = structuredClone(p.motor)
   const inicio = Date.now()
   const chamadasPagas = p.caixa.itens.length
-  const r = await turno({ aventura: aventura.mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
+  let { capitulo } = p
+  let semHistoriaNova = false
+  if (!capitulo && aventura.depois && p.turnos.some(t => t.dormiu)) {
+    capitulo = 1
+    // Se um id criado na mesa atrapalhar, a partida segue só com o texto novo, em vez de travar.
+    try { passo(motor, { tipo: 'historia', historia: structuredClone(aventura.depois.historia) }, null) } catch { semHistoriaNova = true }
+  }
+  const r = await turno({ aventura: parte(aventura, capitulo).mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
   p.motor = motor
+  p.capitulo = capitulo
+  if (semHistoriaNova) p.semHistoriaNova = true
   p.mudancas++
   p.turnos.push({ j: fala, m: r.texto, numeros: r.numeros, quando: agora(), ms: Date.now() - inicio, feitos: r.comandos.filter(c => c.resultado === 'feito').length,
     pagas: p.caixa.itens.length - chamadasPagas, dormiu: r.comandos.some(c => c.cmd.tipo === 'descansar' && c.resultado === 'feito'),

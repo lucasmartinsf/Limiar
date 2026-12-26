@@ -2,26 +2,39 @@
 // Junta código, página e aventura num arquivo só: node empacotar.js <pasta-da-aventura> <destino.js>
 // Com --prova, a origem é um JSON { mestre, cenas }, e o arquivo roda a prova técnica em vez do jogo.
 // A pasta tem historia.mesa e mestre.mesa, fechados e com qualquer prefixo no nome, e abertura.md. Fica fora do repositório.
+// Se houver historia-dia2.mesa e mestre-dia2.mesa, eles passam a valer depois que a protagonista dormir.
 const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { abrir } = require('./mesa')
-const { validar } = require('./regras')
+const { validar, criar, ampliar } = require('./regras')
 
 const limiteMestre = 9 * 1024
 
 function lerAventura(pasta) {
+  const achar = fim => fs.readdirSync(pasta).filter(n => n.endsWith(fim))
   const ler = fim => {
-    const nomes = fs.readdirSync(pasta).filter(n => n.endsWith(fim))
+    const nomes = achar(fim)
     if (nomes.length !== 1) throw new Error('Esperava um arquivo terminado em ' + fim + ' em ' + pasta + ' e achei ' + nomes.length + '.')
     return fs.readFileSync(path.join(pasta, nomes[0]), 'utf8').trim()
   }
-  const historia = abrir(ler('historia.mesa'))
-  const erros = validar(historia)
-  if (erros.length) throw new Error('História com erro:\n- ' + erros.join('\n- '))
-  const a = { titulo: historia.titulo, historia, mestre: abrir(ler('mestre.mesa')).trim(), abertura: ler('abertura.md') }
-  if (!a.mestre || !a.abertura) throw new Error('mestre.mesa ou abertura.md está vazio.')
-  if (Buffer.byteLength(a.mestre) > limiteMestre) throw new Error('O texto do mestre passou de 9 KB: ' + Buffer.byteLength(a.mestre) + ' bytes.')
+  const lerParte = dia => {
+    const historia = abrir(ler('historia' + dia + '.mesa'))
+    const erros = validar(historia)
+    if (erros.length) throw new Error('historia' + dia + ' com erro:\n- ' + erros.join('\n- '))
+    const mestre = abrir(ler('mestre' + dia + '.mesa')).trim()
+    if (!mestre) throw new Error('mestre' + dia + '.mesa está vazio.')
+    if (Buffer.byteLength(mestre) > limiteMestre) throw new Error('mestre' + dia + ' passou de 9 KB: ' + Buffer.byteLength(mestre) + ' bytes.')
+    return { historia, mestre }
+  }
+  const primeira = lerParte('')
+  const a = { titulo: primeira.historia.titulo, ...primeira, abertura: ler('abertura.md') }
+  if (!a.abertura) throw new Error('abertura.md está vazio.')
+  if (achar('-dia2.mesa').length) {
+    a.depois = lerParte('-dia2')
+    if (a.depois.historia.titulo !== a.titulo) throw new Error('O título do segundo dia precisa ser igual ao do primeiro.')
+    ampliar(a.historia, a.depois.historia, criar(a.historia))
+  }
   a.versao = createHash('sha256').update(JSON.stringify(a)).digest('hex').slice(0, 12)
   return a
 }
