@@ -6,7 +6,7 @@
 <title>Limiar</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23121418' d='M0 0h16v16H0z'/%3E%3Cpath fill='%238faeff' d='M0 10h16v3H0z'/%3E%3C/svg%3E">
 <script>
-// A aparência é da tela, não da partida. Mora num cookie porque a porta muda a cada vez que o programa abre.
+// A aparência é da tela, não da partida. Mora num cookie, que vale em qualquer porta que o programa use.
 const raiz = document.documentElement
 function vestir(nome) {
   raiz.dataset.aparencia = nome
@@ -181,8 +181,9 @@ function guardar(fala, enviada = 0, sono = frase.sono) {
   try { localStorage.setItem('limiar-fala', JSON.stringify(frase)) } catch {}
 }
 const valeu = () => frase.enviada > 0 && v?.n > frase.n && v.turnos.at(-1)?.j === frase.fala
-// Quem acabou de dormir deve parar. Quem abriu o programa outra vez, e com ele uma página sem memória, está voltando.
-const horaDeParar = () => v?.dormiu && frase.sono === v.n
+// Quem acabou de dormir deve parar. Quem abriu o programa outra vez está voltando, e o endereço da página já é outro.
+const agora = () => location.pathname + ' ' + v.n
+const horaDeParar = () => v?.dormiu && frase.sono === agora()
 
 // ---- desenho: só o que vem do servidor
 function pessoa(linha, minha) {
@@ -332,7 +333,7 @@ async function mandar(rota, corpo) {
       await acompanhar()
       return 'A resposta não chegou a esta página. Pode mandar de novo.'
     } catch {
-      return 'O programa não respondeu. Confira se a janela do PowerShell continua aberta. Se ela fechou, abra o jogo de novo e copie sua frase para a página nova.'
+      return 'O programa não respondeu. Confira se a janela do PowerShell continua aberta. Se ela fechou, abra o jogo de novo. Se sua frase não aparecer na página nova, copie daqui.'
     }
   }
 }
@@ -359,7 +360,7 @@ function concluir(erro) {
   clearInterval(relogio)
   $('tempo').textContent = ''
   const jogou = valeu()
-  if (jogou) guardar('', 0, v.dormiu ? v.n : 0)
+  if (jogou) guardar('', 0, v.dormiu ? agora() : '')
   else if (frase.enviada) {
     campo.value = frase.fala
     if (v) guardar(frase.fala)
@@ -403,6 +404,11 @@ async function abrir() {
   campo.focus({ preventScroll: true })
   try {
     v = await pedir('/estado')
+    // `n` só sobe: uma frase guardada mais adiante do que a partida é de outra partida.
+    if (frase.n > v.n) {
+      guardar('')
+      campo.value = ''
+    }
     desenhar()
     rolar()
     if (v.ocupado) {

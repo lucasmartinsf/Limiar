@@ -16,7 +16,7 @@ const falaMaxima = 2000
 // Sempre a mesma porta, para o navegador guardar a frase e a aparência de um dia para o outro.
 const portaFixa = 47821
 
-function servir({ p, aventura, pedir, guardar, pagina, ensaio = false, porta = 0, erroNoTerminal = console.error }) {
+function servir({ p, aventura, pedir, guardar, pagina, ensaio = false, porta = 0, emOutraJanela = () => false, erroNoTerminal = console.error }) {
   const segredo = randomBytes(12).toString('hex')
   let ocupado = false
   const servidor = http.createServer((req, res) => {
@@ -38,6 +38,8 @@ function servir({ p, aventura, pedir, guardar, pagina, ensaio = false, porta = 0
       try { v = JSON.parse(corpo) } catch {}
       const fala = typeof v?.fala === 'string' ? v.fala.trim() : ''
       if (ocupado) return json(409, { erro: 'O mestre ainda está respondendo.' })
+      // Duas janelas na mesma partida: a mais velha apagaria o que a outra salvou.
+      if (emOutraJanela()) return json(400, { erro: 'Esta partida foi aberta em outra janela do programa. Continue na página de lá, ou feche as duas e abra o jogo de novo. Nada foi enviado.' })
       // Um clique repetido ou uma aba velha não joga de novo.
       if (v?.n !== vista(p).n) return json(409, { erro: 'A partida já andou.', ...vista(p) })
       if (rota === '/fala' && (!fala || fala.length > falaMaxima)) return json(400, { erro: 'Escreva de 1 a ' + falaMaxima + ' letras.' })
@@ -73,7 +75,9 @@ async function principal({ dados: aventura, pagina, pasta, ensaio = null }) {
   p.caixa.teto = tetoDaVez()
   // Cada vez que o programa abre, com quantas falas a partida tinha. Prova a retomada.
   ;(p.aberturas ??= []).push({ quando: new Date().toISOString(), falas: p.turnos.length })
-  const guardar = () => salvar(arquivo, p)
+  let salvo
+  const guardar = () => { salvar(arquivo, p); salvo = fs.readFileSync(arquivo) }
+  const emOutraJanela = () => fs.existsSync(arquivo) && !fs.readFileSync(arquivo).equals(salvo)
   let pedir = ensaio
   let gasto = () => 0
   console.log('\nLimiar, protótipo do mestre · ' + aventura.titulo)
@@ -89,7 +93,7 @@ async function principal({ dados: aventura, pagina, pasta, ensaio = null }) {
     if (!['s', 'sim'].includes(await perguntar('Cada fala é paga. Começar? (s/n) '))) throw new Error('Cancelado. Nada foi gasto agora.')
   }
   guardar()
-  const { url, servidor, outraPorta } = await servir({ p, aventura, pedir, guardar, pagina, ensaio: Boolean(ensaio), porta: portaFixa })
+  const { url, servidor, outraPorta } = await servir({ p, aventura, pedir, guardar, pagina, ensaio: Boolean(ensaio), porta: portaFixa, emOutraJanela })
   if (outraPorta) console.log('\nAtenção: o programa parece já estar aberto em outra janela. Feche uma das duas antes de jogar, para uma não gravar por cima da outra.')
   console.log('\nAbra este endereço no navegador para jogar:\n\n  ' + url + '\n\nCada fala fica salva. Para parar, aperte Ctrl+C aqui. Para continuar outro dia, rode o mesmo comando.')
   process.once('SIGINT', () => {

@@ -10,7 +10,7 @@ const { validar } = require('./regras')
 const { turno, separar, executarLista, limites, mensagens } = require('./mestre')
 const { criarIA, cotar } = require('./ia')
 const { criarPartida, salvar, carregar, jogarFala, desfazer, vista } = require('./partida')
-const { servir, teto, tetoDaVez } = require('./jogar')
+const { principal, servir, teto, tetoDaVez } = require('./jogar')
 
 const historia = {
   formato: 'mesa-1', titulo: 'Exemplo', inicio: { local: 'cais' },
@@ -755,4 +755,24 @@ test('uma fala nunca passa do limite de envios nem de tempo, contando repetiçã
   const caiu = await jogar(async n => n === 1 ? responder(fala('Ela conta 3 barcos.')) : { ok: false, status: 502, json: async () => null })
   assert.deepEqual([caiu.erro, caiu.p.turnos[0].m], [null, 'Ela conta 3 barcos.'])
   assert.match(caiu.p.turnos[0].avisos.join(), /valeu a narração anterior.*Ficou: Há número em algarismos/)
+})
+
+test('jogo aberto em duas janelas: a mais velha avisa e não apaga o que a outra salvou', async t => {
+  t.mock.method(console, 'log', () => {})
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'mestre-'))
+  const abrir = () => principal({ dados: aventura, pagina: '', pasta, ensaio: async () => fala('O mar bate.') })
+  const dizer = async (s, texto) => {
+    const { n } = await (await fetch(s.url + '/estado')).json()
+    return fetch(s.url + '/fala', { method: 'POST', body: JSON.stringify({ n, fala: texto }) })
+  }
+  const velha = await abrir()
+  const nova = await abrir()
+  try {
+    assert.equal((await dizer(nova, 'Um')).status, 200)
+    const recusa = await dizer(velha, 'Dois')
+    assert.equal(recusa.status, 400)
+    assert.match((await recusa.json()).erro, /outra janela/)
+    assert.equal((await dizer(nova, 'Três')).status, 200)
+    assert.deepEqual(carregar(path.join(pasta, 'partida-ensaio.mesa'), aventura).turnos.map(x => x.j), ['Um', 'Três'])
+  } finally { for (const s of [velha, nova]) { s.servidor.close(); s.servidor.closeAllConnections() } }
 })
