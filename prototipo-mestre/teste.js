@@ -752,5 +752,5 @@ test('uma fala nunca passa do limite de envios nem de tempo, contando repetiçã
   // A narração já conferida vale quando a seguinte não chega.
   const caiu = await jogar(async n => n === 1 ? responder(fala('Ela conta 3 barcos.')) : { ok: false, status: 502, json: async () => null })
   assert.deepEqual([caiu.erro, caiu.p.turnos[0].m], [null, 'Ela conta 3 barcos.'])
-  assert.match(caiu.p.turnos[0].avisos.join(), /valeu a narração anterior/)
+  assert.match(caiu.p.turnos[0].avisos.join(), /valeu a narração anterior.*Ficou: Há número em algarismos/)
 })

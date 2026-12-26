@@ -337,7 +337,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir, limite = null
   let reserva = null
   const podeUsar = () => {
     if (!reserva || reserva.registro !== partida.registro.length) return false
-    avisos = [...(avisos ?? []), 'Ficou: valeu a narração anterior, porque a resposta seguinte não chegou.']
+    avisos = [...(avisos ?? []), 'Ficou: valeu a narração anterior, porque a resposta seguinte não chegou.', ...reserva.problemas.map(p => 'Ficou: ' + p)]
     return true
   }
   let devolvida = false
@@ -377,7 +377,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir, limite = null
         const problemas = conferirNarracao({ n, partida, antes, fala, barrado: confirmado, ultima: anteriores.at(-1)?.m, agiu: chamadas.some(x => !/^\s*(ver|sabe)\b/.test(x.comando)) })
         if (!problemas.length || avisos || final) { if (problemas.length) avisos = [...(avisos ?? []), ...problemas.map(p => 'Ficou: ' + p)]; return terminar(n) }
         avisos = problemas
-        reserva = { n, registro: partida.registro.length }
+        reserva = { n, problemas, registro: partida.registro.length }
         devolver('Ainda não mostrei ao jogador. Confira e chame narrar de novo, com o texto inteiro:\n- ' + problemas.join('\n- '))
         continue
       }
