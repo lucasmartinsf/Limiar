@@ -34,7 +34,17 @@ sem criar trabalho nem dispensar revisão crítica.
 | Ficha do 2º playtest | 2026-12-23 | Claude/Mnemosine | 2 | 2 | PR #60 |
 | ALPHA.A7 | 2026-12-23 | Claude/Prometeu | 3 | 3 | PR #61 |
 | Revisões A7 e ensaio geral | 2026-12-23 | Claude/Têmis | 3 | 5 | pareceres nos PRs #59, #60 e #61 |
+| ALPHA.A8 | 2026-12-23 | Claude/Cronos | — | 2 | PR #63 (só falas; estimativa posterior) |
+| COORD-009 e ficha separada | 2026-12-23 | Claude/Cronos | — | 3 | PRs #64 e #65 (estimativa posterior) |
+| Revisões A8, COORD-009 e ficha | 2026-12-23 | Claude/Têmis | — | 3 | pareceres nos PRs #63, #64 e #65 (estimativa posterior) |
+| Estudos de interface, mundo e regras, D&D | 2026-12-23 | Claude/Teia, Mnemosine, Prometeu | — | 15 | três documentos entregues a Lucas, sem código (estimativa posterior, 5 cada) |
+| Auditoria geral e revisão do roadmap | 2026-12-24 | Claude/Cronos | — | 5 | PR #66 |
+| Análise do 2º playtest | 2026-12-24 | Claude/Cronos | — | 3 | análise privada, contagens no ROADMAP (estimativa posterior) |
 
 Apuração em 21/12 (10 primeiras entregas, até Spec A3): Claude 28 de 31 pontos, cerca de 90%, acima da faixa.
 Próxima tarefa elegível ao Codex: a auditoria de Atena do Bloco A, já prevista. Sem trabalho criado para ajustar.
 Na semana de 21 a 27/12 (COORD-008), tarefas do Codex contam como Claude; a meta volta a valer a partir de 28/12.
+
+Apuração em 24/12, sem o Typhon: 115 pontos, 112 no Claude (97%), efeito da COORD-008 e do limite do Codex. Implementar
+A1 a A8 somou 27; especificar, revisar, auditar e estudar somou o resto. Correção: o [ROADMAP](ROADMAP.md) limita
+estudos e especificações, e a revisão de B3 vai para a Atena.
