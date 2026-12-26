@@ -62,6 +62,9 @@ a interface; se ele escolher outra ordem, vale a dele.
   depois que a conversa funcionar. Proposta da Teia, sem resposta de Lucas: Gravura antes da Penumbra.
 - **Mundo**: escrever não depende de código e segue no ritmo de Lucas. Não entra no repositório, que é público.
 - **Avaliador QA.02 e REF.01**: continuam suspensos. Cronos recomenda encerrar de vez, o que **precisa do ok**.
+- **Benchmark completo de modelos para o papel de mestre** (pedido de Lucas em 26/12, sem data). O GPT-6 Luna foi escolhido
+  por critérios de interpretação, não de narração e condução. Medir condução, respeito às regras e aos segredos, português,
+  espera e custo, com critérios fixados antes. Só começa a pedido de Lucas e com gasto autorizado.
 - **Atena**, a partir de 28/12: os três pontos do Bloco A numa sessão só, junto com a revisão de B3.
 
 ## Como trabalhar neste bloco
