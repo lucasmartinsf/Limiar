@@ -409,6 +409,30 @@ test('quem ouviu o segredo e ficou para trás continua sabendo', async () => {
   assert.deepEqual((await contar({}, {})).sabem, [])
 })
 
+test('segredo não chega a quem está fora da cena, a menos que o mestre confirme que escutou do lugar ao lado', async () => {
+  const com = structuredClone(historia)
+  com.lugares[1].saidas.push('torre')
+  com.lugares.push({ id: 'torre', nome: 'Torre', descricao: 'Vento.', saidas: ['galpao'] })
+  com.pessoas.push({ id: 'zeca', nome: 'Zeca', local: 'galpao' }, { id: 'rute', nome: 'Rute', local: 'torre' })
+  const contar = async (...respostas) => {
+    const partida = iniciar(com, 'a'.repeat(64))
+    const r = roteiro(...respostas.map(d => Array.isArray(d) ? fala('Você conta a Nina que a caixa azul do galpão tem fundo falso.', { presentes: ['nina'], descobertas: d }) : d))
+    const t = await turno(base({ partida, fala: 'Conto a Nina da caixa', pedir: r.pedir }))
+    assert.equal(conferir(partida), null)
+    return [Object.keys(partida.estado.sabem).join(), r.vistas.length, t.avisos.join(' ')]
+  }
+  const zeca = await contar(['fundo: nina, zeca'], ['fundo: nina'])
+  assert.deepEqual(zeca.slice(0, 2), ['nina', 2])
+  assert.match(zeca[2], /Zeca \(zeca\) ficou sabendo de fundo, mas no motor está em Galpão/)
+  assert.equal((await contar(['fundo: zeca'], ['fundo: zeca']))[0], 'zeca')
+  assert.equal((await contar(['fundo: rute'], ['fundo: rute']))[0], '')
+  // Só vale o que foi avisado: nome que aparece depois, ou resposta que não chegou, não confirma nada.
+  assert.equal((await contar(['fundo', 'lua'], ['fundo: zeca']))[0], '')
+  assert.equal((await contar(['fundo: zeca'], ...Array.from({ length: 20 }, () => ({ role: 'assistant', content: '' }))))[0], '')
+  // Quem ouviu e foi mandado embora na mesma fala estava na cena.
+  assert.deepEqual((await contar(motor('levar nina galpao', 'levar nina torre'), ['fundo: nina'], ['fundo: nina'])).slice(0, 1), ['nina'])
+})
+
 test('nome que nenhum texto trouxe não pode ser reconhecido', async () => {
   const partida = nova()
   const r = roteiro(fala('O vigia de barba boceja.', { reconheceu: ['otto'] }), fala('O vigia de barba boceja.', { reconheceu: ['otto'] }))

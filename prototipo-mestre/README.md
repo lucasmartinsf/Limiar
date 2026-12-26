@@ -16,7 +16,7 @@ Feita em 26/12/2026 no commit f342304: 12 respostas do modelo real, US$ 0,0069. 
 
 Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entrega o texto pela ferramenta `narrar`. Ela pede sete campos simples: o texto, onde a cena termina, quem está nela, quem a protagonista reconheceu, segredos contados, combinados e uma frase de diário. O programa grava isso como comandos do motor, e a frase do diário leva `[ali: ids]`, para o mestre saber depois quem viu o quê.
 
-Quem fica sabendo de um segredo: `"fato"` vale para todos os presentes; `"fato: pessoa, pessoa"`, só para elas, inclusive quem escutou de longe ou ouviu e ficou para trás. Se o formato vier errado, ninguém fica sabendo. A frase do diário só fica com quem soube de todos os segredos daquela fala. Limite: cochicho que não é um segredo da história não tem trava no programa; o diário diz a quem foi dito, e o mestre precisa respeitar.
+Quem fica sabendo de um segredo: `"fato"` vale para todos os presentes; `"fato: pessoa, pessoa"`, só para elas, inclusive quem ouviu e ficou para trás. Quem está no lugar ao lado só fica sabendo se o mestre confirmar, depois de um aviso, que escutou de lá; mais longe que isso, nunca. Se o formato vier errado, ninguém fica sabendo. A frase do diário só fica com quem soube de todos os segredos daquela fala. Limite: cochicho que não é um segredo da história não tem trava no programa; o diário diz a quem foi dito, e o mestre precisa respeitar.
 
 Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala. Quando ela muda de lugar, a resposta do motor também lembra que a ficha já mostra o lugar novo.
 

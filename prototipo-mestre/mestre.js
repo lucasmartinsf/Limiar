@@ -217,6 +217,14 @@ function descobertasDe(partida, n) {
   return fatos
 }
 
+// Ouve quem está na cena, ou estava quando a fala começou. Do lugar ao lado dá para escutar, mas o mestre precisa confirmar.
+const alcance = (s, antes, x) => {
+  const cena = [s.local, antes.local]
+  if (cena.includes(x.local) || lugarInicial(antes, x) === antes.local) return 'cena'
+  return s.lugares.some(l => (cena.includes(l.id) && l.saidas.some(i => i.para === x.local)) || (l.id === x.local && l.saidas.some(i => cena.includes(i.para)))) ? 'lado' : 'longe'
+}
+const lugarInicial = (antes, x) => [...antes.pessoas, ...antes.inimigos].find(y => y.id === x.id)?.local
+
 // Ninguém reconhece um nome que o jogador ainda não leu nem escreveu.
 const nomeLido = (x, n, lido) => [...partesDoNome(x), x.nome].some(p => temPalavra(lido + '\n' + n.narracao, p))
 
@@ -261,6 +269,12 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
   const ficaram = antes.local === s.local ? [] : s.pessoas.filter(x => x.local === antes.local && !presentes.has(x.id))
   const semNomes = [...descobertasDe(partida, n)].filter(([f, quem]) => !quem && fatos.some(y => y.id === f)).map(([f]) => f)
   if (ficaram.length && semNomes.length) avisos.push('A protagonista saiu de ' + lugar(antes.local) + ', e lá ficaram: ' + ficaram.map(x => x.id).join(', ') + '. Se alguém dali ouviu ' + semNomes.join(', ') + ', ponha o id depois de dois-pontos em descobertas, como em `' + semNomes[0] + ': ' + ficaram[0].id + '`, junto de quem mais ouviu. Se não, deixe como está.')
+  for (const [f, quem] of descobertasDe(partida, n)) for (const x of lutadores(partida).filter(y => quem?.includes(y.id))) {
+    const onde = alcance(s, antes, x)
+    if (onde === 'cena') continue
+    avisos.push('Você disse que ' + (x.visto ?? x.nome) + ' (' + x.id + ') ficou sabendo de ' + f + ', mas no motor está em ' + lugar(x.local) + ', fora da cena. ' +
+      (onde === 'lado' ? 'Se escutou mesmo de lá, mande igual de novo. Se não, tire ' + x.id + ' de descobertas.' : 'É longe demais para ouvir: tire ' + x.id + ' de descobertas.'))
+  }
   // Mudança de lugar que ficou sem confirmação, mas o texto já mostra o destino.
   if (barrado && barrado.id !== s.local && !outroLugar) {
     const ali = s.pessoas.filter(x => x.local === barrado.id).map(x => x.visto ?? x.nome).join(' ')
@@ -337,11 +351,13 @@ function limpar(r) {
 }
 
 // O declarado vira comando do motor, para entrar no registro e poder ser desfeito e conferido.
-function gravarNarracao(partida, n, antes) {
+function gravarNarracao(partida, n, antes, avisada) {
   const comando = (tipo, ...args) => passo(partida, { tipo, args, op: {} }, null)
   // Quem está na cena viu e ouviu, a menos que o mestre diga que só alguns ficaram sabendo.
   const s = partida.estado
-  const fatos = [...descobertasDe(partida, n)].filter(([f]) => (partida.historia.fatos ?? []).some(y => y.id === f))
+  const repetiu = (f, id) => avisada && descobertasDe(partida, avisada).get(f)?.includes(id)
+  const ouviu = f => id => { const onde = alcance(s, antes, lutadores(partida).find(x => x.id === id)); return onde === 'cena' || (onde === 'lado' && repetiu(f, id)) }
+  const fatos = [...descobertasDe(partida, n)].filter(([f]) => (partida.historia.fatos ?? []).some(y => y.id === f)).map(([f, quem]) => [f, quem && quem.filter(ouviu(f))])
   // Quem o mestre manteve na cena depois do aviso, ou disse que ouviu, e ficou no lugar de onde ela saiu também estava lá.
   const presentes = presentesDe(s, n)
   const ali = s.pessoas.filter(x => (x.local === s.local && presentes.has(x.id)) ||
@@ -394,7 +410,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir, limite = null
   const terminar = n => {
     const vistos = numeros(partida, desde, antes)
     n.reconheceu = n.reconheceu.filter(id => lutadores(partida).some(x => x.id === id && (!x.visto || nomeLido(x, n, lido))))
-    gravarNarracao(partida, n, antes)
+    gravarNarracao(partida, n, antes, n === reserva?.n ? null : reserva?.n)
     return { texto: n.narracao, numeros: vistos, chamadas, declarado: n, avisos: avisos ?? [], comandos: partida.registro.slice(desde) }
   }
   const total = limites.rodadas + limites.extras
