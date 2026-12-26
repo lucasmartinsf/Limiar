@@ -855,13 +855,13 @@ test('caderno: quem ela viu, onde, o que combinou e as missões aceitas; desfaze
   const a = comMissao()
   const p = criarPartida(a, semente)
   const jogar = (f, ...r) => jogarFala({ p, aventura: a, fala: f, pedir: roteiro(...r).pedir })
-  await jogar('Eu levo', motor('missao carta aceitar'), fala('Nina entrega a carta, para o galpão. Ao fundo, um vigia de barba boceja.', { combinados: ['Levar a carta de Nina ao galpão antes do almoço.', 'Voltar e contar tudo a Nina.'] }))
+  await jogar('Eu levo', motor('missao carta aceitar'), fala('Nina entrega a carta, para o galpão. Ao fundo, um vigia de barba boceja.', { presentes: ['nina', 'otto'], combinados: ['Levar a carta de Nina ao galpão antes do almoço.', 'Voltar e contar tudo a Nina.'] }))
   const { caderno } = vista(p)
-  assert.deepEqual(caderno.pessoas, [{ nome: 'o vigia de barba', nomeOuvido: false, lugar: 'Cais', dia: 1 }, { nome: 'Nina', nomeOuvido: true, lugar: 'Cais', dia: 1 }])
+  assert.deepEqual(caderno.pessoas, [{ nome: 'Nina', nomeOuvido: true, lugar: 'Cais', dia: 1 }, { nome: 'o vigia de barba', nomeOuvido: false, lugar: 'Cais', dia: 1 }])
   // “Almoço” nunca apareceu para o jogador: na dúvida, a linha fica de fora.
   assert.deepEqual(caderno.combinados.map(c => c.texto).filter(t => /almoço/.test(t)), [])
   assert.deepEqual(caderno.missoes, [{ titulo: 'Levar a carta ao galpão', estado: 'em aberto' }])
-  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz. Rute sorri.', { nomes_ouvidos: ['rute'] }))
+  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz. Rute, a moça do chapéu verde, sorri.', { nomes_ouvidos: ['rute'], presentes: ['Dona Rute'] }))
   const depois = vista(p).caderno
   assert.equal(depois.pessoas.find(x => x.nome === 'Nina').lugar, 'Cais')
   assert.deepEqual(depois.pessoas.at(-1), { nome: 'Rute', nomeOuvido: true, descricao: 'a moça do chapéu verde', lugar: 'Galpão', dia: 1 })
@@ -884,16 +884,40 @@ test('caderno não conta nome não ouvido, segredo, gente que não apareceu nem 
   assert.doesNotMatch(JSON.stringify(vista(p)), /Otto|Ramalho|Rute|chapéu|prefeito|Bento/)
 })
 
-test('caderno junta nome e descrição só quando o mestre usou os dois para a mesma pessoa', async () => {
-  const jogar = async (...textos) => {
-    const p = criarPartida(aventura, semente)
-    for (const t of textos) await jogarFala({ p, aventura, fala: 'Oi', pedir: roteiro(fala(t)).pedir })
-    return vista(p).caderno.pessoas.find(x => /Otto|vigia/.test(x.nome))
+test('caderno só liga nome, descrição, lugar e fim de missão quando a cena ligou', async () => {
+  const a = comMissao()
+  a.historia.pessoas.push({ id: 'bento', nome: 'Bento Sales', visto: 'o velho de capa', local: 'cais' }, { id: 'rui', nome: 'Rui Prado', visto: 'o homem de luvas', local: 'galpao' })
+  const jogar = async (...turnos) => {
+    const p = criarPartida(a, semente)
+    for (const [t, presentes, ...linhas] of turnos) {
+      const f = fala(t, { presentes, nomes_ouvidos: ['Otto', 'Bento'].filter(x => t.includes(x)).map(x => x.toLowerCase()) })
+      await jogarFala({ p, aventura: a, fala: 'Vou ao galpão', pedir: roteiro(...(linhas.length ? [motor(...linhas)] : []), f, f).pedir })
+      if (!presentes) delete p.turnos.at(-1).declarado.presentes
+    }
+    return vista(p).caderno
   }
-  assert.equal((await jogar('O vigia de barba boceja. “Otto, acorda!”', 'Otto se levanta.')).descricao, 'o vigia de barba')
+  const quem = async (...x) => (await jogar(...x)).pessoas.map(y => [y.nome, y.descricao ?? null, y.lugar])
+  const dupla = ['otto', 'bento']
+  assert.deepEqual(await quem(['“Otto, acorda!” Otto, o vigia de barba, se levanta.', dupla]), [['Otto', 'o vigia de barba', 'Cais']])
   // O próprio Otto fala de Otto: o jogador ainda não tem como saber que são o mesmo.
-  const disfarce = await jogar('O vigia de barba coça o queixo. “Eu trabalho para o Otto.”')
-  assert.deepEqual([disfarce.nome, disfarce.nomeOuvido], ['o vigia de barba', false])
-  assert.equal('descricao' in disfarce, false)
-  assert.equal('descricao' in await jogar('Um vigia de barba boceja.', 'O vento muda.', '“Procure o Otto”, diz Nina.', 'Otto se levanta.'), false)
+  assert.deepEqual(await quem(['O vigia de barba coça o queixo. “Eu trabalho para o Otto.”', dupla]), [['o vigia de barba', null, 'Cais']])
+  // Só ele na cena, e agora tem nome: o leitor já ligou.
+  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['“Otto!” Otto se levanta.', dupla]), [['Otto', 'o vigia de barba', 'Cais']])
+  assert.deepEqual(await quem(['O vigia de barba boceja. Um velho tosse.', dupla], ['“Otto!” Otto se levanta.', dupla]), [['o vigia de barba', null, 'Cais'], ['Otto', null, 'Cais']])
+  // Dois desconhecidos e dois nomes: quatro linhas, e nem o campo nem a ordem dizem quem é quem.
+  const nomes = [['o vigia de barba', null, 'Cais'], ['o velho de capa', null, 'Cais'], ['Bento', null, 'Cais'], ['Otto', null, 'Cais']]
+  assert.deepEqual(await quem(['O vigia de barba e o velho de capa discutem. “Otto! Bento!”, grita Nina. Bento e Otto se calam.', dupla]), nomes)
+  assert.deepEqual(await quem(['O vigia de barba e o velho de capa discutem. “Otto! Bento!”', dupla], ['Bento e Otto se calam.', dupla], ['O vigia de barba coça o queixo.', dupla]), nomes)
+  // Rever um deles pela descrição não muda a linha do nome.
+  assert.deepEqual(await quem(['O vigia de barba e o velho de capa discutem.', dupla], ['Bento e Otto se calam.', dupla], ['O vigia de barba espera entre as caixas.', ['otto'], 'mover galpao', 'levar otto galpao']),
+    [['o vigia de barba', null, 'Galpão'], ...nomes.slice(1)])
+  // Lembrança não é encontro, mesmo com a pessoa escondida ali e na lista de presentes.
+  for (const presentes of [[], ['rui'], undefined]) assert.deepEqual(await quem(['Você pensa no homem de luvas que viu no porto.', presentes, 'mover galpao']), [])
+  // Partida antiga, sem a lista: vale quem abre a frase.
+  assert.deepEqual(await quem(['O homem de luvas empilha caixas.', undefined, 'mover galpao']), [['o homem de luvas', null, 'Galpão']])
+  // Missão encerrada no motor só muda no caderno quando a cena conta.
+  const estado = async (...x) => (await jogar(['Nina entrega a carta para o galpão.', ['nina'], 'missao carta aceitar'], ...x)).missoes[0].estado
+  assert.equal(await estado(['O vento muda.', [], 'missao carta falhar']), 'em aberto')
+  assert.equal(await estado(['O vento muda.', [], 'missao carta falhar'], ['A carta afunda na água.', []]), 'perdida')
+  assert.equal(await estado(['A carta muda de mãos.', [], 'missao carta cumprir']), 'cumprida')
 })

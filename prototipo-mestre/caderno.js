@@ -16,7 +16,7 @@ const raiz = p => semAcento(p).slice(0, 5)
 // Repete a partida e devolve, para cada fala que vale, por onde ela e as pessoas passaram. A primeira posição é a abertura.
 function percurso(p) {
   const m = iniciar(p.motor.historiaInicial ?? p.motor.historia, p.motor.semente)
-  const resumo = () => ({ local: m.estado.local, dia: m.estado.relogio.dia, onde: new Map(m.estado.pessoas.map(x => [x.id, x.local])) })
+  const resumo = () => ({ local: m.estado.local, dia: m.estado.relogio.dia, missoes: { ...m.estado.missoes }, onde: new Map(m.estado.pessoas.map(x => [x.id, x.local])) })
   let atual = resumo()
   const abertura = [atual]
   const pilha = []
@@ -36,12 +36,15 @@ function percurso(p) {
   })]
 }
 
-// A pessoa está na frase se o nome dela, ou todas as palavras da descrição, aparecem no texto do mestre, fora das falas.
-function aparece(texto, nomes, visto) {
-  if (nomes.some(n => temPalavra(texto, n))) return true
+// Todas as palavras da descrição na mesma frase.
+function descreve(frase, visto) {
+  const ditas = new Set(palavras(frase).map(raiz))
   const partes = palavras(visto ?? '').filter(p => p.length > 3).map(raiz)
-  return partes.length > 0 && texto.split(/(?<=[.!?])\s+/).some(f => { const ditas = new Set(palavras(f).map(raiz)); return partes.every(r => ditas.has(r)) })
+  return partes.length > 0 && partes.every(r => ditas.has(r))
 }
+const frases = t => t.split(/(?<=[.!?…])\s+|\n+/).filter(f => f.trim())
+// Frase sobre quem não está ali: lembrança, busca, nome citado, retrato.
+const ausente = /(?<!\p{L})(?:pens|lembr|record|imagin|sonh|procur|esquec|saudade|retrat|parec|como se|como quem|nome d|fala(?:m|va|vam)? d|falar d|atrás)/iu
 
 function montar(p) {
   const { estado: s, historia } = p.motor
@@ -55,29 +58,58 @@ function montar(p) {
     if (x.visto || !proprios(x.nome).some(n => temPalavra(lido, n))) return null
     return x.nome.split(/\s+/).filter(n => temPalavra(lido, n)).join(' ')
   }
-  const chamar = x => nomeOuvido(x) ?? x.visto ?? original(x)
 
-  // Nome e descrição só vão juntos se o próprio mestre usou os dois para alguém ali, na mesma resposta ou em duas seguidas.
-  // Nome dito por alguém não basta: “trabalho para o Otto” pode vir do próprio Otto.
-  const descrito = new Map()
-  const nomeado = new Map()
+  // Uma pessoa entra pela descrição ou pelo nome, conforme o texto do mestre a mostrou ali, fora das falas.
+  // Nome dito por alguém não diz quem é: “trabalho para o Otto” pode vir do próprio Otto.
+  // Enquanto a cena não liga os dois, são duas linhas separadas, porque sumir com uma delas também diria quem era.
+  const peloNome = new Map()
+  const pelaDescricao = new Map()
   const ligados = new Set()
-  const pessoas = new Map()
+  const descricao = x => original(x) ?? x.visto
+  const partesDoNome = x => (nomeOuvido(x) ? proprios(x.nome) : [])
+  const cita = (f, x) => proprios(x.nome).some(n => temPalavra(f, n))
+  const maior = Math.max(...s.pessoas.flatMap(x => [x.nome, descricao(x) ?? '']).map(t => palavras(t).length))
+  const descritoEm = new Map()
+  // Uma palavra só da descrição já basta para desconfiar de que há outra pessoa na cena: “um velho tosse”.
+  const vislumbra = (texto, x) => { const ditas = new Set(palavras(texto).map(raiz)); return cita(texto, x) || palavras(descricao(x) ?? '').some(w => w.length > 3 && ditas.has(raiz(w))) }
+  let ordem = 0
   textos.forEach((t, i) => {
-    const narrado = semFalas(t)
+    const narradas = frases(semFalas(t)).filter(f => !ausente.test(f))
+    // Partida antiga não traz a lista de presentes: aí a pessoa precisa abrir a frase, como quem age na cena.
+    const lista = i ? p.turnos[i - 1].declarado?.presentes : undefined
+    const declarada = x => lista.some(y => y === x.id || [x.nome, x.visto, original(x)].some(z => z && semAcento(z) === semAcento(y)))
+    const trecho = f => (lista ? f : palavras(f).slice(0, maior + 1).join(' '))
+    const vistas = []
     for (const x of s.pessoas) {
-      const visto = original(x) ?? x.visto
-      if (!chamar(x) || !aparece(narrado, nomeOuvido(x) ? proprios(x.nome) : [], visto)) continue
       const junto = estados[i].findLast(e => e.onde.get(x.id) === e.local)
-      if (!junto) continue
-      if (aparece(narrado, [], visto)) descrito.set(x.id, i)
-      if (nomeOuvido(x) && aparece(narrado, proprios(x.nome))) nomeado.set(x.id, i)
-      if (Math.abs(descrito.get(x.id) - nomeado.get(x.id)) <= 1) ligados.add(x.id)
-      // Quem só teve o nome citado numa fala continua pela descrição: usar o nome diria quem é.
-      const peloNome = nomeado.has(x.id)
-      pessoas.set(x.id, { nome: peloNome ? nomeOuvido(x) : visto, nomeOuvido: peloNome, ...(ligados.has(x.id) && { descricao: visto }), lugar: lugarDe(s, junto.local).nome, dia: junto.dia })
+      if (!junto || (lista && !declarada(x))) continue
+      const porNome = narradas.findIndex(f => partesDoNome(x).some(n => temPalavra(trecho(f), n)))
+      const porDescricao = narradas.findIndex(f => descreve(trecho(f), descricao(x)))
+      if (porDescricao >= 0) descritoEm.set(x.id, { i, local: junto.local })
+      if (porNome >= 0) {
+        const juntos = narradas.some(f => cita(f, x) && descreve(f, descricao(x)) && !s.pessoas.some(y => y !== x && (cita(f, y) || descreve(f, descricao(y)))))
+        // Se, desde a descrição e no mesmo lugar, o texto não mostrou mais ninguém por identificar, quem agora tem nome só pode ser essa pessoa.
+        const d = descritoEm.get(x.id)
+        const desdeEntao = d ? textos.slice(d.i, i + 1).map(semFalas).join('\n') : ''
+        const alguem = y => estados.slice(d.i, i + 1).some(es => es.some(e => e.onde.get(y.id) === e.local)) && vislumbra(desdeEntao, y)
+        const sozinho = d?.local === junto.local && !s.pessoas.some(y => y !== x && !ligados.has(y.id) && alguem(y))
+        if (juntos || sozinho) ligados.add(x.id)
+      }
+      vistas.push({ x, porNome, porDescricao, visto: { lugar: lugarDe(s, junto.local).nome, dia: junto.dia } })
     }
+    // A ordem é a do texto, para a posição na lista também não dizer quem é quem.
+    const anotar = (mapa, x, onde, linha) => mapa.set(x.id, { ordem: mapa.get(x.id)?.ordem ?? ++ordem + onde, ...linha })
+    const linhas = vistas.flatMap(v => [[peloNome, v.porNome, partesDoNome(v.x)], [pelaDescricao, v.porDescricao, palavras(descricao(v.x) ?? '').filter(w => w.length > 3)]]
+      .filter(([, n]) => n >= 0).map(([mapa, n, ps]) => ({ mapa, v, onde: n + Math.min(...ps.map(w => { const k = semAcento(narradas[n]).indexOf(semAcento(w).slice(0, 5)); return k < 0 ? 1e4 : k })) / 1e4 })))
+    for (const { mapa, v } of linhas.sort((a, b) => a.onde - b.onde)) anotar(mapa, v.x, 0, v.visto)
   })
+  const pessoas = s.pessoas.flatMap(x => {
+    const n = peloNome.get(x.id)
+    const d = pelaDescricao.get(x.id)
+    const linha = (y, extra) => ({ ordem: y.ordem, dados: { ...extra, lugar: y.lugar, dia: y.dia } })
+    if (n && ligados.has(x.id)) return [linha({ ...n, ...(d && d.dia >= n.dia && { lugar: d.lugar, dia: d.dia }) }, { nome: nomeOuvido(x), nomeOuvido: true, descricao: descricao(x) })]
+    return [...(n ? [linha(n, { nome: nomeOuvido(x), nomeOuvido: true })] : []), ...(d ? [linha(d, { nome: descricao(x), nomeOuvido: false })] : [])]
+  }).sort((a, b) => a.ordem - b.ordem).map(x => x.dados)
 
   // Palavra que o jogador nunca leu nem escreveu, em título ou combinado, pode ser segredo: a linha toda fica de fora.
   const conhecido = [lido, ...p.turnos.flatMap(t => [t.j, ...t.numeros]), s.p.nome, ...estados.flat().map(e => lugarDe(s, e.local).nome),
@@ -97,7 +129,7 @@ function montar(p) {
       const partes = proprios(x.nome)
       if (nomeOuvido(x) || !partes.some(n => temPalavra(t, n))) continue
       const troca = x.visto ?? original(x)
-      if (!troca || !aparece(lido, [], troca)) return null
+      if (!troca || !frases(lido).some(f => descreve(f, troca))) return null
       t = t.replaceAll(x.nome, troca)
       for (const n of partes) t = t.replace(new RegExp('(?<!\\p{L})' + n + '(?!\\p{L})', 'gu'), troca)
     }
@@ -118,10 +150,23 @@ function montar(p) {
   }
 
   const combinados = p.turnos.flatMap((t, i) => (t.declarado?.combinados ?? []).map(c => ({ texto: seguro(c), dia: estados[i + 1].at(-1).dia }))).filter(c => c.texto)
+  // O motor pode encerrar a missão antes de a cena contar. Até lá, ela segue em aberto.
   const fases = { aceita: 'em aberto', cumprida: 'cumprida', paga: 'cumprida', perdida: 'perdida' }
-  const missoes = (historia.missoes ?? []).filter(m => fases[s.missoes[m.id]])
-    .map(m => ({ titulo: seguro(m.nome, (w, i) => i === 0 && /r$/.test(w)), estado: fases[s.missoes[m.id]] })).filter(m => m.titulo)
-  return { pessoas: [...pessoas.values()], combinados, missoes }
+  const contada = (m, fase) => {
+    const titulo = [...new Set(palavras(m.nome).filter(w => w.length > 3 && !livres.test(semAcento(w))).map(raiz))]
+    let desde = p.turnos.length
+    while (desde > 0 && fases[estados[desde - 1].at(-1).missoes[m.id]] === fase) desde--
+    // Quem cumpriu sabe o que fez, então a frase do jogador vale. Uma perda só conta se o mestre falou dela com metade do título.
+    return p.turnos.slice(Math.max(0, desde - 1)).some(t => {
+      const ditas = new Set(palavras(fase === 'perdida' ? t.m : t.j + ' ' + t.m).map(raiz))
+      return titulo.filter(r => ditas.has(r)).length >= (fase === 'perdida' ? Math.max(1, titulo.length / 2) : 1)
+    })
+  }
+  const missoes = (historia.missoes ?? []).filter(m => fases[s.missoes[m.id]]).map(m => {
+    const fase = fases[s.missoes[m.id]]
+    return { titulo: seguro(m.nome, (w, i) => i === 0 && /r$/.test(w)), estado: fase === 'em aberto' || contada(m, fase) ? fase : 'em aberto' }
+  }).filter(m => m.titulo)
+  return { pessoas, combinados, missoes }
 }
 
 // Repetir a partida custa, e a página pergunta o estado várias vezes: o resultado vale até a próxima mudança.

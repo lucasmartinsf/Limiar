@@ -46,7 +46,7 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 | `mestre.js` | instruções do mestre, ferramentas, conferência da narração e ciclo de um turno |
 | `ia.js` | cotação e chamadas pagas, com reserva antes de cada uma e teto de gasto |
 | `partida.js` | salvar, retomar, jogar uma fala e desfazer |
-| `caderno.js` | caderno do jogador, calculado da partida salva: pessoas vistas, combinados e missões aceitas. Linha com nome não ouvido, palavra que o jogador nunca leu ou parecida com um segredo fica de fora. Um segredo recontado só com palavras já lidas ainda pode passar |
+| `caderno.js` | caderno do jogador, calculado da partida salva: pessoas vistas, combinados e missões aceitas. Linha com nome não ouvido, palavra que o jogador nunca leu ou parecida com um segredo fica de fora. Pessoa só entra se o mestre a declarou presente, o motor a tem ali e o texto a mostrou. Nome e descrição ficam em duas linhas até a cena ligar os dois. Missão encerrada segue em aberto até a cena contar. Um segredo recontado só com palavras já lidas ainda pode passar |
 | `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
 | `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
 | `relatorio.js` | contagens, tempos e custo de uma partida salva, sem mostrar a história. Com um segundo arquivo, grava em cópia fechada as falas com aviso, recusa ou desfeitas |
