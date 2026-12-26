@@ -1064,20 +1064,10 @@ test('caderno só liga nome, descrição, lugar e fim de missão quando a cena l
   }
   // Partida antiga, sem a lista: vale quem abre a frase.
   assert.deepEqual(await quem(['O homem de luvas empilha caixas.', undefined, 'mover galpao']), [['o homem de luvas', null, 'Galpão']])
-  // Quem já tem nome e foi junto muda de lugar no caderno, desde que o texto da chegada fale dele.
-  const nina = async (t, presentes, antes = ['nina']) => (await quem(['Nina ri.', ['nina']], ['O vento muda.', antes], [t, presentes, 'mover galpao', 'levar nina galpao']))[0][2]
-  assert.equal(await nina('O balaio de Nina balança no caminho.', ['nina']), 'Galpão')
-  assert.equal(await nina('Nina vem atrás, calada.', ['nina']), 'Galpão')
-  for (const t of ['O vento sopra.', 'Você procura Nina.', 'Você vai atrás de Nina.', 'Você se despede de Nina e sai.', 'Você deixa Nina no cais.', 'O balaio lembra Nina.']) assert.equal(await nina(t, ['nina']), 'Cais', t)
-  assert.equal(await nina('O balaio de Nina balança no caminho.', []), 'Cais')
-  assert.equal(await nina('O balaio de Nina balança no caminho.', ['nina'], []), 'Cais')
-  // Quem veio até ela depois precisa aparecer no texto, não só ser citado.
-  const chega = async t => (await quem(['Nina ri.', ['nina']], ['O vento muda.', [], 'mover galpao'], [t, ['nina'], 'levar nina galpao']))[0][2]
-  assert.equal(await chega('Uma lanterna ilumina o balaio de Nina. Ela tosse.'), 'Galpão')
-  for (const t of ['Você guarda o balaio de Nina.', 'Você guarda o balaio de Nina. O vento sopra.', 'Você guarda o balaio de Nina. Ela não está à vista.']) assert.equal(await chega(t), 'Cais', t)
-  // Sem o mestre ligar o nome à descrição, o caderno também não liga.
-  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['O balaio de Otto balança no caminho.', ['otto'], 'mover galpao', 'levar otto galpao']), [vigia])
-  assert.deepEqual(await quem(['O vigia de barba boceja. “Sou o Otto.” RECONHECE', dupla], ['O balaio de Otto balança no caminho.', ['otto'], 'mover galpao', 'levar otto galpao']), [['Otto', 'o vigia de barba', 'Galpão']])
+  // Citar não é mostrar: quem segue escondido também está em `presentes`. O lugar fica o antigo.
+  for (const f of ['Você guarda o balaio de Nina na prateleira.', 'O lugar tem cheiro de Nina, de alecrim.', 'Você guarda o balaio de Nina. Ela range.']) {
+    assert.deepEqual(await quem(['Nina ri.', ['nina']], [f, ['nina'], 'mover galpao', 'levar nina galpao']), [['Nina', null, 'Cais']], f)
+  }
   // Missão encerrada no motor só muda no caderno quando a cena conta.
   const estado = async (...x) => (await jogar(['Nina entrega a carta para o galpão.', ['nina'], 'missao carta aceitar'], ...x)).missoes[0].estado
   assert.equal(await estado(['O vento muda.', [], 'missao carta falhar']), 'em aberto')

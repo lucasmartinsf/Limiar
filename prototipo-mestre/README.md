@@ -31,7 +31,7 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - lugar e pessoas: em `narrar`, o mestre declara onde a cena termina (`onde`) e quem está nela (`presentes`), e o programa compara com o motor (vale o id ou o nome). Se ele não preencher, não há conferência;
 - lugar novo no texto sem o `mover` confirmado;
 - dez palavras seguidas iguais às de uma das últimas oito respostas, fora das falas das pessoas e da chegada a um lugar;
-- item ou moeda que teria mudado de mãos sem o motor registrar: quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida. Item novo dado só no texto (“ela lhe dá um anel”) também não é pego: “nenhum erro de item” depende de alguém ler a partida.
+- item ou moeda que teria mudado de mãos sem o motor registrar: quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). “Bate” só conta quando a frase também fala do chão ou de queda. Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida. Item novo dado só no texto (“ela lhe dá um anel”) também não é pego: “nenhum erro de item” depende de alguém ler a partida.
 
 Tamanho do que o mestre lê e escreve, nas mesmas 83 falas:
 
@@ -62,7 +62,7 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 | `mestre.js` | instruções do mestre, ferramentas, conferência da narração e ciclo de um turno |
 | `ia.js` | cotação e chamadas pagas, com reserva antes de cada uma e teto de gasto |
 | `partida.js` | salvar, retomar, jogar uma fala e desfazer |
-| `caderno.js` | caderno do jogador, calculado da partida salva: pessoas vistas, combinados e missões aceitas. Linha com nome não ouvido, palavra que o jogador nunca leu ou parecida com um segredo fica de fora. Pessoa só entra se o mestre a declarou presente, o motor a tem ali e o texto a mostrou. Nome e descrição ficam em duas linhas até o mestre declarar em `reconheceu` que a protagonista sabe quem é: adivinhar pelo texto entregava segredo. Partida antiga nunca junta. Missão encerrada segue em aberto até a cena contar. Um segredo recontado só com palavras já lidas ainda pode passar |
+| `caderno.js` | caderno do jogador, calculado da partida salva: pessoas vistas, combinados e missões aceitas. Linha com nome não ouvido, palavra que o jogador nunca leu ou parecida com um segredo fica de fora. Pessoa só entra se o mestre a declarou presente, o motor a tem ali e o texto a mostrou. Quem mudou de lugar e só foi citado fica no lugar antigo: `presentes` inclui quem segue escondido, e nenhum campo diz que a protagonista viu a pessoa ali. Nome e descrição ficam em duas linhas até o mestre declarar em `reconheceu` que a protagonista sabe quem é: adivinhar pelo texto entregava segredo. Partida antiga nunca junta. Missão encerrada segue em aberto até a cena contar. Um segredo recontado só com palavras já lidas ainda pode passar |
 | `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
 | `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
 | `relatorio.js` | contagens, tempos e custo de uma partida salva, sem mostrar a história. Com um segundo arquivo, grava em cópia fechada as falas com aviso, recusa ou desfeitas |
