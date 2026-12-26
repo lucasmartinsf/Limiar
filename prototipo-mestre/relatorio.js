@@ -40,6 +40,7 @@ function relatar(p) {
     recusados: p.turnos.flatMap(t => t.chamadas).filter(c => !c.ok && !c.barrado).length,
     avisos: p.turnos.filter(t => t.avisos.length).length, avisosQueFicaram: p.turnos.filter(t => t.avisos.some(a => a.startsWith('Ficou: '))).length,
     falhasDeChamada: falhas, descobertas: p.motor.estado.revelados.length, dormiu: p.turnos.some(t => t.dormiu),
+    retomadas: (p.aberturas ?? []).filter(a => a.falas).length, retomouDepoisDeDormir: (p.aberturas ?? []).some(a => p.turnos.slice(0, a.falas).some(t => t.dormiu) && p.turnos.length > a.falas),
     confere: conferir(p.motor) ?? 'sim'
   }
 }
@@ -59,6 +60,7 @@ function escrever(r) {
     'Testes com dado: ' + r.testes + ' · falhas no dado: ' + r.falhasNoDado + ' · com consequência no motor: ' + r.falhasComConsequencia,
     'Falas com aviso: ' + r.avisos + ' · aviso que ficou: ' + r.avisosQueFicaram + ' · comandos recusados: ' + r.recusados,
     'Fatos descobertos: ' + r.descobertas + ' · dormiu: ' + (r.dormiu ? 'sim' : 'não'),
+    'Programa reaberto com a partida em andamento: ' + r.retomadas + ' · reaberto depois de dormir e jogado: ' + (r.retomouDepoisDeDormir ? 'sim' : 'não'),
     'Registro repete igual a partir da semente: ' + r.confere
   ].join('\n')
 }

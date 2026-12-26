@@ -60,6 +60,8 @@ async function principal({ dados: aventura, pagina, pasta, ensaio = null }) {
   const existe = fs.existsSync(arquivo)
   const p = existe ? carregar(arquivo, aventura) : criarPartida(aventura)
   p.caixa.teto = teto
+  // Cada vez que o programa abre, com quantas falas a partida tinha. Prova a retomada.
+  ;(p.aberturas ??= []).push({ quando: new Date().toISOString(), falas: p.turnos.length })
   const guardar = () => salvar(arquivo, p)
   let pedir = ensaio
   let gasto = () => 0

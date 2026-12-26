@@ -431,7 +431,10 @@ test('relatório conta sem mostrar nada da história', async () => {
   await jogar(motor('moedas +1 "x"'), fala('Tilinta.', { itens_mudaram: true }))
   desfazer(p)
   p.caixa.itens.push({ custo: 0.002, reserva: 0.004, status: 'ok' }, { custo: null, reserva: 0.004, status: 'TEMPO' })
+  p.turnos[1].dormiu = true
+  p.aberturas = [{ falas: 0 }, { falas: 2 }]
   const r = relatar(p)
+  assert.deepEqual([r.retomadas, r.retomouDepoisDeDormir], [1, true])
   assert.deepEqual([r.falas, r.desfeitas, r.sessoes, Math.round(r.minutos), r.lutas, r.testes], [3, 1, 2, 10, 1, 1])
   assert.equal(r.improvisos + r.falhasComConsequencia, 1)
   assert.equal(r.gasto.toFixed(3), '0.006')
