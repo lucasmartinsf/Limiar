@@ -57,6 +57,11 @@ function montar(p) {
   }
   const chamar = x => nomeOuvido(x) ?? x.visto ?? original(x)
 
+  // Nome e descrição só vão juntos se o próprio mestre usou os dois para alguém ali, na mesma resposta ou em duas seguidas.
+  // Nome dito por alguém não basta: “trabalho para o Otto” pode vir do próprio Otto.
+  const descrito = new Map()
+  const nomeado = new Map()
+  const ligados = new Set()
   const pessoas = new Map()
   textos.forEach((t, i) => {
     const narrado = semFalas(t)
@@ -64,7 +69,13 @@ function montar(p) {
       const visto = original(x) ?? x.visto
       if (!chamar(x) || !aparece(narrado, nomeOuvido(x) ? proprios(x.nome) : [], visto)) continue
       const junto = estados[i].findLast(e => e.onde.get(x.id) === e.local)
-      if (junto) pessoas.set(x.id, { nome: chamar(x), nomeOuvido: Boolean(nomeOuvido(x)), lugar: lugarDe(s, junto.local).nome, dia: junto.dia })
+      if (!junto) continue
+      if (aparece(narrado, [], visto)) descrito.set(x.id, i)
+      if (nomeOuvido(x) && aparece(narrado, proprios(x.nome))) nomeado.set(x.id, i)
+      if (Math.abs(descrito.get(x.id) - nomeado.get(x.id)) <= 1) ligados.add(x.id)
+      // Quem só teve o nome citado numa fala continua pela descrição: usar o nome diria quem é.
+      const peloNome = nomeado.has(x.id)
+      pessoas.set(x.id, { nome: peloNome ? nomeOuvido(x) : visto, nomeOuvido: peloNome, ...(ligados.has(x.id) && { descricao: visto }), lugar: lugarDe(s, junto.local).nome, dia: junto.dia })
     }
   })
 

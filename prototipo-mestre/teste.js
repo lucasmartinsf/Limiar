@@ -861,10 +861,10 @@ test('caderno: quem ela viu, onde, o que combinou e as missões aceitas; desfaze
   // “Almoço” nunca apareceu para o jogador: na dúvida, a linha fica de fora.
   assert.deepEqual(caderno.combinados.map(c => c.texto).filter(t => /almoço/.test(t)), [])
   assert.deepEqual(caderno.missoes, [{ titulo: 'Levar a carta ao galpão', estado: 'em aberto' }])
-  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz.', { nomes_ouvidos: ['rute'] }))
+  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz. Rute sorri.', { nomes_ouvidos: ['rute'] }))
   const depois = vista(p).caderno
   assert.equal(depois.pessoas.find(x => x.nome === 'Nina').lugar, 'Cais')
-  assert.deepEqual(depois.pessoas.at(-1), { nome: 'Rute', nomeOuvido: true, lugar: 'Galpão', dia: 1 })
+  assert.deepEqual(depois.pessoas.at(-1), { nome: 'Rute', nomeOuvido: true, descricao: 'a moça do chapéu verde', lugar: 'Galpão', dia: 1 })
   const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'caderno-')), 'p.mesa')
   salvar(arquivo, p)
   assert.deepEqual(vista(carregar(arquivo, a)).caderno, depois)
@@ -882,4 +882,18 @@ test('caderno não conta nome não ouvido, segredo, gente que não apareceu nem 
   assert.deepEqual(caderno.combinados.map(c => c.texto), ['Lia prometeu ajudar o vigia de barba.', 'Lia prometeu ajudar Nina.'])
   assert.deepEqual(caderno.missoes, [])
   assert.doesNotMatch(JSON.stringify(vista(p)), /Otto|Ramalho|Rute|chapéu|prefeito|Bento/)
+})
+
+test('caderno junta nome e descrição só quando o mestre usou os dois para a mesma pessoa', async () => {
+  const jogar = async (...textos) => {
+    const p = criarPartida(aventura, semente)
+    for (const t of textos) await jogarFala({ p, aventura, fala: 'Oi', pedir: roteiro(fala(t)).pedir })
+    return vista(p).caderno.pessoas.find(x => /Otto|vigia/.test(x.nome))
+  }
+  assert.equal((await jogar('O vigia de barba boceja. “Otto, acorda!”', 'Otto se levanta.')).descricao, 'o vigia de barba')
+  // O próprio Otto fala de Otto: o jogador ainda não tem como saber que são o mesmo.
+  const disfarce = await jogar('O vigia de barba coça o queixo. “Eu trabalho para o Otto.”')
+  assert.deepEqual([disfarce.nome, disfarce.nomeOuvido], ['o vigia de barba', false])
+  assert.equal('descricao' in disfarce, false)
+  assert.equal('descricao' in await jogar('Um vigia de barba boceja.', 'O vento muda.', '“Procure o Otto”, diz Nina.', 'Otto se levanta.'), false)
 })
