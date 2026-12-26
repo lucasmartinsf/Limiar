@@ -41,6 +41,7 @@ const motivos = {
   TETO: 'O teto de gasto foi atingido, e o programa parou.', HTTP_401: 'A OpenRouter não aceitou a chave.',
   HTTP_402: 'A conta da OpenRouter está sem saldo.', TEMPO: 'O modelo demorou demais.', REDE: 'A conexão falhou.',
   SEGUNDO_DIA: 'O segundo dia não abriu. Avise na conversa, para receber um arquivo corrigido.',
+  LIMITE: 'O mestre demorou demais para se acertar.',
   SEM_NARRACAO: 'O mestre se perdeu e não respondeu.', CORTADA: 'A resposta do mestre veio cortada.'
 }
 const explicar = erro => motivos[erro.message] ?? (/^HTTP_/.test(erro.message) ? 'A OpenRouter respondeu com erro ' + erro.message.slice(5) + '.' : null)

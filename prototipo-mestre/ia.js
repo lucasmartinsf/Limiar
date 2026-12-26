@@ -29,7 +29,8 @@ async function cotar(buscar = fetch) {
 
 function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa = 8000 }) {
   const gasto = () => caixa.itens.reduce((n, i) => n + (i.custo ?? i.reserva), 0)
-  async function enviar({ mensagens, ferramentas, final }) {
+  async function enviar({ mensagens, ferramentas, final, limite }) {
+    limite?.contar()
     const corpo = JSON.stringify({
       model: modelo, messages: mensagens, tools: ferramentas, tool_choice: final ? { type: 'function', function: { name: 'narrar' } } : 'required', max_tokens: saidaMaxima,
       reasoning: { effort: esforco },

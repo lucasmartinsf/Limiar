@@ -8,6 +8,17 @@ const { turno } = require('./mestre')
 
 const formato = 'partida-ia-1'
 
+// Uma fala, com rodadas, recomeço e repetições de rede, cabe nisto. Perto do fim, o mestre só pode narrar.
+const porFala = { envios: 14, ms: 90000 }
+function criarLimite(relogio = Date.now) {
+  const inicio = relogio()
+  let envios = 0
+  return {
+    contar() { if (envios >= porFala.envios || (envios && relogio() - inicio > porFala.ms)) throw new Error('LIMITE'); envios++ },
+    apertado: () => envios >= porFala.envios - 3 || relogio() - inicio > porFala.ms * 0.6
+  }
+}
+
 // O segundo dia fica guardado no mesmo arquivo e só passa a valer na primeira fala depois que a protagonista dorme.
 const parte = (aventura, capitulo) => capitulo ? aventura.depois : aventura
 
@@ -44,7 +55,8 @@ function carregar(arquivo, aventura) {
   return p
 }
 
-async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().toISOString() }) {
+async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().toISOString(), relogio }) {
+  const limite = criarLimite(relogio)
   let motor = structuredClone(p.motor)
   const inicio = Date.now()
   const chamadasPagas = p.caixa.itens.length
@@ -54,7 +66,7 @@ async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().to
     // Se não servir, a fala é recusada e a partida fica como estava, à espera de um arquivo corrigido.
     try { passo(motor, { tipo: 'historia', historia: structuredClone(aventura.depois.historia) }, null) } catch { throw new Error('SEGUNDO_DIA') }
   }
-  const jogar = () => turno({ aventura: parte(aventura, capitulo).mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
+  const jogar = () => turno({ aventura: parte(aventura, capitulo).mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir, limite })
   const pronto = structuredClone(motor)
   let r
   // Se o mestre se perder, a fala recomeça uma vez do zero, com os mesmos dados, antes de incomodar o jogador.

@@ -10,7 +10,7 @@ const { validar } = require('./regras')
 const { turno, separar, executarLista, limites, mensagens } = require('./mestre')
 const { criarIA, cotar } = require('./ia')
 const { criarPartida, salvar, carregar, jogarFala, desfazer, vista } = require('./partida')
-const { servir } = require('./jogar')
+const { servir, teto, tetoDaVez } = require('./jogar')
 
 const historia = {
   formato: 'mesa-1', titulo: 'Exemplo', inicio: { local: 'cais' },
@@ -26,7 +26,7 @@ const nova = () => iniciar(historia, 'a'.repeat(64))
 const motor = (...comandos) => ({ role: 'assistant', content: null, reasoning_details: [{ type: 'x' }], tool_calls: [{ id: 'c1', type: 'function', function: { name: 'motor', arguments: JSON.stringify({ comandos }) } }] })
 const vazio = { descobertas: [], aprenderam: [], nomes_ouvidos: [], combinados: [], itens_mudaram: false, diario: '' }
 const fala = (narracao, extra = {}) => ({ role: 'assistant', content: null, tool_calls: [{ id: 'n1', type: 'function', function: { name: 'narrar', arguments: JSON.stringify({ narracao, ...vazio, ...extra }) } }] })
-const roteiro = (...respostas) => { const vistas = []; return { vistas, pedir: async p => { vistas.push(structuredClone(p)); return respostas.shift() } } }
+const roteiro = (...respostas) => { const vistas = []; return { vistas, pedir: async p => { vistas.push(structuredClone({ ...p, limite: null })); return respostas.shift() } } }
 const base = p => ({ aventura: 'Aventura.', anteriores: [], fala: 'Oi', ...p })
 
 test('a história sintética é válida', () => assert.deepEqual(validar(historia), []))
@@ -705,4 +705,52 @@ test('a página abre sempre na mesma porta, e em outra se ela estiver ocupada', 
   const c = await abrir(port)
   assert.deepEqual([c.outraPorta, c.servidor.address().port], [false, port])
   b.servidor.close(); c.servidor.close()
+})
+
+test('palavras comuns não são tomadas por bastidor nem por ação sem motor', async () => {
+  for (const [dito, texto] of [['Olho em volta', 'Ele empurra a ferramenta do ferreiro -- pesada -- e dá o comando: “Avancem!”'], ['Dou uma olhada e bato na porta', 'Ninguém responde.']]) {
+    const x = roteiro(fala(texto))
+    const r = await turno(base({ partida: nova(), fala: dito, pedir: x.pedir }))
+    assert.deepEqual([r.texto, r.avisos, x.vistas.length], [texto, [], 1])
+  }
+  const x = roteiro(fala('Ele guarda.'), motor('moedas -1 "pago"'), fala('Ele guarda a moeda.', { itens_mudaram: true }))
+  assert.match((await turno(base({ partida: nova(), fala: 'Dou uma moeda', pedir: x.pedir }))).avisos[0], /não mandou nada ao motor/)
+})
+
+test('a variável de teto só baixa o limite de gasto', () => {
+  const antes = process.env.LIMIAR_TETO
+  const com = v => { process.env.LIMIAR_TETO = v; return tetoDaVez() }
+  assert.deepEqual(['0.15', '5', '-1', 'x', ''].map(com), [0.15, teto, teto, teto, teto])
+  if (antes === undefined) delete process.env.LIMIAR_TETO; else process.env.LIMIAR_TETO = antes
+})
+
+test('se o mestre insiste em falar de bastidor, só essa frase sai', async () => {
+  const vazado = fala('A porta range e não cede, por mais que você empurre. O comando `mover torre` foi RECUSADO. Alguém tosse do outro lado.')
+  const x = roteiro(vazado, vazado)
+  const r = await turno(base({ partida: nova(), pedir: x.pedir }))
+  assert.equal(r.texto, 'A porta range e não cede, por mais que você empurre. Alguém tosse do outro lado.')
+  assert.match(r.avisos.join(), /tirei do texto/)
+})
+
+test('uma fala nunca passa do limite de envios nem de tempo, contando repetição de rede', async () => {
+  const jogar = async (buscar, relogio) => {
+    const p = criarPartida(aventura, semente)
+    p.caixa.teto = 1
+    let envios = 0
+    const { pedir } = criarIA({ chave: 'x', preco, caixa: p.caixa, pausa: 0, buscar: async (...a) => { envios++; return buscar(envios, ...a) } })
+    const antes = JSON.stringify(p.motor)
+    let erro = null
+    try { await jogarFala({ p, aventura, fala: 'Olho', pedir, relogio }) } catch (e) { erro = e.message; assert.equal(JSON.stringify(p.motor), antes) }
+    return { p, envios, erro }
+  }
+  const responder = message => ({ ok: true, status: 200, json: async () => ({ choices: [{ message, finish_reason: 'tool_calls' }], usage: { cost: 0.0001 } }) })
+  const quebrada = await jogar(async () => responder(cru('narrar', '{')))
+  assert.deepEqual([quebrada.envios, quebrada.erro], [14, 'LIMITE'])
+  let t = 0
+  const lenta = await jogar(async () => { t += 50000; return responder(cru('motor', '{"comandos":["ver"]}')) }, () => t)
+  assert.deepEqual([lenta.envios, lenta.erro], [2, 'LIMITE'])
+  // A narração já conferida vale quando a seguinte não chega.
+  const caiu = await jogar(async n => n === 1 ? responder(fala('Ela conta 3 barcos.')) : { ok: false, status: 502, json: async () => null })
+  assert.deepEqual([caiu.erro, caiu.p.turnos[0].m], [null, 'Ela conta 3 barcos.'])
+  assert.match(caiu.p.turnos[0].avisos.join(), /valeu a narração anterior/)
 })

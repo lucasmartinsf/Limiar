@@ -26,7 +26,7 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - alguém que está em outro lugar e teria ouvido, ou lugar novo no texto sem o `mover` confirmado;
 - item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras).
 
-Texto que fala de comando ou ferramenta nunca passa. Pedido quebrado, cortado ou com nome errado é pedido de novo; se o mestre se perde de vez, a fala recomeça uma vez sozinha antes de dar erro ao jogador.
+Frase que fala de comando ou de motor volta uma vez e, se insistir, sai do texto. Pedido quebrado, cortado ou com nome errado é pedido de novo. Uma fala cabe em 14 envios e só começa um envio novo até 90 segundos, contando rodadas, recomeço e repetição de rede. Se o limite chega, vale a última narração já conferida, desde que o motor não tenha mudado depois dela; se não houver, a fala dá erro e nada muda. `LIMIAR_TETO` baixa o teto de gasto da partida, nunca aumenta.
 
 Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
 
