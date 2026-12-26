@@ -11,6 +11,8 @@ const { dolar, pedirChave, perguntar, explicar } = require('./terminal')
 // Teto do arquivo da partida inteira, somando as sessões. O da semana, US$ 1,00, é de Lucas.
 const teto = 0.30
 const falaMaxima = 2000
+// Sempre a mesma porta, para o navegador guardar a frase e a aparência de um dia para o outro.
+const portaFixa = 47821
 
 function servir({ p, aventura, pedir, guardar, pagina, ensaio = false, porta = 0, erroNoTerminal = console.error }) {
   const segredo = randomBytes(12).toString('hex')
@@ -52,7 +54,14 @@ function servir({ p, aventura, pedir, guardar, pagina, ensaio = false, porta = 0
       } finally { ocupado = false }
     })
   })
-  return new Promise(r => servidor.listen(porta, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + servidor.address().port + '/' + segredo, servidor })))
+  return new Promise((r, falha) => {
+    servidor.once('error', erro => {
+      if (!porta || !['EADDRINUSE', 'EACCES'].includes(erro.code)) return falha(erro)
+      servidor.listen(0, '127.0.0.1')
+    })
+    servidor.once('listening', () => r({ url: 'http://127.0.0.1:' + servidor.address().port + '/' + segredo, servidor, outraPorta: Boolean(porta) && servidor.address().port !== porta }))
+    servidor.listen(porta, '127.0.0.1')
+  })
 }
 
 async function principal({ dados: aventura, pagina, pasta, ensaio = null }) {
@@ -78,7 +87,8 @@ async function principal({ dados: aventura, pagina, pasta, ensaio = null }) {
     if (!['s', 'sim'].includes(await perguntar('Cada fala é paga. Começar? (s/n) '))) throw new Error('Cancelado. Nada foi gasto agora.')
   }
   guardar()
-  const { url, servidor } = await servir({ p, aventura, pedir, guardar, pagina, ensaio: Boolean(ensaio) })
+  const { url, servidor, outraPorta } = await servir({ p, aventura, pedir, guardar, pagina, ensaio: Boolean(ensaio), porta: portaFixa })
+  if (outraPorta) console.log('\nAtenção: o programa parece já estar aberto em outra janela. Feche uma das duas antes de jogar, para uma não gravar por cima da outra.')
   console.log('\nAbra este endereço no navegador para jogar:\n\n  ' + url + '\n\nCada fala fica salva. Para parar, aperte Ctrl+C aqui. Para continuar outro dia, rode o mesmo comando.')
   process.once('SIGINT', () => {
     console.log('\nPartida salva em:\n\n  ' + arquivo + '\n\nGasto total: ' + dolar(gasto(), 4))

@@ -51,4 +51,4 @@ Aventura, cenas e partidas são privadas e ficam fora do repositório. A chave �
 
 Testes, sem rede e sem gasto: `node --test prototipo-mestre/teste.js`
 
-Na página, a frase digitada fica guardada no navegador até valer, e a aparência fica num cookie.
+Na página, a frase digitada fica guardada no navegador até valer, e a aparência fica num cookie. O programa abre sempre na mesma porta local, para essas duas coisas sobreviverem a fechar o programa; se a porta estiver ocupada, usa outra e avisa.

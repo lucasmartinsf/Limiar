@@ -693,3 +693,16 @@ test('mestre que se perde recomeça a fala uma vez, do mesmo ponto e com os mesm
   assert.equal(p.turnos.length, 1)
   assert.equal(conferir(p.motor), null)
 })
+
+test('a página abre sempre na mesma porta, e em outra se ela estiver ocupada', async () => {
+  const p = criarPartida(aventura, semente)
+  const abrir = porta => servir({ p, aventura, pedir: null, guardar() {}, pagina: '', porta })
+  const a = await abrir(0)
+  const { port } = a.servidor.address()
+  const b = await abrir(port)
+  assert.deepEqual([a.outraPorta, b.outraPorta], [false, true])
+  await new Promise(r => a.servidor.close(r))
+  const c = await abrir(port)
+  assert.deepEqual([c.outraPorta, c.servidor.address().port], [false, port])
+  b.servidor.close(); c.servidor.close()
+})
