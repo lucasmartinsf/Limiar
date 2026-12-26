@@ -23,7 +23,7 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
 - ação do jogador, ou fala no meio de uma luta, narrada sem nenhum comando ao motor;
-- lugar e pessoas: em `narrar`, o mestre declara onde a cena termina (`onde`) e quem está nela (`presentes`), e o programa compara com o motor. Se ele não preencher, vale só quem teria ouvido algo estando em outro lugar;
+- lugar e pessoas: em `narrar`, o mestre declara onde a cena termina (`onde`) e quem está nela (`presentes`), e o programa compara com o motor (vale o id ou o nome). Se ele não preencher, vale só quem teria ouvido algo estando em outro lugar;
 - lugar novo no texto sem o `mover` confirmado;
 - dez palavras seguidas iguais às de uma das últimas oito respostas, fora das falas das pessoas e da chegada a um lugar;
 - item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida.

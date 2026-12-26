@@ -230,11 +230,14 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
   }
   // O mestre declara onde a cena termina e quem está nela. O motor tem as duas respostas, e a ficha mostra a dele.
   const lugar = id => s.lugares.find(l => l.id === id)?.nome ?? id
-  const outroLugar = n.onde !== s.local && s.lugares.some(l => l.id === n.onde)
-  const fim = outroLugar ? n.onde : s.local
+  // Vale o id ou o nome, com ou sem acento: um nome não pode desligar a conferência em silêncio.
+  const achar = (itens, t) => itens.find(x => x.id === t) ?? itens.find(x => [x.nome, x.visto].some(y => y && semAcento(y) === semAcento(t)))
+  const fim = achar(s.lugares, n.onde)?.id ?? s.local
+  const outroLugar = fim !== s.local
+  const presentes = new Set(n.presentes.map(t => achar(s.pessoas, t)?.id))
   // Quem ficou sabendo de algo sem estar entre os presentes ouviu de longe. Sem a lista, vale a dúvida, menos para quem ficou no lugar de onde ela saiu.
   const souberam = new Set([...n.aprenderam.map(a => a.pessoa), ...n.descobertas.flatMap(d => d.ouviram)])
-  const fora = s.pessoas.filter(x => x.local !== fim && (n.presentes.length ? n.presentes.includes(x.id) : souberam.has(x.id) && x.local !== antes.local))
+  const fora = s.pessoas.filter(x => x.local !== fim && (n.presentes.length ? presentes.has(x.id) : souberam.has(x.id) && x.local !== antes.local))
   const trazer = fora.map(x => 'levar ' + x.id + ' ' + fim).join(' · ')
   if (outroLugar) avisos.push('O texto termina em ' + lugar(fim) + ', mas no motor a protagonista está em ' + lugar(s.local) + '. Se ela foi até lá, mande antes de narrar: ' + ['mover ' + fim, trazer].filter(Boolean).join(' · ') + '. Se não foi, termine o texto em ' + lugar(s.local) + '.')
   else if (fora.length) avisos.push('Você pôs na cena quem o motor tem em outro lugar: ' + fora.map(x => (x.visto ?? x.nome) + ' em ' + lugar(x.local)).join(', ') + '. A protagonista está em ' + lugar(fim) + '. Se vieram, mande ' + trazer + '. Se foi ela que foi até lá, mande mover ' + fora[0].local + '. Se não, tire do texto. Se só viu ou ouviu de longe, deixe como está e tire de presentes.')

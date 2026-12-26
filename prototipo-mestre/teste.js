@@ -794,6 +794,9 @@ test('o mestre declara onde a cena termina e quem está nela, e o programa confe
   const junto = await jogar('Olho em volta', fala('Vocês acordam entre caixas.', { onde: 'galpao', presentes: ['rute', 'nina'] }), certo)
   assert.equal(junto.length, 1)
   assert.match(junto[0], /mover galpao · levar nina galpao\./)
+  // Nome no lugar do id, mesmo sem acento, também é conferido.
+  assert.match((await jogar('Olho em volta', fala('Você acorda entre caixas.', { onde: 'galpao'.toUpperCase(), presentes: ['Rute'] }), certo))[0], /mover galpao\./)
+  assert.match((await jogar('Olho em volta', fala('Rute sorri.', { onde: 'Cais', presentes: ['rute', 'O vigia de barba'] }), certo))[0], /outro lugar: Rute em Galpão\. /)
   // Companheira que o texto leva junto, sem o motor saber.
   assert.match((await jogar('Vou ao galpão com Nina', motor('mover galpao'), fala('Nina entra com você.', { onde: 'galpao', presentes: ['nina', 'rute'] }), fala('Caixas.', { onde: 'galpao', presentes: ['rute'] })))[0], /Nina em Cais[^]*levar nina galpao/)
   // Lembrança, gente vista de longe e quem ouviu de longe não são presença.
@@ -813,7 +816,7 @@ test('ordem gritada por alguém não é item perdido; item que cai no texto cont
   const partida = p()
   partida.estado.p.bolsa.sino = 1
   const { conferirNarracao } = require('./mestre')
-  const ler = narracao => conferirNarracao({ n: { narracao, ...vazio }, partida, antes: structuredClone(partida.estado), fala: 'Oi' })
+  const ler = narracao => conferirNarracao({ n: { narracao, presentes: [], ...vazio }, partida, antes: structuredClone(partida.estado), fala: 'Oi' })
   assert.deepEqual(ler('“Larga o sino agora mesmo!”\n\nNina se encosta na parede.'), [])
   assert.deepEqual(ler('— Larga o sino! — diz Nina. — Larga o sino já!\nEla espera.'), [])
   assert.match(ler('“Cuidado!” O sino cai no chão.')[0], /continua com a protagonista/)
