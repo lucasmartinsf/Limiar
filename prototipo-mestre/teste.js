@@ -78,9 +78,9 @@ test('comandos de controle, pedidos malformados e opções desconhecidas são re
 })
 
 test('a última rodada proíbe ferramentas, e mestre que nunca narra é erro do modelo', async () => {
-  const r = roteiro(...Array.from({ length: limites.rodadas }, () => motor('ver')))
+  const r = roteiro(...Array.from({ length: limites.rodadas + limites.extras }, () => motor('ver')))
   await assert.rejects(turno(base({ partida: nova(), pedir: r.pedir })), /SEM_NARRACAO/)
-  assert.deepEqual(r.vistas.map(v => v.final), [false, false, false, false, false, false, true])
+  assert.deepEqual(r.vistas.map(v => v.final), [false, false, false, false, false, false, true, true, true])
 })
 
 test('luta: ferimento, vida e falha aparecem nos números', async () => {
@@ -334,7 +334,7 @@ test('dormir avisa que é hora de parar, e só na fala em que acontece', async (
   await jogar(motor('descansar "no galpão"'), fala('Você dorme.'))
   assert.equal(vista(p).dormiu, true)
   assert.match(vista(p).ficha.hora, /16:00/)
-  await jogar(fala('Amanhece.'))
+  await jogarFala({ p, aventura, fala: 'Acordo', pedir: roteiro(fala('Amanhece.')).pedir })
   assert.equal(vista(p).dormiu, false)
 })
 
@@ -529,15 +529,19 @@ test('id criado na mesa e repetido no segundo dia não trava a partida', async (
   assert.equal(mesmo.motor.estado.pessoas.filter(x => x.id === 'rui').length, 1)
   assert.match(cena(mesmo.motor).join(), /a lente quebrou/)
   assert.deepEqual([mesmo.motor.estado.p.bolsa.chave, mesmo.motor.estado.onde.chave], [1, undefined])
-  // Id de outro tipo: a fala é recusada, e a partida fica inteira para um arquivo corrigido.
+  // Id de outro tipo: o da mesa muda de id, e os dois ficam.
+  const outro = await dormir('lugar "Rui"')
+  const e = outro.motor.estado
+  assert.deepEqual([e.pessoas.some(x => x.id === 'rui'), e.lugares.some(x => x.id === 'rui-2'), e.lugares.some(x => x.id === 'rui')], [true, true, false])
+  assert.ok(executarLista(outro.motor, ['mover rui-2', 'mover cais']).every(r => r.ok))
+  // História que não serve: a fala é recusada, e a partida fica inteira para um arquivo corrigido.
   const p = criarPartida(a, semente)
-  await jogarFala({ p, aventura: a, fala: 'Durmo', pedir: roteiro(motor('lugar "Rui"', 'descansar "na rede"'), fala('Você dorme.')).pedir })
+  await jogarFala({ p, aventura: a, fala: 'Durmo', pedir: roteiro(motor('descansar "na rede"'), fala('Você dorme.')).pedir })
   const antes = JSON.stringify(p)
-  await assert.rejects(jogarFala({ p, aventura: a, fala: 'Acordo', pedir: roteiro(fala('Não chega aqui.')).pedir }), /SEGUNDO_DIA/)
+  const errada = { ...a, depois: { mestre: 'Manhã.', historia: { ...dia2, itens: [] } } }
+  await assert.rejects(jogarFala({ p, aventura: errada, fala: 'Acordo', pedir: roteiro(fala('Não chega aqui.')).pedir }), /SEGUNDO_DIA/)
   assert.equal(JSON.stringify(p), antes)
-  const corrigida = structuredClone(dia2)
-  corrigida.pessoas.at(-1).id = 'rui-do-farol'
-  await jogarFala({ p, aventura: { ...a, depois: { mestre: 'Manhã.', historia: corrigida } }, fala: 'Acordo', pedir: roteiro(fala('Amanhece.')).pedir })
+  await jogarFala({ p, aventura: a, fala: 'Acordo', pedir: roteiro(fala('Amanhece.')).pedir })
   assert.equal(p.capitulo, 1)
 })
 
@@ -571,7 +575,7 @@ test('mudança de lugar sem confirmação não aparece feita no texto', async ()
   assert.match(executarLista(partida, ['mover galpao'])[0].linhas[0], /já está em/)
 })
 
-test('fugir da luta por uma passagem fechada é um teste difícil que a abre', () => {
+test('fugir da luta por uma passagem fechada é um teste difícil, e ela continua fechada', () => {
   const fechada = structuredClone(historia)
   fechada.lugares[0].saidas = [{ para: 'galpao', fechada: 'grade' }]
   const visto = new Set()
@@ -582,7 +586,7 @@ test('fugir da luta por uma passagem fechada é um teste difícil que a abre', (
     const fugiu = linha.includes('SUCESSO')
     visto.add(fugiu)
     assert.equal(partida.estado.local, fugiu ? 'galpao' : 'cais')
-    assert.equal(partida.estado.lugares[0].saidas[0].fechada, fugiu ? null : 'grade')
+    assert.equal(partida.estado.lugares[0].saidas[0].fechada, 'grade')
     assert.equal(conferir(partida), null)
   }
   assert.equal(visto.size, 2)
@@ -638,4 +642,54 @@ test('em luta, uma fala do jogador vale um turno só', async () => {
   const ultima = r.chamadas.at(-1)
   assert.equal(partida.estado.combate ? ultima.ok : false, false)
   if (partida.estado.combate) assert.match(ultima.linhas[0], /já foi gasto/)
+})
+
+const cru = (name, args) => ({ role: 'assistant', content: null, tool_calls: [{ id: 'q', type: 'function', function: { name, arguments: args } }] })
+
+test('resposta quebrada do modelo volta a ser pedida, sem ir quebrada na conversa', async () => {
+  const x = roteiro(cru('motor', '{"comandos":["mover ga'), cru('mestre', '{}'), { role: 'assistant', content: '' }, cru('narrar', '{"narracao":"Cort'), fala('Tudo certo.'))
+  const r = await turno(base({ partida: nova(), pedir: x.pedir }))
+  assert.equal(r.texto, 'Tudo certo.')
+  for (const v of x.vistas) for (const m of v.mensagens) for (const c of m.tool_calls ?? []) {
+    assert.ok(JSON.parse(c.function.arguments))
+    assert.ok(['motor', 'narrar'].includes(c.function.name))
+  }
+})
+
+test('conversa de bastidor nunca chega ao jogador', async () => {
+  const vazado = fala('O motor recusou o comando `mover torre`.')
+  const x = roteiro(vazado, vazado, vazado, fala('A porta não cede.'))
+  assert.equal((await turno(base({ partida: nova(), pedir: x.pedir }))).texto, 'A porta não cede.')
+  const sempre = roteiro(...Array.from({ length: limites.rodadas + limites.extras }, () => vazado))
+  await assert.rejects(turno(base({ partida: nova(), pedir: sempre.pedir })), /SEM_NARRACAO/)
+})
+
+test('na última chance, vale o texto inteiro de um pedido cortado; texto pela metade não vale', async () => {
+  const total = limites.rodadas + limites.extras
+  const jogar = fim => turno(base({ partida: nova(), pedir: roteiro(...Array.from({ length: total }, () => cru('narrar', fim))).pedir }))
+  const r = await jogar('{"narracao":"Ela sorri. “Fica.”","descobertas":[{"fa')
+  assert.equal(r.texto, 'Ela sorri. “Fica.”')
+  assert.match(r.avisos.join(), /resposta quebrada/)
+  await assert.rejects(jogar('{"narracao":"Ela sorri. “Fi'), /SEM_NARRACAO/)
+})
+
+test('ação do jogador narrada sem o motor é devolvida uma vez', async () => {
+  const partida = nova()
+  lutar(partida, 'combate otto --perto')
+  const x = roteiro(fala('Você acerta em cheio.'), motor('improvisar "se protege" --efeito proteger'), fala('Você ergue o escudo.'))
+  const r = await turno(base({ partida, fala: 'Me protejo', pedir: x.pedir }))
+  assert.match(r.avisos[0], /não mandou nada ao motor/)
+  assert.equal(r.chamadas.length, 1)
+})
+
+test('mestre que se perde recomeça a fala uma vez, do mesmo ponto e com os mesmos dados', async () => {
+  const aventura = { historia, mestre: '', abertura: 'Começo.', versao: 'x' }
+  const p = criarPartida(aventura, semente)
+  const total = limites.rodadas + limites.extras
+  const x = roteiro(motor('moedas +4 "achado"'), ...Array.from({ length: total - 1 }, () => motor('ver')), motor('moedas +4 "achado"'), fala('Quatro moedas.', { itens_mudaram: true }))
+  const moedas = p.motor.estado.p.moedas
+  await jogarFala({ p, aventura, fala: 'Procuro moedas', pedir: x.pedir })
+  assert.equal(p.motor.estado.p.moedas, moedas + 4)
+  assert.equal(p.turnos.length, 1)
+  assert.equal(conferir(p.motor), null)
 })

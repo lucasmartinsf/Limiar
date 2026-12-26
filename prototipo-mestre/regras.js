@@ -173,20 +173,29 @@ function ampliar(anterior, nova, inicial) {
     for (const x of anterior[grupo] ?? []) if (!(nova[grupo] ?? []).some(y => y.id === x.id)) erros.push(grupo + ': falta ' + x.id + ', que já existe na partida')
   }
   if (erros.length) recusar('A história nova não serve para esta partida:\n- ' + erros.join('\n- '))
-  const s = structuredClone(inicial)
+  let s = structuredClone(inicial)
   const base = criar(anterior)
   const cru = criar(nova)
+  // O mestre criou na mesa algo com um id que a história nova usa para outra coisa: o da mesa muda de id, em todo lugar.
+  const grupos = ['lugares', 'pessoas', 'inimigos', 'itens']
+  const usados = new Set([...Object.keys(cru.missoes), ...grupos.flatMap(g => [...s[g], ...cru[g]].map(x => x.id))])
+  for (const g of grupos) for (const { id } of cru[g]) {
+    if (s[g].some(x => x.id === id) || !grupos.some(o => s[o].some(x => x.id === id))) continue
+    let n = 2
+    while (usados.has(id + '-' + n)) n++
+    usados.add(id + '-' + n)
+    s = JSON.parse(JSON.stringify(s).replaceAll(JSON.stringify(id), JSON.stringify(id + '-' + n)))
+  }
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
   const trocar = (alvo, velho, novo, k) => {
     if (!igual(alvo[k], velho?.[k]) || igual(alvo[k], novo[k])) return
     if (novo[k] === undefined) delete alvo[k]
     else alvo[k] = structuredClone(novo[k])
   }
-  for (const grupo of ['lugares', 'pessoas', 'inimigos', 'itens']) {
+  for (const grupo of grupos) {
     for (const x of cru[grupo]) {
       const atual = s[grupo].find(y => y.id === x.id)
       if (!atual) {
-        exigir(!gente(s).concat(s.lugares, s.itens).some(y => y.id === x.id), 'O id ' + x.id + ' já foi usado na partida para outra coisa.')
         s[grupo].push(x)
         continue
       }
@@ -599,7 +608,7 @@ function executar(h, inicial, d20s, cmd) {
       s.vantagem = false
       if (!lance(p.atributos.destreza.modificador, dificuldade(op.dificuldade ?? (fechada ? 'dificil' : undefined)), 'Fuga (destreza)', extra)) return inimigos()
       fecharLuta()
-      if (fechada) abrir(para.id)
+      if (fechada) diz('Ela passou, mas a passagem continua fechada atrás dela.')
       chegar(para)
     },
     encerrar() {

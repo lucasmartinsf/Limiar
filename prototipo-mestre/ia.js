@@ -44,21 +44,21 @@ function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa
     salvar()
     const inicio = Date.now()
     try {
-      const r = await buscar(base + '/chat/completions', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
+      const r = await buscar(base + '/chat/completions', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
         headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' }, body: corpo })
       const j = await r.json().catch(() => null)
       if (!r.ok || j?.error || !j?.choices?.[0]?.message) {
         const codigo = r.ok ? Number(j?.error?.code) || 500 : r.status
         // 401, 402 e 403 são recusados antes de qualquer cobrança.
         if ([401, 402, 403].includes(codigo)) item.custo = 0
-        throw Object.assign(new Error('HTTP_' + codigo), { repetir: codigo === 429 || codigo >= 500 })
+        throw Object.assign(new Error('HTTP_' + codigo), { repetir: ![400, 401, 402, 403].includes(codigo) })
       }
       if (Number.isFinite(j.usage?.cost) && j.usage.cost >= 0) item.custo = j.usage.cost
       item.tokens = { entrada: j.usage?.prompt_tokens, cache: j.usage?.prompt_tokens_details?.cached_tokens, saida: j.usage?.completion_tokens }
       item.modelo = j.model
       item.status = 'ok'
       const { role, content, tool_calls, reasoning, reasoning_details } = j.choices[0].message
-      if (j.choices[0].finish_reason === 'length') throw new Error('CORTADA')
+      if (j.choices[0].finish_reason === 'length') throw Object.assign(new Error('CORTADA'), { repetir: true })
       return { role, content, ...(tool_calls?.length && { tool_calls }), ...(reasoning_details ? { reasoning_details } : reasoning ? { reasoning } : {}) }
     } catch (erro) {
       item.status = /^(HTTP_\d+|CORTADA)$/.test(erro.message) ? erro.message : erro.name === 'TimeoutError' ? 'TEMPO' : 'REDE'

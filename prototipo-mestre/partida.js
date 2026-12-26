@@ -39,12 +39,13 @@ function carregar(arquivo, aventura) {
       throw new Error(recusa.message + '\nA partida salva está inteira em ' + arquivo + '. Use o arquivo do jogo com que ela começou, ou mova a partida para outra pasta para começar outra.')
     }
   }
+  p.mudancas ??= p.turnos.length + (p.desfeitos ??= []).length
   p.versao = aventura.versao
   return p
 }
 
 async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().toISOString() }) {
-  const motor = structuredClone(p.motor)
+  let motor = structuredClone(p.motor)
   const inicio = Date.now()
   const chamadasPagas = p.caixa.itens.length
   let { capitulo } = p
@@ -53,7 +54,15 @@ async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().to
     // Se não servir, a fala é recusada e a partida fica como estava, à espera de um arquivo corrigido.
     try { passo(motor, { tipo: 'historia', historia: structuredClone(aventura.depois.historia) }, null) } catch { throw new Error('SEGUNDO_DIA') }
   }
-  const r = await turno({ aventura: parte(aventura, capitulo).mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
+  const jogar = () => turno({ aventura: parte(aventura, capitulo).mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
+  const pronto = structuredClone(motor)
+  let r
+  // Se o mestre se perder, a fala recomeça uma vez do zero, com os mesmos dados, antes de incomodar o jogador.
+  try { r = await jogar() } catch (erro) {
+    if (erro.message !== 'SEM_NARRACAO') throw erro
+    motor = pronto
+    r = await jogar()
+  }
   p.motor = motor
   p.capitulo = capitulo
   p.mudancas++
@@ -81,7 +90,7 @@ function vista(p) {
   const eu = s.p
   const bolsa = s.itens.filter(i => eu.bolsa[i.id]).map(i => i.nome + (eu.bolsa[i.id] > 1 ? ' × ' + eu.bolsa[i.id] : '') + (Object.values(eu.equipamento).includes(i.id) ? ' (em uso)' : ''))
   return {
-    n: p.mudancas, abertura: p.abertura, podeDesfazer: podeDesfazer(p), dormiu: p.turnos.at(-1)?.dormiu === true,
+    n: p.mudancas, abertura: p.abertura, podeDesfazer: podeDesfazer(p), dormiu: !p.capitulo && p.turnos.at(-1)?.dormiu === true,
     turnos: p.turnos.map(({ j, m, numeros }) => ({ j, m, numeros })),
     ficha: { nome: eu.nome, vida: eu.pv.atuais + ' de ' + eu.pv.maximo, defesa: ca(s), folego: eu.folego.atual, moedas: eu.moedas,
       lugar: lugarDe(s, s.local).nome, hora: hora(s.relogio), bolsa },

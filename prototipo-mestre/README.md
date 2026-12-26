@@ -22,8 +22,11 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - nome que a protagonista ainda não ouviu;
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
+- ação do jogador, ou fala no meio de uma luta, narrada sem nenhum comando ao motor;
 - alguém que está em outro lugar e teria ouvido, ou lugar novo no texto sem o `mover` confirmado;
 - item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras).
+
+Texto que fala de comando ou ferramenta nunca passa. Pedido quebrado, cortado ou com nome errado é pedido de novo; se o mestre se perde de vez, a fala recomeça uma vez sozinha antes de dar erro ao jogador.
 
 Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
 
@@ -47,3 +50,5 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 Aventura, cenas e partidas são privadas e ficam fora do repositório. A chave é digitada no PC do jogador, vai só para a OpenRouter e não é gravada.
 
 Testes, sem rede e sem gasto: `node --test prototipo-mestre/teste.js`
+
+Na página, a frase digitada fica guardada no navegador até valer, e a aparência fica num cookie.

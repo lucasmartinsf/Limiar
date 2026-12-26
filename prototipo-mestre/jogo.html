@@ -1,47 +1,464 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Limiar</title>
-<style>
-:root{--fundo:#f6f3ec;--papel:#fffdf8;--tinta:#26221c;--leve:#6d6558;--linha:#ddd5c5;--forte:#8a3b12}
-@media(prefers-color-scheme:dark){:root{--fundo:#191714;--papel:#23201c;--tinta:#ece5d8;--leve:#a89f90;--linha:#3b362f;--forte:#e39a6b}}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--fundo);color:var(--tinta);font:18px/1.6 Georgia,serif;display:flex;flex-direction:column}
-#ficha{border-bottom:1px solid var(--linha);background:var(--papel);padding:10px 20px;font:15px/1.5 system-ui,sans-serif}
-#ficha>div{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:2px 18px}#ficha b{font-weight:600}#ficha .larga{flex-basis:100%;color:var(--leve)}#ficha .luta{flex-basis:100%;color:var(--forte)}
-main{flex:1;overflow-y:auto;padding:24px 20px}main>div{max-width:760px;margin:auto}
-.m p{margin:0 0 .8em}.j{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:10px 16px;margin:22px 0;white-space:pre-line;overflow-wrap:anywhere}
-.num{border-left:3px solid var(--forte);padding:2px 0 2px 12px;margin:4px 0 8px;font:15px/1.5 system-ui,sans-serif;color:var(--leve)}
-form{border-top:1px solid var(--linha);background:var(--papel);padding:12px 20px}form>div{max-width:760px;margin:auto}
-textarea{width:100%;height:76px;resize:vertical;font:inherit;background:var(--fundo);color:inherit;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;display:block}
-.acoes{display:flex;gap:12px;align-items:center;margin-top:10px}#aviso{flex:1;font:15px/1.4 system-ui,sans-serif;color:var(--leve)}#aviso.erro{color:var(--forte)}
-button{font:inherit;font-size:17px;min-height:44px;padding:6px 20px;border-radius:10px;border:1px solid var(--linha);background:none;color:inherit;cursor:pointer}
-#ir{background:var(--forte);border-color:var(--forte);color:var(--fundo)}button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:2px solid var(--forte);outline-offset:2px}
-</style></head><body>
-<header id="ficha" aria-label="Ficha"></header>
-<main id="rolo"><div id="conversa" aria-live="polite"></div></main>
-<form id="f"><div><textarea id="fala" aria-label="O que você faz ou diz" placeholder="O que você faz ou diz?" maxlength="2000"></textarea>
-<div class="acoes"><span id="aviso" role="status"></span><button type="button" id="volta">Desfazer</button><button id="ir">Enviar</button></div></div></form>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limiar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23121418' d='M0 0h16v16H0z'/%3E%3Cpath fill='%238faeff' d='M0 10h16v3H0z'/%3E%3C/svg%3E">
 <script>
-const ensaio=/*ENSAIO*/false,$=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-let v=null,ocupado=false
-function prosa(pai,texto){for(const par of texto.split(/\n\s*\n/)){const p=el('p');for(const [k,parte] of par.replace(/\*\*/g,'').split('*').entries())p.append(k%2?el('em',null,parte):parte);p.style.whiteSpace='pre-line';pai.append(p)}}
-function mestre(texto,numeros=[]){const d=el('div','m');prosa(d,texto);if(numeros.length){const n=el('div','num');for(const l of numeros)n.append(el('div',null,l));d.append(n)}return d}
-function campo(nome,valor){const s=el('span');s.append(nome+' ',el('b',null,valor));return s}
-function desenhar(){
- const f=v.ficha,d=el('div');d.append(el('b',null,f.nome),campo('Vida',f.vida),campo('Defesa',f.defesa),campo('Fôlego',f.folego),campo('Moedas',f.moedas),el('span',null,f.lugar+', '+f.hora),el('span','larga','Bolsa: '+(f.bolsa.join(', ')||'vazia')))
- if(v.luta?.length)d.append(el('span','luta','Em luta com '+v.luta.join('; ')));$('ficha').replaceChildren(d)
- const c=$('conversa');c.replaceChildren();if(ensaio)c.append(el('p','num','ENSAIO: respostas de mentira.'));c.append(mestre(v.abertura));for(const t of v.turnos)c.append(el('div','j',t.j),mestre(t.m,t.numeros));if(v.dormiu)c.append(el('p','num','Lia dormiu, e a primeira parte acaba aqui. A partida está salva: pare agora e volte amanhã, com o mesmo comando.'))
- estado()}
-function estado(){$('ir').disabled=ocupado||!v;$('volta').disabled=ocupado||!v?.podeDesfazer;$('fala').readOnly=ocupado}
-function avisar(t,erro){$('aviso').textContent=t;$('aviso').className=erro?'erro':''}
-function rolar(){const q=[...document.querySelectorAll('.j')].at(-1);if(q)q.scrollIntoView({block:'start'});else $('rolo').scrollTop=0}
-async function mandar(rota,corpo){
- ocupado=true;estado();let certo=false
- try{const r=await fetch(location.pathname+rota,{method:'POST',body:JSON.stringify({n:v.n,...corpo})}),j=await r.json();if(j.turnos)v=j;if(!r.ok)throw Error(j.erro);certo=true;avisar('')}
- catch(x){avisar(x instanceof TypeError?'Sem resposta do programa. Confira se a janela do PowerShell continua aberta e recarregue a página.':x.message,true)}
- ocupado=false;desenhar();rolar();return certo}
-$('f').onsubmit=async e=>{e.preventDefault();const fala=$('fala').value.trim();if(!fala||ocupado||!v)return
- $('conversa').append(el('div','j',fala));rolar();avisar('O mestre está pensando...');if(await mandar('/fala',{fala}))$('fala').value='';$('fala').focus()}
-$('fala').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('f').requestSubmit()}}
-$('volta').onclick=async()=>{const ultima=v.turnos.at(-1)?.j;avisar('Voltando...');if(await mandar('/desfazer',{})){avisar('Sua última fala voltou para o campo. O mesmo teste dá o mesmo dado.');if(!$('fala').value)$('fala').value=ultima??''}}
-;(async()=>{try{do{v=await(await fetch(location.pathname+'/estado')).json();if(v.ocupado){desenhar();avisar('O mestre ainda está respondendo...');await new Promise(r=>setTimeout(r,2000))}}while(v.ocupado);avisar('');desenhar();rolar();$('fala').focus()}catch{avisar('Não consegui abrir a partida. Confira a janela do PowerShell.',true)}})()
-</script></body></html>
+// A aparência é da tela, não da partida. Mora num cookie porque a porta muda a cada vez que o programa abre.
+const raiz = document.documentElement
+function vestir(nome) {
+  raiz.dataset.aparencia = nome
+  document.cookie = 'limiar-aparencia=' + nome + ';path=/;max-age=31536000;samesite=strict'
+}
+vestir(document.cookie.match(/limiar-aparencia=(gravura|penumbra)/)?.[1] ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'penumbra' : 'gravura'))
+</script>
+<style>
+/* Duas aparências, a mesma mesa: só cor, letra e a luz sobre a linha mudam. Tamanho e lugar são iguais nas duas. */
+[data-aparencia=gravura] {
+  color-scheme: light; --texto: Georgia, 'Noto Serif', serif;
+  --papel: #F4F5F0; --tinta: #121418; --lapis: #565C68; --vazio: #C9CCD0; --luz: #2B59FF; --na-luz: #fff; --perda: #A61B0E; --na-perda: #fff;
+  --chao: #121418; --campo: #262932; --no-chao: #F4F5F0; --apagado: #A7AEBC; --luz-chao: #8FAEFF; --perda-chao: #FF9C8A; --acao: #2B59FF; --na-acao: #fff;
+  --porta: repeating-linear-gradient(90deg, var(--luz) 0 1.5px, transparent 1.5px 9px) 0 100% / 100% 7px no-repeat, repeating-linear-gradient(90deg, transparent 0 18px, var(--luz) 18px 20px, transparent 20px 37px) 0 100% / 100% 13px no-repeat, repeating-linear-gradient(90deg, transparent 0 54px, var(--luz) 54px 56.5px, transparent 56.5px 91px) 0 100% / 100% 17px no-repeat, linear-gradient(to top, var(--papel) 18px, transparent);
+}
+[data-aparencia=penumbra] {
+  color-scheme: dark; --texto: 'Segoe UI', system-ui, sans-serif;
+  --papel: #0F0F17; --tinta: #E9E4DA; --lapis: #B5B1BA; --vazio: #35353F; --luz: #A9C1FF; --na-luz: #0D0D15; --perda: #FFB09C; --na-perda: #0D0D15;
+  --chao: #0A0A11; --campo: #1C1C27; --no-chao: #F5F2EC; --apagado: #BDBAC4; --luz-chao: #A9C1FF; --perda-chao: #FFB09C; --acao: #DCE6FF; --na-acao: #0D0D15;
+  --porta: linear-gradient(to top, color-mix(in srgb, var(--luz) 30%, transparent), transparent 24px), linear-gradient(to top, #241D25 14px, transparent);
+}
+:root { --corpo: clamp(1.1875rem, .95rem + .3vw, 1.375rem); --largura: calc(var(--corpo) * 35); --lado: 16rem; --vao: 5.25rem; --topo: 6rem; --pe: 8.5rem; --dados: 400 clamp(1rem, .875rem + .15vw, 1.125rem)/1.45 'Segoe UI', system-ui, sans-serif }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { scroll-padding: calc(var(--topo) + 1rem) 0 calc(var(--pe) + 2rem) }
+[data-aparencia=penumbra] body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(90rem 30rem at 50% 100%, #2A2027, transparent 75%) }
+body { background: var(--papel); color: var(--tinta); font: 400 var(--corpo)/1.65 var(--texto); font-variant-numeric: lining-nums }
+button { min-height: 2.75rem; font: var(--dados); color: inherit; background: none; border: 0; cursor: pointer }
+ul { list-style: none }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid var(--luz); outline-offset: 3px }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+/* A ficha: em cima na janela estreita, ao lado da história na larga. */
+#ficha, main, #f { padding-inline: max(1.25rem, calc((100% - var(--largura)) / 2)) }
+#ficha { position: fixed; inset: 0 0 auto; z-index: 1; max-height: 45vh; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; padding-block: .625rem; background: var(--papel); border-bottom: 1px solid var(--vazio); font: var(--dados) }
+#luta { flex-basis: 100% }
+#luta h2 { font: 700 1.125em/1.4 var(--texto); color: var(--perda) }
+#luta ul { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 0 .75rem }
+#luta .vida { display: contents }
+.vida { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: 0 .75rem }
+.vida > :first-child { font-weight: 600; overflow-wrap: anywhere }
+.vida b { font-size: 1.25em }
+.vida.pouca b { color: var(--perda) }
+/* Um risco vale um ponto de vida, na mesma medida para todos. Se não couberem riscos, a barra fica lisa. */
+.barra { --passo: calc(100% / var(--m)); --riscos: repeating-linear-gradient(90deg, #000 0 calc(var(--passo) - clamp(0px, (var(--passo) - 4px) * 99, 2px)), transparent 0 var(--passo)); width: calc(clamp(5rem, 20vw, 9rem) * var(--m) / var(--maior)); height: .75rem; align-self: center;
+  background: linear-gradient(var(--luz) 0 0) 0 0 / calc(var(--passo) * var(--v)) 100% no-repeat var(--vazio); -webkit-mask: var(--riscos); mask: var(--riscos) }
+.contra { --luz: var(--perda); --na-luz: var(--na-perda) }
+summary { cursor: pointer }
+#bolsa[open] { flex-basis: 100% }
+#bolsa li { display: inline-block; margin-right: .3em; color: var(--lapis) }
+#bolsa li:not(:last-child)::after { content: ' ·' }
+
+/* A história */
+main { padding-block: calc(var(--topo) + 2rem) calc(var(--pe) + 3.5rem) }
+main p { overflow-wrap: anywhere; white-space: pre-line }
+.mestre p { text-wrap: pretty }
+.mestre p + p { margin-top: .85em }
+.mestre:first-child > :first-child::first-letter { float: left; margin: .09em .1em 0 0; font: 700 3.5em/.8 var(--texto); color: var(--luz) }
+.voce { margin-block: 2.75rem 1.25rem; padding-left: 1rem; border-left: 4px solid var(--luz); font-style: italic }
+.lances { display: grid; gap: .75rem; margin-block: 1.25rem; font: var(--dados); color: var(--lapis) }
+.lances strong { font-weight: 700 }
+.lances strong:not(.perda) { color: var(--tinta) }
+.lance { display: grid; grid-template-columns: 2.75rem 1fr; gap: .875rem; align-items: center }
+/* Dado cheio deu certo, vazado não deu. A cor diz de que lado ele veio. */
+.dado { position: relative; z-index: 0; display: grid; place-items: center; height: 3rem; font-size: 1.25rem; font-weight: 700; color: var(--na-luz) }
+.dado::before, .dado::after { content: ''; position: absolute; z-index: -1; inset: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--luz) }
+.dado::after { inset: 3px }
+.falhou .dado { color: var(--luz) }
+.falhou .dado::after { background: var(--papel) }
+.resumo { display: flex; flex-wrap: wrap; gap: .125rem 1.5rem; margin-top: 1.25rem; font: var(--dados); font-weight: 700 }
+.perda { color: var(--perda) }
+.chegou > :not(.voce) { animation: chegar .6s ease-out both }
+.chegou > .lances ~ * { animation-delay: .4s }
+@keyframes chegar { from { opacity: 0; transform: translateY(.5rem) } }
+#dormiu { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 4px solid var(--luz) }
+#volta { margin-top: 1rem; text-decoration: underline; text-underline-offset: 4px; color: var(--lapis) }
+#volta:hover { color: var(--tinta) }
+
+/* A linha: acima dela está o mundo, abaixo está você. Enquanto o mestre pensa, a luz corre por baixo da porta. */
+#f { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template: "vez aparencia aparencia" auto "fala fala ir" auto / minmax(0, 1fr) auto auto; gap: .5rem 1rem; align-items: end; padding-block: .75rem 1rem; background: var(--chao); color: var(--no-chao) }
+#f::before { content: ''; position: absolute; inset: auto 0 100%; height: 40px; background: var(--porta); transform-origin: bottom; pointer-events: none }
+#f::after { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, #fff, transparent) -52% 0 / 34% 100% no-repeat var(--luz); pointer-events: none }
+[data-vez=mestre] #f::before { animation: respirar 3s ease-in-out infinite }
+[data-vez=mestre] #f::after { animation: correr 1.5s cubic-bezier(.45, 0, .55, 1) infinite }
+@keyframes respirar { 50% { transform: scaleY(1.6) } }
+@keyframes correr { to { background-position: 152% 0 } }
+#f :focus-visible { outline-color: var(--luz-chao) }
+.vez { grid-area: vez; align-self: center; display: flex; flex-wrap: wrap; gap: 0 .5rem; font: var(--dados) }
+#aviso, #ir, #volta { font-weight: 600 }
+.erro { color: var(--perda-chao) }
+#tempo, #dica { color: var(--apagado) }
+#dica { display: none }
+#fala { grid-area: fala; display: block; width: 100%; min-height: 4.75rem; max-height: 30vh; field-sizing: content; resize: none; padding: .625rem .875rem; font: 400 1.1875rem/1.45 var(--texto); color: inherit; background: var(--campo); border: 0; border-bottom: 2px solid var(--apagado); border-radius: 0 }
+#fala::placeholder { color: var(--apagado); opacity: 1 }
+[data-vez=mestre] #fala { border-color: transparent; box-shadow: none }
+[data-vez=mestre] #fala::placeholder { color: transparent }
+#fala:focus-visible { outline: 0; border-bottom-color: var(--luz-chao); box-shadow: 0 2px 0 var(--luz-chao) }
+#ir { grid-area: ir; min-height: 3rem; padding: 0 1.5rem; background: var(--acao); color: var(--na-acao) }
+#ir:disabled { background: var(--campo); color: var(--apagado); cursor: default }
+#aparencia { grid-area: aparencia; justify-self: end; color: var(--apagado); text-decoration: underline; text-underline-offset: 4px }
+#aparencia:hover { color: var(--no-chao) }
+
+@media (min-width: 66rem) {
+  html { scroll-padding-top: 1.5rem }
+  .mesa, #f { padding-inline: max(1.25rem, calc((100% - var(--lado) - var(--vao) - var(--largura)) / 2)) }
+  #ficha { inset: 0 auto auto; width: var(--lado); max-height: calc(100vh - var(--pe)); flex-flow: column; align-items: stretch; gap: 1.25rem; overflow-y: auto; padding: 3rem 0 2.5rem; border: 0; background: none }
+  #luta ul { display: block }
+  #luta .vida { display: grid; margin-top: .625rem }
+  .vida { grid-template-columns: 1fr auto }
+  .barra { grid-column: 1 / -1; width: calc(100% * var(--m) / var(--maior)) }
+  main { margin-left: calc(var(--lado) + var(--vao)); padding: 3rem 0 calc(var(--pe) + 3.5rem) }
+  .lance { margin-left: -3.625rem }
+  #f { grid-template: "aparencia vez vez" auto "aparencia fala ir" auto / calc(var(--lado) + var(--vao) - 1rem) minmax(0, 1fr) auto }
+  #aparencia { justify-self: start }
+  #aparencia::before { content: 'Mudar para ' }
+  #dica { display: block; margin-left: auto }
+}
+/* Janela baixa ou muito ampliada: a ficha rola junto, para sobrar lugar para a história. */
+@media (max-height: 30rem) and (max-width: 65.99rem) {
+  html { scroll-padding-top: 1rem }
+  #ficha { position: static; max-height: none }
+  main { padding-top: 2rem }
+  #fala { min-height: 3rem }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important } }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside id="ficha" aria-label="Ficha">
+    <p id="ensaio" hidden>ENSAIO: respostas de mentira.</p>
+    <div id="eu"></div>
+    <div id="luta" hidden><h2>Em luta</h2><ul></ul></div>
+    <p id="lugar"></p>
+    <p id="resto"></p>
+    <details id="bolsa"><summary></summary><ul></ul></details>
+  </aside>
+  <main>
+    <h1 class="so-leitor">Limiar</h1>
+    <div id="conversa"></div>
+    <p id="dormiu" hidden></p>
+    <button type="button" id="volta" hidden>Desfazer esta fala</button>
+  </main>
+</div>
+<form id="f" aria-label="Sua fala">
+  <p class="vez"><span id="aviso" role="status"></span><span id="tempo" aria-hidden="true"></span><span id="dica" hidden>Enter envia, Shift+Enter quebra a linha</span></p>
+  <textarea id="fala" rows="2" aria-label="O que você faz ou diz"></textarea>
+  <button id="ir">Enviar</button>
+  <button type="button" id="aparencia"></button>
+</form>
+<script>
+const ensaio = /*ENSAIO*/false
+const letras = 2000 // o servidor não aceita fala maior
+const $ = id => document.getElementById(id)
+const campo = $('fala')
+function el(tag, classe, ...dentro) {
+  const e = document.createElement(tag)
+  if (classe) e.className = classe
+  e.append(...dentro)
+  return e
+}
+
+let v = null // a partida, como o servidor a mostra
+let ocupado = false // o mestre está respondendo
+let relogio
+
+// A frase é guardada a cada letra e só é esquecida quando a partida mostra que ela valeu.
+let frase = { fala: '', enviada: 0 }
+try { frase = JSON.parse(localStorage.getItem('limiar-fala')) ?? frase } catch {}
+function guardar(fala, enviada = 0, sono = frase.sono) {
+  frase = { fala, enviada, n: v?.n, sono }
+  try { localStorage.setItem('limiar-fala', JSON.stringify(frase)) } catch {}
+}
+const valeu = () => frase.enviada > 0 && v?.n > frase.n && v.turnos.at(-1)?.j === frase.fala
+// Quem acabou de dormir deve parar. Quem abriu o programa outra vez, e com ele uma página sem memória, está voltando.
+const horaDeParar = () => v?.dormiu && frase.sono === v.n
+
+// ---- desenho: só o que vem do servidor
+function pessoa(linha, minha) {
+  const [, nome, vida, maximo] = linha.match(/^(.*): vida (\d+) de (\d+)$/) ?? []
+  if (!nome) return el('li', '', linha)
+  const barra = el('i', 'barra')
+  barra.style.cssText = '--v:' + vida + ';--m:' + maximo
+  const deLia = minha || nome.endsWith(', ao seu lado')
+  return el('li', 'vida' + (deLia ? '' : ' contra') + (minha && vida * 3 <= maximo ? ' pouca' : ''), el('span', '', nome), el('span', '', 'vida ', el('b', '', vida), ' de ' + maximo), barra)
+}
+
+function desenharFicha() {
+  const f = v.ficha
+  const luta = v.luta ?? []
+  const maximos = [f.vida, ...luta].map(l => Number(l.match(/\d+$/)?.[0] ?? 1))
+  $('ficha').style.setProperty('--maior', Math.max(...maximos))
+  $('eu').replaceChildren(el('ul', '', pessoa(f.nome + ': vida ' + f.vida, true)))
+  $('luta').hidden = !luta.length
+  $('luta').lastElementChild.replaceChildren(...luta.map(l => pessoa(l)))
+  $('lugar').textContent = f.lugar + ', ' + f.hora
+  $('resto').textContent = 'Defesa\u00a0' + f.defesa + ' · Fôlego\u00a0' + f.folego + ' · Moedas\u00a0' + f.moedas
+  $('bolsa').firstElementChild.textContent = f.bolsa.length ? 'Bolsa (' + f.bolsa.length + ')' : 'Bolsa vazia'
+  $('bolsa').lastElementChild.replaceChildren(...f.bolsa.map(i => el('li', '', i)))
+}
+
+function prosa(texto) {
+  return el('div', 'mestre', ...texto.trim().split(/\n\s*\n/).map(par =>
+    el('p', '', ...par.replaceAll('**', '').split(/\*([^*]+)\*/).map((t, i) => (i % 2 ? el('em', '', t) : t)))))
+}
+
+const comAcento = { forca: 'força', constituicao: 'constituição', inteligencia: 'inteligência', persuasao: 'persuasão' }
+const formaDoLance = /^(.+?): d20 (?:(\d+)|(\d+) e (\d+) \((vantagem|desvantagem), vale (\d+)\)) ([+-] \d+ = -?\d+) contra (defesa )?(\d+)\. (SUCESSO|FALHA|ACERTO|ERRO)\.$/
+function lance(linha) {
+  const m = linha.match(formaDoLance)
+  if (!m) return null
+  const [, quem, dado, a, b, sorte, melhor, conta, defesa, contra, fim] = m
+  const certo = ['SUCESSO', 'ACERTO'].includes(fim)
+  // O motor diz SUCESSO e FALHA nos dados de quem joga, ACERTO e ERRO nos dos outros.
+  const meu = ['SUCESSO', 'FALHA'].includes(fim) || quem.includes(' (ao seu lado) ')
+  const palavra = / ataca\b/.test(quem) ? (certo ? 'acertou' : 'errou') : certo ? 'passou' : 'falhou'
+  const nome = quem.replace(' (ao seu lado) ', ', ao seu lado, ').replace(/\b(forca|constituicao|inteligencia|persuasao)\b/, p => comAcento[p])
+  const face = dado ?? melhor
+  const e = el('div', '', el('p', '', el('strong', '', nome + ': ' + palavra + '.'), ' ' + face + ' ' + conta + ', precisava de ' + contra + (defesa ? ', a sua defesa' : '') + '.' +
+    (sorte ? ' Com ' + sorte + ': saíram ' + a + ' e ' + b + '.' : '')))
+  const d = el('span', 'dado', face)
+  d.setAttribute('aria-hidden', 'true')
+  return el('li', 'lance' + (certo ? '' : ' falhou') + (meu ? '' : ' contra'), d, e)
+}
+
+function lances(linhas) {
+  const ul = el('ul', 'lances')
+  for (const linha of linhas) {
+    const novo = lance(linha)
+    const antes = ul.lastElementChild
+    const texto = linha.replace(/PV (\d+)\/(\d+)/g, 'vida $1 de $2').replace(/\((\d+)\/(\d+)\)/g, '($1 de $2)').replace(/(\d+) PV/g, '$1 de vida')
+    // Cair e sair da luta saltam à vista. O resto fica junto do dado que o causou.
+    const partes = /^DERROTA\. /.test(linha) ? [el('strong', 'perda', 'Derrota.'), texto.slice(8)] : [/ fora da luta\b/.test(linha) ? el('strong', '', texto) : texto]
+    if (novo) ul.append(novo)
+    else if (partes.length === 1 && antes?.matches('.lance')) antes.lastElementChild.append(el('p', '', ...partes))
+    else ul.append(el('li', '', ...partes))
+  }
+  return ul
+}
+
+// O motor junta o antes e o depois numa linha só: “vida 12 → 10 de 12 · moedas 8 → 10 · dia 1, 08:10”.
+const eResumo = linha => /^(vida \d|moedas \d|[+−]\d|dia \d)/.test(linha)
+function resumo(linha) {
+  return el('p', 'resumo', ...linha.split(' · ').map(t => {
+    const [, antes, depois] = t.match(/^vida (\d+) → (\d+)/) ?? []
+    return el('span', Number(depois) < Number(antes) ? 'perda' : '', /^dia /.test(t) ? 'Agora é ' + t : t[0].toUpperCase() + t.slice(1))
+  }))
+}
+
+const fala = texto => el('p', 'voce', el('span', 'so-leitor', 'Você: '), texto)
+// Na ordem da mesa: o que você disse, o que os dados decidiram, o que aconteceu e o que mudou.
+function turno({ j, m, numeros = [] }) {
+  const dados = numeros.filter(l => !eResumo(l))
+  return [fala(j), ...(dados.length ? [lances(dados)] : []), prosa(m), ...numeros.filter(eResumo).map(resumo)]
+}
+// Só mexe no que mudou: quem está relendo ou marcando um trecho não perde o lugar.
+function desenharConversa() {
+  const c = $('conversa')
+  const abrindo = !c.children.length
+  if (abrindo) c.append(prosa(v.abertura))
+  const novos = v.turnos.map(t => JSON.stringify(t))
+  const velhos = [...c.children].slice(1)
+  let iguais = 0
+  while (iguais < Math.min(velhos.length, novos.length) && velhos[iguais].conteudo === novos[iguais]) iguais++
+  for (const e of velhos.slice(iguais)) e.remove()
+  for (const [i, t] of v.turnos.entries()) {
+    if (i < iguais) continue
+    const e = el('article', abrindo ? '' : 'chegou', ...turno(t))
+    e.conteudo = novos[i]
+    c.append(e)
+  }
+  // O leitor de tela lê só o que chega depois de a página abrir.
+  c.setAttribute('aria-live', 'polite')
+  $('dormiu').hidden = !v.dormiu
+  const { nome } = v.ficha
+  $('dormiu').textContent = horaDeParar() ? nome + ' dormiu, e esta parte acaba aqui. A partida está salva: pare agora e volte amanhã, com o mesmo comando.' :
+    'A parte anterior acabou aqui, com ' + nome + ' dormindo. Para começar a próxima, escreva o que ' + nome + ' faz ao acordar.'
+}
+
+function desenhar() {
+  if (!v) return
+  desenharFicha()
+  desenharConversa()
+}
+function ajustar() {
+  document.body.dataset.vez = ocupado ? 'mestre' : 'jogador'
+  document.title = (ocupado ? 'O mestre está pensando' : 'Sua vez') + ' · Limiar'
+  campo.readOnly = ocupado
+  $('ir').disabled = ocupado || !v
+  $('volta').hidden = ocupado || !v?.podeDesfazer
+  campo.placeholder = horaDeParar() ? 'Para seguir mesmo assim, escreva aqui.' : 'O que você faz ou diz?'
+}
+function avisar(texto, erro = false) {
+  if ($('aviso').textContent !== texto) $('aviso').textContent = texto
+  $('aviso').classList.toggle('erro', erro)
+  $('dica').hidden = texto !== 'Sua vez.'
+}
+
+const parado = matchMedia('(prefers-reduced-motion: reduce)')
+const jeito = () => (parado.matches ? 'auto' : 'smooth')
+const ultima = () => $('conversa').lastElementChild
+const rolar = (behavior = 'auto') => ultima()?.scrollIntoView({ block: 'start', behavior })
+const naTela = e => e.getBoundingClientRect().bottom > 0 && e.getBoundingClientRect().top < innerHeight - $('f').offsetHeight
+
+// ---- conversa com o servidor
+async function pedir(rota, corpo) {
+  const r = await fetch(location.pathname + rota, corpo && { method: 'POST', body: JSON.stringify({ n: v.n, ...corpo }) })
+  return { ...await r.json(), codigo: r.status }
+}
+async function acompanhar() {
+  while ((v = await pedir('/estado')).ocupado) await new Promise(r => setTimeout(r, 2000))
+}
+// Devolve o erro, se houve. Sem a partida na resposta, ou sem resposta, pergunta à partida como ela ficou.
+async function mandar(rota, corpo) {
+  try {
+    const r = await pedir(rota, corpo)
+    if (r.turnos) v = r
+    else await acompanhar()
+    if (r.codigo !== 409) return r.erro
+    return r.turnos ? 'A partida andou em outra aba, e esta página foi atualizada. Confira antes de mandar de novo.' : 'O mestre estava respondendo a outra fala. Confira antes de mandar de novo.'
+  } catch {
+    try {
+      await acompanhar()
+      return 'A resposta não chegou a esta página. Pode mandar de novo.'
+    } catch {
+      return 'O programa não respondeu. Confira se a janela do PowerShell continua aberta. Se ela fechou, abra o jogo de novo e copie sua frase para a página nova.'
+    }
+  }
+}
+
+// ---- a vez de cada um
+function esperar() {
+  ocupado = true
+  const desde = frase.enviada || Date.now()
+  if (frase.enviada) {
+    campo.value = ''
+    $('conversa').append(el('article', '', fala(frase.fala)))
+  }
+  const contar = () => {
+    const s = Math.max(0, Math.round((Date.now() - desde) / 1000))
+    avisar('O mestre está pensando.' + (s < 30 ? '' : ' Está demorando mais que o normal, mas sua frase está guardada.'))
+    $('tempo').textContent = s + ' s'
+  }
+  contar()
+  relogio = setInterval(contar, 1000)
+  ajustar()
+}
+function concluir(erro) {
+  ocupado = false
+  clearInterval(relogio)
+  $('tempo').textContent = ''
+  const jogou = valeu()
+  if (jogou) guardar('', 0, v.dormiu ? v.n : 0)
+  else if (frase.enviada) {
+    campo.value = frase.fala
+    if (v) guardar(frase.fala)
+  }
+  // Quem subiu para reler continua onde está.
+  const lendoAqui = !ultima() || naTela(ultima())
+  desenhar()
+  ajustar()
+  if (lendoAqui) rolar(jogou ? jeito() : 'auto')
+  if (erro && !jogou) avisar(erro, true)
+  else avisar(!lendoAqui ? 'O mestre respondeu. A resposta está mais abaixo.' : horaDeParar() ? 'Esta parte acabou. Pare agora e volte amanhã.' : 'Sua vez.')
+}
+
+async function falar() {
+  const texto = campo.value.trim()
+  campo.focus({ preventScroll: true })
+  if (ocupado || !v || !texto) return
+  if (texto.length > letras) return avisar('Sua fala tem ' + texto.length + ' letras, e cabem ' + letras + '. Nada foi enviado.', true)
+  guardar(texto, Date.now())
+  esperar()
+  rolar()
+  concluir(await mandar('/fala', { fala: texto }))
+}
+async function voltar() {
+  if (ocupado) return
+  ocupado = true
+  const antes = v.turnos
+  const erro = await mandar('/desfazer', {})
+  const voltou = v.turnos.length < antes.length
+  if (voltou) {
+    // O que já estava escrito fica, abaixo da fala que voltou.
+    campo.value = [antes.at(-1).j, campo.value.trim()].filter(Boolean).join('\n\n')
+    guardar(campo.value)
+  }
+  concluir(voltou ? '' : erro)
+  if (voltou) avisar('Sua última fala voltou para o campo. O mesmo teste dá o mesmo dado.')
+  campo.focus({ preventScroll: true })
+}
+async function abrir() {
+  campo.value = frase.fala
+  campo.focus({ preventScroll: true })
+  try {
+    v = await pedir('/estado')
+    desenhar()
+    rolar()
+    if (v.ocupado) {
+      esperar()
+      rolar()
+      await acompanhar()
+    }
+    concluir(frase.enviada ? 'O mestre não respondeu, e nada mudou na partida. Sua frase voltou para o campo.' : '')
+  } catch {
+    concluir('Não consegui abrir a partida. Confira a janela do PowerShell e recarregue a página.')
+  }
+}
+
+const outra = () => (raiz.dataset.aparencia === 'gravura' ? 'Penumbra' : 'Gravura')
+function nomearTroca() {
+  $('aparencia').textContent = outra()
+  $('aparencia').setAttribute('aria-label', 'Mudar para ' + outra())
+}
+// A letra muda, o texto se ajeita, e quem lê continua na mesma linha.
+$('aparencia').onclick = () => {
+  const noFim = innerHeight + scrollY >= raiz.scrollHeight - 2
+  const topo = parseFloat(getComputedStyle(raiz).scrollPaddingTop)
+  const lendo = [...document.querySelectorAll('main p')].find(p => p.getBoundingClientRect().bottom > topo)
+  const antes = lendo?.getBoundingClientRect().top
+  vestir(outra().toLowerCase())
+  nomearTroca()
+  if (noFim) scrollTo(0, raiz.scrollHeight)
+  else if (lendo) scrollBy(0, lendo.getBoundingClientRect().top - antes)
+}
+$('f').onsubmit = e => { e.preventDefault(); falar() }
+$('volta').onclick = e => { if (e.detail < 2) voltar() } // clique duplo volta uma fala só
+campo.oninput = () => guardar(campo.value)
+campo.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); falar() }
+  if (e.key === 'PageUp' || e.key === 'PageDown') {
+    e.preventDefault()
+    scrollBy({ top: (e.key === 'PageUp' ? -.8 : .8) * (innerHeight - $('f').offsetHeight), behavior: jeito() })
+  }
+}
+// O pé cresce com a frase, e a ficha com a luta. A história acompanha, sem linha escondida.
+const medir = new ResizeObserver(() => {
+  const pe = $('f').offsetHeight
+  const cresceu = pe - (parseFloat(raiz.style.getPropertyValue('--pe')) || pe)
+  raiz.style.setProperty('--pe', pe + 'px')
+  raiz.style.setProperty('--topo', $('ficha').offsetHeight + 'px')
+  if (cresceu > 0) scrollBy(0, cresceu)
+})
+medir.observe($('f'))
+medir.observe($('ficha'))
+
+history.scrollRestoration = 'manual'
+$('ensaio').hidden = !ensaio
+$('bolsa').open = matchMedia('(min-width: 66rem)').matches
+nomearTroca()
+ajustar()
+abrir()
+</script>
+</body>
+</html>
