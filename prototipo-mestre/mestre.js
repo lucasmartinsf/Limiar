@@ -9,19 +9,18 @@ const proibidos = ['nova', 'validar', 'fechar', 'registro', 'conferir', 'desfaze
 const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O jogador controla só a protagonista. Você conduz o mundo, as outras pessoas e as consequências.
 
 # Quem manda em quê
-- O motor é dono de dados, vida, moedas, itens, lugares, hora e do que cada pessoa ficou sabendo. Você só muda isso pela ferramenta \`motor\`. Escrever na narração não muda nada.
-- Você decide o que cabe na cena, quem reage e como.
-- Chame o motor ANTES de narrar e narre o que ele respondeu. Se o dado falhou, a ação falhou. Se vier RECUSADO, nada mudou: escolha outro comando ou resolva dentro da cena, sem citar o motor.
-- Não escreva números de regra na narração (dado, vida, dano, saldo, hora). O programa mostra os números ao jogador, separados do seu texto.
-- Entregue a narração sempre pela ferramenta \`narrar\`, sozinha, depois de ver as respostas do motor. O que alguém descobriu e você não declarar ali fica esquecido para sempre.
+- O motor é dono de dados, vida, moedas, itens, lugares e hora. Você só muda isso pela ferramenta \`motor\`, ANTES de narrar. Escrever na narração não muda nada.
+- Narre o que ele respondeu. Se o dado falhou, a ação falhou. Se vier RECUSADO, nada mudou: escolha outro comando ou resolva dentro da cena, sem citar o motor.
+- Não escreva números de regra na narração (dado, vida, dano, saldo, hora). O programa os mostra ao jogador.
+- O que você não declarar em \`narrar\` fica esquecido para sempre.
 
 # Como conduzir
 1. Toda ação descrita pelo jogador muda alguma coisa, mesmo a que ninguém previu. Nunca responda que não dá.
 2. Faça o que o jogador pediu, nem mais nem menos. Não gaste, ataque ou decida nada que ele não pediu. Pare onde ele parou: quem corre até a porta chega à porta, e quem entra ou sai é ele, na próxima fala.
 3. A protagonista é só do jogador: não invente falas, pensamentos, sentimentos, decisões nem gestos dela além do que ele escreveu.
-4. Cada pessoa só usa o que está em "sabe", o que "soube na partida" ou o que viu nesta cena. O que está em "NÃO sabe" ela não diz, nem dá a entender, a menos que apareça também em "soube na partida", que é mais recente. Quem "acredita, errado" defende aquilo de boa-fé. Quem o estado põe em "Longe daqui" não aparece nem fala, a menos que você traga a pessoa com \`levar\`.
+4. Cada pessoa só usa o que está em "sabe" ou "soube na partida", o que vê nesta cena e as cenas passadas em que estava, marcadas com \`ali:\` em [O QUE JÁ ACONTECEU]. O que está em "NÃO sabe" ela não diz, nem dá a entender, a menos que tenha aprendido assim. Quem "acredita, errado" defende aquilo de boa-fé. Quem o estado põe em "Longe daqui" não aparece nem fala, a menos que você traga a pessoa com \`levar\`.
 5. Role quando o resultado for incerto e a falha também render cena. Conversa que toca no que move a pessoa funciona sem dado. Falha nunca tranca a história: custa tempo, confiança ou pele.
-6. Quem aparece no estado com “cujo NOME a protagonista não ouviu” é chamado pela descrição dada ali. O nome só entra no texto quando alguém o diz em voz alta na cena, e aí vai em \`nomes_ouvidos\`.
+6. Quem aparece no estado com “cujo NOME a protagonista não ouviu” é chamado pela descrição dada ali. Alguém pode dizer o nome em voz alta; fora das falas, ele só entra depois que a protagonista souber de quem é, e aí vai em \`reconheceu\`.
 7. Se o jogador perguntar algo ou disser que não entendeu, responda de forma clara, de preferência pela boca de alguém da cena.
 
 # Como escrever
@@ -63,16 +62,11 @@ const ferramentas = [
     parameters: objeto({
       narracao: texto('O texto que o jogador lê.'),
       onde: texto('id do lugar onde a protagonista está quando este texto termina.'),
-      presentes: lista('ids das pessoas que estão com a protagonista quando este texto termina. Quem ela só vê ou ouve de longe não entra. [] se ninguém.', { type: 'string' }),
-      descobertas: lista('Fatos do estado, marcados como SEGREDO, que este texto contou ou mostrou, no todo ou em parte. [] se nenhum.',
-        objeto({ fato: texto('id do fato'), ouviram: lista('ids das outras pessoas presentes que também ficaram sabendo', { type: 'string' }) })),
-      aprenderam: lista('Outras coisas que as pessoas da cena ficaram sabendo agora, inclusive sobre a protagonista. [] se nada.',
-        objeto({ pessoa: texto('id'), oque: texto('uma frase curta') })),
-      nomes_ouvidos: lista('ids das pessoas cujo nome a protagonista ouviu agora pela primeira vez. [] se nenhuma.', { type: 'string' }),
-      reconheceu: lista('ids das pessoas que a protagonista agora sabe quem são: viu a pessoa, ouviu o nome e ligou um ao outro. Se o nome foi só citado e ela não sabe de quem é, deixe de fora. [] se nenhuma.', { type: 'string' }),
+      presentes: lista('ids das pessoas que estão com a protagonista quando este texto termina, e que viram e ouviram a cena. Quem ela só vê ou ouve de longe não entra. [] se ninguém.', { type: 'string' }),
+      reconheceu: lista('ids de quem a protagonista agora conhece pelo nome: ouviu o nome e sabe de quem é. Nome só citado não conta. [] se ninguém.', { type: 'string' }),
+      descobertas: lista('ids dos fatos marcados como SEGREDO que este texto contou ou mostrou, no todo ou em parte. [] se nenhum.', { type: 'string' }),
       combinados: lista('Promessas ou combinações feitas agora. [] se nenhuma.', { type: 'string' }),
-      itens_mudaram: { type: 'boolean', description: 'true se neste texto a protagonista ganhou, perdeu, pagou ou recebeu item ou moeda.' },
-      diario: texto('Uma frase com o que aconteceu nesta cena, para você lembrar dias depois.')
+      diario: texto('Uma frase com o que aconteceu nesta cena, para você e para quem estava nela lembrar dias depois.')
     }) } }
 ]
 
@@ -204,13 +198,17 @@ function trechoRepetido(texto, recentes) {
   return null
 }
 
+// Vale o id ou o nome, com ou sem acento: um nome não pode desligar a conferência em silêncio.
+const achar = (itens, t) => itens.find(x => x.id === t) ?? itens.find(x => [x.nome, x.visto].some(y => y && semAcento(y) === semAcento(t)))
+const presentesDe = (s, n) => new Set(n.presentes.map(t => achar(s.pessoas, t)?.id))
+
 // O programa confere a narração antes de mostrar. Só aponta o que dá para ver sem outra IA.
 const comMotor = /(?<!\p{L})(pego|entrego|devolvo|dou(?! uma? (?:olhad|passo|volta|ris|sorris|abraç|beij|tempo|suspir))|pago|compro|vendo|bebo|uso(?! a cabeça)|ataco|golpeio|bato(?! (?:à|na|a|de leve na) porta)|empurro|agarro|pulo(?! de alegria)|salto|escalo|arrombo|roubo|durmo|descanso|vou dormir)(?!\p{L})/iu
 function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes = [], agiu = true }) {
   const s = partida.estado
   const avisos = []
   const fatos = partida.historia.fatos ?? []
-  const declarados = new Set(n.descobertas.map(d => d.fato))
+  const declarados = new Set(n.descobertas)
   const ditas = raizes(n.narracao)
   // Nome de quem está na história aparece em toda cena, então não indica segredo contado.
   const nomes = raizes(lutadores(partida).map(x => x.nome).join(' '))
@@ -220,25 +218,21 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
     const iguais = alvo.filter(p => ditas.has(p) && !nomes.has(p)).length
     if (iguais >= 3 && iguais / alvo.length >= 0.35) avisos.push('O texto parece contar o fato ' + f.id + ' (' + f.texto + ') Se contou, no todo ou em parte, declare em descobertas. Se não contou, deixe como está.')
   }
-  for (const d of declarados) if (!fatos.some(f => f.id === d)) avisos.push('Não existe o fato "' + d + '". Use os ids do estado, ou ponha em aprenderam.')
+  for (const d of declarados) if (!fatos.some(f => f.id === d)) avisos.push('Não existe o fato "' + d + '". Use os ids do estado, ou tire de descobertas.')
+  const foraDasFalas = semFalas(n.narracao)
   for (const x of lutadores(partida)) {
-    if (!x.visto || n.nomes_ouvidos.includes(x.id)) continue
+    if (!x.visto || n.reconheceu.includes(x.id)) continue
     const nome = x.nome.split(/\s+/).filter(p => /^\p{Lu}\p{L}{2,}/u.test(p) && !['Dona', 'Seu', 'Dom', 'Frei', 'Mestre'].includes(p))
-      .find(p => temPalavra(n.narracao, p) && !temPalavra(fala, p) && !temPalavra(x.visto, p))
-    // Nome dentro de uma fala foi dito em voz alta: o programa mesmo registra.
-    if (nome && !temPalavra(semFalas(n.narracao), nome)) { n.nomes_ouvidos.push(x.id); continue }
-    if (nome) avisos.push('A protagonista ainda não ouviu o nome ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em nomes_ouvidos se alguém disse o nome em voz alta ou ela o leu.')
+      .find(p => temPalavra(foraDasFalas, p) && !temPalavra(fala, p) && !temPalavra(x.visto, p))
+    // Nome dentro de uma fala foi só citado: não diz de quem é, e o motor continua com a descrição.
+    if (nome) avisos.push('A protagonista ainda não sabe quem é ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em reconheceu, se ela já ouviu o nome e sabe de quem é.')
   }
   // O mestre declara onde a cena termina e quem está nela. O motor tem as duas respostas, e a ficha mostra a dele.
   const lugar = id => s.lugares.find(l => l.id === id)?.nome ?? id
-  // Vale o id ou o nome, com ou sem acento: um nome não pode desligar a conferência em silêncio.
-  const achar = (itens, t) => itens.find(x => x.id === t) ?? itens.find(x => [x.nome, x.visto].some(y => y && semAcento(y) === semAcento(t)))
   const fim = achar(s.lugares, n.onde)?.id ?? s.local
   const outroLugar = fim !== s.local
-  const presentes = new Set(n.presentes.map(t => achar(s.pessoas, t)?.id))
-  // Quem ficou sabendo de algo sem estar entre os presentes ouviu de longe. Sem a lista, vale a dúvida, menos para quem ficou no lugar de onde ela saiu.
-  const souberam = new Set([...n.aprenderam.map(a => a.pessoa), ...n.descobertas.flatMap(d => d.ouviram)])
-  const fora = s.pessoas.filter(x => x.local !== fim && (n.presentes.length ? presentes.has(x.id) : souberam.has(x.id) && x.local !== antes.local))
+  const presentes = presentesDe(s, n)
+  const fora = s.pessoas.filter(x => x.local !== fim && presentes.has(x.id))
   const trazer = fora.map(x => 'levar ' + x.id + ' ' + fim).join(' · ')
   if (outroLugar) avisos.push('O texto termina em ' + lugar(fim) + ', mas no motor a protagonista está em ' + lugar(s.local) + '. Se ela foi até lá, mande antes de narrar: ' + ['mover ' + fim, trazer].filter(Boolean).join(' · ') + '. Se não foi, termine o texto em ' + lugar(s.local) + '.')
   else if (fora.length) avisos.push('Você pôs na cena quem o motor tem em outro lugar: ' + fora.map(x => (x.visto ?? x.nome) + ' em ' + lugar(x.local)).join(', ') + '. A protagonista está em ' + lugar(fim) + '. Se vieram, mande ' + trazer + '. Se foi ela que foi até lá, mande mover ' + fora[0].local + '. Se não, tire do texto. Se só viu ou ouviu de longe, deixe como está e tire de presentes.')
@@ -275,8 +269,6 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
   // Texto que conta uma ação sem o motor ter resolvido nada é o erro que o jogador não teria como perceber.
   if (!agiu && s.combate) avisos.push('Há uma luta em andamento, e você não mandou nada ao motor nesta fala. Se o jogador agiu, mande a ação antes de narrar. Se ele só falou ou perguntou, deixe como está.')
   else if (!agiu && comMotor.test(fala)) avisos.push('O jogador descreveu uma ação, e você não mandou nada ao motor. Se ela mexe com item, moeda, vida, hora ou lugar, ou se tem risco, mande antes de narrar. Se não, deixe como está.')
-  const posse = e => JSON.stringify([e.p.moedas, e.p.bolsa, e.onde])
-  if (n.itens_mudaram && posse(antes) === posse(s)) avisos.push('Você disse que item ou moeda mudou de mãos, mas o motor não registrou nada. Chame o motor (pegar, entregar, usar, moedas, comprar) antes de narrar, ou tire isso do texto.')
   return avisos
 }
 
@@ -285,13 +277,12 @@ function lerNarracao(argumentos) {
   try { n = JSON.parse(argumentos) } catch { return null }
   if (typeof n?.narracao !== 'string' || !n.narracao.trim()) return null
   const textos = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()) : []
-  const objetos = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []
   return {
     narracao: n.narracao.trim(),
     onde: typeof n.onde === 'string' ? n.onde.trim() : '', presentes: textos(n.presentes),
-    descobertas: objetos(n.descobertas).filter(d => typeof d.fato === 'string').map(d => ({ fato: d.fato, ouviram: textos(d.ouviram) })),
-    aprenderam: objetos(n.aprenderam).filter(a => typeof a.pessoa === 'string' && typeof a.oque === 'string' && a.oque.trim()),
-    nomes_ouvidos: textos(n.nomes_ouvidos), reconheceu: textos(n.reconheceu), combinados: textos(n.combinados), itens_mudaram: n.itens_mudaram === true,
+    reconheceu: textos(n.reconheceu), combinados: textos(n.combinados),
+    // Modelo que manda o fato dentro de um objeto quis dizer o mesmo.
+    descobertas: textos(Array.isArray(n.descobertas) ? n.descobertas.map(d => d?.fato ?? d) : []),
     diario: typeof n.diario === 'string' ? n.diario.trim() : ''
   }
 }
@@ -319,15 +310,16 @@ function limpar(r) {
 // O declarado vira comando do motor, para entrar no registro e poder ser desfeito e conferido.
 function gravarNarracao(partida, n) {
   const comando = (tipo, ...args) => passo(partida, { tipo, args, op: {} }, null)
-  for (const d of n.descobertas) {
-    if (!(partida.historia.fatos ?? []).some(f => f.id === d.fato)) continue
-    if (!partida.estado.revelados.includes(d.fato)) comando('revelar', d.fato)
-    for (const id of new Set(d.ouviram)) if (lutadores(partida).some(x => x.id === id)) comando('soube', id, d.fato)
+  // Quem está na cena viu e ouviu: o programa anota por cada um, em vez de pedir a lista ao mestre.
+  const ali = partida.estado.pessoas.filter(x => x.local === partida.estado.local && presentesDe(partida.estado, n).has(x.id)).map(x => x.id)
+  for (const f of new Set(n.descobertas)) {
+    if (!(partida.historia.fatos ?? []).some(y => y.id === f)) continue
+    if (!partida.estado.revelados.includes(f)) comando('revelar', f)
+    for (const id of ali) comando('soube', id, f)
   }
-  for (const a of n.aprenderam) if (lutadores(partida).some(x => x.id === a.pessoa)) comando('soube', a.pessoa, a.oque)
-  for (const id of new Set(n.nomes_ouvidos)) if (lutadores(partida).some(x => x.id === id && x.visto)) comando('conhecer', id)
+  for (const id of new Set(n.reconheceu)) if (lutadores(partida).some(x => x.id === id && x.visto)) comando('conhecer', id)
   for (const t of n.combinados) comando('lembrar', t)
-  if (n.diario) comando('diario', n.diario)
+  if (n.diario) comando('diario', n.diario + (ali.length ? ' [ali: ' + ali.join(', ') + ']' : ''))
 }
 
 // Quem diz que segue, leva, entra, sai ou volta já pediu para mudar de lugar, mesmo sem dizer o nome dele.

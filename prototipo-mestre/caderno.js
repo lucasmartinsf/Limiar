@@ -119,6 +119,8 @@ function montar(p) {
     for (const x of [...s.pessoas, ...s.inimigos]) {
       const partes = proprios(x.nome)
       if (nomeOuvido(x) || !partes.some(n => temPalavra(t, n))) continue
+      // Nome só citado numa fala: tanto ele quanto a descrição no lugar dele poderiam dizer de quem é.
+      if (partes.some(n => temPalavra(lido, n))) return null
       const troca = x.visto ?? original(x)
       if (!troca || !frases(lido).some(f => descreve(f, troca))) return null
       t = t.replaceAll(x.nome, troca)
