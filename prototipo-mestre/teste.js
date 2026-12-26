@@ -399,3 +399,25 @@ test('quem perdeu a arma ataca de mãos vazias, e o texto que a devolve volta ao
   lutar(partida, 'pegar lanca')
   assert.doesNotMatch(cena(partida).join(), /undefined/)
 })
+
+test('relatório conta sem mostrar nada da história', async () => {
+  const { relatar, escrever, suspeitas } = require('./relatorio')
+  const p = criarPartida(aventura, semente)
+  let minuto = 0
+  const jogar = (...r) => jogarFala({ p, aventura, fala: 'Tento', agora: () => new Date(Date.UTC(2026, 0, 1, 0, minuto)).toISOString(), pedir: roteiro(...r).pedir })
+  await jogar(motor('improvisar "elogia" --efeito atitude --alvo nina --com persuasao --risco atitude'), fala('Nina ri.'))
+  minuto = 10
+  await jogar(fala('Otto ri.'), fala('Otto ri.'))
+  minuto = 100
+  await jogar(motor('combate otto --perto'), fala('A luta começa.'))
+  await jogar(motor('moedas +1 "x"'), fala('Tilinta.', { itens_mudaram: true }))
+  desfazer(p)
+  p.caixa.itens.push({ custo: 0.002, reserva: 0.004, status: 'ok' }, { custo: null, reserva: 0.004, status: 'TEMPO' })
+  const r = relatar(p)
+  assert.deepEqual([r.falas, r.desfeitas, r.sessoes, Math.round(r.minutos), r.lutas, r.testes], [3, 1, 2, 10, 1, 1])
+  assert.equal(r.improvisos + r.falhasComConsequencia, 1)
+  assert.equal(r.gasto.toFixed(3), '0.006')
+  assert.deepEqual([r.avisosQueFicaram, r.falhasDeChamada, r.confere], [1, { TEMPO: 1 }, 'sim'])
+  assert.equal(suspeitas(p).length, 2)
+  for (const x of ['Otto', 'Nina', 'Exemplo', 'cais', 'Tento']) assert.ok(!escrever(r).toLowerCase().includes(x.toLowerCase()), x)
+})

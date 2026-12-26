@@ -38,6 +38,7 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 | `partida.js` | salvar, retomar, jogar uma fala e desfazer |
 | `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
 | `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
+| `relatorio.js` | contagens, tempos e custo de uma partida salva, sem mostrar a história. Com um segundo arquivo, grava em cópia fechada as falas com aviso, recusa ou desfeitas |
 | `empacotar.js` | junta tudo num arquivo só para rodar no PC do jogador |
 
 Aventura, cenas e partidas são privadas e ficam fora do repositório. A chave é digitada no PC do jogador, vai só para a OpenRouter e não é gravada.
