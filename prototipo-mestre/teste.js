@@ -39,7 +39,7 @@ test('separa textos entre aspas retas e curvas', () => {
 test('o mestre chama o motor, recebe o resultado e só então narra; os números vêm do motor', async () => {
   const partida = nova()
   const r = roteiro(motor('moedas +2 "aposta"', 'mover galpao'), fala('Ele paga. Você ganhou uma fortuna.', { itens_mudaram: true }))
-  const t = await turno(base({ partida, pedir: r.pedir }))
+  const t = await turno(base({ partida, fala: 'Vou ao galpão', pedir: r.pedir }))
   assert.equal(partida.estado.p.moedas, 10)
   assert.deepEqual(t.numeros, ['moedas 8 → 10 · dia 1, 08:10'])
   const segunda = r.vistas[1].mensagens
@@ -283,7 +283,7 @@ test('salvar, retomar e desfazer a fala inteira, com o mesmo dado depois', async
   desfazer(q)
   assert.equal(desfazer(q), false)
   assert.equal(vista(q).ficha.moedas, 8)
-  assert.throws(() => carregar(arquivo, { ...aventura, versao: 'v2' }), /outra versão/)
+  assert.throws(() => carregar(arquivo, { ...aventura, historia: { ...historia, titulo: 'Outra' } }), /outra aventura/)
   fs.writeFileSync(arquivo, 'lixo')
   assert.throws(() => carregar(arquivo, aventura), /não abriu/)
 })
@@ -346,4 +346,56 @@ test('a aventura fechada, com prefixo no nome, vira um arquivo que abre', () => 
   assert.deepEqual([a.mestre, a.abertura, a.titulo], ['Segredo.', 'Você chega.', 'Exemplo'])
   por('NÃO ABRA - mestre.mesa', fechar('x'.repeat(9 * 1024 + 1)))
   assert.throws(() => lerAventura(pasta), /9 KB/)
+})
+
+test('conserto no texto e capítulo novo não derrubam a partida salva', async () => {
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jogo-')), 'partida.mesa')
+  const p = criarPartida(aventura, semente)
+  const jogar = (q, a, ...r) => jogarFala({ p: q, aventura: a, fala: 'Vou', pedir: roteiro(...r).pedir })
+  await jogar(p, aventura, motor('moedas +2 "aposta"', 'atitude nina +1 "riu"'), fala('Boa.', { nomes_ouvidos: ['otto'], itens_mudaram: true }))
+  salvar(arquivo, p)
+
+  const soTexto = carregar(arquivo, { ...aventura, mestre: 'Texto corrigido.', versao: 'v2' })
+  assert.equal(soTexto.motor.registro.length, p.motor.registro.length)
+  assert.deepEqual(soTexto.motor.estado, p.motor.estado)
+
+  const maior = structuredClone(historia)
+  maior.lugares.push({ id: 'farol', nome: 'Farol', saidas: ['cais'] })
+  maior.lugares[0].saidas.push('farol')
+  maior.pessoas[0].sabe.push('o farol apagou')
+  maior.pessoas.push({ id: 'rui', nome: 'Rui', visto: 'o faroleiro', local: 'farol' })
+  maior.itens.push({ id: 'lente', nome: 'Lente', local: 'farol' })
+  maior.fatos.push({ id: 'luz', texto: 'O farol foi apagado de propósito.' })
+  const q = carregar(arquivo, { ...aventura, historia: maior, versao: 'v3' })
+  const s = q.motor.estado
+  assert.deepEqual([s.p.moedas, s.pessoas[1].atitude, s.pessoas[0].visto], [10, 1, undefined])
+  assert.equal(vista(q).podeDesfazer, false)
+  await jogar(q, aventura, motor('mover farol', 'mover farol'), motor('mover farol', 'pegar lente'), fala('Você sobe.', { itens_mudaram: true }))
+  assert.deepEqual([q.motor.estado.local, q.motor.estado.p.bolsa.lente], ['farol', 1])
+  assert.match(cena(q.motor).join(), /o faroleiro/)
+  assert.equal(conferir(q.motor), null)
+  assert.equal(desfazer(q), true)
+  assert.equal(q.motor.estado.local, 'cais')
+  assert.equal(conferir(q.motor), null)
+  salvar(arquivo, q)
+  assert.equal(carregar(arquivo, { ...aventura, historia: maior }).motor.registro.length, q.motor.registro.length)
+  assert.throws(() => carregar(arquivo, { ...aventura, historia: { ...maior, itens: [] } }), /falta lanca/)
+})
+
+test('mudar para um lugar que o jogador não citou pede confirmação uma vez', async () => {
+  const jogar = async (dito, ...r) => { const partida = nova(); const x = roteiro(...r); await turno(base({ partida, fala: dito, pedir: x.pedir })); return [partida.estado.local, x.vistas.length] }
+  assert.deepEqual(await jogar('Corro até a porta', motor('mover galpao'), fala('Você para na porta.')), ['cais', 2])
+  assert.deepEqual(await jogar('Vou atrás dela', motor('mover galpao'), motor('mover galpao'), fala('Você entra.')), ['galpao', 3])
+  assert.deepEqual(await jogar('Entro no galpão', motor('mover galpao'), fala('Você entra.')), ['galpao', 2])
+})
+
+test('quem perdeu a arma ataca de mãos vazias, e o texto que a devolve volta ao mestre', async () => {
+  const partida = desarmar()
+  assert.match(cena(partida).join(), /SEM ARMA NA MÃO/)
+  assert.match(lutar(partida, 'passar').join(), /ataca de mãos vazias/)
+  const r = roteiro(fala('O vigia de barba avança com sua lança em riste.'), fala('O vigia de barba avança de punhos fechados.'))
+  await turno(base({ partida, pedir: r.pedir }))
+  assert.match(r.vistas[1].mensagens.at(-1).content, /está sem arma/)
+  lutar(partida, 'pegar lanca')
+  assert.doesNotMatch(cena(partida).join(), /undefined/)
 })

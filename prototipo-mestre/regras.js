@@ -165,6 +165,33 @@ function criar(h) {
   }
 }
 
+// Uma história corrigida ou ampliada no meio da partida. O que já aconteceu fica; só entra o que é novo.
+function ampliar(anterior, nova, inicial) {
+  const erros = validar(nova)
+  for (const grupo of ['lugares', 'pessoas', 'inimigos', 'itens', 'missoes', 'fatos']) {
+    for (const x of anterior[grupo] ?? []) if (!(nova[grupo] ?? []).some(y => y.id === x.id)) erros.push(grupo + ': falta ' + x.id + ', que já existe na partida')
+  }
+  if (erros.length) recusar('A história nova não serve para esta partida:\n- ' + erros.join('\n- '))
+  const s = structuredClone(inicial)
+  const cru = criar(nova)
+  for (const grupo of ['lugares', 'pessoas', 'inimigos', 'itens']) {
+    for (const x of cru[grupo]) {
+      const atual = s[grupo].find(y => y.id === x.id)
+      if (!atual) {
+        exigir(!gente(s).concat(s.lugares, s.itens).some(y => y.id === x.id), 'O id ' + x.id + ' já foi usado na partida para outra coisa.')
+        s[grupo].push(x)
+        if (cru.onde[x.id]) s.onde[x.id] = cru.onde[x.id]
+        continue
+      }
+      for (const k of ['nome', 'papel', 'apelido']) if (x[k] !== undefined) atual[k] = x[k]
+      if (atual.visto && x.visto) atual.visto = x.visto
+      for (const saida of x.saidas ?? []) if (!atual.saidas.some(i => i.para === saida.para)) atual.saidas.push(saida)
+    }
+  }
+  for (const id of Object.keys(cru.missoes)) s.missoes[id] ??= cru.missoes[id]
+  return s
+}
+
 // ---------------------------------------------------------------- referências
 // Nunca trava por falta do nome completo: devolve todos os que mais combinam com o texto.
 function combinar(lista, texto) {
@@ -194,6 +221,7 @@ const aqui = s => gente(s).filter(x => x.local === s.local)
 // Dano de quem luta: a melhor arma que guarda ou o dano próprio.
 const armasDe = (s, x) => s.itens.filter(i => i.dano && s.onde[i.id] === x.id)
 const danoDe = (s, x) => Math.max(...armasDe(s, x).map(i => i.dano), 0) || (x.desarmado ? Math.min(1, x.dano) : x.dano)
+const semArma = (s, x) => Boolean(x.desarmado) && !armasDe(s, x).length
 const lugarDe = (s, id) => s.lugares.find(l => l.id === id)
 
 // ---------------------------------------------------------------- execução
@@ -309,6 +337,7 @@ function executar(h, inicial, d20s, cmd) {
     for (const campo of Object.values(c().campo)) if (campo.exposto) campo.exposto--
     diz('Vez de ' + p.nome + ' (rodada ' + c().rodada + ', PV ' + p.pv.atuais + '/' + p.pv.maximo + ').')
   }
+  const maos = x => semArma(s, x) ? 'de mãos vazias ' : ''
   function agir(x) {
     if (x.fora) return true
     const campo = c().campo[x.id]
@@ -321,7 +350,7 @@ function executar(h, inicial, d20s, cmd) {
       const alvo = vivos().find(i => i.id === c().foco) ?? vivos()[0]
       const face = d20()
       const acertou = face + x.ataque >= alvo.ca
-      diz(x.nome + ' (aliado) ataca ' + alvo.nome + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
+      diz(x.nome + ' (aliado) ataca ' + maos(x) + alvo.nome + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
       if (acertou) ferir(alvo, danoDe(s, x))
       return !acabou()
     }
@@ -331,7 +360,7 @@ function executar(h, inicial, d20s, cmd) {
     if (grupo.length > 1 && alvo !== p) {
       const face = d20()
       const acertou = face + x.ataque >= alvo.ca
-      diz(x.nome + ' ataca ' + alvo.nome + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
+      diz(x.nome + ' ataca ' + maos(x) + alvo.nome + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
       if (acertou) ferir(alvo, danoDe(s, x))
       return true
     }
@@ -340,7 +369,7 @@ function executar(h, inicial, d20s, cmd) {
     const contra = ca(s) + (c().guarda ? improviso.guarda : 0)
     const face = d20()
     const acertou = face + x.ataque >= contra
-    diz(x.nome + ' ataca: d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra defesa ' + contra + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
+    diz(x.nome + ' ataca' + (semArma(s, x) ? ' de mãos vazias' : '') + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra defesa ' + contra + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
     if (!acertou) return true
     const dano = Math.min(danoDe(s, x), p.pv.atuais)
     p.pv.atuais -= dano
@@ -774,4 +803,4 @@ function executar(h, inicial, d20s, cmd) {
   return { estado: s, linhas }
 }
 
-module.exports = { validar, criar, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente, cds, efeitos, riscos, tetoMoedas }
+module.exports = { validar, criar, ampliar, semArma, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente, cds, efeitos, riscos, tetoMoedas }

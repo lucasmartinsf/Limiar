@@ -25,9 +25,12 @@ function carregar(arquivo, aventura) {
   try { p = abrir(fs.readFileSync(arquivo, 'utf8')) } catch {
     throw new Error('A partida salva não abriu: ' + arquivo + '. A versão anterior está em ' + arquivo + '.anterior.')
   }
-  if (p.formato !== formato || p.versao !== aventura.versao) throw new Error('A partida salva é de outra versão: ' + arquivo + '. Mova esse arquivo para começar outra.')
+  if (p.formato !== formato || p.motor.historia.titulo !== aventura.historia.titulo) throw new Error('A partida salva é de outra aventura: ' + arquivo + '. Mova esse arquivo para começar outra.')
   const erro = conferir(p.motor)
   if (erro) throw new Error('A partida salva não confere com os dados: ' + erro)
+  // Texto do mestre novo entra sem mais nada. História nova entra como jogada do motor, para o registro continuar repetível.
+  if (JSON.stringify(p.motor.historia) !== JSON.stringify(aventura.historia)) passo(p.motor, { tipo: 'historia', historia: structuredClone(aventura.historia) }, null)
+  p.versao = aventura.versao
   return p
 }
 

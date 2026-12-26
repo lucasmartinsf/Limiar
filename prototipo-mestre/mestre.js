@@ -1,9 +1,10 @@
 'use strict'
 // O mestre: uma IA conduz a cena e pede tudo o que tem número ao motor. O texto narrado nunca muda o estado.
 const { passo, interpretar, cena, hora } = require('./mesa')
+const { semArma } = require('./regras')
 
 const limites = { rodadas: 7, comandos: 10, falasMinimas: 12, bloco: 8, diario: 60 }
-const proibidos = ['nova', 'validar', 'fechar', 'registro', 'conferir', 'desfazer', 'nome', 'ajuda', 'placar', 'conhecer', 'diario']
+const proibidos = ['nova', 'validar', 'fechar', 'registro', 'conferir', 'desfazer', 'nome', 'ajuda', 'placar', 'conhecer', 'diario', 'historia']
 
 const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O jogador controla só a protagonista. Você conduz o mundo, as outras pessoas e as consequências.
 
@@ -16,7 +17,7 @@ const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O 
 
 # Como conduzir
 1. Toda ação descrita pelo jogador muda alguma coisa, mesmo a que ninguém previu. Nunca responda que não dá.
-2. Faça o que o jogador pediu, nem mais nem menos. Não gaste, ataque ou decida nada que ele não pediu.
+2. Faça o que o jogador pediu, nem mais nem menos. Não gaste, ataque ou decida nada que ele não pediu. Pare onde ele parou: quem corre até a porta chega à porta, e quem entra ou sai é ele, na próxima fala.
 3. A protagonista é só do jogador: não invente falas, pensamentos, sentimentos, decisões nem gestos dela além do que ele escreveu.
 4. Cada pessoa só usa o que está em "sabe", o que "soube na partida" ou o que viu nesta cena. O que está em "NÃO sabe" ela não diz, nem dá a entender, a menos que apareça também em "soube na partida", que é mais recente. Quem "acredita, errado" defende aquilo de boa-fé.
 5. Role quando o resultado for incerto e a falha também render cena. Conversa que toca no que move a pessoa funciona sem dado. Falha nunca tranca a história: custa tempo, confiança ou pele.
@@ -96,10 +97,12 @@ function executarLinha(m, linha) {
   return { ok: r.resultado !== 'recusado', linhas: r.linhas }
 }
 
-function executarLista(m, comandos) {
+// `barrar` pode devolver um motivo para não executar a linha ainda.
+function executarLista(m, comandos, barrar = () => null) {
   const saida = []
   for (const linha of comandos.slice(0, limites.comandos)) {
-    const r = executarLinha(m, linha)
+    const motivo = barrar(linha)
+    const r = motivo ? { ok: false, linhas: [motivo] } : executarLinha(m, linha)
     saida.push({ comando: linha, ...r })
     if (!r.ok) break
   }
@@ -152,7 +155,7 @@ function mensagens({ aventura, anteriores, partida, fala }) {
 }
 
 const comuns = new Set(('para pelo pela pelos pelas como quem onde esta este essa esse isso isto dele dela deles delas mais muito quando depois ' +
-  'antes hoje ontem noite tarde cada nunca ainda voce lado outro outra').split(' '))
+  'antes hoje ontem noite tarde cada nunca ainda voce lado outro outra foram foi eram tinha tinham havia seja sera estao estava uma umas').split(' '))
 const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const raizes = t => new Set(semAcento(t).split(/[^a-z0-9]+/).filter(p => p.length > 3 && !comuns.has(p)).map(p => p.slice(0, 5)))
 const temPalavra = (t, p) => new RegExp('(?<![\\p{L}])' + p + '(?![\\p{L}])', 'u').test(t)
@@ -191,6 +194,15 @@ function conferirNarracao({ n, partida, antes, fala }) {
     const nome = s.itens.find(i => i.id === id).nome.split(/\s+/)[0].toLowerCase()
     const frase = n.narracao.split(/(?<=[.!?])\s+/).find(f => saiuDaMao(f, nome))
     if (frase) avisos.push('O texto diz “' + frase + '”, mas ' + nome + ' continua com a protagonista no motor. Se ela perdeu mesmo, chame entregar ' + id + ' antes de narrar. Se não, mude a frase. Se é o de outra pessoa, deixe como está.')
+  }
+  // Quem perdeu a arma não ataca com ela.
+  for (const x of lutadores(partida)) {
+    if (x.local !== s.local || !semArma(s, x)) continue
+    for (const arma of s.itens.filter(i => i.dano && s.onde[i.id] === s.local)) {
+      const nome = arma.nome.split(/\s+/)[0].toLowerCase()
+      const frase = n.narracao.split(/(?<=[.!?;])\s+/).find(f => new RegExp('(?<!\\p{L})(?:sua|seu) ' + nome + '(?!\\p{L})', 'iu').test(f) && !/(chão|tábuas|tablado|caíd|longe|perdid)/i.test(f))
+      if (frase) avisos.push('O texto diz “' + frase + '”, mas ' + (x.visto ?? x.nome) + ' está sem arma: ' + arma.nome + ' caiu no chão. Se a frase é sobre ele, mude. Se é sobre a protagonista, deixe como está.')
+    }
   }
   const posse = e => JSON.stringify([e.p.moedas, e.p.bolsa, e.onde])
   if (n.itens_mudaram && posse(antes) === posse(s)) avisos.push('Você disse que item ou moeda mudou de mãos, mas o motor não registrou nada. Chame o motor (pegar, entregar, usar, moedas, comprar) antes de narrar, ou tire isso do texto.')
@@ -233,6 +245,17 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
   const conversa = mensagens({ aventura, anteriores, partida, fala })
   const chamadas = []
   let avisos = null
+  // Mudar de lugar sem o jogador citar o lugar pede uma confirmação do mestre, uma vez por fala.
+  let confirmado = false
+  const ditoPeloJogador = raizes(fala)
+  const barrar = linha => {
+    const [tipo, ...resto] = separar(linha)
+    if (tipo !== 'mover' || confirmado) return null
+    const destino = partida.estado.lugares.find(l => l.id === resto.join(' ') || semAcento(l.nome) === semAcento(resto.join(' ')))
+    if (!destino || [...raizes(destino.nome + ' ' + destino.id)].some(p => ditoPeloJogador.has(p))) return null
+    confirmado = true
+    return 'O jogador não citou ' + destino.nome + '. Se a fala dele leva mesmo até lá, mande o mesmo comando de novo. Se ele parou antes, não mova: narre só até onde ele foi.'
+  }
   const terminar = n => {
     const vistos = numeros(partida, desde, antes)
     gravarNarracao(partida, n)
@@ -267,7 +290,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
       let comandos = null
       try { comandos = JSON.parse(c.function.arguments).comandos } catch {}
       const valida = c.function.name === 'motor' && Array.isArray(comandos) && comandos.length && comandos.every(x => typeof x === 'string')
-      const saida = valida ? executarLista(partida, comandos) : [{ comando: '?', ok: false, linhas: ['Pedido inválido: mande { "comandos": ["..."] }.'] }]
+      const saida = valida ? executarLista(partida, comandos, barrar) : [{ comando: '?', ok: false, linhas: ['Pedido inválido: mande { "comandos": ["..."] }.'] }]
       chamadas.push(...saida)
       devolver(mostrar(saida))
     }

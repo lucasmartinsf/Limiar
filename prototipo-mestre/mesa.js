@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { randomBytes, createHash } = require('node:crypto')
 const { rolar } = require('./motor/rolagens')
-const { validar, criar, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente } = require('./regras')
+const { validar, criar, ampliar, semArma, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente } = require('./regras')
 
 const pasta = process.env.MESA_PARTIDA || path.join(__dirname, 'partida')
 const arquivo = path.join(pasta, 'partida.mesa')
@@ -70,6 +70,13 @@ function passo(m, cmd, hora) {
       entrada.desfez = volta.n
       entrada.linhas = ['Desfeita a jogada ' + volta.n + '. Repetir o mesmo teste dá o mesmo dado.']
     }
+  } else if (cmd.tipo === 'historia') {
+    // Não volta com Desfazer: a partida segue com a história nova.
+    m.estado = ampliar(m.historia, cmd.historia, antes)
+    m.historiaInicial ??= m.historia
+    m.historia = cmd.historia
+    m.historico = []
+    entrada.linhas = ['História atualizada.']
   } else {
     const dados = []
     const dado = (quantidade, lados) => {
@@ -126,9 +133,9 @@ function cena(m) {
   const linhas = [...placar(m), '', '== ' + lugarDe(s, s.local).nome + ' (' + s.local + ')', lugar?.descricao ?? '(lugar criado na mesa)']
   linhas.push('Saídas: ' + (lugarDe(s, s.local).saidas.map(i => lugarDe(s, i.para).nome + ' (' + i.para + ')' + (i.fechada ? ' FECHADA: ' + i.fechada : '')).join('; ') || 'nenhuma'))
   for (const x of aqui(s)) {
-    if (!s.pessoas.includes(x)) { linhas.push('Inimigo: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + ' PV ' + x.pv + '/' + x.max + (x.fora ? ' · ' + x.fora : '')); continue }
+    if (!s.pessoas.includes(x)) { linhas.push('Inimigo: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + ' PV ' + x.pv + '/' + x.max + (semArma(s, x) ? ' · SEM ARMA NA MÃO' : '') + (x.fora ? ' · ' + x.fora : '')); continue }
     const f = fichaDe(x.id)
-    linhas.push('Pessoa: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + (x.papel ? ', ' + x.papel : '') + ' · atitude ' + x.atitude + ' · PV ' + x.pv + '/' + x.max + (x.fora ? ' · ' + x.fora : ''))
+    linhas.push('Pessoa: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + (x.papel ? ', ' + x.papel : '') + ' · atitude ' + x.atitude + ' · PV ' + x.pv + '/' + x.max + (semArma(s, x) ? ' · SEM ARMA NA MÃO' : '') + (x.fora ? ' · ' + x.fora : ''))
     if (f.quer) linhas.push('  quer: ' + f.quer)
     linhas.push(...saber(m, x.id).map(t => '  ' + t))
   }
@@ -157,7 +164,7 @@ function descreverRegistro(m) {
   const desfeitas = new Set(m.registro.filter(r => r.desfez).map(r => r.desfez))
   return m.registro.flatMap(r => [
     '#' + r.n + ' ' + r.hora + (r.resultado === 'recusado' ? ' RECUSADO' : '') + (desfeitas.has(r.n) ? ' (desfeita depois)' : ''),
-    '  comando: ' + [r.cmd.tipo, ...r.cmd.args, ...Object.entries(r.cmd.op).map(([k, v]) => '--' + k + (v === true ? '' : ' ' + v))].join(' '),
+    '  comando: ' + [r.cmd.tipo, ...(r.cmd.args ?? []), ...Object.entries(r.cmd.op ?? {}).map(([k, v]) => '--' + k + (v === true ? '' : ' ' + v))].join(' '),
     ...r.dados.map(d => '  dado: ' + d.faces.length + 'd' + d.lados + ' = ' + d.faces.join(', ')),
     ...r.mudancas.filter(d => !/^combate(\.|$)/.test(d.campo) || typeof d.antes === 'number' && typeof d.depois === 'number')
       .map(d => '  mudou: ' + d.campo + ': ' + JSON.stringify(d.antes) + ' → ' + JSON.stringify(d.depois)),
@@ -167,7 +174,7 @@ function descreverRegistro(m) {
 
 // Repete a partida inteira a partir da semente e compara dados, mudanças, textos e estado final.
 function conferir(m) {
-  const novo = iniciar(m.historia, m.semente)
+  const novo = iniciar(m.historiaInicial ?? m.historia, m.semente)
   for (const r of m.registro) {
     const igual = passo(novo, r.cmd, r.hora)
     if (JSON.stringify(igual) !== JSON.stringify(r)) return 'DIVERGE na jogada ' + r.n + '.'
