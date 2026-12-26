@@ -403,9 +403,9 @@ test('quem ouviu o segredo e ficou para trás continua sabendo', async () => {
   // Sem o nome dela, o programa lembra uma vez quem ficou lá.
   const lembrada = await contar({}, nomeada)
   assert.deepEqual([lembrada.sabem, lembrada.envios], [['nina'], 3])
-  assert.match(lembrada.avisos[0], /saiu de Cais, e lá ficaram: [^.]*nina[^]*`fundo: /)
-  // O mestre que insiste em manter Nina na cena diz que ela ouviu; o que não diz nada a deixa sem saber.
-  assert.deepEqual((await contar({ presentes: ['nina'] }, { presentes: ['nina'] })).sabem, ['nina'])
+  assert.match(lembrada.avisos[0], /mudou de lugar[^]*nina[^]*`fundo: /)
+  // Sem dizer quem ouviu, nem mantendo Nina na cena: ela esquece.
+  assert.deepEqual((await contar({ presentes: ['nina'] }, { presentes: ['nina'] })).sabem, [])
   assert.deepEqual((await contar({}, {})).sabem, [])
 })
 
@@ -424,9 +424,29 @@ const duasPartes = async ({ comandos, ...declarado }) => {
 
 test('quem é nomeado num segredo não ganha os outros segredos da mesma fala', async () => {
   const sabem = async (...descobertas) => (await duasPartes({ comandos: ['mover galpao'], onde: 'galpao', presentes: ['rute'], descobertas }))[0]
-  assert.equal(await sabem('fundo: nina', 'chave'), 'nina 1,rute 1')
-  assert.equal(await sabem('chave', 'fundo: nina'), 'rute 1,nina 1')
+  assert.equal(await sabem('fundo: nina', 'chave: rute'), 'nina 1,rute 1')
+  assert.equal(await sabem('chave: rute', 'fundo: nina'), 'rute 1,nina 1')
   assert.equal(await sabem('fundo: nina', 'chave: nina'), 'nina 2')
+})
+
+test('segredo sem nomes, numa fala com mudança de lugar, só vale para quem foi com ela', async () => {
+  const sabem = async (comandos, presentes, ...descobertas) => (await duasPartes({ comandos, onde: 'galpao', presentes, descobertas }))[0]
+  // Rute só apareceu na chegada: pode não ter ouvido o que foi dito a Nina no cais.
+  assert.equal(await sabem(['mover galpao'], ['rute'], 'fundo', 'chave'), '')
+  assert.equal(await sabem(['mover galpao', 'levar nina galpao'], ['nina', 'rute'], 'fundo'), 'nina 1')
+})
+
+test('quem não estava na resposta anterior não viu o começo da fala, mesmo no mesmo lugar', async () => {
+  const partida = nova()
+  const marca = async (presentes, anterior) => {
+    const p = structuredClone(partida)
+    await turno(base({ partida: p, anteriores: [{ j: 'Oi', m: 'Nina acena.', ...(anterior && { declarado: { presentes: anterior } }) }], pedir: roteiro(fala('Você cochicha e vira para o outro lado.', { presentes, diario: 'Lia cochichou só a Nina.' })).pedir }))
+    return p.estado.diario[0].match(/\[ali: (.*)\]/)?.[1] ?? ''
+  }
+  assert.equal(await marca(['otto'], ['nina']), '')
+  assert.equal(await marca(['nina', 'otto'], ['Nina']), 'nina')
+  // Partida antiga, sem a lista: vale o que o motor sabe.
+  assert.equal(await marca(['otto'], null), 'otto')
 })
 
 test('a frase do diário só fica com quem esteve na cena do começo ao fim', async () => {

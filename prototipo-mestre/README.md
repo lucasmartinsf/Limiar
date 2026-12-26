@@ -18,13 +18,13 @@ Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entre
 
 Regra geral: na dúvida, alguém esquece, mas ninguém sabe o que não ouviu.
 
-Quem fica sabendo de um segredo: `"fato"` vale para todos os presentes; `"fato: pessoa, pessoa"`, só para elas, inclusive quem ouviu e ficou para trás. Quem está no lugar ao lado só fica sabendo se o mestre confirmar, depois de um aviso, que escutou de lá; mais longe que isso, nunca. Quem é nomeado num segredo só ganha aquele, não os outros da mesma fala. Se o formato vier errado, ninguém fica sabendo. A frase do diário só leva a marca de quem esteve com a protagonista do começo ao fim da fala e soube de todos os segredos dela; por isso, quem ela encontra ao chegar a um lugar não fica marcado naquela fala. Limite: cochicho que não é um segredo da história não tem trava no programa; o diário diz a quem foi dito, e o mestre precisa respeitar.
+Quem fica sabendo de um segredo: `"fato"` vale para todos os presentes ou, se ela mudou de lugar naquela fala, só para quem a acompanhou do começo ao fim; `"fato: pessoa, pessoa"`, só para elas, inclusive quem ouviu e ficou para trás. Quem está no lugar ao lado só fica sabendo se o mestre confirmar, depois de um aviso, que escutou de lá; mais longe que isso, nunca. Quem é nomeado num segredo só ganha aquele, não os outros da mesma fala. Se o formato vier errado, ninguém fica sabendo. A frase do diário só leva a marca de quem esteve com a protagonista do começo ao fim da fala e soube de todos os segredos dela. “Do começo” quer dizer: já estava em `presentes` na resposta anterior. Por isso, quem ela encontra naquela fala não fica marcado, mesmo que tenha visto algo importante no fim. Limite: cochicho que não é um segredo da história não tem trava no programa; o diário diz a quem foi dito, e o mestre precisa respeitar.
 
 Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala. Quando ela muda de lugar, a resposta do motor também lembra que a ficha já mostra o lugar novo.
 
 - segredo que parece contado e não foi declarado (por palavras em comum: pode errar nos dois sentidos);
 - nome que a protagonista ainda não ouviu, e pessoa dada como reconhecida sem que o nome tenha aparecido em nenhum texto (nesse caso o programa também ignora a declaração);
-- segredo contado numa fala em que ela saiu do lugar, sem dizer se quem ficou para trás ouviu;
+- segredo sem nomes numa fala em que ela mudou de lugar, quando há mais alguém que pode ter ouvido;
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
 - ação do jogador, ou fala no meio de uma luta, narrada sem nenhum comando ao motor;
@@ -39,7 +39,7 @@ Tamanho do que o mestre lê e escreve, nas mesmas 83 falas:
 | --- | --- | --- | --- |
 | campos de `narrar` (mais os de dentro) | 7 (+4) | 10 (+4) | 7 (+0) |
 | regras do mestre, em bytes | 5440 | 5440 | 5318 |
-| descrição das ferramentas, em bytes | 2082 | 2686 | 1996 |
+| descrição das ferramentas, em bytes | 2082 | 2686 | 2049 |
 | declarado por fala, fora a narração, em bytes | 225 | 311 | 235 |
 
 O pedido inteiro ficou quase igual ao da candidata-2 (30,1 mil bytes contra 29,9 mil), porque a marca `[ali: …]` e o segredo anotado para cada presente ocupam o estado.
