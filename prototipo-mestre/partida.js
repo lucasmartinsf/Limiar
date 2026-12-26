@@ -1,0 +1,71 @@
+'use strict'
+// Uma partida salva: motor, conversa e gasto num arquivo só. Uma fala entra inteira ou não entra.
+const fs = require('node:fs')
+const { randomBytes } = require('node:crypto')
+const { iniciar, passo, conferir, fechar, abrir, hora } = require('./mesa')
+const { ca, lugarDe } = require('./regras')
+const { turno } = require('./mestre')
+
+const formato = 'partida-ia-1'
+
+function criarPartida(aventura, semente = randomBytes(32).toString('hex')) {
+  return { formato, versao: aventura.versao, motor: iniciar(aventura.historia, semente), turnos: [], desfeitos: [],
+    abertura: aventura.abertura, caixa: { itens: [] } }
+}
+
+// Grava ao lado e troca, para uma queda no meio não estragar a partida.
+function salvar(arquivo, p) {
+  fs.writeFileSync(arquivo + '.tmp', fechar(p))
+  if (fs.existsSync(arquivo)) fs.copyFileSync(arquivo, arquivo + '.anterior')
+  fs.renameSync(arquivo + '.tmp', arquivo)
+}
+
+function carregar(arquivo, aventura) {
+  let p
+  try { p = abrir(fs.readFileSync(arquivo, 'utf8')) } catch {
+    throw new Error('A partida salva não abriu: ' + arquivo + '. A versão anterior está em ' + arquivo + '.anterior.')
+  }
+  if (p.formato !== formato || p.versao !== aventura.versao) throw new Error('A partida salva é de outra versão: ' + arquivo + '. Mova esse arquivo para começar outra.')
+  const erro = conferir(p.motor)
+  if (erro) throw new Error('A partida salva não confere com os dados: ' + erro)
+  return p
+}
+
+async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().toISOString() }) {
+  const motor = structuredClone(p.motor)
+  const inicio = Date.now()
+  const chamadasPagas = p.caixa.itens.length
+  const r = await turno({ aventura: aventura.mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
+  p.motor = motor
+  p.turnos.push({ j: fala, m: r.texto, numeros: r.numeros, quando: agora(), ms: Date.now() - inicio, feitos: r.comandos.filter(c => c.resultado === 'feito').length,
+    pagas: p.caixa.itens.length - chamadasPagas, chamadas: r.chamadas, declarado: r.declarado, avisos: r.avisos })
+}
+
+// Desfazer volta a fala inteira. O motor guarda só as últimas jogadas, e o gasto não volta.
+function podeDesfazer(p) {
+  const t = p.turnos.at(-1)
+  return Boolean(t) && t.feitos <= p.motor.historico.length
+}
+function desfazer(p) {
+  if (!podeDesfazer(p)) return false
+  const t = p.turnos.pop()
+  for (let i = 0; i < t.feitos; i++) passo(p.motor, { tipo: 'desfazer', args: [], op: {} }, null)
+  p.desfeitos.push(t)
+  return true
+}
+
+function vista(p) {
+  const s = p.motor.estado
+  const eu = s.p
+  const bolsa = s.itens.filter(i => eu.bolsa[i.id]).map(i => i.nome + (eu.bolsa[i.id] > 1 ? ' × ' + eu.bolsa[i.id] : '') + (Object.values(eu.equipamento).includes(i.id) ? ' (em uso)' : ''))
+  return {
+    n: p.turnos.length + p.desfeitos.length, abertura: p.abertura, podeDesfazer: podeDesfazer(p),
+    turnos: p.turnos.map(({ j, m, numeros }) => ({ j, m, numeros })),
+    ficha: { nome: eu.nome, vida: eu.pv.atuais + ' de ' + eu.pv.maximo, defesa: ca(s), folego: eu.folego.atual, moedas: eu.moedas,
+      lugar: lugarDe(s, s.local).nome, hora: hora(s.relogio), bolsa },
+    luta: s.combate ? s.combate.ordem.filter(id => id !== eu.id).map(id => [...s.pessoas, ...s.inimigos].find(x => x.id === id)).filter(x => !x.fora)
+      .map(x => (x.visto ?? x.nome) + (s.combate.campo[x.id].aliado ? ', ao seu lado' : '') + ': vida ' + x.pv + ' de ' + x.max) : null
+  }
+}
+
+module.exports = { criarPartida, salvar, carregar, jogarFala, desfazer, vista }

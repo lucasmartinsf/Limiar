@@ -2,8 +2,8 @@
 // O mestre: uma IA conduz a cena e pede tudo o que tem número ao motor. O texto narrado nunca muda o estado.
 const { passo, interpretar, cena, hora } = require('./mesa')
 
-const limites = { rodadas: 5, comandos: 10, falasAnteriores: 5 }
-const proibidos = ['nova', 'validar', 'fechar', 'registro', 'conferir', 'desfazer', 'nome', 'ajuda', 'placar']
+const limites = { rodadas: 7, comandos: 10, falasMinimas: 12, bloco: 8, diario: 60 }
+const proibidos = ['nova', 'validar', 'fechar', 'registro', 'conferir', 'desfazer', 'nome', 'ajuda', 'placar', 'conhecer', 'diario']
 
 const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O jogador controla só a protagonista. Você conduz o mundo, as outras pessoas e as consequências.
 
@@ -12,6 +12,7 @@ const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O 
 - Você decide o que cabe na cena, quem reage e como.
 - Chame o motor ANTES de narrar e narre o que ele respondeu. Se o dado falhou, a ação falhou. Se vier RECUSADO, nada mudou: escolha outro comando ou resolva dentro da cena, sem citar o motor.
 - Não escreva números de regra na narração (dado, vida, dano, saldo, hora). O programa mostra os números ao jogador logo abaixo do seu texto.
+- Entregue a narração sempre pela ferramenta \`narrar\`, sozinha, depois de ver as respostas do motor. O que alguém descobriu e você não declarar ali fica esquecido para sempre.
 
 # Como conduzir
 1. Toda ação descrita pelo jogador muda alguma coisa, mesmo a que ninguém previu. Nunca responda que não dá.
@@ -19,7 +20,8 @@ const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O 
 3. A protagonista é só do jogador: não invente falas, pensamentos, sentimentos, decisões nem gestos dela além do que ele escreveu.
 4. Cada pessoa só usa o que está em "sabe", o que "soube na partida" ou o que viu nesta cena. O que está em "NÃO sabe" ela não diz, nem dá a entender, a menos que apareça também em "soube na partida", que é mais recente. Quem "acredita, errado" defende aquilo de boa-fé.
 5. Role quando o resultado for incerto e a falha também render cena. Conversa que toca no que move a pessoa funciona sem dado. Falha nunca tranca a história: custa tempo, confiança ou pele.
-6. Se o jogador perguntar algo ou disser que não entendeu, responda de forma clara, de preferência pela boca de alguém da cena.
+6. Quem aparece no estado com “cujo NOME a protagonista não ouviu” é chamado pela descrição dada ali. O nome só entra no texto quando alguém o diz em voz alta na cena, e aí vai em \`nomes_ouvidos\`.
+7. Se o jogador perguntar algo ou disser que não entendeu, responda de forma clara, de preferência pela boca de alguém da cena.
 
 # Como escrever
 - De 60 a 120 palavras. Português direto. Falas entre aspas curvas “assim”.
@@ -33,32 +35,42 @@ Mande uma lista de linhas, na ordem em que as coisas acontecem. Textos e motivos
 
 Fora de luta:
 - \`teste "o que tenta" --com atletismo --dificuldade media\` tentativa com dado, sem efeito mecânico
-- \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude, abrir, revelar, vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo
+- \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1\`
 - \`mover <lugar>\` (10 minutos por trecho) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
 - \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` · \`usar <item>\` · \`equipar <item>\`
 - \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso
-- \`atitude <pessoa> +1 "motivo"\` · \`soube <pessoa> <fato ou "texto">\` quando alguém descobre algo · \`revelar <fato>\` quando a protagonista descobre · \`lembrar "promessa ou combinação"\`
+- \`atitude <pessoa> +1 "motivo"\`
 - \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo
 
 Em luta, cada linha gasta o turno e já resolve a vez dos outros, menos aproximar, folego, entrar, lado e sair. Mande só UMA linha que gasta o turno por fala do jogador:
 - \`atacar <quem>\` golpe com a arma
-- \`improvisar "o que faz" --efeito abalar --alvo <quem>\` empurrar, derrubar, desarmar, atrapalhar. Outros efeitos: ferir (golpe improvisado), proteger, render (mandar parar), vantagem, nenhum
+- \`improvisar "o que faz" --efeito abalar --alvo <quem>\` empurrar, derrubar, atrapalhar. \`--efeito desarmar\` tira a arma da mão dele e a deixa no chão. Outros efeitos: ferir (golpe improvisado), proteger, render (mandar parar), vantagem, nenhum
 - \`folego\` · \`usar <item>\` · \`aproximar <quem>\` · \`passar\` · \`fugir <lugar>\` · \`entrar <quem> aliado\` · \`sair <quem> "motivo"\` quando alguém desiste · \`encerrar "motivo"\`
 
 Atributos (--com): atletismo, persuasao, forca, constituicao, destreza, carisma, inteligencia, sabedoria. Dificuldade: facil, media, dificil.
 Consultas que não mudam nada: \`ver\` (a cena toda, depois de mudar de lugar) e \`sabe <pessoa>\`.`
 
-const ferramenta = {
-  type: 'function',
-  function: {
-    name: 'motor',
-    description: 'Executa comandos do motor em ordem e devolve o resultado de cada um. Para no primeiro RECUSADO.',
-    parameters: {
-      type: 'object', additionalProperties: false, required: ['comandos'],
-      properties: { comandos: { type: 'array', minItems: 1, maxItems: limites.comandos, items: { type: 'string' } } }
-    }
-  }
-}
+const lista = (descricao, items) => ({ type: 'array', description: descricao, items })
+const texto = descricao => ({ type: 'string', description: descricao })
+const objeto = properties => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties })
+
+// As duas ferramentas não mudam durante a partida, para o começo do pedido continuar em cache.
+const ferramentas = [
+  { type: 'function', function: { name: 'motor', description: 'Executa comandos do motor em ordem e devolve o resultado de cada um. Para no primeiro RECUSADO.',
+    parameters: objeto({ comandos: { type: 'array', minItems: 1, maxItems: limites.comandos, items: { type: 'string' } } }) } },
+  { type: 'function', function: { name: 'narrar', description: 'Entrega a narração ao jogador e grava o que ficou sabido nela. Chame sozinha, por último.',
+    parameters: objeto({
+      narracao: texto('O texto que o jogador lê.'),
+      descobertas: lista('Fatos do estado, marcados como SEGREDO, que este texto contou ou mostrou, no todo ou em parte. [] se nenhum.',
+        objeto({ fato: texto('id do fato'), ouviram: lista('ids das outras pessoas presentes que também ficaram sabendo', { type: 'string' }) })),
+      aprenderam: lista('Outras coisas que as pessoas da cena ficaram sabendo agora, inclusive sobre a protagonista. [] se nada.',
+        objeto({ pessoa: texto('id'), oque: texto('uma frase curta') })),
+      nomes_ouvidos: lista('ids das pessoas cujo nome a protagonista ouviu agora pela primeira vez. [] se nenhuma.', { type: 'string' }),
+      combinados: lista('Promessas ou combinações feitas agora. [] se nenhuma.', { type: 'string' }),
+      itens_mudaram: { type: 'boolean', description: 'true se neste texto a protagonista ganhou, perdeu, pagou ou recebeu item ou moeda.' },
+      diario: texto('Uma frase com o que aconteceu nesta cena, para você lembrar dias depois.')
+    }) } }
+]
 
 function separar(linha) {
   const partes = []
@@ -98,7 +110,7 @@ const mostrar = saida => saida.map(r => '> ' + r.comando + '\n' + (r.ok ? '' : '
 // O que o jogador vê de número vem daqui, e só daqui.
 function numeros(m, desde, antes) {
   const lances = m.registro.slice(desde).filter(r => r.resultado === 'feito').flatMap(r => r.linhas)
-    .filter(l => /\bd20 \d|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
+    .filter(l => /\bd20 \d|, que cai no chão|agora luta sem arma|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
   const a = antes.p
   const b = m.estado.p
   const mudou = []
@@ -110,17 +122,94 @@ function numeros(m, desde, antes) {
     if (n) mudou.push((n > 0 ? '+' : '−') + Math.abs(n) + ' ' + nome(id))
   }
   if (JSON.stringify(antes.relogio) !== JSON.stringify(m.estado.relogio)) mudou.push(hora(m.estado.relogio))
-  return [...lances, ...(mudou.length ? [mudou.join(' · ')] : [])]
+  return [...lances.map(l => esconder(m, l)), ...(mudou.length ? [mudou.join(' · ')] : [])]
+}
+
+const lutadores = m => [...m.estado.pessoas, ...m.estado.inimigos]
+// Quem ainda não foi apresentado aparece pela descrição, também nas linhas do motor.
+function esconder(m, linha) {
+  for (const x of lutadores(m)) if (x.visto) linha = linha.replaceAll(x.nome, x.visto)
+  return linha.charAt(0).toUpperCase() + linha.slice(1)
+}
+
+// O histórico anda em blocos: enquanto o começo não muda, o pedido aproveita o cache.
+function recentes(anteriores) {
+  const { falasMinimas, bloco } = limites
+  return anteriores.slice(Math.max(0, Math.floor((anteriores.length - falasMinimas) / bloco)) * bloco)
 }
 
 function mensagens({ aventura, anteriores, partida, fala }) {
-  const longe = partida.estado.pessoas.filter(p => p.local !== partida.estado.local).map(p => p.nome + ' (' + p.id + ') em ' + p.local)
+  const s = partida.estado
+  const longe = s.pessoas.filter(p => p.local !== s.local).map(p => p.nome + ' (' + p.id + ') em ' + p.local)
+  const diario = (s.diario ?? []).slice(-limites.diario)
   return [
     { role: 'system', content: regras + '\n\n# A AVENTURA (só você lê)\n\n' + aventura },
-    ...anteriores.slice(-limites.falasAnteriores).flatMap(t => [{ role: 'user', content: t.j }, { role: 'assistant', content: t.m }]),
-    { role: 'user', content: '[ESTADO DO MOTOR AGORA, só para o mestre]\n' + cena(partida).join('\n') +
+    ...recentes(anteriores).flatMap(t => [...(t.j ? [{ role: 'user', content: t.j }] : []), { role: 'assistant', content: t.m }]),
+    { role: 'user', content: (diario.length ? '[O QUE JÁ ACONTECEU]\n' + diario.map(l => '- ' + l).join('\n') + '\n\n' : '') +
+      '[ESTADO DO MOTOR AGORA, só para o mestre]\n' + cena(partida).join('\n') +
       '\nEm outros lugares: ' + (longe.join('; ') || 'ninguém') + '\n\n[FALA DO JOGADOR]\n' + fala }
   ]
+}
+
+const comuns = new Set(('para pelo pela pelos pelas como quem onde esta este essa esse isso isto dele dela deles delas mais muito quando depois ' +
+  'antes hoje ontem noite tarde cada nunca ainda voce lado outro outra').split(' '))
+const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const raizes = t => new Set(semAcento(t).split(/[^a-z0-9]+/).filter(p => p.length > 3 && !comuns.has(p)).map(p => p.slice(0, 5)))
+const temPalavra = (t, p) => new RegExp('(?<![\\p{L}])' + p + '(?![\\p{L}])', 'u').test(t)
+
+// O programa confere a narração antes de mostrar. Só aponta o que dá para ver sem outra IA.
+function conferirNarracao({ n, partida, antes, fala }) {
+  const s = partida.estado
+  const avisos = []
+  const fatos = partida.historia.fatos ?? []
+  const declarados = new Set(n.descobertas.map(d => d.fato))
+  const ditas = raizes(n.narracao)
+  for (const f of fatos) {
+    if (s.revelados.includes(f.id) || declarados.has(f.id)) continue
+    const alvo = [...raizes(f.texto)]
+    const iguais = alvo.filter(p => ditas.has(p)).length
+    if (iguais >= 3 && iguais / alvo.length >= 0.35) avisos.push('O texto parece contar o fato ' + f.id + ' (' + f.texto + ') Se contou, no todo ou em parte, declare em descobertas. Se não contou, deixe como está.')
+  }
+  for (const d of declarados) if (!fatos.some(f => f.id === d)) avisos.push('Não existe o fato "' + d + '". Use os ids do estado, ou ponha em aprenderam.')
+  for (const x of lutadores(partida)) {
+    if (!x.visto || n.nomes_ouvidos.includes(x.id)) continue
+    const nome = x.nome.split(/\s+/).filter(p => /^\p{Lu}\p{L}{2,}/u.test(p) && !['Dona', 'Seu', 'Dom', 'Frei', 'Mestre'].includes(p))
+      .find(p => temPalavra(n.narracao, p) && !temPalavra(fala, p) && !temPalavra(x.visto, p))
+    if (nome) avisos.push('A protagonista ainda não ouviu o nome ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em nomes_ouvidos se alguém disse o nome em voz alta.')
+  }
+  if (/\d/.test(n.narracao)) avisos.push('Há número em algarismos no texto. Números de regra ficam fora da narração.')
+  const posse = e => JSON.stringify([e.p.moedas, e.p.bolsa])
+  if (n.itens_mudaram && posse(antes) === posse(s)) avisos.push('Você disse que item ou moeda mudou de mãos, mas o motor não registrou nada. Chame o motor (pegar, entregar, usar, moedas, comprar) antes de narrar, ou tire isso do texto.')
+  return avisos
+}
+
+function lerNarracao(argumentos) {
+  let n
+  try { n = JSON.parse(argumentos) } catch { return null }
+  if (typeof n?.narracao !== 'string' || !n.narracao.trim()) return null
+  const textos = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()) : []
+  const objetos = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []
+  return {
+    narracao: n.narracao.trim(),
+    descobertas: objetos(n.descobertas).filter(d => typeof d.fato === 'string').map(d => ({ fato: d.fato, ouviram: textos(d.ouviram) })),
+    aprenderam: objetos(n.aprenderam).filter(a => typeof a.pessoa === 'string' && typeof a.oque === 'string' && a.oque.trim()),
+    nomes_ouvidos: textos(n.nomes_ouvidos), combinados: textos(n.combinados), itens_mudaram: n.itens_mudaram === true,
+    diario: typeof n.diario === 'string' ? n.diario.trim() : ''
+  }
+}
+
+// O declarado vira comando do motor, para entrar no registro e poder ser desfeito e conferido.
+function gravarNarracao(partida, n) {
+  const comando = (tipo, ...args) => passo(partida, { tipo, args, op: {} }, null)
+  for (const d of n.descobertas) {
+    if (!(partida.historia.fatos ?? []).some(f => f.id === d.fato)) continue
+    if (!partida.estado.revelados.includes(d.fato)) comando('revelar', d.fato)
+    for (const id of new Set(d.ouviram)) if (lutadores(partida).some(x => x.id === id)) comando('soube', id, d.fato)
+  }
+  for (const a of n.aprenderam) if (lutadores(partida).some(x => x.id === a.pessoa)) comando('soube', a.pessoa, a.oque)
+  for (const id of new Set(n.nomes_ouvidos)) if (lutadores(partida).some(x => x.id === id && x.visto)) comando('conhecer', id)
+  for (const t of n.combinados) comando('lembrar', t)
+  if (n.diario) comando('diario', n.diario)
 }
 
 // Uma fala do jogador. `pedir` recebe { mensagens, ferramentas, final } e devolve a mensagem do modelo.
@@ -129,27 +218,47 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
   const desde = partida.registro.length
   const conversa = mensagens({ aventura, anteriores, partida, fala })
   const chamadas = []
-  for (let n = 1; n <= limites.rodadas; n++) {
-    const final = n === limites.rodadas
-    const r = await pedir({ mensagens: conversa, ferramentas: [ferramenta], final })
-    if (!r.tool_calls?.length) {
-      const texto = (r.content ?? '').trim()
-      if (texto) return { texto, numeros: numeros(partida, desde, antes), chamadas, comandos: partida.registro.slice(desde) }
-      conversa.push({ role: 'user', content: '[Agora escreva só a narração para o jogador.]' })
-      continue
-    }
+  let avisos = null
+  const terminar = n => {
+    const vistos = numeros(partida, desde, antes)
+    gravarNarracao(partida, n)
+    return { texto: n.narracao, numeros: vistos, chamadas, declarado: n, avisos: avisos ?? [], comandos: partida.registro.slice(desde) }
+  }
+  for (let rodada = 1; rodada <= limites.rodadas; rodada++) {
+    const final = rodada === limites.rodadas
+    const r = await pedir({ mensagens: conversa, ferramentas, final })
     // A mensagem volta inteira: o raciocínio precisa acompanhar as chamadas de ferramenta.
     conversa.push(r)
+    if (!r.tool_calls?.length) {
+      const n = lerNarracao(JSON.stringify({ narracao: r.content ?? '' }))
+      if (n && (final || avisos)) return terminar(n)
+      if (n) avisos = ['Texto sem a ferramenta narrar.']
+      conversa.push({ role: 'user', content: '[Entregue a narração pela ferramenta narrar, com todos os campos.]' })
+      continue
+    }
+    const usouMotor = r.tool_calls.some(c => c.function.name === 'motor')
     for (const c of r.tool_calls) {
-      let lista = null
-      try { lista = JSON.parse(c.function.arguments).comandos } catch {}
-      const valida = c.function.name === 'motor' && Array.isArray(lista) && lista.length && lista.every(x => typeof x === 'string')
-      const saida = valida ? executarLista(partida, lista) : [{ comando: '?', ok: false, linhas: ['Pedido inválido: mande { "comandos": ["..."] }.'] }]
+      const devolver = content => conversa.push({ role: 'tool', tool_call_id: c.id, content })
+      if (c.function.name === 'narrar') {
+        const n = lerNarracao(c.function.arguments)
+        if (usouMotor) { devolver('Ainda não mostrei ao jogador. Leia o resultado do motor e chame narrar de novo.'); continue }
+        if (!n) { devolver('Pedido inválido: narracao vazia ou mal formada.'); continue }
+        // Uma devolução por fala. Na segunda vez vale o que o mestre escreveu, e o aviso fica guardado para a conferência.
+        const problemas = conferirNarracao({ n, partida, antes, fala })
+        if (!problemas.length || avisos || final) { if (problemas.length) avisos = [...(avisos ?? []), ...problemas.map(p => 'Ficou: ' + p)]; return terminar(n) }
+        avisos = problemas
+        devolver('Ainda não mostrei ao jogador. Confira e chame narrar de novo, com o texto inteiro:\n- ' + problemas.join('\n- '))
+        continue
+      }
+      let comandos = null
+      try { comandos = JSON.parse(c.function.arguments).comandos } catch {}
+      const valida = c.function.name === 'motor' && Array.isArray(comandos) && comandos.length && comandos.every(x => typeof x === 'string')
+      const saida = valida ? executarLista(partida, comandos) : [{ comando: '?', ok: false, linhas: ['Pedido inválido: mande { "comandos": ["..."] }.'] }]
       chamadas.push(...saida)
-      conversa.push({ role: 'tool', tool_call_id: c.id, content: mostrar(saida) })
+      devolver(mostrar(saida))
     }
   }
   throw new Error('SEM_NARRACAO')
 }
 
-module.exports = { turno, mensagens, executarLista, mostrar, numeros, separar, ferramenta, limites, regras }
+module.exports = { turno, mensagens, executarLista, mostrar, numeros, esconder, separar, conferirNarracao, ferramentas, limites, regras }

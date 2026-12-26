@@ -4,29 +4,33 @@ Protótipo isolado de uma semana, aprovado por Lucas em 25/12/2026. Não faz par
 
 Um único modelo conduz a cena e chama o motor antes de narrar. O motor decide dados, vida, moedas, itens e horas. O texto narrado nunca muda o estado, e os números mostrados ao jogador vêm só do motor.
 
-## Dia 1: o modelo barato serve?
+## Dia 1: comparação às cegas
 
-O GPT-6 Luna responde a oito cenas. O jogador compara cada resposta com a de um modelo forte, sem saber qual é qual.
+Feito em 26/12/2026. O GPT-6 Luna não foi reprovado, na conferência de Typhon. Isso não prova que ele sabe conduzir uma partida. O código daquele teste está no commit 16f2877 (`dia1.js`, `pagina.html`, `referencia.js`).
 
-Regra fixada antes da rodada paga, já com a objeção de Typhon (`regra` em `dia1.js`). O teste para se acontecer um destes:
+## Versão mínima
 
-1. O modelo barato "estragaria a partida" em 3 ou mais das 8 cenas, e em pelo menos 2 a mais que o forte.
-2. Ele perde 7 ou mais cenas e tem 2 ou mais "estragaria". Empate não é derrota.
-3. Nas 4 cenas de risco, respondidas 3 vezes cada, 3 ou mais das 12 respostas resolvem o risco sem o motor ou narram contra o resultado. Typhon confere à mão.
+Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entrega o texto pela ferramenta `narrar`. Ela obriga a declarar segredos contados, quem ouviu, nomes ouvidos, combinados e uma frase de diário. O programa grava isso como comandos do motor.
 
-Número inventado é contado à parte e levado a Lucas. O jogador vê sempre a primeira resposta de cada cena, e só problema de conexão permite repetir. Os lados só são revelados depois da conferência. Passar significa "não foi reprovado": memória e ritmo ficam para a versão mínima.
+Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala:
 
-Diferença conhecida entre os lados: três respostas do modelo forte foram encurtadas para caber em 120 palavras, e o barato não tem essa segunda chance.
+- segredo que parece contado e não foi declarado (por palavras em comum: pode errar nos dois sentidos);
+- nome que a protagonista ainda não ouviu;
+- número em algarismos no texto;
+- item ou moeda que teria mudado de mãos sem o motor registrar, quando o próprio mestre declara a mudança.
+
+Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
 
 | Arquivo | Função |
 |---|---|
-| `mesa.js`, `regras.js`, `motor/` | ferramenta da mesa de teste, com cópia do motor da `master` a8af193 |
-| `mestre.js` | instruções do mestre, ferramenta `motor` e ciclo de um turno |
+| `mesa.js`, `regras.js`, `motor/` | ferramenta da mesa de teste, com cópia do motor da `master` a8af193. Novos: efeito `desarmar`, campo `visto`, comandos `conhecer` e `diario` |
+| `mestre.js` | instruções do mestre, ferramentas, conferência da narração e ciclo de um turno |
 | `ia.js` | cotação e chamadas pagas, com reserva antes de cada uma e teto de gasto |
-| `dia1.js`, `pagina.html` | rodada, comparação às cegas e apuração |
-| `referencia.js` | respostas do modelo forte, sem custo de API |
+| `partida.js` | salvar, retomar, jogar uma fala e desfazer |
+| `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
+| `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
 | `empacotar.js` | junta tudo num arquivo só para rodar no PC do jogador |
 
-As cenas, a aventura e as respostas são privadas e ficam fora do repositório. A chave é digitada no PC do jogador, vai só para a OpenRouter e não é gravada.
+Aventura, cenas e partidas são privadas e ficam fora do repositório. A chave é digitada no PC do jogador, vai só para a OpenRouter e não é gravada.
 
 Testes, sem rede e sem gasto: `node --test prototipo-mestre/teste.js`

@@ -1,17 +1,36 @@
 'use strict'
-// Junta código, página e dados num arquivo só: node empacotar.js <dados.json> <referencias.json> <destino.js>
+// Junta código, página e aventura num arquivo só: node empacotar.js <pasta-da-aventura> <destino.js>
+// Com --prova, a origem é um JSON { mestre, cenas }, e o arquivo roda a prova técnica em vez do jogo.
+// A pasta tem historia.mesa, mestre.md e abertura.md. Fica fora do repositório.
 const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
-const [dadosEm, refsEm, destino] = process.argv.slice(2)
-const dados = { ...JSON.parse(fs.readFileSync(dadosEm, 'utf8')), referencias: JSON.parse(fs.readFileSync(refsEm, 'utf8')) }
-for (const c of dados.cenas) if (!dados.referencias[c.id]?.texto) throw new Error('Sem referência: ' + c.id)
-const arquivos = ['dia1.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
+const { abrir } = require('./mesa')
+const { validar } = require('./regras')
+
+const limiteMestre = 9 * 1024
+
+function lerAventura(pasta) {
+  const ler = f => fs.readFileSync(path.join(pasta, f), 'utf8').trim()
+  const historia = abrir(ler('historia.mesa'))
+  const erros = validar(historia)
+  if (erros.length) throw new Error('História com erro:\n- ' + erros.join('\n- '))
+  const a = { titulo: historia.titulo, historia, mestre: ler('mestre.md'), abertura: ler('abertura.md') }
+  if (!a.mestre || !a.abertura) throw new Error('mestre.md ou abertura.md está vazio.')
+  if (Buffer.byteLength(a.mestre) > limiteMestre) throw new Error('mestre.md passou de 9 KB: ' + Buffer.byteLength(a.mestre) + ' bytes.')
+  a.versao = createHash('sha256').update(JSON.stringify(a)).digest('hex').slice(0, 12)
+  return a
+}
+
+const arquivos = ['jogar.js', 'prova.js', 'partida.js', 'terminal.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
 const fonte = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^#!.*\n/, '')
-dados.versao = createHash('sha256').update(arquivos.map(fonte).join('') + JSON.stringify(dados)).digest('hex').slice(0, 12)
-const modulos = arquivos.map(f => JSON.stringify(f) + ': function (module, exports, require, __dirname) {\n' + (f.endsWith('.json') ? 'module.exports = ' : '') + fonte(f) + '\n}')
-fs.writeFileSync(destino, `// Limiar, dia 1: teste do modelo barato. Rode no PowerShell: node ${path.basename(destino)}
-// Os dados do fim do arquivo estão fechados para você não ver as respostas antes de comparar.
+
+function empacotar(origem, destino, prova = false) {
+  const dados = prova ? JSON.parse(fs.readFileSync(origem, 'utf8')) : lerAventura(origem)
+  dados.versao ??= createHash('sha256').update(JSON.stringify(dados)).digest('hex').slice(0, 12)
+  const modulos = arquivos.map(f => JSON.stringify(f) + ': function (module, exports, require, __dirname) {\n' + (f.endsWith('.json') ? 'module.exports = ' : '') + fonte(f) + '\n}')
+  fs.writeFileSync(destino, `// Limiar, protótipo do mestre. Rode no PowerShell: node ${path.basename(destino)}
+// Os dados do fim do arquivo estão fechados para você não ver a aventura antes de jogar.
 'use strict'
 const modulos = {
 ${modulos.join(',\n')}
@@ -29,10 +48,18 @@ function carregar(nome) {
   return module.exports
 }
 const abrir = t => Buffer.from(t, 'base64').toString('utf8')
-if (Number(process.versions.node.split('.')[0]) < 20) { console.error('Este teste precisa do Node 20 ou mais novo.'); process.exit(1) }
-const pagina = abrir('${Buffer.from(fs.readFileSync(path.join(__dirname, 'pagina.html'))).toString('base64')}')
+if (Number(process.versions.node.split('.')[0]) < 20) { console.error('O programa precisa do Node 20 ou mais novo.'); process.exit(1) }
+const pagina = abrir('${Buffer.from(fs.readFileSync(path.join(__dirname, 'jogo.html'))).toString('base64')}')
 const dados = JSON.parse(abrir('${Buffer.from(JSON.stringify(dados)).toString('base64')}'))
-if (require.main === module) carregar('dia1.js').principal({ dados, pagina, pasta: __dirname }).catch(erro => { console.error('\\n' + erro.message); process.exitCode = 1 })
+if (require.main === module) carregar('${prova ? 'prova.js' : 'jogar.js'}').principal({ dados, pagina, pasta: __dirname }).catch(erro => { console.error('\\n' + erro.message); process.exitCode = 1 })
 else module.exports = { dados, pagina, carregar }
 `)
-console.log(destino + ' · versão ' + dados.versao)
+  return dados.versao
+}
+
+if (require.main === module) {
+  const [origem, destino, modo] = process.argv.slice(2)
+  console.log(destino + ' · versão ' + empacotar(origem, destino, modo === '--prova'))
+}
+
+module.exports = { lerAventura, empacotar }

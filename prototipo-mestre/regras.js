@@ -16,7 +16,7 @@ const base = [
 const lutaPadrao = { pv: 4, ca: 10, ataque: 1, dano: 1 }
 const cds = { facil: 8, media: 12, dificil: 16 }
 const improviso = { ferir: 2, guarda: 4, todos: 4 }
-const efeitos = ['ferir', 'abalar', 'proteger', 'render', 'atitude', 'abrir', 'revelar', 'vantagem', 'nenhum']
+const efeitos = ['ferir', 'abalar', 'desarmar', 'proteger', 'render', 'atitude', 'abrir', 'revelar', 'vantagem', 'nenhum']
 const riscos = ['nenhum', 'pv', 'atitude', 'tempo']
 const curaFolego = 5
 const tetoMoedas = 5
@@ -87,8 +87,9 @@ function validar(h) {
   })
   lista('pessoas').forEach((p, i) => {
     const onde = 'pessoas[' + i + ']'
-    conhecidos(p, onde, ['id', 'nome', 'papel', 'local', 'atitude', 'quer', 'sabe', 'naoSabe', 'luta', 'apelido'])
+    conhecidos(p, onde, ['id', 'nome', 'papel', 'local', 'atitude', 'quer', 'sabe', 'naoSabe', 'luta', 'apelido', 'visto'])
     if (p.apelido !== undefined && !texto(p.apelido)) erro(onde, 'apelido vazio')
+    if (p.visto !== undefined && !texto(p.visto)) erro(onde, 'visto vazio')
     lugar(p.local, onde)
     if (p.atitude !== undefined && !int(p.atitude, -3, 3)) erro(onde, 'atitude de -3 a 3')
     for (const k of ['sabe', 'naoSabe']) if (p[k] !== undefined && !Array.isArray(p[k])) erro(onde, k + ' precisa ser uma lista')
@@ -96,8 +97,9 @@ function validar(h) {
   })
   lista('inimigos').forEach((x, i) => {
     const onde = 'inimigos[' + i + ']'
-    conhecidos(x, onde, ['id', 'nome', 'local', 'pv', 'ca', 'ataque', 'dano', 'apelido'])
+    conhecidos(x, onde, ['id', 'nome', 'local', 'pv', 'ca', 'ataque', 'dano', 'apelido', 'visto'])
     if (x.apelido !== undefined && !texto(x.apelido)) erro(onde, 'apelido vazio')
+    if (x.visto !== undefined && !texto(x.visto)) erro(onde, 'visto vazio')
     lugar(x.local, onde)
     numeros(x, onde)
   })
@@ -105,7 +107,7 @@ function validar(h) {
     const onde = 'itens[' + i + ']'
     conhecidos(x, onde, ['id', 'nome', 'local', 'pessoa', 'cura', 'dano'])
     if (x.local !== undefined) lugar(x.local, onde)
-    if (x.pessoa !== undefined && !em('pessoas', x.pessoa)) erro(onde, 'pessoa inexistente')
+    if (x.pessoa !== undefined && !em('pessoas', x.pessoa) && !em('inimigos', x.pessoa)) erro(onde, 'pessoa inexistente')
     if (x.local !== undefined && x.pessoa !== undefined) erro(onde, 'use local ou pessoa, não os dois')
     if (x.cura !== undefined && x.dano !== undefined) erro(onde, 'use cura ou dano, não os dois')
     for (const k of ['cura', 'dano']) if (x[k] !== undefined && !int(x[k], 1)) erro(onde, k + ' inválido')
@@ -154,12 +156,12 @@ function criar(h) {
       saidas: (l.saidas ?? []).map(s => ({ para: s.para ?? s, fechada: s.fechada ?? null })) })),
     pessoas: (h.pessoas ?? []).map(n => {
       const luta = { ...lutaPadrao, ...n.luta }
-      return { id: n.id, nome: n.nome, apelido: n.apelido ?? '', papel: n.papel ?? '', local: n.local, atitude: n.atitude ?? 0, ...luta, max: luta.pv, fora: null }
+      return { id: n.id, nome: n.nome, apelido: n.apelido ?? '', papel: n.papel ?? '', local: n.local, atitude: n.atitude ?? 0, ...luta, max: luta.pv, fora: null, ...(n.visto && { visto: n.visto }) }
     }),
     inimigos: (h.inimigos ?? []).map(x => ({ id: x.id, nome: x.nome, apelido: x.apelido ?? '', local: x.local, pv: x.pv, ca: x.ca, ataque: x.ataque,
-      dano: x.dano, max: x.pv, fora: null })),
+      dano: x.dano, max: x.pv, fora: null, ...(x.visto && { visto: x.visto }) })),
     missoes: Object.fromEntries((h.missoes ?? []).map(m => [m.id, 'disponivel'])),
-    revelados: [], sabem: {}, lembrar: [], vantagem: false, combate: null
+    revelados: [], sabem: {}, lembrar: [], diario: [], vantagem: false, combate: null
   }
 }
 
@@ -190,7 +192,8 @@ const ca = s => defesa({ itens: s.itens }, s.p.equipamento) ?? 10 + s.p.atributo
 const gente = s => [...s.pessoas, ...s.inimigos]
 const aqui = s => gente(s).filter(x => x.local === s.local)
 // Dano de quem luta: a melhor arma que guarda ou o dano próprio.
-const danoDe = (s, x) => Math.max(...s.itens.filter(i => i.dano && s.onde[i.id] === x.id).map(i => i.dano), 0) || x.dano
+const armasDe = (s, x) => s.itens.filter(i => i.dano && s.onde[i.id] === x.id)
+const danoDe = (s, x) => Math.max(...armasDe(s, x).map(i => i.dano), 0) || (x.desarmado ? Math.min(1, x.dano) : x.dano)
 const lugarDe = (s, id) => s.lugares.find(l => l.id === id)
 
 // ---------------------------------------------------------------- execução
@@ -360,6 +363,11 @@ function executar(h, inicial, d20s, cmd) {
     for (const x of alvos) {
       const campo = c().campo[x.id]
       if (efeito === 'ferir') ferir(x, improviso.ferir)
+      else if (efeito === 'desarmar') {
+        for (const arma of armasDe(s, x)) { s.onde[arma.id] = s.local; diz(x.nome + ' larga ' + arma.nome + ', que cai no chão.') }
+        x.desarmado = true
+        diz(x.nome + ' agora luta sem arma (dano ' + danoDe(s, x) + ').')
+      }
       else if (efeito === 'render' && (campo.exposto || x.pv * 2 <= x.max || vivos().length === 1)) {
         sair(x, 'rendido', ' desiste da luta: rende-se ou foge, como couber na cena.')
       } else if (efeito === 'abalar' && campo.exposto) sair(x, 'dominado', ' está dominado e fora da luta.')
@@ -378,7 +386,7 @@ function executar(h, inicial, d20s, cmd) {
     const risco = op.risco ?? 'nenhum'
     exigir(efeitos.includes(efeito), 'Efeitos: ' + efeitos.join(', ') + '.')
     exigir(riscos.includes(risco), 'Riscos: ' + riscos.join(', ') + '.')
-    const daLuta = ['ferir', 'abalar', 'proteger', 'render']
+    const daLuta = ['ferir', 'abalar', 'desarmar', 'proteger', 'render']
     const doMundo = ['atitude', 'abrir', 'revelar']
     if (c()) exigir(!doMundo.includes(efeito), 'Em luta, use ' + [...daLuta, 'vantagem', 'nenhum'].join(', ') + '.')
     else exigir(!daLuta.includes(efeito), 'Fora de luta, use ' + [...doMundo, 'vantagem', 'nenhum'].join(', ') + '. Para lutar, comece com: combate <quem>.')
@@ -387,9 +395,13 @@ function executar(h, inicial, d20s, cmd) {
     if (c()) {
       exigir(risco === 'nenhum', 'Em luta o risco já é perder o turno.')
       const todos = op.alvo === 'todos'
-      const precisa = ['ferir', 'abalar', 'render'].includes(efeito)
+      const precisa = ['ferir', 'abalar', 'desarmar', 'render'].includes(efeito)
       const alvos = !precisa ? [] : todos ? vivos() : [alvoDe(op.alvo)]
-      if (['ferir', 'abalar'].includes(efeito)) {
+      if (efeito === 'desarmar') {
+        exigir(!todos, 'Desarme uma pessoa por vez.')
+        exigir(armasDe(s, alvos[0]).length, alvos[0].nome + ' não tem arma na mão. Use abalar.')
+      }
+      if (['ferir', 'abalar', 'desarmar'].includes(efeito)) {
         if (!todos && !alcancar(alvos[0])) return inimigos()
         if (todos) alvos.splice(0, alvos.length, ...alvos.filter(x => c().campo[x.id].distancia <= alcance))
         exigir(alvos.length, 'Ninguém está ao alcance para um golpe em todos. Aproxime-se primeiro.')
@@ -406,6 +418,7 @@ function executar(h, inicial, d20s, cmd) {
     const cd = dificuldade(op.dificuldade)
     let aplicar = () => {}
     if (efeito === 'atitude') {
+      exigir(!['forca', 'atletismo', 'constituicao'].includes(bonus.nome), 'À força ninguém passa a gostar mais de você. Para empurrar ou segurar, use --efeito nenhum --risco atitude.')
       const x = quem(aqui(s).filter(n => s.pessoas.includes(n)), op.alvo, 'a pessoa')
       diz('Com ' + x.nome + '.')
       aplicar = () => mudarAtitude(x, 1)
@@ -695,6 +708,13 @@ function executar(h, inicial, d20s, cmd) {
       diz((x?.nome ?? p.nome) + ': PV ' + antes + ' → ' + nova + '. Motivo: ' + t + '.')
     },
     nome() { const t = motivo(0); diz(p.nome + ' agora se chama ' + t + '.'); p.nome = t },
+    conhecer() {
+      const x = um(gente(s), args[0], 'a pessoa')
+      exigir(x.visto, 'O nome de ' + x.nome + ' já é conhecido.')
+      delete x.visto
+      diz(p.nome + ' agora sabe o nome de ' + x.nome + '.')
+    },
+    diario() { (s.diario ??= []).push(motivo(0)); diz('Anotado no diário.') },
     lembrar() { const t = motivo(0); s.lembrar.push(t); diz('Anotado: ' + t + '.') },
     rolar() {
       const m = /^(\d{1,2})?d(\d{1,3})$/.exec(args[0] ?? '')

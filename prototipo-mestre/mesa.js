@@ -126,9 +126,9 @@ function cena(m) {
   const linhas = [...placar(m), '', '== ' + lugarDe(s, s.local).nome + ' (' + s.local + ')', lugar?.descricao ?? '(lugar criado na mesa)']
   linhas.push('Saídas: ' + (lugarDe(s, s.local).saidas.map(i => lugarDe(s, i.para).nome + ' (' + i.para + ')' + (i.fechada ? ' FECHADA: ' + i.fechada : '')).join('; ') || 'nenhuma'))
   for (const x of aqui(s)) {
-    if (!s.pessoas.includes(x)) { linhas.push('Inimigo: ' + x.nome + ' (' + x.id + ') PV ' + x.pv + '/' + x.max + (x.fora ? ' · ' + x.fora : '')); continue }
+    if (!s.pessoas.includes(x)) { linhas.push('Inimigo: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + ' PV ' + x.pv + '/' + x.max + (x.fora ? ' · ' + x.fora : '')); continue }
     const f = fichaDe(x.id)
-    linhas.push('Pessoa: ' + x.nome + ' (' + x.id + ')' + (x.papel ? ', ' + x.papel : '') + ' · atitude ' + x.atitude + ' · PV ' + x.pv + '/' + x.max + (x.fora ? ' · ' + x.fora : ''))
+    linhas.push('Pessoa: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + (x.papel ? ', ' + x.papel : '') + ' · atitude ' + x.atitude + ' · PV ' + x.pv + '/' + x.max + (x.fora ? ' · ' + x.fora : ''))
     if (f.quer) linhas.push('  quer: ' + f.quer)
     linhas.push(...saber(m, x.id).map(t => '  ' + t))
   }

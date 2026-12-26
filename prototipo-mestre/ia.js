@@ -31,7 +31,7 @@ function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa
   const gasto = () => caixa.itens.reduce((n, i) => n + (i.custo ?? i.reserva), 0)
   async function enviar({ mensagens, ferramentas, final }) {
     const corpo = JSON.stringify({
-      model: modelo, messages: mensagens, tools: ferramentas, tool_choice: final ? 'none' : 'auto', max_tokens: saidaMaxima,
+      model: modelo, messages: mensagens, tools: ferramentas, tool_choice: final ? { type: 'function', function: { name: 'narrar' } } : 'required', max_tokens: saidaMaxima,
       reasoning: { effort: esforco },
       provider: { only: [preco.tag], allow_fallbacks: false, require_parameters: true,
         max_price: { prompt: preco.prompt * 1e6, completion: preco.completion * 1e6 } }

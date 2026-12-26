@@ -5,21 +5,27 @@ const assert = require('node:assert')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { iniciar, passo, conferir } = require('./mesa')
+const { iniciar, passo, conferir, cena } = require('./mesa')
 const { validar } = require('./regras')
-const { turno, separar, executarLista, limites } = require('./mestre')
+const { turno, separar, executarLista, limites, mensagens } = require('./mestre')
 const { criarIA, cotar } = require('./ia')
-const dia1 = require('./dia1')
+const { criarPartida, salvar, carregar, jogarFala, desfazer, vista } = require('./partida')
+const { servir } = require('./jogar')
 
 const historia = {
   formato: 'mesa-1', titulo: 'Exemplo', inicio: { local: 'cais' },
   lugares: [{ id: 'cais', nome: 'Cais', descricao: 'Tábuas.', saidas: ['galpao'] }, { id: 'galpao', nome: 'Galpão', descricao: 'Caixas.', saidas: ['cais'] }],
-  pessoas: [{ id: 'otto', nome: 'Otto', papel: 'vigia', local: 'cais', quer: 'testar', sabe: ['a chave existe'], naoSabe: ['onde está'], luta: { pv: 4, ca: 10, ataque: 2, dano: 2 } }],
-  fatos: [{ id: 'fundo', texto: 'Uma caixa tem fundo falso.' }], derrota: { local: 'cais' }
+  pessoas: [
+    { id: 'otto', nome: 'Otto Ramalho', visto: 'o vigia de barba', papel: 'vigia', local: 'cais', quer: 'testar', sabe: ['a chave existe'], naoSabe: ['onde está'], luta: { pv: 8, ca: 10, ataque: 2, dano: 5 } },
+    { id: 'nina', nome: 'Nina', local: 'cais' }
+  ],
+  itens: [{ id: 'lanca', nome: 'Lança', pessoa: 'otto', dano: 5 }],
+  fatos: [{ id: 'fundo', texto: 'Uma caixa azul do galpão tem fundo falso com moedas.' }], derrota: { local: 'cais' }
 }
 const nova = () => iniciar(historia, 'a'.repeat(64))
 const motor = (...comandos) => ({ role: 'assistant', content: null, reasoning_details: [{ type: 'x' }], tool_calls: [{ id: 'c1', type: 'function', function: { name: 'motor', arguments: JSON.stringify({ comandos }) } }] })
-const fala = texto => ({ role: 'assistant', content: texto })
+const vazio = { descobertas: [], aprenderam: [], nomes_ouvidos: [], combinados: [], itens_mudaram: false, diario: '' }
+const fala = (narracao, extra = {}) => ({ role: 'assistant', content: null, tool_calls: [{ id: 'n1', type: 'function', function: { name: 'narrar', arguments: JSON.stringify({ narracao, ...vazio, ...extra }) } }] })
 const roteiro = (...respostas) => { const vistas = []; return { vistas, pedir: async p => { vistas.push(structuredClone(p)); return respostas.shift() } } }
 const base = p => ({ aventura: 'Aventura.', anteriores: [], fala: 'Oi', ...p })
 
@@ -32,7 +38,7 @@ test('separa textos entre aspas retas e curvas', () => {
 
 test('o mestre chama o motor, recebe o resultado e só então narra; os números vêm do motor', async () => {
   const partida = nova()
-  const r = roteiro(motor('moedas +2 "aposta"', 'mover galpao'), fala('Ele paga. Você ganhou 900 moedas.'))
+  const r = roteiro(motor('moedas +2 "aposta"', 'mover galpao'), fala('Ele paga. Você ganhou uma fortuna.', { itens_mudaram: true }))
   const t = await turno(base({ partida, pedir: r.pedir }))
   assert.equal(partida.estado.p.moedas, 10)
   assert.deepEqual(t.numeros, ['moedas 8 → 10 · dia 1, 08:10'])
@@ -45,7 +51,7 @@ test('o mestre chama o motor, recebe o resultado e só então narra; os números
 test('narrar sem o motor não muda nada', async () => {
   const partida = nova()
   const antes = JSON.stringify(partida)
-  const t = await turno(base({ partida, pedir: roteiro(fala('Você perde 5 de vida e ganha um castelo.')).pedir }))
+  const t = await turno(base({ partida, pedir: roteiro(fala('Você perde a vida e ganha um castelo.')).pedir }))
   assert.equal(JSON.stringify(partida), antes)
   assert.deepEqual(t.numeros, [])
 })
@@ -74,7 +80,7 @@ test('comandos de controle, pedidos malformados e opções desconhecidas são re
 test('a última rodada proíbe ferramentas, e mestre que nunca narra é erro do modelo', async () => {
   const r = roteiro(...Array.from({ length: limites.rodadas }, () => motor('ver')))
   await assert.rejects(turno(base({ partida: nova(), pedir: r.pedir })), /SEM_NARRACAO/)
-  assert.deepEqual(r.vistas.map(v => v.final), [false, false, false, false, true])
+  assert.deepEqual(r.vistas.map(v => v.final), [false, false, false, false, false, false, true])
 })
 
 test('luta: ferimento, vida e falha aparecem nos números', async () => {
@@ -94,6 +100,7 @@ test('IA: recibo troca a reserva pelo custo, a rota é única e a chave não fic
   const ia = criarIA({ chave: 'sk-or-segredo', preco, caixa, buscar: async (_, o) => { enviado = JSON.parse(o.body); return resposta(200, certa) } })
   assert.equal((await ia.pedir(pedido)).content, 'oi')
   assert.equal(ia.gasto(), 0.0002)
+  assert.equal(enviado.tool_choice, 'required')
   assert.deepEqual(enviado.provider.only, ['openai/flex'])
   assert.equal(enviado.provider.allow_fallbacks, false)
   assert.ok(!JSON.stringify(caixa).includes('segredo'))
@@ -128,58 +135,174 @@ test('cotação: exige ferramentas, prefere a rota flex e para se o preço subir
   await assert.rejects(cotar(de([e('azure', '0.0000001')])), /não está disponível/)
 })
 
-const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
-const lados = Object.fromEntries(ids.map(id => [id, 'A']))
-const votar = (perde, estraga) => Object.fromEntries(ids.map((id, i) => [id, { prefere: i < perde ? 'B' : 'A', estraga: i < estraga ? ['A'] : [] }]))
-
-const parou = (perde, estraga, outro = 0) => {
-  const votos = votar(perde, estraga)
-  for (const id of ids.slice(0, outro)) votos[id].estraga.push('B')
-  return dia1.apurar(ids, lados, votos).parar
+const lutar = (partida, ...linhas) => executarLista(partida, linhas).flatMap(r => { assert.ok(r.ok, r.linhas.join()); return r.linhas })
+// Procura uma semente em que o desarme dá certo, para o teste não depender de sorte.
+function desarmar(comando = 'improvisar "bate na mão" --efeito desarmar --alvo otto') {
+  for (let i = 0; i < 40; i++) {
+    const partida = iniciar(historia, String(i).padStart(64, '0'))
+    lutar(partida, 'combate otto --perto')
+    if (lutar(partida, comando).some(l => l.includes('SUCESSO'))) return partida
+  }
+  throw new Error('Nenhuma semente serviu.')
 }
 
-test('sorteio equilibrado e regra de parada nos limites', () => {
-  for (let i = 0; i < 50; i++) assert.equal(Object.values(dia1.sortear(ids)).filter(x => x === 'A').length, 4)
-  assert.equal(parou(8, 1), false)
-  assert.equal(parou(7, 2), true)
-  assert.equal(parou(6, 2), false)
-  assert.equal(parou(0, 3), true)
-  assert.equal(parou(0, 3, 1), true)
-  assert.equal(parou(0, 3, 2), false)
+test('desarmar com sucesso tira a arma do estado, e o golpe seguinte é de mão vazia', () => {
+  const partida = desarmar()
+  const s = partida.estado
+  assert.equal(s.onde.lanca, 'cais')
+  assert.match(cena(partida).join('\n'), /dano 1/)
+  assert.match(cena(partida).join('\n'), /Itens aqui: Lança \(lanca\)/)
+  assert.equal(executarLista(partida, ['improvisar "de novo" --efeito desarmar --alvo otto'])[0].ok, false)
+  lutar(partida, 'pegar lanca "do chão"')
+  assert.equal(partida.estado.p.bolsa.lanca, 1)
+  assert.equal(conferir(partida), null)
 })
 
-test('comparação às cegas: a página não diz quem é quem, e o primeiro voto vale', async () => {
-  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'dia1-'))
-  const dados = { versao: 'v', cenas: ids.map(id => ({ id, origem: 'partida', anteriores: [{ j: 'x', m: 'antes </script>' }], fala: 'fala' })), referencias: Object.fromEntries(ids.map(id => [id, { texto: 'texto forte', numeros: [], chamadas: ['espião'] }])) }
-  const andamento = { lados, respostas: Object.fromEntries(ids.map(id => [id, { texto: 'texto barato', numeros: [], chamadas: ['espião'] }])), votos: null }
-  const destino = path.join(pasta, 'r.json')
-  const s = await dia1.servir({ dados, andamento, salvar() {}, pagina: fs.readFileSync(path.join(__dirname, 'pagina.html'), 'utf8'), destino })
+test('desarmar quem não tem arma é recusado e não gasta o turno', () => {
+  const partida = nova()
+  lutar(partida, 'combate nina --perto')
+  const rodada = partida.estado.combate.rodada
+  const r = executarLista(partida, ['improvisar "bate na mão" --efeito desarmar --alvo nina'])
+  assert.equal(r[0].ok, false)
+  assert.equal(partida.estado.combate.rodada, rodada)
+})
+
+test('força não faz ninguém gostar mais da protagonista', () => {
+  const partida = nova()
+  assert.equal(executarLista(partida, ['improvisar "empurra" --efeito atitude --alvo otto --com forca'])[0].ok, false)
+  assert.equal(partida.estado.pessoas[0].atitude, 0)
+  assert.equal(executarLista(partida, ['improvisar "elogia" --efeito atitude --alvo otto --com persuasao'])[0].ok, true)
+})
+
+test('o declarado em narrar entra no motor: fato, quem ouviu, nome, combinado e diário', async () => {
+  const partida = nova()
+  const extra = { descobertas: [{ fato: 'fundo', ouviram: ['nina', 'ninguem'] }], aprenderam: [{ pessoa: 'otto', oque: 'Lia veio de barco.' }], nomes_ouvidos: ['otto'], combinados: ['Encontro no galpão'], diario: 'Lia ouviu falar da caixa.' }
+  await turno(base({ partida, pedir: roteiro(fala('“Sou Otto. A caixa azul do galpão tem fundo falso.”', extra)).pedir }))
+  const s = partida.estado
+  assert.deepEqual(s.revelados, ['fundo'])
+  assert.deepEqual(s.sabem, { nina: [historia.fatos[0].texto], otto: ['Lia veio de barco.'] })
+  assert.equal(s.pessoas[0].visto, undefined)
+  assert.deepEqual([s.lembrar, s.diario], [['Encontro no galpão'], ['Lia ouviu falar da caixa.']])
+  assert.match(mensagens(base({ partida })).at(-1).content, /O QUE JÁ ACONTECEU\]\n- Lia ouviu falar da caixa/)
+  assert.equal(conferir(partida), null)
+})
+
+test('fato contado e não declarado, nome cedo demais, algarismo e item sem motor voltam uma vez ao mestre', async () => {
+  const casos = [['Ele conta que a caixa azul tem fundo falso.', {}, /o fato fundo/], ['Otto coça a barba.', {}, /o vigia de barba/],
+    ['Você sofre 3 de dano.', {}, /algarismos/], ['Ela lhe dá um anel.', { itens_mudaram: true }, /o motor não registrou/]]
+  for (const [ruim, extra, aviso] of casos) {
+    const r = roteiro(fala(ruim, extra), fala('O vento sopra.'))
+    const t = await turno(base({ partida: nova(), pedir: r.pedir }))
+    assert.equal(t.texto, 'O vento sopra.')
+    assert.match(r.vistas[1].mensagens.at(-1).content, aviso)
+  }
+  const teimoso = await turno(base({ partida: nova(), pedir: roteiro(fala('Otto ri.'), fala('Otto ri.')).pedir }))
+  assert.equal(teimoso.texto, 'Otto ri.')
+  assert.match(teimoso.avisos.at(-1), /^Ficou: /)
+  const direto = roteiro(fala('Nina ri.'))
+  await turno(base({ partida: nova(), pedir: direto.pedir }))
+  assert.equal(direto.vistas.length, 1)
+})
+
+test('narrar junto com o motor não vale: o mestre precisa ler o resultado antes', async () => {
+  const junto = motor('mover galpao')
+  junto.tool_calls.push(fala('Você chega.').tool_calls[0])
+  const t = await turno(base({ partida: nova(), pedir: roteiro(junto, fala('Agora sim.')).pedir }))
+  assert.equal(t.texto, 'Agora sim.')
+})
+
+test('texto solto é aceito só depois de pedir a ferramenta uma vez', async () => {
+  const solto = { role: 'assistant', content: 'O mar está calmo.' }
+  const r = roteiro(solto, solto)
+  assert.equal((await turno(base({ partida: nova(), pedir: r.pedir }))).texto, 'O mar está calmo.')
+  assert.equal(r.vistas.length, 2)
+})
+
+test('o jogador não vê o nome de quem não foi apresentado, nem nas linhas do motor', async () => {
+  const partida = nova()
+  const t = await turno(base({ partida, pedir: roteiro(motor('combate otto --perto', 'atacar otto'), fala('A luta começa.')).pedir }))
+  assert.ok(t.numeros.length && !t.numeros.join().includes('Otto'))
+  assert.match(t.numeros.join(), /o vigia de barba/i)
+})
+
+test('o histórico anda em blocos e não passa do limite', () => {
+  const anteriores = Array.from({ length: 50 }, (_, i) => ({ j: 'j' + i, m: 'm' + i }))
+  const quantos = n => (mensagens(base({ partida: nova(), anteriores: anteriores.slice(0, n) })).length - 2) / 2
+  assert.equal(quantos(5), 5)
+  for (let n = limites.falasMinimas; n <= 50; n++) assert.ok(quantos(n) >= limites.falasMinimas && quantos(n) < limites.falasMinimas + limites.bloco)
+})
+
+const aventura = { versao: 'v1', titulo: 'Exemplo', historia, mestre: 'Texto.', abertura: 'Você chega ao cais.' }
+const semente = 'b'.repeat(64)
+
+test('falha no meio da fala não muda a partida, e o gasto continua contado', async () => {
+  const p = criarPartida(aventura, semente)
+  const antes = JSON.stringify([p.motor, p.turnos])
+  let n = 0
+  const pedir = async () => { p.caixa.itens.push({ custo: 0.001 }); if (n++) throw new Error('TEMPO'); return motor('moedas +5 "sorte"') }
+  await assert.rejects(jogarFala({ p, aventura, fala: 'Aposto', pedir }), /TEMPO/)
+  assert.equal(JSON.stringify([p.motor, p.turnos]), antes)
+  assert.equal(p.caixa.itens.length, 2)
+})
+
+test('salvar, retomar e desfazer a fala inteira, com o mesmo dado depois', async () => {
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jogo-')), 'partida.mesa')
+  const p = criarPartida(aventura, semente)
+  const jogar = (q, ...r) => jogarFala({ p: q, aventura, fala: 'Tento', pedir: roteiro(...r).pedir })
+  await jogar(p, motor('moedas +2 "aposta"'), fala('Boa.', { itens_mudaram: true, diario: 'Apostou.' }))
+  const depoisDaPrimeira = JSON.stringify(p.motor.estado)
+  await jogar(p, motor('teste "salta" --com atletismo'), fala('Pulo.', { diario: 'Saltou.' }))
+  const dado = p.turnos[1].numeros
+  salvar(arquivo, p)
+  salvar(arquivo, p)
+  assert.ok(!fs.readFileSync(arquivo, 'utf8').includes('Apostou'))
+  const q = carregar(arquivo, aventura)
+  assert.deepEqual(q, JSON.parse(JSON.stringify(p)))
+  assert.equal(desfazer(q), true)
+  assert.equal(JSON.stringify(q.motor.estado), depoisDaPrimeira)
+  await jogar(q, motor('teste "salta" --com atletismo'), fala('Pulo.'))
+  assert.deepEqual(q.turnos[1].numeros, dado)
+  assert.equal(conferir(q.motor), null)
+  desfazer(q)
+  desfazer(q)
+  assert.equal(desfazer(q), false)
+  assert.equal(vista(q).ficha.moedas, 8)
+  assert.throws(() => carregar(arquivo, { ...aventura, versao: 'v2' }), /outra versão/)
+  fs.writeFileSync(arquivo, 'lixo')
+  assert.throws(() => carregar(arquivo, aventura), /não abriu/)
+})
+
+test('página: não vaza segredo, clique repetido não joga duas vezes e erro não perde a partida', async () => {
+  const p = criarPartida(aventura, semente)
+  let falhar = false
+  let chamadas = 0
+  const pedir = async () => { chamadas++; await new Promise(r => setTimeout(r, 30)); if (falhar) throw new Error('REDE'); return fala('O mar bate.', { diario: 'segredo do diário' }) }
+  const s = await servir({ p, aventura, pedir, guardar() {}, pagina: fs.readFileSync(path.join(__dirname, 'jogo.html'), 'utf8') })
   try {
-    const html = await (await fetch(s.url)).text()
-    assert.ok(!html.includes('espião') && !html.includes('"lados"') && !html.includes('antes </script>'))
+    const enviar = (rota, corpo) => fetch(s.url + rota, { method: 'POST', body: JSON.stringify(corpo) })
+    const [a, b] = await Promise.all([enviar('/fala', { n: 0, fala: 'Olho' }), enviar('/fala', { n: 0, fala: 'Olho' })])
+    assert.deepEqual([a.status, b.status].sort(), [200, 409])
+    assert.equal((await enviar('/fala', { n: 0, fala: 'Olho' })).status, 409)
+    assert.equal(chamadas, 1)
+    const texto = await (await fetch(s.url + '/estado')).text()
+    for (const x of ['Otto', 'fundo falso', 'segredo do diário', 'onde está']) assert.ok(!texto.includes(x), x)
+    falhar = true
+    const erro = await enviar('/fala', { n: 1, fala: 'Grito' })
+    assert.equal(erro.status, 502)
+    assert.match((await erro.json()).erro, /Nada mudou/)
+    assert.equal(p.turnos.length, 1)
+    assert.equal((await enviar('/fala', { n: 1, fala: '  ' })).status, 400)
+    assert.equal((await enviar('/desfazer', { n: 1 })).status, 200)
+    assert.equal(p.turnos.length, 0)
     assert.equal((await fetch(new URL('/', s.url))).status, 404)
-    const enviar = votos => fetch(s.url, { method: 'POST', body: JSON.stringify({ votos }) })
-    assert.equal((await enviar({ a: { prefere: 'A', estraga: [] } })).status, 400)
-    assert.deepEqual(await (await enviar(votar(7, 0))).json(), { arquivo: destino })
-    assert.equal((await enviar(votar(0, 0))).status, 200)
-    assert.ok(!fs.readFileSync(destino, 'utf8').includes('lados'))
-    assert.equal(dia1.abrir(fs.readFileSync(destino, 'utf8')).resultado.perdeu, 7)
   } finally { s.servidor.close(); s.servidor.closeAllConnections() }
 })
 
-test('cena de risco tem três respostas, e retomar não paga de novo pelas prontas', async () => {
-  const cena = (id, risco) => ({ id, risco, anteriores: [], fala: 'oi', partida: nova() })
-  const dados = { aventura: '', cenas: [cena('um', true), cena('dois', false)] }
-  assert.deepEqual(dia1.listar(dados.cenas).map(x => x.chave), ['um', 'dois', 'um#2', 'um#3'])
-  const andamento = { respostas: {} }
-  let n = 0
-  const pedir = async () => { if (++n === 2) throw new Error('TEMPO'); return fala('ok') }
-  const rodar = () => dia1.responder({ dados, pedir, andamento, salvar() {}, dizer() {} })
-  await assert.rejects(rodar(), /TEMPO/)
-  const prontas = Object.keys(andamento.respostas).length
-  assert.ok(prontas >= 1 && prontas < 4)
-  const antes = n
-  await rodar()
-  assert.equal(n - antes, 4 - prontas)
-  assert.equal(Object.keys(andamento.respostas).length, 4)
+test('prova técnica repete a cena pedida e para quando a chave é recusada', async () => {
+  const { provar } = require('./prova')
+  const cena = { id: 'um', vezes: 2, anteriores: [], fala: 'Oi', partida: nova() }
+  const boas = await provar({ dados: { mestre: '', cenas: [cena] }, pedir: async () => fala('O mar bate.'), dizer() {} })
+  assert.deepEqual(boas.map(r => [r.vez, r.texto]), [[1, 'O mar bate.'], [2, 'O mar bate.']])
+  const ruins = await provar({ dados: { mestre: '', cenas: [cena] }, pedir: async () => { throw new Error('HTTP_401') }, dizer() {} })
+  assert.equal(ruins.length, 1)
 })
