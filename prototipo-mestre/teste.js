@@ -126,12 +126,15 @@ test('IA: chave recusada não repete nem conta gasto', async () => {
   assert.equal(ia.gasto(), 0)
 })
 
-test('cotação: exige ferramentas, prefere a rota flex e para se o preço subir', async () => {
+test('cotação: exige ferramentas, segue a ordem das rotas e para se o preço subir', async () => {
+  const duas = { rotas: ['openai/flex', 'openai'] }
   const e = (tag, prompt, extra = {}) => ({ tag, status: 0, supported_parameters: ['tools', 'reasoning', 'max_tokens'], pricing: { prompt, completion: '0.00000025', input_cache_write: prompt }, ...extra })
   const de = lista => async () => resposta(200, { data: { endpoints: lista } })
-  assert.equal((await cotar(de([e('openai', '0.0000001'), e('openai/flex', '0.00000005')]))).tag, 'openai/flex')
-  assert.equal((await cotar(de([e('openai/flex', '0.00000005', { supported_parameters: ['max_tokens'] }), e('openai', '0.0000001')]))).tag, 'openai')
-  await assert.rejects(cotar(de([e('openai/flex', '0.00001')])), /preço subiu/)
+  assert.equal((await cotar(de([e('openai', '0.0000001'), e('openai/flex', '0.00000005')]), duas)).tag, 'openai/flex')
+  assert.equal((await cotar(de([e('openai/flex', '0.00000005', { supported_parameters: ['max_tokens'] }), e('openai', '0.0000001')]), duas)).tag, 'openai')
+  await assert.rejects(cotar(de([e('openai', '0.00001')])), /preço subiu/)
+  // No jogo não há volta escondida para a rota lenta.
+  await assert.rejects(cotar(de([e('openai/flex', '0.00000005')])), /não está disponível/)
   await assert.rejects(cotar(de([e('azure', '0.0000001')])), /não está disponível/)
 })
 
@@ -1186,7 +1189,7 @@ test('cada chamada guarda a ferramenta usada e os tokens de raciocínio', async 
 
 test('rota e esforço saem de uma configuração só, e o pedido segue o que foi escolhido', async () => {
   const { uso } = require('./ia')
-  assert.deepEqual(uso, { rotas: ['openai/flex', 'openai'], esforco: 'medium' })
+  assert.deepEqual(uso, { rotas: ['openai'], esforco: 'medium' })
   let enviado
   const ia = criarIA({ chave: 'k', preco, caixa: { teto: 0.1, itens: [] }, esforco: 'low', buscar: async (_, o) => { enviado = JSON.parse(o.body); return resposta(200, certa) } })
   await ia.pedir(pedido)

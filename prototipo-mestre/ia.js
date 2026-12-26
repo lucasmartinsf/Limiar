@@ -4,7 +4,8 @@
 const base = 'https://openrouter.ai/api/v1'
 const modelo = 'openai/gpt-6-luna'
 // Trocar aqui muda a rota e o esforço do jogo inteiro. As rotas são tentadas em ordem ao abrir; depois, vale uma só.
-const uso = { rotas: ['openai/flex', 'openai'], esforco: 'medium' }
+// A rota barata (openai/flex) levou 52 s por fala no ensaio de 26/12. No teste de velocidade, esta levou 7 s.
+const uso = { rotas: ['openai'], esforco: 'medium' }
 const saidaMaxima = 6000
 const precoMaximo = { entrada: 0.2e-6, saida: 1e-6 }
 const dormir = ms => new Promise(r => setTimeout(r, ms))
