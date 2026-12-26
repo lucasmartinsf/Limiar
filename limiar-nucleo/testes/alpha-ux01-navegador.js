@@ -152,8 +152,9 @@ async function testar() {
 
   // 7. Diário: proposta, execução e recusa distintas por texto e atributo.
   await nova()
-  await enviar('Quero voar.', 'Pedido')
-  await aprovar(1)
+  el('#texto').value = 'Quero voar.'
+  el('#mensagem').requestSubmit()
+  await esperar('direta', () => livre() && todos('#chat article').length === 1)
   await enviar('Pago o suborno.', 'Suborno')
   await aprovar(2)
   const natureza = () => el('#chat article:last-child')?.dataset.natureza
