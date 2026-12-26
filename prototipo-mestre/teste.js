@@ -782,18 +782,30 @@ test('ao mudar de lugar, o mestre é avisado de que a ficha já mostra o lugar n
   assert.match(r[0].linhas.join('\n'), /agora está em Galpão[^]*termina com ela lá/)
 })
 
-test('quem ouviu antes de ela sair do lugar não gera aviso; quem está longe e aparece no texto gera', async () => {
-  const partida = nova()
-  partida.historia.pessoas.push({ id: 'rute', nome: 'Rute', local: 'galpao' })
-  const outra = iniciar(partida.historia, 'a'.repeat(64))
-  const saiu = await turno(base({ partida: outra, fala: 'Conto tudo a Nina e vou ao galpão', pedir: roteiro(motor('mover galpao'),
+test('o mestre declara onde a cena termina e quem está nela, e o programa confere com o motor', async () => {
+  const h = structuredClone(historia)
+  h.pessoas.push({ id: 'rute', nome: 'Rute', local: 'galpao' })
+  const jogar = async (f, ...r) => { const partida = iniciar(h, 'a'.repeat(64)); return (await turno(base({ partida, fala: f, pedir: roteiro(...r).pedir }))).avisos }
+  const certo = fala('O cais está quieto.', { onde: 'cais', presentes: ['nina', 'otto'] })
+  assert.deepEqual(await jogar('Olho em volta', certo), [])
+  assert.match((await jogar('Olho em volta', fala('Rute sorri ao seu lado.', { onde: 'cais', presentes: ['rute'] }), certo))[0], /outro lugar: Rute em Galpão[^]*levar rute cais/)
+  assert.match((await jogar('Olho em volta', fala('Você acorda entre caixas.', { onde: 'galpao', presentes: ['rute'] }), certo))[0], /termina em Galpão[^]*mover galpao\./)
+  // Uma troca de lugar esquecida é um aviso só, já com quem foi junto.
+  const junto = await jogar('Olho em volta', fala('Vocês acordam entre caixas.', { onde: 'galpao', presentes: ['rute', 'nina'] }), certo)
+  assert.equal(junto.length, 1)
+  assert.match(junto[0], /mover galpao · levar nina galpao\./)
+  // Companheira que o texto leva junto, sem o motor saber.
+  assert.match((await jogar('Vou ao galpão com Nina', motor('mover galpao'), fala('Nina entra com você.', { onde: 'galpao', presentes: ['nina', 'rute'] }), fala('Caixas.', { onde: 'galpao', presentes: ['rute'] })))[0], /Nina em Cais[^]*levar nina galpao/)
+  // Lembrança, gente vista de longe e quem ouviu de longe não são presença.
+  assert.deepEqual(await jogar('Olho longe', fala('Lá longe, Rute levanta a caneca. Ela ouviu você.', { onde: 'cais', presentes: ['nina'], aprenderam: [{ pessoa: 'rute', oque: 'Alguém gritou.' }] })), [])
+  // Modelo que não preenche os campos, ou inventa um id, não perde a fala por isso.
+  assert.deepEqual(await jogar('Olho em volta', fala('O vento muda.', { onde: 'lua', presentes: ['um músico'] })), [])
+})
+
+test('quem ouviu antes de ela sair do lugar não gera aviso, mesmo sem a lista de presentes', async () => {
+  const saiu = await turno(base({ partida: nova(), fala: 'Conto tudo a Nina e vou ao galpão', pedir: roteiro(motor('mover galpao'),
     fala('Nina balança a cabeça. No galpão, caixas empilhadas.', { aprenderam: [{ pessoa: 'nina', oque: 'A carta chegou.' }] })).pedir }))
   assert.deepEqual(saiu.avisos, [])
-  const longe = iniciar(partida.historia, 'a'.repeat(64))
-  const r = roteiro(fala('Rute sorri e estende a mão.'), fala('O cais está quieto.'))
-  assert.match((await turno(base({ partida: longe, pedir: r.pedir }))).avisos[0], /mostra Rute na cena[^]*levar rute cais/)
-  const citada = roteiro(fala('“Rute sorri pouco”, diz Nina.'))
-  assert.deepEqual((await turno(base({ partida: iniciar(partida.historia, 'a'.repeat(64)), pedir: citada.pedir }))).avisos, [])
 })
 
 test('ordem gritada por alguém não é item perdido; item que cai no texto continua sendo', async () => {
@@ -803,7 +815,9 @@ test('ordem gritada por alguém não é item perdido; item que cai no texto cont
   const { conferirNarracao } = require('./mestre')
   const ler = narracao => conferirNarracao({ n: { narracao, ...vazio }, partida, antes: structuredClone(partida.estado), fala: 'Oi' })
   assert.deepEqual(ler('“Larga o sino agora mesmo!”\n\nNina se encosta na parede.'), [])
+  assert.deepEqual(ler('— Larga o sino! — diz Nina. — Larga o sino já!\nEla espera.'), [])
   assert.match(ler('“Cuidado!” O sino cai no chão.')[0], /continua com a protagonista/)
+  assert.match(ler('— Cuidado! — O sino cai no chão.')[0], /continua com a protagonista/)
 })
 
 test('trecho longo copiado de resposta recente volta ao mestre; bordão curto passa', async () => {
@@ -811,6 +825,11 @@ test('trecho longo copiado de resposta recente volta ao mestre; bordão curto pa
   const copia = roteiro(fala('A chuva para. Nina olha as tábuas molhadas do cais e conta as gaivotas uma por uma.'), fala('A chuva para.'))
   assert.match((await turno(base({ partida: nova(), anteriores, pedir: copia.pedir }))).avisos[0], /repete um trecho/)
   assert.deepEqual((await turno(base({ partida: nova(), anteriores, pedir: roteiro(fala('“Conta de novo”, ela repete.')).pedir }))).avisos, [])
+  // Quem repete a própria frase, entre aspas ou com travessão, e o lugar igual na volta não são cópia.
+  const lema = 'Quem conta gaivota no cais de manhã cedo nunca perde a hora do almoço.'
+  const dito = [{ j: 'Oi', m: '“' + lema + '” Nina ri.' }, { j: 'E aí?', m: 'O vento muda.' }]
+  for (const f of ['“' + lema + '” Nina não ri mais.', '— ' + lema + ' — Nina não ri mais.']) assert.deepEqual((await turno(base({ partida: nova(), anteriores: dito, pedir: roteiro(fala(f)).pedir }))).avisos, [])
+  assert.deepEqual((await turno(base({ partida: nova(), anteriores, fala: 'Vou ao galpão', pedir: roteiro(motor('mover galpao'), fala('Nina olha as tábuas molhadas do cais e conta as gaivotas uma por uma.')).pedir }))).avisos, [])
 })
 
 test('a iniciativa aparece com o total', () => {

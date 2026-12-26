@@ -62,6 +62,8 @@ const ferramentas = [
   { type: 'function', function: { name: 'narrar', description: 'Entrega a narração ao jogador e grava o que ficou sabido nela. Chame sozinha, por último.',
     parameters: objeto({
       narracao: texto('O texto que o jogador lê.'),
+      onde: texto('id do lugar onde a protagonista está quando este texto termina.'),
+      presentes: lista('ids das pessoas que estão com a protagonista quando este texto termina. Quem ela só vê ou ouve de longe não entra. [] se ninguém.', { type: 'string' }),
       descobertas: lista('Fatos do estado, marcados como SEGREDO, que este texto contou ou mostrou, no todo ou em parte. [] se nenhum.',
         objeto({ fato: texto('id do fato'), ouviram: lista('ids das outras pessoas presentes que também ficaram sabendo', { type: 'string' }) })),
       aprenderam: lista('Outras coisas que as pessoas da cena ficaram sabendo agora, inclusive sobre a protagonista. [] se nada.',
@@ -186,16 +188,17 @@ const retirada = 'arranca|arrancam|perde|solta|larga|entrega|entregou|toma|tira|
 // “o escudo bate no chão” ou “arranca o escudo”: o verbo perto do item, na mesma frase.
 const saiuDaMao = (frase, item) => new RegExp('(?<!\\p{L})(?:' + item + '(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+(?:' + sumico + ')|(?:' + retirada + ')(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+' + item + ')(?!\\p{L})', 'iu').test(frase)
 
-const semFalas = t => t.replace(/“[^”]*”|"[^"]*"/gu, ' ')
+// Em linha que começa com travessão, a fala alterna com o texto do mestre: — Vem! — diz ela. — Agora.
+const semTravessao = t => t.replace(/^\s*—.*$/gmu, l => l.split('—').filter((_, i) => i % 2 === 0).join(' . '))
+const semFalas = t => semTravessao(t.replace(/“[^”]*”|"[^"]*"/gu, ' '))
 // O que alguém diz não tira item de ninguém. O ponto mantém separadas as frases de antes e de depois da fala.
-const frasesDoMestre = t => t.replace(/“[^”]*”|"[^"]*"/gu, ' . ').split(/(?<=[.!?])\s+/)
+const frasesDoMestre = t => semTravessao(t.replace(/“[^”]*”|"[^"]*"/gu, ' . ')).split(/(?<=[.!?])\s+/)
 
-const gesto = 'diz|fala|responde|pergunta|murmura|sussurra|sorri|ri|olha|encara|aponta|balança|levanta|senta|se levanta|se senta|estende|segura'
-// Dez palavras seguidas iguais às de uma resposta recente: é cópia, não estilo de quem fala.
+// Dez palavras seguidas iguais às de uma resposta recente é cópia. O que alguém diz fica de fora: repetir pode ser o jeito da pessoa.
 const palavras = t => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean)
 function trechoRepetido(texto, recentes) {
-  const ja = new Set(recentes.flatMap(r => { const p = palavras(r); return p.map((_, i) => p.slice(i, i + 10).join(' ')) }).filter(x => x.split(' ').length === 10))
-  const p = palavras(texto)
+  const ja = new Set(recentes.flatMap(r => { const p = palavras(semFalas(r)); return p.map((_, i) => p.slice(i, i + 10).join(' ')) }).filter(x => x.split(' ').length === 10))
+  const p = palavras(semFalas(texto))
   for (let i = 0; i + 10 <= p.length; i++) if (ja.has(p.slice(i, i + 10).join(' '))) return p.slice(i, i + 10).join(' ')
   return null
 }
@@ -225,20 +228,18 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
     if (nome && !temPalavra(semFalas(n.narracao), nome)) { n.nomes_ouvidos.push(x.id); continue }
     if (nome) avisos.push('A protagonista ainda não ouviu o nome ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em nomes_ouvidos se alguém disse o nome em voz alta ou ela o leu.')
   }
-  // Quem está em outro lugar não ouve a protagonista: ou ela foi até lá, ou a pessoa veio.
+  // O mestre declara onde a cena termina e quem está nela. O motor tem as duas respostas, e a ficha mostra a dele.
   const lugar = id => s.lugares.find(l => l.id === id)?.nome ?? id
-  const longe = new Set([...n.aprenderam.map(a => a.pessoa), ...n.descobertas.flatMap(d => d.ouviram)])
-  for (const x of s.pessoas) {
-    // Quem ficou no lugar de onde ela saiu nesta fala pode ter ouvido e agido antes da saída.
-    if (x.local === s.local || x.local === antes.local) continue
-    const chamado = x.visto ?? x.nome.split(/\s+/).filter(p => !['Dona', 'Seu', 'Dom', 'Frei', 'Mestre'].includes(p))[0]
-    const agindo = !longe.has(x.id) && new RegExp('(?<!\\p{L})' + chamado.replace(/[^\p{L}\s]/gu, '.') + ' (?:' + gesto + ')(?!\\p{L})', 'iu').test(semFalas(n.narracao))
-    if (agindo) avisos.push('O texto mostra ' + chamado + ' na cena, mas no motor essa pessoa está em ' + lugar(x.local) + ', e a protagonista em ' + lugar(s.local) + '. Se a pessoa veio, mande levar ' + x.id + ' ' + s.local + '. Se não veio, tire-a do texto. Se aparece de longe, deixe como está.')
-    if (!longe.has(x.id)) continue
-    avisos.push('Você disse que ' + (x.visto ?? x.nome) + ' ficou sabendo de algo, mas no motor essa pessoa está em ' + lugar(x.local) + ', e a protagonista em ' + lugar(s.local) + '. Se a protagonista foi até lá, mande mover ' + x.local + '. Se a pessoa veio, mande levar ' + x.id + ' ' + s.local + '. Se soube de longe, deixe como está.')
-  }
+  const outroLugar = n.onde !== s.local && s.lugares.some(l => l.id === n.onde)
+  const fim = outroLugar ? n.onde : s.local
+  // Quem ficou sabendo de algo sem estar entre os presentes ouviu de longe. Sem a lista, vale a dúvida, menos para quem ficou no lugar de onde ela saiu.
+  const souberam = new Set([...n.aprenderam.map(a => a.pessoa), ...n.descobertas.flatMap(d => d.ouviram)])
+  const fora = s.pessoas.filter(x => x.local !== fim && (n.presentes.length ? n.presentes.includes(x.id) : souberam.has(x.id) && x.local !== antes.local))
+  const trazer = fora.map(x => 'levar ' + x.id + ' ' + fim).join(' · ')
+  if (outroLugar) avisos.push('O texto termina em ' + lugar(fim) + ', mas no motor a protagonista está em ' + lugar(s.local) + '. Se ela foi até lá, mande antes de narrar: ' + ['mover ' + fim, trazer].filter(Boolean).join(' · ') + '. Se não foi, termine o texto em ' + lugar(s.local) + '.')
+  else if (fora.length) avisos.push('Você pôs na cena quem o motor tem em outro lugar: ' + fora.map(x => (x.visto ?? x.nome) + ' em ' + lugar(x.local)).join(', ') + '. A protagonista está em ' + lugar(fim) + '. Se vieram, mande ' + trazer + '. Se foi ela que foi até lá, mande mover ' + fora[0].local + '. Se não, tire do texto. Se só viu ou ouviu de longe, deixe como está e tire de presentes.')
   // Mudança de lugar que ficou sem confirmação, mas o texto já mostra o destino.
-  if (barrado && barrado.id !== s.local) {
+  if (barrado && barrado.id !== s.local && !outroLugar) {
     const ali = s.pessoas.filter(x => x.local === barrado.id).map(x => x.visto ?? x.nome).join(' ')
     if ([...raizes(barrado.nome + ' ' + ali)].some(p => ditas.has(p))) avisos.push('A protagonista continua em ' + lugar(s.local) + '. Se o texto já mostra ' + barrado.nome + ' por dentro, mande mover ' + barrado.id + ' antes de narrar. Se ela parou antes, deixe como está.')
   }
@@ -262,7 +263,8 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
     }
   }
   if (ultima && n.narracao.length > 40 && semAcento(n.narracao) === semAcento(ultima)) avisos.push('Este texto é igual ao da resposta anterior. Escreva o que mudou com a fala de agora.')
-  else {
+  // Quem volta a um lugar pode encontrá-lo igual.
+  else if (antes.local === s.local) {
     const copia = trechoRepetido(n.narracao, recentes)
     if (copia) avisos.push('O texto repete um trecho de uma resposta recente: “' + copia + '”. Diga de outro jeito ou corte.')
   }
@@ -282,6 +284,7 @@ function lerNarracao(argumentos) {
   const objetos = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []
   return {
     narracao: n.narracao.trim(),
+    onde: typeof n.onde === 'string' ? n.onde.trim() : '', presentes: textos(n.presentes),
     descobertas: objetos(n.descobertas).filter(d => typeof d.fato === 'string').map(d => ({ fato: d.fato, ouviram: textos(d.ouviram) })),
     aprenderam: objetos(n.aprenderam).filter(a => typeof a.pessoa === 'string' && typeof a.oque === 'string' && a.oque.trim()),
     nomes_ouvidos: textos(n.nomes_ouvidos), combinados: textos(n.combinados), itens_mudaram: n.itens_mudaram === true,

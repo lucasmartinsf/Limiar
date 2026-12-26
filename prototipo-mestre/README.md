@@ -23,9 +23,10 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
 - ação do jogador, ou fala no meio de uma luta, narrada sem nenhum comando ao motor;
-- alguém que está em outro lugar e teria ouvido ou aparece agindo no texto, ou lugar novo no texto sem o `mover` confirmado (quem ficou no lugar de onde ela saiu nesta fala não conta);
-- dez palavras seguidas iguais às de uma das últimas oito respostas;
-- item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas).
+- lugar e pessoas: em `narrar`, o mestre declara onde a cena termina (`onde`) e quem está nela (`presentes`), e o programa compara com o motor. Se ele não preencher, vale só quem teria ouvido algo estando em outro lugar;
+- lugar novo no texto sem o `mover` confirmado;
+- dez palavras seguidas iguais às de uma das últimas oito respostas, fora das falas das pessoas e da chegada a um lugar;
+- item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida.
 
 Frase que fala de comando ou de motor volta uma vez e, se insistir, sai do texto. Pedido quebrado, cortado ou com nome errado é pedido de novo. Uma fala cabe em 14 envios e só começa um envio novo até 90 segundos, contando rodadas, recomeço e repetição de rede. Se o limite chega, vale a última narração já conferida, desde que o motor não tenha mudado depois dela; se não houver, a fala dá erro e nada muda. `LIMIAR_TETO` baixa o teto de gasto da partida, nunca aumenta.
 
