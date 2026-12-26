@@ -61,7 +61,7 @@ async function relatorio() {
     const texto = await arquivo.text()
     const r = JSON.parse(texto)
     const chaves = ['formato', 'simulado', 'duracaoMs', 'chamadas', 'custoConfirmadoUSD', 'reservasRetidasUSD',
-      'recibosPendentes', 'latenciaMedianaMs', 'latenciaMaximaMs', 'falhas', 'propostasRecusadas',
+      'recibosPendentes', 'latenciaMedianaMs', 'latenciaMaximaMs', 'falhas', 'propostasRecusadas', 'respostasSemCartao',
       'bloqueiosAntesDoEnvio', 'marcacoesTemporarias', 'marcacoes']
     verificar(Object.keys(r).sort().join() === chaves.sort().join(), 'campos da exportação')
     const marcas = ['interpretacao', 'autonomia', 'narrativa', 'interface', 'lentidao', 'outro']

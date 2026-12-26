@@ -81,7 +81,9 @@ async function executar(binario, capturas) {
         await espera.promise
       }
       if (disco) sql("CREATE TRIGGER falhar BEFORE UPDATE ON sessoes BEGIN SELECT RAISE(ABORT,'teste'); END")
-      if (JSON.parse(req.prompt).texto === 'Resposta quebrada') return { output: {} }
+      const tx = JSON.parse(req.prompt).texto
+      if (tx === 'Resposta quebrada') return { output: {} }
+      if (tx === 'Quem é você?' || tx.startsWith('Procuro sinais')) return { output: { primeiro: { acao: 'falar', alvo: 'nara', detalhe: null }, segundo: null, excedente: false } }
       return { output: req.fixture }
     } })
     app.prependListener('request', req => {
