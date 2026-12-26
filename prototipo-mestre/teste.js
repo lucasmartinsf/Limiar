@@ -1080,3 +1080,166 @@ test('nome só citado numa fala não vira nome de ninguém, e o combinado que o 
   await jogarFala({ p, aventura, fala: 'Oi', pedir: roteiro(fala('O vigia de barba coça o queixo. “Eu trabalho para o Otto.”', { presentes: ['otto'], combinados: ['Lia prometeu encontrar Otto.'] })).pedir })
   assert.deepEqual(vista(p).caderno, { pessoas: [{ nome: 'o vigia de barba', nomeOuvido: false, lugar: 'Cais', dia: 1 }], combinados: [], missoes: [] })
 })
+
+// Achados do ensaio com o modelo real, 26/12.
+test('o motor não conta ao mestre o nome de quem a protagonista não conhece, e a ficha da pessoa continua com ele', async () => {
+  const r = roteiro(motor('combate otto --perto', 'atacar otto'), fala('O vento muda.', { presentes: ['nina', 'otto'] }))
+  await turno(base({ partida: nova(), fala: 'Ataco o vigia', pedir: r.pedir }))
+  const volta = r.vistas[1].mensagens.at(-1).content
+  assert.doesNotMatch(volta, /Otto/)
+  assert.match(volta, /o vigia de barba/i)
+  assert.match(executarLista(nova(), ['ver'])[0].linhas.join('\n'), /Otto Ramalho \(otto\), cujo NOME/)
+  // Quem ela conhece continua pelo nome.
+  assert.match(executarLista(nova(), ['levar nina galpao'])[0].linhas[0], /^Nina agora está em Galpão/)
+})
+
+test('abrir o que já está aberto não custa outra volta, e o risco da tentativa continua valendo', () => {
+  const partida = nova()
+  const [abriu, seguiu] = executarLista(partida, ['abrir galpao "a tranca cede"', 'tempo 10'])
+  assert.ok(abriu.ok && seguiu.ok)
+  assert.match(abriu.linhas[0], /já está aberta/)
+  assert.equal(partida.registro.length, 1)
+  // Mesma semente, mesmo dado: aqui interessa que a tentativa valha e cobre a falha.
+  const minuto = p => p.estado.relogio.dia * 1440 + p.estado.relogio.minuto
+  let falhas = 0
+  for (const c of 'abcdef0123456789') {
+    const p = iniciar(historia, c.repeat(64))
+    const antes = minuto(p)
+    const [x] = executarLista(p, ['improvisar "salta para o galpão" --efeito abrir --alvo galpao --com atletismo --dificuldade dificil --risco tempo'])
+    assert.ok(x.ok, x.linhas.join())
+    assert.match(x.linhas.join('\n'), /já estava aberta/)
+    const falhou = /FALHA/.test(x.linhas.join())
+    assert.equal(minuto(p) - antes, falhou ? 30 : 0)
+    falhas += falhou
+    assert.equal(conferir(p), null)
+  }
+  assert.ok(falhas)
+  // Passagem fechada continua pedindo o dado, e o mestre é lembrado de que abrir não é atravessar.
+  const h = structuredClone(historia)
+  h.lugares[0].saidas = [{ para: 'galpao', fechada: 'trancada' }]
+  const f = iniciar(h, 'a'.repeat(64))
+  const [y] = executarLista(f, ['abrir galpao "com a chave"'])
+  assert.match(y.linhas.join('\n'), /continua em Cais[^]*mover galpao/)
+  // Tentativa que falhou não convida a atravessar.
+  const falhou = 'abcdef0123456789'.split('').map(c => executarLista(iniciar(h, c.repeat(64)), ['improvisar "força a tranca" --efeito abrir --alvo galpao --com atletismo --dificuldade dificil'])[0].linhas.join()).find(t => /FALHA/.test(t))
+  assert.ok(falhou)
+  assert.doesNotMatch(falhou, /mande mover/)
+})
+
+test('convencer e agradar valem como o efeito atitude', () => {
+  for (const nome of ['convencer', 'agradar']) {
+    const p = nova()
+    const [x] = executarLista(p, ['improvisar "pede ajuda" --efeito ' + nome + ' --alvo nina --com persuasao'])
+    assert.ok(x.ok, x.linhas.join())
+    assert.equal(p.registro.at(-1).cmd.op.efeito, 'atitude')
+  }
+})
+
+test('se a resposta anterior já terminou no destino, o programa não pede confirmação para mover', async () => {
+  const anteriores = [{ j: 'Oi', m: 'Você para na porta do galpão.', declarado: { onde: 'galpao', presentes: [] } }]
+  const jogar = async a => { const r = roteiro(motor('mover galpao'), fala('Caixas até o teto.')); const p = nova(); await turno(base({ partida: p, anteriores: a, fala: 'Falo com quem abriu a porta', pedir: r.pedir })); return p.estado.local }
+  assert.equal(await jogar(anteriores), 'galpao')
+  assert.equal(await jogar([]), 'cais')
+})
+
+test('segredo na fala de dormir volta uma vez ao mestre, declarado ou não', async () => {
+  const conta = { descobertas: ['fundo'], presentes: ['nina'] }
+  for (const extra of [conta, { presentes: ['nina'] }]) {
+    const partida = nova()
+    const r = roteiro(motor('descansar "na rede"'), fala('Nina conta que a caixa azul do galpão tem fundo falso. Você dorme.', extra), fala('Você dorme.', { presentes: ['nina'] }))
+    const t = await turno(base({ partida, fala: 'Vou dormir', pedir: r.pedir }))
+    assert.equal(t.texto, 'Você dorme.')
+    assert.deepEqual(partida.estado.revelados, [])
+    assert.equal(t.avisos.length, 1)
+    assert.match(t.avisos[0], /dorme nesta fala[^]*fundo/)
+  }
+  // Sem dormir, contar e declarar continua certo. E segredo já sabido não incomoda quem dorme.
+  const acordada = roteiro(fala('Nina conta que a caixa azul do galpão tem fundo falso.', conta))
+  const partida = nova()
+  assert.deepEqual((await turno(base({ partida, pedir: acordada.pedir }))).avisos, [])
+  assert.deepEqual((await turno(base({ partida, fala: 'Vou dormir', pedir: roteiro(motor('descansar "na rede"'), fala('Nina fala da caixa azul de fundo falso. Você dorme.', conta)).pedir }))).avisos, [])
+})
+
+test('o jogador vê que o item gastou o turno e que as moedas são recompensa', async () => {
+  const partida = nova()
+  partida.estado.p.pv.atuais = 8
+  partida.estado.p.bolsa.tonico = 1
+  const t = await turno(base({ partida, fala: 'Bebo o tônico e ataco o vigia', pedir: roteiro(motor('combate otto --perto', 'usar tonico'), fala('Você bebe.', { presentes: ['nina', 'otto'] })).pedir }))
+  assert.ok(t.numeros.includes('Usar um item gasta o turno.'))
+  const h = structuredClone(historia)
+  h.missoes = [{ id: 'carta', nome: 'Levar a carta', pessoa: 'nina', recompensa: 2 }]
+  const p = iniciar(h, 'a'.repeat(64))
+  const r = roteiro(motor('missao carta aceitar', 'missao carta cumprir', 'missao carta pagar'), fala('Nina paga o combinado.', { presentes: ['nina'] }))
+  const pago = await turno(base({ partida: p, fala: 'Entrego a carta', pedir: r.pedir }))
+  assert.deepEqual(pago.numeros, ['moedas 8 → 10 (com recompensa de missão)'])
+  assert.match(r.vistas[1].mensagens.at(-1).content, /Conte esse pagamento/)
+})
+
+test('cada chamada guarda a ferramenta usada e os tokens de raciocínio', async () => {
+  const caixa = { teto: 0.1, itens: [] }
+  const usou = { ...certa, choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: 'x', type: 'function', function: { name: 'motor', arguments: '{"comandos":["ver"]}' } }] } }],
+    usage: { ...certa.usage, completion_tokens_details: { reasoning_tokens: 3 } } }
+  await criarIA({ chave: 'k', preco, caixa, buscar: async () => resposta(200, usou) }).pedir(pedido)
+  assert.deepEqual(caixa.itens[0].ferramentas, ['motor'])
+  assert.equal(caixa.itens[0].tokens.raciocinio, 3)
+})
+
+test('rota e esforço saem de uma configuração só, e o pedido segue o que foi escolhido', async () => {
+  const { uso } = require('./ia')
+  assert.deepEqual(uso, { rotas: ['openai/flex', 'openai'], esforco: 'medium' })
+  let enviado
+  const ia = criarIA({ chave: 'k', preco, caixa: { teto: 0.1, itens: [] }, esforco: 'low', buscar: async (_, o) => { enviado = JSON.parse(o.body); return resposta(200, certa) } })
+  await ia.pedir(pedido)
+  assert.equal(enviado.reasoning.effort, 'low')
+})
+
+test('teste de velocidade: refaz os pedidos como o jogo mandou, mesmo com fala desfeita no meio', async () => {
+  const { montar } = require('./velocidade')
+  const aventura = { titulo: 'Exemplo', versao: 'x', historia, mestre: 'Aventura.', abertura: 'Começo.' }
+  const p = criarPartida(aventura, 'a'.repeat(64))
+  const enviados = []
+  const jogar = async (j, ...respostas) => { const r = roteiro(...respostas); await jogarFala({ p, aventura, fala: j, pedir: r.pedir }); enviados.push(r.vistas) }
+  await jogar('Olho em volta', motor('tempo 10', 'mover torre'), fala('Você olha.'))
+  await jogar('Aposto', motor('moedas +2 "aposta"', 'tempo 10'), fala('Você ganha.'))
+  desfazer(p)
+  enviados.pop()
+  await jogar('Vou ao galpão', motor('mover galpao'), fala('Caixas.', { onde: 'galpao' }))
+  const pedidos = montar(p, aventura.mestre, [1, 2])
+  assert.deepEqual(pedidos.map(x => x.fala + x.passo), ['1agir', '1narrar', '2agir', '2narrar'])
+  for (const [i, x] of pedidos.entries()) {
+    const jogo = enviados[i >> 1][i % 2].mensagens
+    assert.equal(x.mensagens.length, jogo.length)
+    x.mensagens.forEach((m, k) => assert.equal(m.content, jogo[k].content))
+  }
+})
+
+test('teste de velocidade: ordem intercalada, sem repetição, parada no teto e resumo por combinação', async () => {
+  const { ordem, medir, resumir, linha, combinacoes, teto: tetoDoTeste } = require('./velocidade')
+  assert.equal(tetoDoTeste, 0.08)
+  const pedidos = [1, 2, 3, 4].flatMap(n => ['agir', 'narrar'].map(passo => ({ fala: n, passo, mensagens: [{ role: 'user', content: 'x' }] })))
+  const lista = ordem(pedidos)
+  assert.equal(lista.length, 32)
+  for (const [i, c] of combinacoes.entries()) {
+    assert.equal(lista.filter(x => x.combinacao === c).length, 8)
+    assert.equal(lista.filter((x, k) => k % 4 === i % 4 && x.combinacao === c).length, 2)
+    // Nunca passam mais de seis chamadas sem uma combinação aparecer.
+    const vezes = lista.flatMap((x, k) => x.combinacao === c ? [k] : [])
+    assert.ok(vezes.slice(1).every((k, j) => k - vezes[j] <= 7))
+  }
+  const precos = { openai: { ...preco, tag: 'openai' }, 'openai/fast': { ...preco, tag: 'openai/fast' } }
+  const corpos = []
+  const rodar = (caixa, responder) => medir({ dados: { pedidos }, chave: 'k', precos, caixa, buscar: async (_, o) => { corpos.push(JSON.parse(o.body)); return responder(corpos.length) } })
+  const m = await rodar({ teto: tetoDoTeste, itens: [] }, n => n === 1 ? resposta(429, { error: { code: 429 } }) : resposta(200, certa))
+  assert.equal(corpos.length, 32)
+  assert.deepEqual(corpos.slice(0, 4).map(c => c.provider.only[0] + ' ' + c.reasoning.effort), ['openai medium', 'openai low', 'openai/fast medium', 'openai/fast low'])
+  assert.ok(corpos.every(c => c.provider.allow_fallbacks === false))
+  const r = resumir(m)
+  assert.deepEqual(r.map(x => [x.pedidos, x.falhas, x.falas]), [[8, 1, 3], [8, 0, 4], [8, 0, 4], [8, 0, 4]])
+  assert.match(linha(r[1]), /^normal, baixo: 0,0 s por fala[^]*Dentro de 20 s$/)
+  // Chamada cara: para antes de passar do teto, e o que não foi enviado não conta como falha.
+  const caixa = { teto: tetoDoTeste, itens: [] }
+  const caras = await rodar(caixa, () => resposta(200, { ...certa, usage: { ...certa.usage, cost: 0.02 } }))
+  assert.equal(caras.at(-1).falha, 'TETO')
+  assert.ok(caixa.itens.reduce((n, i) => n + (i.custo ?? i.reserva), 0) <= tetoDoTeste)
+  assert.equal(resumir(caras).reduce((n, x) => n + x.falhas, 0), 0)
+})

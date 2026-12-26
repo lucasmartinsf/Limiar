@@ -3,14 +3,14 @@
 // Sem recibo, a reserva inteira conta como gasta. A chave fica só na memória deste processo.
 const base = 'https://openrouter.ai/api/v1'
 const modelo = 'openai/gpt-6-luna'
-const rotas = ['openai/flex', 'openai']
-const esforco = 'medium'
+// Trocar aqui muda a rota e o esforço do jogo inteiro. As rotas são tentadas em ordem ao abrir; depois, vale uma só.
+const uso = { rotas: ['openai/flex', 'openai'], esforco: 'medium' }
 const saidaMaxima = 6000
 const precoMaximo = { entrada: 0.2e-6, saida: 1e-6 }
 const dormir = ms => new Promise(r => setTimeout(r, ms))
 
 // Catálogo público, sem chave e sem custo.
-async function cotar(buscar = fetch) {
+async function cotar(buscar = fetch, { rotas = uso.rotas, maximo = precoMaximo } = {}) {
   const r = await buscar(base + '/models/' + modelo + '/endpoints', { signal: AbortSignal.timeout(20000) })
   if (!r.ok) throw new Error('Não consegui ler o catálogo público de preços (HTTP ' + r.status + ').')
   const lista = (await r.json()).data?.endpoints ?? []
@@ -21,13 +21,13 @@ async function cotar(buscar = fetch) {
     const saida = Math.max(Number(e.pricing.completion), Number(e.pricing.internal_reasoning ?? 0))
     const taxa = Number(e.pricing.request ?? 0)
     if (!(entrada > 0 && saida > 0 && taxa === 0)) continue
-    if (entrada > precoMaximo.entrada || saida > precoMaximo.saida) throw new Error('O preço subiu além do combinado. Nada foi gasto.')
+    if (entrada > maximo.entrada || saida > maximo.saida) throw new Error('O preço subiu além do combinado. Nada foi gasto.')
     return { tag, entrada, saida, prompt: Number(e.pricing.prompt), completion: Number(e.pricing.completion) }
   }
   throw new Error('O modelo não está disponível na rota combinada. Nada foi gasto.')
 }
 
-function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa = 8000 }) {
+function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa = 8000, esforco = uso.esforco, tentativas = 3 }) {
   const gasto = () => caixa.itens.reduce((n, i) => n + (i.custo ?? i.reserva), 0)
   async function enviar({ mensagens, ferramentas, final, limite }) {
     limite?.contar()
@@ -55,10 +55,11 @@ function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa
         throw Object.assign(new Error('HTTP_' + codigo), { repetir: ![400, 401, 402, 403].includes(codigo) })
       }
       if (Number.isFinite(j.usage?.cost) && j.usage.cost >= 0) item.custo = j.usage.cost
-      item.tokens = { entrada: j.usage?.prompt_tokens, cache: j.usage?.prompt_tokens_details?.cached_tokens, saida: j.usage?.completion_tokens }
+      item.tokens = { entrada: j.usage?.prompt_tokens, cache: j.usage?.prompt_tokens_details?.cached_tokens, saida: j.usage?.completion_tokens, raciocinio: j.usage?.completion_tokens_details?.reasoning_tokens }
       item.modelo = j.model
       item.status = 'ok'
       const { role, content, tool_calls, reasoning, reasoning_details } = j.choices[0].message
+      item.ferramentas = (tool_calls ?? []).map(c => c.function?.name)
       if (j.choices[0].finish_reason === 'length') throw Object.assign(new Error('CORTADA'), { repetir: true })
       return { role, content, ...(tool_calls?.length && { tool_calls }), ...(reasoning_details ? { reasoning_details } : reasoning ? { reasoning } : {}) }
     } catch (erro) {
@@ -72,7 +73,7 @@ function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa
   async function pedir(p) {
     for (let n = 1; ; n++) {
       try { return await enviar(p) } catch (erro) {
-        if (!erro.repetir || n === 3) throw erro
+        if (!erro.repetir || n === tentativas) throw erro
         await dormir(pausa * n)
       }
     }
@@ -80,4 +81,4 @@ function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa
   return { pedir, gasto }
 }
 
-module.exports = { cotar, criarIA, modelo, esforco, saidaMaxima }
+module.exports = { cotar, criarIA, modelo, uso, saidaMaxima }

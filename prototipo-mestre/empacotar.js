@@ -1,6 +1,7 @@
 'use strict'
 // Junta código, página e aventura num arquivo só: node empacotar.js <pasta-da-aventura> <destino.js>
 // Com --prova, a origem é um JSON { mestre, cenas }, e o arquivo roda a prova técnica em vez do jogo.
+// Com --velocidade, a origem é o JSON de `montar`, em velocidade.js, e o arquivo roda o teste de velocidade.
 // A pasta tem historia.mesa e mestre.mesa, fechados e com qualquer prefixo no nome, e abertura.md. Fica fora do repositório.
 // Se houver historia-dia2.mesa e mestre-dia2.mesa, eles passam a valer depois que a protagonista dormir.
 const fs = require('node:fs')
@@ -39,11 +40,11 @@ function lerAventura(pasta) {
   return a
 }
 
-const arquivos = ['jogar.js', 'prova.js', 'partida.js', 'terminal.js', 'caderno.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
+const arquivos = ['jogar.js', 'prova.js', 'velocidade.js', 'partida.js', 'terminal.js', 'caderno.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
 const fonte = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^#!.*\n/, '')
 
-function empacotar(origem, destino, prova = false) {
-  const dados = prova ? JSON.parse(fs.readFileSync(origem, 'utf8')) : lerAventura(origem)
+function empacotar(origem, destino, entrada = 'jogar.js') {
+  const dados = entrada !== 'jogar.js' ? JSON.parse(fs.readFileSync(origem, 'utf8')) : lerAventura(origem)
   dados.versao ??= createHash('sha256').update(JSON.stringify(dados)).digest('hex').slice(0, 12)
   const modulos = arquivos.map(f => JSON.stringify(f) + ': function (module, exports, require, __dirname) {\n' + (f.endsWith('.json') ? 'module.exports = ' : '') + fonte(f) + '\n}')
   fs.writeFileSync(destino, `// Limiar, protótipo do mestre. Rode no PowerShell: node ${path.basename(destino)}
@@ -68,7 +69,7 @@ const abrir = t => Buffer.from(t, 'base64').toString('utf8')
 if (Number(process.versions.node.split('.')[0]) < 20) { console.error('O programa precisa do Node 20 ou mais novo.'); process.exit(1) }
 const pagina = abrir('${Buffer.from(fs.readFileSync(path.join(__dirname, 'jogo.html'))).toString('base64')}')
 const dados = JSON.parse(abrir('${Buffer.from(JSON.stringify(dados)).toString('base64')}'))
-if (require.main === module) carregar('${prova ? 'prova.js' : 'jogar.js'}').principal({ dados, pagina, pasta: __dirname }).catch(erro => { console.error('\\n' + erro.message); process.exitCode = 1 })
+if (require.main === module) carregar('${entrada}').principal({ dados, pagina, pasta: __dirname }).catch(erro => { console.error('\\n' + erro.message); process.exitCode = 1 })
 else module.exports = { dados, pagina, carregar }
 `)
   return dados.versao
@@ -76,7 +77,7 @@ else module.exports = { dados, pagina, carregar }
 
 if (require.main === module) {
   const [origem, destino, modo] = process.argv.slice(2)
-  console.log(destino + ' · versão ' + empacotar(origem, destino, modo === '--prova'))
+  console.log(destino + ' · versão ' + empacotar(origem, destino, { '--prova': 'prova.js', '--velocidade': 'velocidade.js' }[modo]))
 }
 
 module.exports = { lerAventura, empacotar }

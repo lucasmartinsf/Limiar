@@ -22,6 +22,7 @@ Quem fica sabendo de um segredo: `"fato"` vale para todos os presentes ou, se el
 
 Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala. Quando ela muda de lugar, a resposta do motor também lembra que a ficha já mostra o lugar novo.
 
+- segredo na fala em que a protagonista vai dormir, declarado ou só no texto: ninguém perguntou, então fica para depois. Se o jogador perguntou mesmo, o mestre manda igual de novo;
 - segredo que parece contado e não foi declarado (por palavras em comum: pode errar nos dois sentidos);
 - nome que a protagonista ainda não ouviu, e pessoa dada como reconhecida sem que o nome tenha aparecido em nenhum texto (nesse caso o programa também ignora a declaração);
 - segredo sem nomes numa fala em que ela mudou de lugar, quando há mais alguém que pode ter ouvido;
@@ -42,6 +43,8 @@ Tamanho do que o mestre lê e escreve, nas mesmas 83 falas:
 | descrição das ferramentas, em bytes | 2082 | 2686 | 2049 |
 | declarado por fala, fora a narração, em bytes | 225 | 311 | 235 |
 
+Depois do ensaio com o modelo real, as regras do mestre passaram a 5671 bytes.
+
 O pedido inteiro ficou quase igual ao da candidata-2 (30,1 mil bytes contra 29,9 mil), porque a marca `[ali: …]` e o segredo anotado para cada presente ocupam o estado.
 
 Medida nas 83 falas gravadas (26/12, sem modelo real): a conferência de lugar e presença pega 7 das 8 falas com tropeço, contra nenhuma antes. As declarações foram escritas à mão, e as das outras falas foram copiadas do motor, então a medida não diz nada sobre alarmes falsos nem se a Luna declara certo. Três outros tropeços de lugar, da partida às cegas, foram resolvidos na aventura, não aqui.
@@ -54,7 +57,20 @@ Uma aventura corrigida ou ampliada serve para a partida já começada. Texto do 
 
 O segundo dia pode ir no mesmo arquivo, em `historia-dia2.mesa` e `mestre-dia2.mesa`. Ele passa a valer sozinho na primeira fala depois que a protagonista dorme.
 
-Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
+Mudar para um lugar que o jogador não citou pede uma confirmação do mestre, a não ser que a resposta anterior já tenha terminado lá.
+
+Para não gastar chamada à toa: a resposta do motor ao mestre troca o nome de quem a protagonista não conhece pela descrição; abrir passagem já aberta vale como feito; `convencer` e `agradar` valem como `atitude`. Tentar abrir o que já está aberto continua rolando o dado e cobrando o risco. Nos números, o jogador vê que o item gastou o turno e que as moedas vieram com recompensa de missão.
+
+## Velocidade
+
+Rota e esforço ficam só em `uso`, em `ia.js`. O teto da partida (`jogar.js`) e o preço máximo por milhão (`precoMaximo`) são outra coisa e só mudam com decisão de Lucas.
+
+`velocidade.js` refaz pedidos de uma partida gravada em quatro combinações (rota normal ou rápida, esforço médio ou baixo). A ordem é intercalada, para uma hora ruim pesar em todas. Não repete chamada que falha, para sozinho em US$ 0,08 e só roda uma vez por pasta. Só nele o preço máximo de entrada sobe de 0,20 para 0,25 por milhão, que é o de gravar cache na rota rápida. Mostra tempo por fala de duas chamadas; no ensaio do modelo real, a média foi de 2,8. Preparar não gasta:
+
+```
+node velocidade.js <partida.mesa> <pasta-da-aventura> <pedidos.json> 4,8,11,14
+node empacotar.js <pedidos.json> limiar-velocidade.js --velocidade
+```
 
 | Arquivo | Função |
 |---|---|
@@ -65,6 +81,7 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 | `caderno.js` | caderno do jogador, calculado da partida salva: pessoas vistas, combinados e missões aceitas. Linha com nome não ouvido, palavra que o jogador nunca leu ou parecida com um segredo fica de fora. Pessoa só entra se o mestre a declarou presente, o motor a tem ali e o texto a mostrou. Quem mudou de lugar e só foi citado fica no lugar antigo: `presentes` inclui quem segue escondido, e nenhum campo diz que a protagonista viu a pessoa ali. Nome e descrição ficam em duas linhas até o mestre declarar em `reconheceu` que a protagonista sabe quem é: adivinhar pelo texto entregava segredo. Partida antiga nunca junta. Missão encerrada segue em aberto até a cena contar. Um segredo recontado só com palavras já lidas ainda pode passar |
 | `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
 | `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
+| `velocidade.js` | teste pago de tempo e custo por rota e esforço, com teto próprio |
 | `relatorio.js` | contagens, tempos e custo de uma partida salva, sem mostrar a história. Com um segundo arquivo, grava em cópia fechada as falas com aviso, recusa ou desfeitas |
 | `empacotar.js` | junta tudo num arquivo só para rodar no PC do jogador |
 
