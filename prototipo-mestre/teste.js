@@ -797,20 +797,20 @@ test('quem ouviu antes de ela sair do lugar não gera aviso; quem está longe e 
 })
 
 test('ordem gritada por alguém não é item perdido; item que cai no texto continua sendo', async () => {
-  const p = () => iniciar({ ...historia, itens: [...historia.itens, { id: 'tubo', nome: 'Tubo de latão', dono: 'p' }] }, 'a'.repeat(64))
+  const p = () => iniciar({ ...historia, itens: [...historia.itens, { id: 'sino', nome: 'Sino de barro', dono: 'p' }] }, 'a'.repeat(64))
   const partida = p()
-  partida.estado.p.bolsa.tubo = 1
+  partida.estado.p.bolsa.sino = 1
   const { conferirNarracao } = require('./mestre')
   const ler = narracao => conferirNarracao({ n: { narracao, ...vazio }, partida, antes: structuredClone(partida.estado), fala: 'Oi' })
-  assert.deepEqual(ler('“Solta o tubo e vai dormir, moça!”\n\nNina se encosta na parede.'), [])
-  assert.match(ler('“Cuidado!” O tubo cai no chão.')[0], /continua com a protagonista/)
+  assert.deepEqual(ler('“Larga o sino agora mesmo!”\n\nNina se encosta na parede.'), [])
+  assert.match(ler('“Cuidado!” O sino cai no chão.')[0], /continua com a protagonista/)
 })
 
 test('trecho longo copiado de resposta recente volta ao mestre; bordão curto passa', async () => {
-  const anteriores = [{ j: 'Oi', m: 'Nina olha as tábuas molhadas do cais e conta as gaivotas uma por uma. “Não olha para baixo.”' }, { j: 'E aí?', m: 'O vento muda.' }]
+  const anteriores = [{ j: 'Oi', m: 'Nina olha as tábuas molhadas do cais e conta as gaivotas uma por uma. “Conta de novo.”' }, { j: 'E aí?', m: 'O vento muda.' }]
   const copia = roteiro(fala('A chuva para. Nina olha as tábuas molhadas do cais e conta as gaivotas uma por uma.'), fala('A chuva para.'))
   assert.match((await turno(base({ partida: nova(), anteriores, pedir: copia.pedir }))).avisos[0], /repete um trecho/)
-  assert.deepEqual((await turno(base({ partida: nova(), anteriores, pedir: roteiro(fala('“Não olha para baixo”, ela repete.')).pedir }))).avisos, [])
+  assert.deepEqual((await turno(base({ partida: nova(), anteriores, pedir: roteiro(fala('“Conta de novo”, ela repete.')).pedir }))).avisos, [])
 })
 
 test('a iniciativa aparece com o total', () => {
