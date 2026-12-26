@@ -44,7 +44,9 @@ function descreve(frase, visto) {
 }
 const frases = t => t.split(/(?<=[.!?…])\s+|\n+/).filter(f => f.trim())
 // Frase sobre quem não está ali: lembrança, busca, nome citado, retrato.
-const ausente = /(?<!\p{L})(?:pens|lembr|record|imagin|sonh|procur|esquec|saudade|retrat|parec|como se|como quem|nome d|fal(?:a|am|ar|ou|ava|avam) (?:d|com voz)|não est|não v|à vista|sum(?:iu|ido|ida)|atrás)/iu
+const ausente = /(?<!\p{L})(?:pens|lembr|record|imagin|sonh|procur|esquec|saudade|retrat|parec|como se|como quem|nome d|fal(?:a|am|ar|ou|ava|avam) (?:d|com voz)|não est|não v|à vista|sum(?:iu|ido|ida)|(?<!(?:vem|vêm|segue|seguem|logo) )atrás|atrás d)/iu
+// Quem fica para trás também é citado na saída.
+const despedida = /(?<!\p{L})(?:desped|deix|larg|sem )/iu
 
 function montar(p) {
   const { estado: s, historia } = p.motor
@@ -70,18 +72,30 @@ function montar(p) {
   const maior = Math.max(...s.pessoas.flatMap(x => [x.nome, descricao(x) ?? '']).map(t => palavras(t).length))
   // Só quem abre a frase age nela: “Otto se levanta” mostra Otto; “você pergunta por Otto”, não.
   const abre = (f, x) => { const [a, b] = palavras(f); return partesDoNome(x).includes(tratamentos.has(semAcento(a)) ? b : a) }
+  const declarada = (i, x) => p.turnos[i - 1]?.declarado?.presentes?.some(y => y === x.id || [x.nome, x.visto, original(x)].some(z => z && semAcento(z) === semAcento(y)))
+  // Quem ela já conhece pelo nome e mudou de lugar no motor até ficar com ela não precisa abrir a frase. Se foi junto, basta o texto falar dele;
+  // se chegou depois, a frase seguinte precisa mostrá-lo: “o balaio de Otto. Ele tosse”.
+  const conhecida = (i, x) => (peloNome.has(x.id) || pelaDescricao.has(x.id)) && (!descricao(x) || p.turnos.slice(0, i).some(t => t.declarado?.reconheceu?.includes(x.id)))
+  const citada = (i, x, t) => {
+    const [antes, depois] = [estados[i][0], estados[i].at(-1)]
+    if (depois.onde.get(x.id) !== depois.local || antes.onde.get(x.id) === depois.local || !conhecida(i, x)) return null
+    const junto = antes.onde.get(x.id) === antes.local && declarada(i - 1, x)
+    const todas = frases(semFalas(t))
+    const fala = f => f && !ausente.test(f) && !despedida.test(f)
+    return todas.find((f, k) => fala(f) && partesDoNome(x).some(n => temPalavra(f, n)) && (junto || (/^\s*El[ea](?!\p{L})/u.test(todas[k + 1] ?? '') && fala(todas[k + 1]))))
+  }
   let ordem = 0
   textos.forEach((t, i) => {
     const narradas = frases(semFalas(t)).filter(f => !ausente.test(f))
     // Partida antiga não traz a lista de presentes: aí a pessoa precisa abrir a frase, como quem age na cena.
     const lista = i ? p.turnos[i - 1].declarado?.presentes : undefined
-    const declarada = x => lista.some(y => y === x.id || [x.nome, x.visto, original(x)].some(z => z && semAcento(z) === semAcento(y)))
     const trecho = f => (lista ? f : palavras(f).slice(0, maior + 1).join(' '))
     const vistas = []
     for (const x of s.pessoas) {
       const junto = estados[i].findLast(e => e.onde.get(x.id) === e.local)
-      if (!junto || (lista && !declarada(x))) continue
-      const porNome = narradas.findIndex(f => abre(f, x))
+      if (!junto || (lista && !declarada(i, x))) continue
+      const age = narradas.findIndex(f => abre(f, x))
+      const porNome = age < 0 && lista ? narradas.indexOf(citada(i, x, t)) : age
       const porDescricao = narradas.findIndex(f => descreve(trecho(f), descricao(x)))
       vistas.push({ x, porNome, porDescricao, visto: { lugar: lugarDe(s, junto.local).nome, dia: junto.dia, vez: i } })
     }

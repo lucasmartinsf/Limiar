@@ -447,6 +447,13 @@ test('quem não estava na resposta anterior não viu o começo da fala, mesmo no
   assert.equal(await marca(['nina', 'otto'], ['Nina']), 'nina')
   // Partida antiga, sem a lista: vale o que o motor sabe.
   assert.equal(await marca(['otto'], null), 'otto')
+  // Quem foi junto, mas faltou na resposta anterior: o aviso diz que é esse o motivo.
+  const aviso = async (anterior, ...comandos) => {
+    const f = fala('Você conta a Nina que a caixa azul do galpão tem fundo falso.', { onde: 'galpao', presentes: ['nina'], descobertas: ['fundo'] })
+    return (await turno(base({ partida: nova(), fala: 'Vou ao galpão', anteriores: [{ j: 'Oi', m: 'O vento muda.', declarado: { presentes: anterior } }], pedir: roteiro(motor(...comandos), f, f).pedir }))).avisos[0]
+  }
+  assert.match(await aviso([], 'mover galpao', 'levar nina galpao'), /nina foi junto, mas não estava em presentes na resposta anterior[^]*`fundo: nina`/)
+  assert.doesNotMatch(await aviso(['nina'], 'mover galpao'), /resposta anterior/)
 })
 
 test('a frase do diário só fica com quem esteve na cena do começo ao fim', async () => {
@@ -940,6 +947,9 @@ test('ordem gritada por alguém não é item perdido; item que cai no texto cont
   assert.deepEqual(ler('— Larga o sino! — diz Nina. — Larga o sino já!\nEla espera.'), [])
   assert.match(ler('“Cuidado!” O sino cai no chão.')[0], /continua com a protagonista/)
   assert.match(ler('— Cuidado! — O sino cai no chão.')[0], /continua com a protagonista/)
+  // Bater em alguma coisa não é perder. Bater no chão, ou bater e cair, é.
+  for (const f of ['O sino bate no batente da porta. O chão range.', 'O sino bate no ombro dele.']) assert.deepEqual(ler(f), [], f)
+  for (const f of ['O sino bate no chão.', 'O sino bate nas pedras e para.', 'O sino bate no batente e cai.', 'O sino bate no degrau, rola e some.', 'O sino bate e escapa da sua mão.']) assert.match(ler(f)[0] ?? '', /continua com a protagonista/, f)
 })
 
 test('trecho longo copiado de resposta recente volta ao mestre; bordão curto passa', async () => {
@@ -952,6 +962,15 @@ test('trecho longo copiado de resposta recente volta ao mestre; bordão curto pa
   const dito = [{ j: 'Oi', m: '“' + lema + '” Nina ri.' }, { j: 'E aí?', m: 'O vento muda.' }]
   for (const f of ['“' + lema + '” Nina não ri mais.', '— ' + lema + ' — Nina não ri mais.']) assert.deepEqual((await turno(base({ partida: nova(), anteriores: dito, pedir: roteiro(fala(f)).pedir }))).avisos, [])
   assert.deepEqual((await turno(base({ partida: nova(), anteriores, fala: 'Vou ao galpão', pedir: roteiro(motor('mover galpao'), fala('Nina olha as tábuas molhadas do cais e conta as gaivotas uma por uma.')).pedir }))).avisos, [])
+})
+
+test('a cura de um item aparece separada do dano da mesma fala', () => {
+  const partida = nova()
+  partida.estado.p.pv.atuais = 3
+  partida.estado.p.bolsa.tonico = 1
+  const antes = structuredClone(partida.estado)
+  executarLista(partida, ['usar tonico'])
+  assert.deepEqual(require('./mestre').numeros(partida, 0, antes).slice(0, 1), ['Tônico usado: +4 PV (7/' + partida.estado.p.pv.maximo + ').'])
 })
 
 test('a iniciativa aparece com o total', () => {
@@ -1045,6 +1064,20 @@ test('caderno só liga nome, descrição, lugar e fim de missão quando a cena l
   }
   // Partida antiga, sem a lista: vale quem abre a frase.
   assert.deepEqual(await quem(['O homem de luvas empilha caixas.', undefined, 'mover galpao']), [['o homem de luvas', null, 'Galpão']])
+  // Quem já tem nome e foi junto muda de lugar no caderno, desde que o texto da chegada fale dele.
+  const nina = async (t, presentes, antes = ['nina']) => (await quem(['Nina ri.', ['nina']], ['O vento muda.', antes], [t, presentes, 'mover galpao', 'levar nina galpao']))[0][2]
+  assert.equal(await nina('O balaio de Nina balança no caminho.', ['nina']), 'Galpão')
+  assert.equal(await nina('Nina vem atrás, calada.', ['nina']), 'Galpão')
+  for (const t of ['O vento sopra.', 'Você procura Nina.', 'Você vai atrás de Nina.', 'Você se despede de Nina e sai.', 'Você deixa Nina no cais.', 'O balaio lembra Nina.']) assert.equal(await nina(t, ['nina']), 'Cais', t)
+  assert.equal(await nina('O balaio de Nina balança no caminho.', []), 'Cais')
+  assert.equal(await nina('O balaio de Nina balança no caminho.', ['nina'], []), 'Cais')
+  // Quem veio até ela depois precisa aparecer no texto, não só ser citado.
+  const chega = async t => (await quem(['Nina ri.', ['nina']], ['O vento muda.', [], 'mover galpao'], [t, ['nina'], 'levar nina galpao']))[0][2]
+  assert.equal(await chega('Uma lanterna ilumina o balaio de Nina. Ela tosse.'), 'Galpão')
+  for (const t of ['Você guarda o balaio de Nina.', 'Você guarda o balaio de Nina. O vento sopra.', 'Você guarda o balaio de Nina. Ela não está à vista.']) assert.equal(await chega(t), 'Cais', t)
+  // Sem o mestre ligar o nome à descrição, o caderno também não liga.
+  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['O balaio de Otto balança no caminho.', ['otto'], 'mover galpao', 'levar otto galpao']), [vigia])
+  assert.deepEqual(await quem(['O vigia de barba boceja. “Sou o Otto.” RECONHECE', dupla], ['O balaio de Otto balança no caminho.', ['otto'], 'mover galpao', 'levar otto galpao']), [['Otto', 'o vigia de barba', 'Galpão']])
   // Missão encerrada no motor só muda no caderno quando a cena conta.
   const estado = async (...x) => (await jogar(['Nina entrega a carta para o galpão.', ['nina'], 'missao carta aceitar'], ...x)).missoes[0].estado
   assert.equal(await estado(['O vento muda.', [], 'missao carta falhar']), 'em aberto')

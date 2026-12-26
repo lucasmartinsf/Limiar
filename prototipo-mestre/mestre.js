@@ -129,7 +129,7 @@ const mostrar = saida => saida.map(r => '> ' + r.comando + '\n' + (r.ok ? '' : '
 // O que o jogador vê de número vem daqui, e só daqui.
 function numeros(m, desde, antes) {
   const lances = m.registro.slice(desde).filter(r => r.resultado === 'feito').flatMap(r => r.linhas)
-    .filter(l => /\bd20 \d|, que cai no chão|está sem arma \(|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|se levanta, com|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
+    .filter(l => /\bd20 \d| usado: \+\d|, que cai no chão|está sem arma \(|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|se levanta, com|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
   const a = antes.p
   const b = m.estado.p
   const mudou = []
@@ -178,7 +178,9 @@ const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const raizes = t => new Set(semAcento(t).split(/[^a-z0-9]+/).filter(p => p.length > 3 && !comuns.has(p)).map(p => p.slice(0, 5)))
 const temPalavra = (t, p) => new RegExp('(?<![\\p{L}])' + p + '(?![\\p{L}])', 'u').test(t)
 
-const sumico = 'cai|caem|caiu|tomba|quebra|parte-se|racha|estilhaça|escapa|solta-se|se solta|voa|rola|bate|some|fica para trás'
+const sumico = 'cai|caem|caiu|tomba|quebra|parte-se|racha|estilhaça|escapa|solta-se|se solta|voa|rola|some|fica para trás' +
+  // Bater em alguma coisa não é perder: só conta se a frase fala do chão ou de queda.
+  '|bate(?=[^.;]*(?<!\\p{L})(?:chão|piso|solo|tábuas|pedras|lama|água|longe|cai|tomba|rola|escapa|solta|solta-se|some|quebra|racha)(?!\\p{L}))'
 const retirada = 'arranca|arrancam|perde|solta|larga|entrega|entregou|toma|tira|leva|quebra|racha'
 // “o escudo bate no chão” ou “arranca o escudo”: o verbo perto do item, na mesma frase.
 const saiuDaMao = (frase, item) => new RegExp('(?<!\\p{L})(?:' + item + '(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+(?:' + sumico + ')|(?:' + retirada + ')(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+' + item + ')(?!\\p{L})', 'iu').test(frase)
@@ -231,9 +233,10 @@ function acompanharam({ partida, n, antes, desde, anterior }) {
   const mudou = partida.registro.slice(desde).some(r => r.resultado !== 'recusado' && ['mover', 'fugir'].includes(r.cmd.tipo))
   const comeco = anterior && presentesDe(s, { presentes: anterior })
   const fim = presentesDe(s, n)
-  const ids = mudou && s.local === antes.local ? [] : s.pessoas
-    .filter(x => fim.has(x.id) && x.local === s.local && lugarInicial(antes, x) === antes.local && (!comeco || comeco.has(x.id))).map(x => x.id)
-  return { mudou, ids }
+  const juntos = mudou && s.local === antes.local ? [] : s.pessoas
+    .filter(x => fim.has(x.id) && x.local === s.local && lugarInicial(antes, x) === antes.local).map(x => x.id)
+  const ids = juntos.filter(id => !comeco || comeco.has(id))
+  return { mudou, ids, faltaram: juntos.filter(id => !ids.includes(id)) }
 }
 
 // Ninguém reconhece um nome que o jogador ainda não leu nem escreveu.
@@ -280,7 +283,8 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
   const inteira = acompanharam({ partida, n, antes, desde, anterior })
   const outros = inteira.mudou ? s.pessoas.filter(x => !inteira.ids.includes(x.id) && (x.local === antes.local || presentes.has(x.id))) : []
   const semNomes = [...descobertasDe(partida, n)].filter(([f, quem]) => !quem && fatos.some(y => y.id === f)).map(([f]) => f)
-  if (outros.length && semNomes.length) avisos.push('A protagonista mudou de lugar nesta fala, e ' + semNomes.join(', ') + ' sem nomes só vale para quem foi com ela. Se mais alguém ouviu, entre ' + outros.map(x => x.id).join(', ') + ', diga quem em descobertas, como em `' + semNomes[0] + ': ' + outros[0].id + '`. Se não, deixe como está.')
+  if (outros.length && semNomes.length) avisos.push('A protagonista mudou de lugar nesta fala, e ' + semNomes.join(', ') + ' sem nomes só vale para quem foi com ela. ' +
+    inteira.faltaram.map(id => id + ' foi junto, mas não estava em presentes na resposta anterior e pode não ter ouvido o começo. ').join('') + 'Se mais alguém ouviu, entre ' + outros.map(x => x.id).join(', ') + ', diga quem em descobertas, como em `' + semNomes[0] + ': ' + (inteira.faltaram[0] ?? outros[0].id) + '`. Se não, deixe como está.')
   for (const [f, quem] of descobertasDe(partida, n)) for (const x of lutadores(partida).filter(y => quem?.includes(y.id))) {
     const onde = alcance(s, antes, x)
     if (onde === 'cena') continue
