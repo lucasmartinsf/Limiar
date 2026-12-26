@@ -861,7 +861,7 @@ test('caderno: quem ela viu, onde, o que combinou e as missões aceitas; desfaze
   // “Almoço” nunca apareceu para o jogador: na dúvida, a linha fica de fora.
   assert.deepEqual(caderno.combinados.map(c => c.texto).filter(t => /almoço/.test(t)), [])
   assert.deepEqual(caderno.missoes, [{ titulo: 'Levar a carta ao galpão', estado: 'em aberto' }])
-  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz. Rute, a moça do chapéu verde, sorri.', { nomes_ouvidos: ['rute'], presentes: ['Dona Rute'] }))
+  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz. Rute sorri.', { nomes_ouvidos: ['rute'], reconheceu: ['rute'], presentes: ['Dona Rute'] }))
   const depois = vista(p).caderno
   assert.equal(depois.pessoas.find(x => x.nome === 'Nina').lugar, 'Cais')
   assert.deepEqual(depois.pessoas.at(-1), { nome: 'Rute', nomeOuvido: true, descricao: 'a moça do chapéu verde', lugar: 'Galpão', dia: 1 })
@@ -890,7 +890,7 @@ test('caderno só liga nome, descrição, lugar e fim de missão quando a cena l
   const jogar = async (...turnos) => {
     const p = criarPartida(a, semente)
     for (const [t, presentes, ...linhas] of turnos) {
-      const f = fala(t, { presentes, nomes_ouvidos: ['Otto', 'Bento'].filter(x => t.includes(x)).map(x => x.toLowerCase()) })
+      const f = fala(t, { presentes, nomes_ouvidos: ['Otto', 'Bento'].filter(x => t.includes(x)).map(x => x.toLowerCase()), reconheceu: t.includes('RECONHECE') ? ['otto'] : [] })
       await jogarFala({ p, aventura: a, fala: 'Vou ao galpão', pedir: roteiro(...(linhas.length ? [motor(...linhas)] : []), f, f).pedir })
       if (!presentes) delete p.turnos.at(-1).declarado.presentes
     }
@@ -898,21 +898,30 @@ test('caderno só liga nome, descrição, lugar e fim de missão quando a cena l
   }
   const quem = async (...x) => (await jogar(...x)).pessoas.map(y => [y.nome, y.descricao ?? null, y.lugar])
   const dupla = ['otto', 'bento']
-  assert.deepEqual(await quem(['“Otto, acorda!” Otto, o vigia de barba, se levanta.', dupla]), [['Otto', 'o vigia de barba', 'Cais']])
-  // O próprio Otto fala de Otto: o jogador ainda não tem como saber que são o mesmo.
-  assert.deepEqual(await quem(['O vigia de barba coça o queixo. “Eu trabalho para o Otto.”', dupla]), [['o vigia de barba', null, 'Cais']])
-  // Só ele na cena, e agora tem nome: o leitor já ligou.
-  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['“Otto!” Otto se levanta.', dupla]), [['Otto', 'o vigia de barba', 'Cais']])
-  assert.deepEqual(await quem(['O vigia de barba boceja. Um velho tosse.', dupla], ['“Otto!” Otto se levanta.', dupla]), [['o vigia de barba', null, 'Cais'], ['Otto', null, 'Cais']])
-  // Dois desconhecidos e dois nomes: quatro linhas, e nem o campo nem a ordem dizem quem é quem.
-  const nomes = [['o vigia de barba', null, 'Cais'], ['o velho de capa', null, 'Cais'], ['Bento', null, 'Cais'], ['Otto', null, 'Cais']]
+  const vigia = ['o vigia de barba', null, 'Cais']
+  const otto = ['Otto', null, 'Cais']
+  // Quem liga nome e descrição é o mestre, em `reconheceu`. Ligados, viram uma linha só, no último lugar em que ela o viu.
+  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['“Otto!” Otto se levanta. RECONHECE', dupla]), [['Otto', 'o vigia de barba', 'Cais']])
+  assert.deepEqual(await quem(['O vigia de barba boceja. “Sou o Otto.” RECONHECE', dupla], ['O vigia de barba empilha caixas.', ['otto'], 'mover galpao', 'levar otto galpao']), [['Otto', 'o vigia de barba', 'Galpão']])
+  // Sem a declaração, o texto não liga, por mais claro que pareça.
+  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['“Otto!” Otto se levanta.', dupla]), [vigia, otto])
+  assert.deepEqual(await quem(['O vigia de barba coça o queixo. “Eu trabalho para o Otto.”', dupla]), [vigia])
+  assert.deepEqual(await quem(['O vigia de barba boceja. Um soldado entra.', dupla], ['Alguém grita o nome Otto. Otto levanta a cabeça.', dupla]), [vigia, otto])
+  // Perguntar por alguém não o põe na cena.
+  assert.deepEqual(await quem(['O vigia de barba boceja.', dupla], ['Você pergunta por Otto. O vigia de barba dá de ombros.', dupla]), [vigia])
+  assert.deepEqual(await quem(['Você pergunta ao vigia de barba por Otto, e ele dá de ombros.', dupla]), [vigia])
+  // Dois desconhecidos e dois nomes: nem o campo nem a ordem dizem quem é quem. Entra pelo nome só quem abre a frase.
+  const nomes = [['o vigia de barba', null, 'Cais'], ['o velho de capa', null, 'Cais'], ['Bento', null, 'Cais']]
   assert.deepEqual(await quem(['O vigia de barba e o velho de capa discutem. “Otto! Bento!”, grita Nina. Bento e Otto se calam.', dupla]), nomes)
   assert.deepEqual(await quem(['O vigia de barba e o velho de capa discutem. “Otto! Bento!”', dupla], ['Bento e Otto se calam.', dupla], ['O vigia de barba coça o queixo.', dupla]), nomes)
   // Rever um deles pela descrição não muda a linha do nome.
   assert.deepEqual(await quem(['O vigia de barba e o velho de capa discutem.', dupla], ['Bento e Otto se calam.', dupla], ['O vigia de barba espera entre as caixas.', ['otto'], 'mover galpao', 'levar otto galpao']),
     [['o vigia de barba', null, 'Galpão'], ...nomes.slice(1)])
   // Lembrança não é encontro, mesmo com a pessoa escondida ali e na lista de presentes.
-  for (const presentes of [[], ['rui'], undefined]) assert.deepEqual(await quem(['Você pensa no homem de luvas que viu no porto.', presentes, 'mover galpao']), [])
+  for (const presentes of [[], ['rui'], undefined]) {
+    assert.deepEqual(await quem(['Você pensa no homem de luvas que viu no porto.', presentes, 'mover galpao']), [])
+    assert.deepEqual(await quem(['O homem de luvas de que Nina falou não está à vista.', presentes, 'mover galpao']), [])
+  }
   // Partida antiga, sem a lista: vale quem abre a frase.
   assert.deepEqual(await quem(['O homem de luvas empilha caixas.', undefined, 'mover galpao']), [['o homem de luvas', null, 'Galpão']])
   // Missão encerrada no motor só muda no caderno quando a cena conta.

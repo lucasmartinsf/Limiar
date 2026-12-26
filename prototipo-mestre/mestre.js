@@ -69,6 +69,7 @@ const ferramentas = [
       aprenderam: lista('Outras coisas que as pessoas da cena ficaram sabendo agora, inclusive sobre a protagonista. [] se nada.',
         objeto({ pessoa: texto('id'), oque: texto('uma frase curta') })),
       nomes_ouvidos: lista('ids das pessoas cujo nome a protagonista ouviu agora pela primeira vez. [] se nenhuma.', { type: 'string' }),
+      reconheceu: lista('ids das pessoas que a protagonista agora sabe quem são: viu a pessoa, ouviu o nome e ligou um ao outro. Se o nome foi só citado e ela não sabe de quem é, deixe de fora. [] se nenhuma.', { type: 'string' }),
       combinados: lista('Promessas ou combinações feitas agora. [] se nenhuma.', { type: 'string' }),
       itens_mudaram: { type: 'boolean', description: 'true se neste texto a protagonista ganhou, perdeu, pagou ou recebeu item ou moeda.' },
       diario: texto('Uma frase com o que aconteceu nesta cena, para você lembrar dias depois.')
@@ -290,7 +291,7 @@ function lerNarracao(argumentos) {
     onde: typeof n.onde === 'string' ? n.onde.trim() : '', presentes: textos(n.presentes),
     descobertas: objetos(n.descobertas).filter(d => typeof d.fato === 'string').map(d => ({ fato: d.fato, ouviram: textos(d.ouviram) })),
     aprenderam: objetos(n.aprenderam).filter(a => typeof a.pessoa === 'string' && typeof a.oque === 'string' && a.oque.trim()),
-    nomes_ouvidos: textos(n.nomes_ouvidos), combinados: textos(n.combinados), itens_mudaram: n.itens_mudaram === true,
+    nomes_ouvidos: textos(n.nomes_ouvidos), reconheceu: textos(n.reconheceu), combinados: textos(n.combinados), itens_mudaram: n.itens_mudaram === true,
     diario: typeof n.diario === 'string' ? n.diario.trim() : ''
   }
 }

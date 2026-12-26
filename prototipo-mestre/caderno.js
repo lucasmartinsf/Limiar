@@ -44,7 +44,7 @@ function descreve(frase, visto) {
 }
 const frases = t => t.split(/(?<=[.!?…])\s+|\n+/).filter(f => f.trim())
 // Frase sobre quem não está ali: lembrança, busca, nome citado, retrato.
-const ausente = /(?<!\p{L})(?:pens|lembr|record|imagin|sonh|procur|esquec|saudade|retrat|parec|como se|como quem|nome d|fala(?:m|va|vam)? d|falar d|atrás)/iu
+const ausente = /(?<!\p{L})(?:pens|lembr|record|imagin|sonh|procur|esquec|saudade|retrat|parec|como se|como quem|nome d|fal(?:a|am|ar|ou|ava|avam) (?:d|com voz)|não est|não v|à vista|sum(?:iu|ido|ida)|atrás)/iu
 
 function montar(p) {
   const { estado: s, historia } = p.motor
@@ -61,17 +61,15 @@ function montar(p) {
 
   // Uma pessoa entra pela descrição ou pelo nome, conforme o texto do mestre a mostrou ali, fora das falas.
   // Nome dito por alguém não diz quem é: “trabalho para o Otto” pode vir do próprio Otto.
-  // Enquanto a cena não liga os dois, são duas linhas separadas, porque sumir com uma delas também diria quem era.
+  // O texto também não basta para ligar os dois: quem liga é o mestre, em `reconheceu`. Até lá são duas linhas, porque sumir com uma delas também diria quem era.
   const peloNome = new Map()
   const pelaDescricao = new Map()
-  const ligados = new Set()
+  const ligados = new Set(s.pessoas.filter(x => nomeOuvido(x) && p.turnos.some(t => t.declarado?.reconheceu?.includes(x.id))).map(x => x.id))
   const descricao = x => original(x) ?? x.visto
   const partesDoNome = x => (nomeOuvido(x) ? proprios(x.nome) : [])
-  const cita = (f, x) => proprios(x.nome).some(n => temPalavra(f, n))
   const maior = Math.max(...s.pessoas.flatMap(x => [x.nome, descricao(x) ?? '']).map(t => palavras(t).length))
-  const descritoEm = new Map()
-  // Uma palavra só da descrição já basta para desconfiar de que há outra pessoa na cena: “um velho tosse”.
-  const vislumbra = (texto, x) => { const ditas = new Set(palavras(texto).map(raiz)); return cita(texto, x) || palavras(descricao(x) ?? '').some(w => w.length > 3 && ditas.has(raiz(w))) }
+  // Só quem abre a frase age nela: “Otto se levanta” mostra Otto; “você pergunta por Otto”, não.
+  const abre = (f, x) => { const [a, b] = palavras(f); return partesDoNome(x).includes(tratamentos.has(semAcento(a)) ? b : a) }
   let ordem = 0
   textos.forEach((t, i) => {
     const narradas = frases(semFalas(t)).filter(f => !ausente.test(f))
@@ -83,31 +81,24 @@ function montar(p) {
     for (const x of s.pessoas) {
       const junto = estados[i].findLast(e => e.onde.get(x.id) === e.local)
       if (!junto || (lista && !declarada(x))) continue
-      const porNome = narradas.findIndex(f => partesDoNome(x).some(n => temPalavra(trecho(f), n)))
+      const porNome = narradas.findIndex(f => abre(f, x))
       const porDescricao = narradas.findIndex(f => descreve(trecho(f), descricao(x)))
-      if (porDescricao >= 0) descritoEm.set(x.id, { i, local: junto.local })
-      if (porNome >= 0) {
-        const juntos = narradas.some(f => cita(f, x) && descreve(f, descricao(x)) && !s.pessoas.some(y => y !== x && (cita(f, y) || descreve(f, descricao(y)))))
-        // Se, desde a descrição e no mesmo lugar, o texto não mostrou mais ninguém por identificar, quem agora tem nome só pode ser essa pessoa.
-        const d = descritoEm.get(x.id)
-        const desdeEntao = d ? textos.slice(d.i, i + 1).map(semFalas).join('\n') : ''
-        const alguem = y => estados.slice(d.i, i + 1).some(es => es.some(e => e.onde.get(y.id) === e.local)) && vislumbra(desdeEntao, y)
-        const sozinho = d?.local === junto.local && !s.pessoas.some(y => y !== x && !ligados.has(y.id) && alguem(y))
-        if (juntos || sozinho) ligados.add(x.id)
-      }
-      vistas.push({ x, porNome, porDescricao, visto: { lugar: lugarDe(s, junto.local).nome, dia: junto.dia } })
+      vistas.push({ x, porNome, porDescricao, visto: { lugar: lugarDe(s, junto.local).nome, dia: junto.dia, vez: i } })
     }
     // A ordem é a do texto, para a posição na lista também não dizer quem é quem.
-    const anotar = (mapa, x, onde, linha) => mapa.set(x.id, { ordem: mapa.get(x.id)?.ordem ?? ++ordem + onde, ...linha })
+    const anotar = (mapa, x, linha) => mapa.set(x.id, { ordem: mapa.get(x.id)?.ordem ?? ++ordem, ...linha })
     const linhas = vistas.flatMap(v => [[peloNome, v.porNome, partesDoNome(v.x)], [pelaDescricao, v.porDescricao, palavras(descricao(v.x) ?? '').filter(w => w.length > 3)]]
       .filter(([, n]) => n >= 0).map(([mapa, n, ps]) => ({ mapa, v, onde: n + Math.min(...ps.map(w => { const k = semAcento(narradas[n]).indexOf(semAcento(w).slice(0, 5)); return k < 0 ? 1e4 : k })) / 1e4 })))
-    for (const { mapa, v } of linhas.sort((a, b) => a.onde - b.onde)) anotar(mapa, v.x, 0, v.visto)
+    for (const { mapa, v } of linhas.sort((a, b) => a.onde - b.onde)) anotar(mapa, v.x, v.visto)
   })
   const pessoas = s.pessoas.flatMap(x => {
     const n = peloNome.get(x.id)
     const d = pelaDescricao.get(x.id)
     const linha = (y, extra) => ({ ordem: y.ordem, dados: { ...extra, lugar: y.lugar, dia: y.dia } })
-    if (n && ligados.has(x.id)) return [linha({ ...n, ...(d && d.dia >= n.dia && { lugar: d.lugar, dia: d.dia }) }, { nome: nomeOuvido(x), nomeOuvido: true, descricao: descricao(x) })]
+    if (ligados.has(x.id) && (n || d)) {
+      const ultima = !n || (d && d.vez > n.vez) ? d : n
+      return [linha({ ...ultima, ordem: Math.min(n?.ordem ?? Infinity, d?.ordem ?? Infinity) }, { nome: nomeOuvido(x), nomeOuvido: true, ...(d && { descricao: descricao(x) }) })]
+    }
     return [...(n ? [linha(n, { nome: nomeOuvido(x), nomeOuvido: true })] : []), ...(d ? [linha(d, { nome: descricao(x), nomeOuvido: false })] : [])]
   }).sort((a, b) => a.ordem - b.ordem).map(x => x.dados)
 
