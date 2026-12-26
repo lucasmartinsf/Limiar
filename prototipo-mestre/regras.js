@@ -351,7 +351,7 @@ function executar(h, inicial, d20s, cmd) {
     for (const campo of Object.values(c().campo)) if (campo.exposto) campo.exposto--
     diz('Vez de ' + p.nome + ' (rodada ' + c().rodada + ', PV ' + p.pv.atuais + '/' + p.pv.maximo + ').')
   }
-  const maos = x => semArma(s, x) ? 'de mãos vazias ' : ''
+  const maos = x => semArma(s, x) ? ' de mãos vazias' : ''
   function agir(x) {
     if (x.fora) return true
     const campo = c().campo[x.id]
@@ -364,7 +364,7 @@ function executar(h, inicial, d20s, cmd) {
       const alvo = vivos().find(i => i.id === c().foco) ?? vivos()[0]
       const face = d20()
       const acertou = face + x.ataque >= alvo.ca
-      diz(x.nome + ' (aliado) ataca ' + maos(x) + alvo.nome + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
+      diz(x.nome + ' (ao seu lado) ataca ' + alvo.nome + maos(x) + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
       if (acertou) ferir(alvo, danoDe(s, x))
       return !acabou()
     }
@@ -374,7 +374,7 @@ function executar(h, inicial, d20s, cmd) {
     if (grupo.length > 1 && alvo !== p) {
       const face = d20()
       const acertou = face + x.ataque >= alvo.ca
-      diz(x.nome + ' ataca ' + maos(x) + alvo.nome + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
+      diz(x.nome + ' ataca ' + alvo.nome + maos(x) + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra ' + alvo.ca + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
       if (acertou) ferir(alvo, danoDe(s, x))
       return true
     }
@@ -383,7 +383,7 @@ function executar(h, inicial, d20s, cmd) {
     const contra = ca(s) + (c().guarda ? improviso.guarda : 0)
     const face = d20()
     const acertou = face + x.ataque >= contra
-    diz(x.nome + ' ataca' + (semArma(s, x) ? ' de mãos vazias' : '') + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra defesa ' + contra + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
+    diz(x.nome + ' ataca' + maos(x) + ': d20 ' + face + ' ' + sinal(x.ataque) + ' = ' + (face + x.ataque) + ' contra defesa ' + contra + '. ' + (acertou ? 'ACERTO.' : 'ERRO.'))
     if (!acertou) return true
     const dano = Math.min(danoDe(s, x), p.pv.atuais)
     p.pv.atuais -= dano
@@ -419,7 +419,7 @@ function executar(h, inicial, d20s, cmd) {
       else if (['abalar', 'render'].includes(efeito)) {
         campo.abalado = true
         campo.exposto = 2
-        diz(x.nome + ' perde o próximo ataque, e o próximo golpe contra ele tem vantagem.')
+        diz(x.nome + ' perde o próximo ataque, e o próximo golpe que receber vem com vantagem.')
       }
     }
     if (efeito === 'vantagem') { s.vantagem = true; diz('O próximo teste ou ataque tem vantagem.') }

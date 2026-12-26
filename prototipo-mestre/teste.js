@@ -386,8 +386,18 @@ test('conserto no texto e capítulo novo não derrubam a partida salva', async (
 test('mudar para um lugar que o jogador não citou pede confirmação uma vez', async () => {
   const jogar = async (dito, ...r) => { const partida = nova(); const x = roteiro(...r); await turno(base({ partida, fala: dito, pedir: x.pedir })); return [partida.estado.local, x.vistas.length] }
   assert.deepEqual(await jogar('Corro até a porta', motor('mover galpao'), fala('Você para na porta.')), ['cais', 2])
-  assert.deepEqual(await jogar('Vou atrás dela', motor('mover galpao'), motor('mover galpao'), fala('Você entra.')), ['galpao', 3])
+  assert.deepEqual(await jogar('Continuo pela viela', motor('mover galpao'), motor('mover galpao'), fala('Você entra.')), ['galpao', 3])
+  assert.deepEqual(await jogar('Vou atrás dela', motor('mover galpao'), fala('Você entra.')), ['galpao', 2])
   assert.deepEqual(await jogar('Entro no galpão', motor('mover galpao'), fala('Você entra.')), ['galpao', 2])
+})
+
+test('atravessar a passagem que o jogador acabou de abrir não pede confirmação', async () => {
+  const fechada = structuredClone(historia)
+  fechada.lugares[0].saidas = [{ para: 'galpao', fechada: 'grade' }]
+  const partida = iniciar(fechada, semente)
+  const r = roteiro(motor('abrir galpao "a grade cede"', 'mover galpao'), fala('Você rola por baixo.'))
+  await turno(base({ partida, fala: 'Rolo por baixo da grade', pedir: r.pedir }))
+  assert.deepEqual([partida.estado.local, r.vistas.length], ['galpao', 2])
 })
 
 test('quem perdeu a arma ataca de mãos vazias, e o texto que a devolve volta ao mestre', async () => {
@@ -449,4 +459,9 @@ test('conserto pega no que a partida ainda não tocou e respeita o que ela já m
   const outra = structuredClone(velha)
   outra.lugares[0].saidas[0].fechada = 'emperrada'
   assert.equal(ampliar(velha, outra, aberta).lugares[0].saidas[0].fechada, null)
+})
+
+test('quem muda de lugar já recebe a cena nova na resposta do motor', () => {
+  const [r] = executarLista(nova(), ['mover galpao'])
+  assert.match(r.linhas.join('\n'), /== Galpão \(galpao\)\nCaixas\./)
 })

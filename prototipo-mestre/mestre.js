@@ -36,8 +36,8 @@ Mande uma lista de linhas, na ordem em que as coisas acontecem. Textos e motivos
 
 Fora de luta:
 - \`teste "o que tenta" --com atletismo --dificuldade media\` tentativa com dado, sem efeito mecânico
-- \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, desarmar (tira a arma da mão de alguém, sem começar luta), vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1\`
-- \`mover <lugar>\` (10 minutos por trecho) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
+- \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, desarmar (tira a arma da mão de alguém, sem começar luta), vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1 "motivo"\`
+- \`mover <lugar>\` (10 minutos por trecho; a resposta já traz a cena nova) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
 - \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` · \`usar <item>\` · \`equipar <item>\`
 - \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso · \`descansar "onde dorme"\` a protagonista dorme oito horas; só quando o jogador disser que vai dormir
 - \`atitude <pessoa> +1 "motivo"\`
@@ -49,7 +49,7 @@ Em luta, cada linha gasta o turno e já resolve a vez dos outros, menos aproxima
 - \`folego\` · \`usar <item>\` · \`aproximar <quem>\` · \`passar\` · \`fugir <lugar>\` · \`entrar <quem> aliado\` · \`sair <quem> "motivo"\` quando alguém desiste · \`encerrar "motivo"\`
 
 Atributos (--com): atletismo, persuasao, forca, constituicao, destreza, carisma, inteligencia, sabedoria. Dificuldade: facil, media, dificil.
-Consultas que não mudam nada: \`ver\` (a cena toda, depois de mudar de lugar) e \`sabe <pessoa>\`.`
+Consultas que não mudam nada: \`ver\` (a cena toda) e \`sabe <pessoa>\`.`
 
 const lista = (descricao, items) => ({ type: 'array', description: descricao, items })
 const texto = descricao => ({ type: 'string', description: descricao })
@@ -94,7 +94,9 @@ function executarLinha(m, linha) {
   let cmd
   try { cmd = interpretar(partes) } catch (erro) { return { ok: false, linhas: [erro.message] } }
   const r = passo(m, cmd, null)
-  return { ok: r.resultado !== 'recusado', linhas: r.linhas }
+  const feito = r.resultado !== 'recusado'
+  // Quem chega precisa ver o lugar antes de narrar.
+  return { ok: feito, linhas: feito && cmd.tipo === 'mover' ? [...r.linhas, '', ...cena(m)] : r.linhas }
 }
 
 // `barrar` pode devolver um motivo para não executar a linha ainda.
@@ -238,6 +240,9 @@ function gravarNarracao(partida, n) {
   if (n.diario) comando('diario', n.diario)
 }
 
+// Quem diz que segue, entra, sai ou volta já pediu para mudar de lugar, mesmo sem dizer o nome dele.
+const vaiJunto = /(?<!\p{L})(sigo|seguimos|acompanho|acompanhamos|entro|entramos|saio|saímos|volto|voltamos|subo|subimos|desço|descemos|atravesso|atravessamos|(?:vou|vamos|ir) (?:atrás|com|junto|embora|lá)|vamos)(?!\p{L})/iu
+
 // Uma fala do jogador. `pedir` recebe { mensagens, ferramentas, final } e devolve a mensagem do modelo.
 async function turno({ aventura, anteriores, partida, fala, pedir }) {
   const antes = structuredClone(partida.estado)
@@ -250,9 +255,12 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
   const ditoPeloJogador = raizes(fala)
   const barrar = linha => {
     const [tipo, ...resto] = separar(linha)
-    if (tipo !== 'mover' || confirmado) return null
+    if (tipo !== 'mover' || confirmado || vaiJunto.test(fala)) return null
     const destino = partida.estado.lugares.find(l => l.id === resto.join(' ') || semAcento(l.nome) === semAcento(resto.join(' ')))
-    if (!destino || [...raizes(destino.nome + ' ' + destino.id)].some(p => ditoPeloJogador.has(p))) return null
+    // Passagem que se abriu nesta fala: atravessar era o que o jogador tentava.
+    const fechadaAntes = antes.lugares.find(l => l.id === partida.estado.local)?.saidas.find(i => i.para === destino?.id)?.fechada
+    const abriuAgora = fechadaAntes && !partida.estado.lugares.find(l => l.id === partida.estado.local).saidas.find(i => i.para === destino.id).fechada
+    if (!destino || abriuAgora || [...raizes(destino.nome + ' ' + destino.id)].some(p => ditoPeloJogador.has(p))) return null
     confirmado = true
     return 'O jogador não citou ' + destino.nome + '. Se a fala dele leva mesmo até lá, mande o mesmo comando de novo. Se ele parou antes, não mova: narre só até onde ele foi.'
   }
