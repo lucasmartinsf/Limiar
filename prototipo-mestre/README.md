@@ -16,15 +16,16 @@ Feita em 26/12/2026 no commit f342304: 12 respostas do modelo real, US$ 0,0069. 
 
 Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entrega o texto pela ferramenta `narrar`. Ela obriga a declarar segredos contados, quem ouviu, nomes ouvidos, combinados e uma frase de diário. O programa grava isso como comandos do motor.
 
-Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala:
+Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala. Quando ela muda de lugar, a resposta do motor também lembra que a ficha já mostra o lugar novo.
 
 - segredo que parece contado e não foi declarado (por palavras em comum: pode errar nos dois sentidos);
 - nome que a protagonista ainda não ouviu;
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
 - ação do jogador, ou fala no meio de uma luta, narrada sem nenhum comando ao motor;
-- alguém que está em outro lugar e teria ouvido, ou lugar novo no texto sem o `mover` confirmado;
-- item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras).
+- alguém que está em outro lugar e teria ouvido ou aparece agindo no texto, ou lugar novo no texto sem o `mover` confirmado (quem ficou no lugar de onde ela saiu nesta fala não conta);
+- dez palavras seguidas iguais às de uma das últimas oito respostas;
+- item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas).
 
 Frase que fala de comando ou de motor volta uma vez e, se insistir, sai do texto. Pedido quebrado, cortado ou com nome errado é pedido de novo. Uma fala cabe em 14 envios e só começa um envio novo até 90 segundos, contando rodadas, recomeço e repetição de rede. Se o limite chega, vale a última narração já conferida, desde que o motor não tenha mudado depois dela; se não houver, a fala dá erro e nada muda. `LIMIAR_TETO` baixa o teto de gasto da partida, nunca aumenta.
 
