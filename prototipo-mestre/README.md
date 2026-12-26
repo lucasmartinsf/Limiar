@@ -14,30 +14,33 @@ Feita em 26/12/2026 no commit f342304: 12 respostas do modelo real, US$ 0,0069. 
 
 ## Versão mínima
 
-Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entrega o texto pela ferramenta `narrar`. Ela pede sete campos simples: o texto, onde a cena termina, quem está nela, quem a protagonista reconheceu, segredos contados, combinados e uma frase de diário. O programa grava isso como comandos do motor: quem estava na cena fica sabendo do segredo contado, e a frase do diário leva `[ali: ids]`, para o mestre saber depois quem viu o quê. Limite: quem escuta escondido de longe não é anotado, e um cochicho para uma só pessoa vale para todas as que estão em `presentes`.
+Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entrega o texto pela ferramenta `narrar`. Ela pede sete campos simples: o texto, onde a cena termina, quem está nela, quem a protagonista reconheceu, segredos contados, combinados e uma frase de diário. O programa grava isso como comandos do motor, e a frase do diário leva `[ali: ids]`, para o mestre saber depois quem viu o quê.
+
+Quem fica sabendo de um segredo: `"fato"` vale para todos os presentes; `"fato: pessoa, pessoa"`, só para elas, inclusive quem escutou de longe ou ouviu e ficou para trás. Se o formato vier errado, ninguém fica sabendo. A frase do diário só fica com quem soube de todos os segredos daquela fala. Limite: cochicho que não é um segredo da história não tem trava no programa; o diário diz a quem foi dito, e o mestre precisa respeitar.
 
 Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e devolve ao mestre no máximo uma vez por fala. Quando ela muda de lugar, a resposta do motor também lembra que a ficha já mostra o lugar novo.
 
 - segredo que parece contado e não foi declarado (por palavras em comum: pode errar nos dois sentidos);
-- nome que a protagonista ainda não ouviu;
+- nome que a protagonista ainda não ouviu, e pessoa dada como reconhecida sem que o nome tenha aparecido em nenhum texto (nesse caso o programa também ignora a declaração);
+- segredo contado numa fala em que ela saiu do lugar, sem dizer se quem ficou para trás ouviu;
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
 - ação do jogador, ou fala no meio de uma luta, narrada sem nenhum comando ao motor;
 - lugar e pessoas: em `narrar`, o mestre declara onde a cena termina (`onde`) e quem está nela (`presentes`), e o programa compara com o motor (vale o id ou o nome). Se ele não preencher, não há conferência;
 - lugar novo no texto sem o `mover` confirmado;
 - dez palavras seguidas iguais às de uma das últimas oito respostas, fora das falas das pessoas e da chegada a um lugar;
-- item ou moeda que teria mudado de mãos sem o motor registrar: quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida. Item novo dado só no texto (“ela lhe dá um anel”) também não é pego.
+- item ou moeda que teria mudado de mãos sem o motor registrar: quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida. Item novo dado só no texto (“ela lhe dá um anel”) também não é pego: “nenhum erro de item” depende de alguém ler a partida.
 
 Tamanho do que o mestre lê e escreve, nas mesmas 83 falas:
 
 | | candidata-2 | com lugar e reconhecimento | enxuta |
 | --- | --- | --- | --- |
 | campos de `narrar` (mais os de dentro) | 7 (+4) | 10 (+4) | 7 (+0) |
-| regras do mestre, em bytes | 5440 | 5440 | 5270 |
-| descrição das ferramentas, em bytes | 2082 | 2686 | 1727 |
+| regras do mestre, em bytes | 5440 | 5440 | 5318 |
+| descrição das ferramentas, em bytes | 2082 | 2686 | 1996 |
 | declarado por fala, fora a narração, em bytes | 225 | 311 | 235 |
 
-O pedido inteiro ficou quase igual ao da candidata-2 (30,0 mil bytes contra 29,9 mil), porque a marca `[ali: …]` e o segredo anotado para cada presente ocupam o estado.
+O pedido inteiro ficou quase igual ao da candidata-2 (30,1 mil bytes contra 29,9 mil), porque a marca `[ali: …]` e o segredo anotado para cada presente ocupam o estado.
 
 Medida nas 83 falas gravadas (26/12, sem modelo real): a conferência de lugar e presença pega 7 das 8 falas com tropeço, contra nenhuma antes. As declarações foram escritas à mão, e as das outras falas foram copiadas do motor, então a medida não diz nada sobre alarmes falsos nem se a Luna declara certo. Três outros tropeços de lugar, da partida às cegas, foram resolvidos na aventura, não aqui.
 

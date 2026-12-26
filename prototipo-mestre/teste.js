@@ -204,6 +204,30 @@ test('o declarado em narrar entra no motor: fato para quem estava ali, nome, com
   assert.deepEqual(outra.estado.revelados, ['fundo'])
 })
 
+test('segredo contado só a alguns fica só com eles, na lista do que sabem e no diário', async () => {
+  const saberes = async (descobertas, presentes = ['nina', 'otto']) => {
+    const partida = nova()
+    // Otto vem para o cais: os dois estão na cena, e Rute continua longe.
+    for (const id of presentes) partida.estado.pessoas.find(x => x.id === id).local = partida.estado.local
+    await turno(base({ partida, pedir: roteiro(fala('A caixa azul do galpão tem fundo falso.', { presentes, descobertas, diario: 'Lia ouviu da caixa.' })).pedir }))
+    const s = partida.estado
+    return [s.revelados.join(), Object.keys(s.sabem).sort().join(), s.diario[0].match(/\[ali: (.*)\]/)?.[1] ?? '']
+  }
+  for (const todos of ['fundo', 'fundo: todos', 'fundo.']) assert.deepEqual(await saberes([todos]), ['fundo', 'nina,otto', 'otto, nina'], todos)
+  for (const so of ['fundo: nina', 'fundo:nina', 'fundo (Nina)', 'fundo: nina, alguém', { fato: 'fundo', ouviram: ['nina'] }, { fato: 'fundo', pessoa: 'nina' }]) {
+    assert.deepEqual(await saberes([so]), ['fundo', 'nina', 'nina'], JSON.stringify(so))
+  }
+  assert.deepEqual(await saberes(['fundo: nina', 'fundo: otto']), ['fundo', 'nina,otto', 'otto, nina'])
+  assert.deepEqual(await saberes(['fundo', 'fundo: nina']), ['fundo', 'nina', 'nina'])
+  assert.deepEqual(await saberes(['fundo: nina', 'fundo']), ['fundo', 'nina', 'nina'])
+  // Quem escutou de longe fica sabendo do segredo, mas não estava na cena.
+  assert.deepEqual(await saberes(['fundo: nina, otto'], ['nina']), ['fundo', 'nina,otto', 'nina'])
+  // Na dúvida, ninguém: melhor esquecer do que saber o que não ouviu.
+  for (const torto of ['fundo:', 'fundo: menos otto', 'fundo: só alguns', 'fundo, nina?', { fato: 'fundo', ouviram: null }, { fato: 'fundo', ouviram: [] }]) {
+    assert.deepEqual(await saberes([torto]), ['fundo', '', ''], JSON.stringify(torto))
+  }
+})
+
 test('fato contado e não declarado, nome cedo demais, algarismo e item perdido no texto voltam uma vez ao mestre', async () => {
   const casos = [['Ele conta que a caixa azul tem fundo falso.', {}, /o fato fundo/], ['Otto coça a barba.', {}, /o vigia de barba/],
     ['Você sofre 3 de dano.', {}, /algarismos/], ['O golpe pega em cheio. Seu escudo cai no chão.', {}, /entregar escudo/]]
@@ -365,11 +389,43 @@ test('a aventura fechada, com prefixo no nome, vira um arquivo que abre', () => 
   assert.throws(() => lerAventura(pasta), /9 KB/)
 })
 
+test('quem ouviu o segredo e ficou para trás continua sabendo', async () => {
+  const contar = async (...extras) => {
+    const partida = nova()
+    const r = roteiro(motor('mover galpao'), ...extras.map(x => fala('Você conta a Nina que a caixa azul do galpão tem fundo falso. Depois segue para lá.', { onde: 'galpao', descobertas: ['fundo'], diario: 'Lia contou da caixa a Nina e saiu.', ...x })))
+    const t = await turno(base({ partida, fala: 'Conto a Nina da caixa e vou ao galpão', pedir: r.pedir }))
+    assert.equal(partida.estado.local, 'galpao')
+    assert.deepEqual(partida.estado.revelados, ['fundo'])
+    return { sabem: Object.keys(partida.estado.sabem), diario: partida.estado.diario[0], envios: r.vistas.length, avisos: t.avisos }
+  }
+  const nomeada = { descobertas: ['fundo: nina'] }
+  assert.deepEqual(await contar(nomeada), { sabem: ['nina'], diario: 'Lia contou da caixa a Nina e saiu. [ali: nina]', envios: 2, avisos: [] })
+  // Sem o nome dela, o programa lembra uma vez quem ficou lá.
+  const lembrada = await contar({}, nomeada)
+  assert.deepEqual([lembrada.sabem, lembrada.envios], [['nina'], 3])
+  assert.match(lembrada.avisos[0], /saiu de Cais, e lá ficaram: [^.]*nina[^]*`fundo: /)
+  // O mestre que insiste em manter Nina na cena diz que ela ouviu; o que não diz nada a deixa sem saber.
+  assert.deepEqual((await contar({ presentes: ['nina'] }, { presentes: ['nina'] })).sabem, ['nina'])
+  assert.deepEqual((await contar({}, {})).sabem, [])
+})
+
+test('nome que nenhum texto trouxe não pode ser reconhecido', async () => {
+  const partida = nova()
+  const r = roteiro(fala('O vigia de barba boceja.', { reconheceu: ['otto'] }), fala('O vigia de barba boceja.', { reconheceu: ['otto'] }))
+  const t = await turno(base({ partida, pedir: r.pedir }))
+  assert.match(t.avisos[0], /Nenhum texto trouxe o nome de o vigia de barba/)
+  assert.deepEqual([partida.estado.pessoas.find(x => x.id === 'otto').visto, t.declarado.reconheceu], ['o vigia de barba', []])
+  // Nome lido numa fala antiga vale, mesmo fora das últimas respostas.
+  const antigas = [{ j: null, m: '“Procure o Otto.”' }, ...Array.from({ length: 20 }, () => ({ j: 'Espero.', m: 'Nada muda.' }))]
+  await turno(base({ partida, anteriores: antigas, pedir: roteiro(fala('Nina aponta para o vigia de barba: é ele.', { reconheceu: ['otto'] })).pedir }))
+  assert.equal(partida.estado.pessoas.find(x => x.id === 'otto').visto, undefined)
+})
+
 test('conserto no texto e capítulo novo não derrubam a partida salva', async () => {
   const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jogo-')), 'partida.mesa')
   const p = criarPartida(aventura, semente)
   const jogar = (q, a, ...r) => jogarFala({ p: q, aventura: a, fala: 'Vou', pedir: roteiro(...r).pedir })
-  await jogar(p, aventura, motor('moedas +2 "aposta"', 'atitude nina +1 "riu"'), fala('Boa.', { reconheceu: ['otto'] }))
+  await jogar(p, aventura, motor('moedas +2 "aposta"', 'atitude nina +1 "riu"'), fala('“Boa. Sou Otto.”', { reconheceu: ['otto'] }))
   salvar(arquivo, p)
 
   const soTexto = carregar(arquivo, { ...aventura, mestre: 'Texto corrigido.', versao: 'v2' })
