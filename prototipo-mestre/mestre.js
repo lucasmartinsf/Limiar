@@ -351,23 +351,25 @@ function limpar(r) {
 }
 
 // O declarado vira comando do motor, para entrar no registro e poder ser desfeito e conferido.
-function gravarNarracao(partida, n, antes, avisada) {
+// Na dúvida, alguém esquece, mas ninguém sabe o que não ouviu.
+function gravarNarracao(partida, n, { antes, desde, avisada }) {
   const comando = (tipo, ...args) => passo(partida, { tipo, args, op: {} }, null)
-  // Quem está na cena viu e ouviu, a menos que o mestre diga que só alguns ficaram sabendo.
   const s = partida.estado
   const repetiu = (f, id) => avisada && descobertasDe(partida, avisada).get(f)?.includes(id)
   const ouviu = f => id => { const onde = alcance(s, antes, lutadores(partida).find(x => x.id === id)); return onde === 'cena' || (onde === 'lado' && repetiu(f, id)) }
   const fatos = [...descobertasDe(partida, n)].filter(([f]) => (partida.historia.fatos ?? []).some(y => y.id === f)).map(([f, quem]) => [f, quem && quem.filter(ouviu(f))])
-  // Quem o mestre manteve na cena depois do aviso, ou disse que ouviu, e ficou no lugar de onde ela saiu também estava lá.
-  const presentes = presentesDe(s, n)
-  const ali = s.pessoas.filter(x => (x.local === s.local && presentes.has(x.id)) ||
-    (x.local === antes.local && (presentes.has(x.id) || (s.local !== antes.local && fatos.some(([, quem]) => quem?.includes(x.id)))))).map(x => x.id)
+  const presentes = s.pessoas.filter(x => presentesDe(s, n).has(x.id))
+  // Fato sem nomes: vale para quem está ali, e para quem ficou onde ela estava se o mestre, mesmo avisado, o manteve na cena.
+  const ali = presentes.filter(x => [s.local, antes.local].includes(x.local)).map(x => x.id)
   for (const [f, quem] of fatos) {
     if (!partida.estado.revelados.includes(f)) comando('revelar', f)
     for (const id of quem ?? ali) comando('soube', id, f)
   }
-  // A frase do diário pode contar o segredo: só fica com quem soube de todos os desta cena.
-  const lembram = ali.filter(id => fatos.every(([, quem]) => !quem || quem.includes(id)))
+  // A frase do diário conta a fala inteira, com os segredos: só fica com quem soube de todos eles e esteve com ela do começo ao fim.
+  const caminhos = partida.registro.slice(desde).filter(r => r.resultado !== 'recusado' && ['mover', 'fugir'].includes(r.cmd.tipo))
+  const voltou = caminhos.length && s.local === antes.local
+  const lembram = presentes.filter(x => x.local === s.local && lugarInicial(antes, x) === antes.local && !voltou)
+    .map(x => x.id).filter(id => fatos.every(([, quem]) => !quem || quem.includes(id)))
   for (const id of new Set(n.reconheceu)) if (lutadores(partida).some(x => x.id === id && x.visto)) comando('conhecer', id)
   for (const t of n.combinados) comando('lembrar', t)
   if (n.diario) comando('diario', n.diario + (lembram.length ? ' [ali: ' + lembram.join(', ') + ']' : ''))
@@ -410,7 +412,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir, limite = null
   const terminar = n => {
     const vistos = numeros(partida, desde, antes)
     n.reconheceu = n.reconheceu.filter(id => lutadores(partida).some(x => x.id === id && (!x.visto || nomeLido(x, n, lido))))
-    gravarNarracao(partida, n, antes, n === reserva?.n ? null : reserva?.n)
+    gravarNarracao(partida, n, { antes, desde, avisada: n === reserva?.n ? null : reserva?.n })
     return { texto: n.narracao, numeros: vistos, chamadas, declarado: n, avisos: avisos ?? [], comandos: partida.registro.slice(desde) }
   }
   const total = limites.rodadas + limites.extras

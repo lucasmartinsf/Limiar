@@ -399,7 +399,7 @@ test('quem ouviu o segredo e ficou para trás continua sabendo', async () => {
     return { sabem: Object.keys(partida.estado.sabem), diario: partida.estado.diario[0], envios: r.vistas.length, avisos: t.avisos }
   }
   const nomeada = { descobertas: ['fundo: nina'] }
-  assert.deepEqual(await contar(nomeada), { sabem: ['nina'], diario: 'Lia contou da caixa a Nina e saiu. [ali: nina]', envios: 2, avisos: [] })
+  assert.deepEqual(await contar(nomeada), { sabem: ['nina'], diario: 'Lia contou da caixa a Nina e saiu.', envios: 2, avisos: [] })
   // Sem o nome dela, o programa lembra uma vez quem ficou lá.
   const lembrada = await contar({}, nomeada)
   assert.deepEqual([lembrada.sabem, lembrada.envios], [['nina'], 3])
@@ -407,6 +407,37 @@ test('quem ouviu o segredo e ficou para trás continua sabendo', async () => {
   // O mestre que insiste em manter Nina na cena diz que ela ouviu; o que não diz nada a deixa sem saber.
   assert.deepEqual((await contar({ presentes: ['nina'] }, { presentes: ['nina'] })).sabem, ['nina'])
   assert.deepEqual((await contar({}, {})).sabem, [])
+})
+
+// Duas partes na mesma fala: Lia fala com Nina no cais e, depois de sair, com Rute no galpão.
+const duasPartes = async ({ comandos, ...declarado }) => {
+  const com = structuredClone(historia)
+  com.pessoas.push({ id: 'rute', nome: 'Rute', local: 'galpao' })
+  com.fatos.push({ id: 'chave', texto: 'Rute perdeu a chave do portão vermelho.' })
+  const partida = iniciar(com, 'a'.repeat(64))
+  const resposta = fala('Você conta a Nina o que viu e segue. No galpão, alguém espera.', { diario: 'Lia falou com Nina e depois com Rute.', ...declarado })
+  await turno(base({ partida, fala: 'Conto tudo a Nina e vou ao galpão', pedir: roteiro(motor(...comandos), resposta, resposta).pedir }))
+  assert.equal(conferir(partida), null)
+  const de = Object.entries(partida.estado.sabem).map(([id, fatos]) => id + ' ' + fatos.length).join()
+  return [de, partida.estado.diario[0].match(/\[ali: (.*)\]/)?.[1] ?? '']
+}
+
+test('quem é nomeado num segredo não ganha os outros segredos da mesma fala', async () => {
+  const sabem = async (...descobertas) => (await duasPartes({ comandos: ['mover galpao'], onde: 'galpao', presentes: ['rute'], descobertas }))[0]
+  assert.equal(await sabem('fundo: nina', 'chave'), 'nina 1,rute 1')
+  assert.equal(await sabem('chave', 'fundo: nina'), 'rute 1,nina 1')
+  assert.equal(await sabem('fundo: nina', 'chave: nina'), 'nina 2')
+})
+
+test('a frase do diário só fica com quem esteve na cena do começo ao fim', async () => {
+  const marca = async x => (await duasPartes({ onde: 'galpao', ...x }))[1]
+  // Quem só viu a chegada não ouviu o começo; quem ficou para trás não viu o fim.
+  assert.equal(await marca({ comandos: ['mover galpao'], presentes: ['rute'] }), '')
+  assert.equal(await marca({ comandos: ['mover galpao'], presentes: ['rute'], descobertas: ['fundo: nina'] }), '')
+  assert.equal(await marca({ comandos: ['mover galpao', 'levar nina galpao'], presentes: ['nina', 'rute'] }), 'nina')
+  assert.equal(await marca({ comandos: ['levar rute cais'], onde: 'cais', presentes: ['nina', 'rute'] }), 'nina')
+  // Ida e volta: quem ficou esperando perdeu o meio.
+  assert.equal(await marca({ comandos: ['mover galpao', 'mover cais'], onde: 'cais', presentes: ['nina'] }), '')
 })
 
 test('segredo não chega a quem está fora da cena, a menos que o mestre confirme que escutou do lugar ao lado', async () => {
