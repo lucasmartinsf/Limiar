@@ -212,6 +212,10 @@ test('fato contado e não declarado, nome cedo demais, algarismo e item sem moto
   const largou = roteiro(motor('entregar escudo'), fala('Seu escudo cai no chão.', { itens_mudaram: true }))
   await turno(base({ partida: nova(), pedir: largou.pedir }))
   assert.equal(largou.vistas.length, 2)
+  const dito = nova()
+  const alto = roteiro(fala('Nina se vira. “Otto, cuidado!”'))
+  await turno(base({ partida: dito, pedir: alto.pedir }))
+  assert.deepEqual([alto.vistas.length, dito.estado.pessoas[0].visto], [1, undefined])
   const teimoso = await turno(base({ partida: nova(), pedir: roteiro(fala('Otto ri.'), fala('Otto ri.')).pedir }))
   assert.equal(teimoso.texto, 'Otto ri.')
   assert.match(teimoso.avisos.at(-1), /^Ficou: /)
@@ -534,4 +538,81 @@ test('id criado na mesa e repetido no segundo dia não trava a partida', async (
   corrigida.pessoas.at(-1).id = 'rui-do-farol'
   await jogarFala({ p, aventura: { ...a, depois: { mestre: 'Manhã.', historia: corrigida } }, fala: 'Acordo', pedir: roteiro(fala('Amanhece.')).pedir })
   assert.equal(p.capitulo, 1)
+})
+
+test('aliado que cai na luta volta a ficar de pé quando ela termina', () => {
+  const partida = nova()
+  lutar(partida, 'pv -3 "queda" --alvo nina', 'combate otto --perto', 'entrar nina aliado')
+  const nina = () => partida.estado.pessoas.find(x => x.id === 'nina')
+  for (let i = 0; i < 60 && partida.estado.combate && nina().fora !== 'derrotado'; i++) lutar(partida, 'improvisar "se protege" --efeito proteger')
+  assert.equal(nina().fora, 'derrotado')
+  if (partida.estado.combate) lutar(partida, 'encerrar "todos param"')
+  assert.deepEqual([nina().fora, nina().pv, conferir(partida)], [null, 1, null])
+})
+
+test('quem está longe só fica sabendo depois de uma confirmação', async () => {
+  const partida = nova()
+  executarLista(partida, ['levar nina galpao'])
+  const longe = partida.estado.pessoas.find(x => x.id === 'nina')
+  const contar = fala('Você conta tudo.', { aprenderam: [{ pessoa: longe.id, oque: 'A carta chegou.' }] })
+  const x = roteiro(contar, contar)
+  const r = await turno(base({ partida, fala: 'Conto tudo', pedir: x.pedir }))
+  assert.match(r.avisos[0], new RegExp('mande mover ' + longe.local))
+  assert.equal(x.vistas.length, 2)
+})
+
+test('mudança de lugar sem confirmação não aparece feita no texto', async () => {
+  const partida = nova()
+  const x = roteiro(motor('mover galpao'), fala('Você entra no galpão.'), motor('mover galpao'), fala('Você entra no galpão.'))
+  const r = await turno(base({ partida, fala: 'Continuo pela viela', pedir: x.pedir }))
+  assert.match(r.avisos[0], /continua em/)
+  assert.equal(partida.estado.local, 'galpao')
+  assert.match(executarLista(partida, ['mover galpao'])[0].linhas[0], /já está em/)
+})
+
+test('fugir da luta por uma passagem fechada é um teste difícil que a abre', () => {
+  const fechada = structuredClone(historia)
+  fechada.lugares[0].saidas = [{ para: 'galpao', fechada: 'grade' }]
+  const visto = new Set()
+  for (let i = 0; i < 40 && visto.size < 2; i++) {
+    const partida = iniciar(fechada, String(i).padStart(64, '0'))
+    const linha = lutar(partida, 'combate otto --perto', 'fugir galpao').find(l => l.startsWith('Fuga'))
+    assert.match(linha, /contra 16/)
+    const fugiu = linha.includes('SUCESSO')
+    visto.add(fugiu)
+    assert.equal(partida.estado.local, fugiu ? 'galpao' : 'cais')
+    assert.equal(partida.estado.lugares[0].saidas[0].fechada, fugiu ? null : 'grade')
+    assert.equal(conferir(partida), null)
+  }
+  assert.equal(visto.size, 2)
+})
+
+test('golpe em quem já caiu ou está ao lado dela não vai parar em outra pessoa', () => {
+  const partida = nova()
+  lutar(partida, 'combate otto --perto', 'entrar nina aliado')
+  const vida = partida.estado.p.pv.atuais
+  const r = executarLista(partida, ['atacar nina'])[0]
+  assert.equal(r.ok, false)
+  assert.match(r.linhas[0], /não é adversário de pé/)
+  assert.equal(partida.estado.p.pv.atuais, vida)
+})
+
+test('quem cai na luta amanhece de pé; só morre quem o jogador mata depois de vencer', () => {
+  const vencer = () => {
+    const partida = nova()
+    assert.match(executarLista(partida, ['matar otto "raiva"'])[0].linhas[0], /ainda está de pé/)
+    lutar(partida, 'pv -4 "queda" --alvo otto', 'pv -4 "queda" --alvo otto')
+    return partida
+  }
+  const otto = p => p.estado.pessoas.find(x => x.id === 'otto')
+  const vivo = vencer()
+  assert.equal(otto(vivo).fora, 'derrotado')
+  lutar(vivo, 'descansar "no cais"')
+  assert.deepEqual([otto(vivo).fora, otto(vivo).pv], [null, 4])
+  const morto = vencer()
+  lutar(morto, 'matar otto "ela disse que mata"', 'descansar "no cais"')
+  assert.deepEqual([otto(morto).fora, otto(morto).pv], ['morto', 0])
+  assert.match(cena(morto).join('\n'), /Otto Ramalho.*morto/)
+  assert.equal(executarLista(morto, ['combate otto'])[0].ok, false)
+  assert.deepEqual([conferir(vivo), conferir(morto)], [null, null])
 })

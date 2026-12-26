@@ -38,15 +38,15 @@ Fora de luta:
 - \`teste "o que tenta" --com atletismo --dificuldade media\` tentativa com dado, sem efeito mecânico
 - \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, desarmar (tira a arma da mão de alguém, sem começar luta), vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1 "motivo"\`
 - \`mover <lugar>\` (10 minutos por trecho; a resposta já traz a cena nova) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
-- \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` · \`usar <item>\` · \`equipar <item>\`
+- \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` (sem pessoa, o item fica no lugar) · \`usar <item>\` (também para o que foi queimado ou destruído) · \`equipar <item>\`
 - \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso · \`descansar "onde dorme"\` a protagonista dorme oito horas; só quando o jogador disser que vai dormir
 - \`atitude <pessoa> +1 "motivo"\`
-- \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo. Só quando alguém quer mesmo ferir. Um golpe de palco, um empurrão ou um desarme não abrem luta
+- \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo. Só quando alguém quer mesmo ferir. Quem cai está vencido, não morto: \`matar <pessoa> "motivo"\` só vale para quem já caiu, e só quando o jogador disser claramente que mata. Um golpe de palco, um empurrão ou um desarme não abrem luta
 
 Em luta, cada linha gasta o turno e já resolve a vez dos outros, menos aproximar, folego, entrar, lado e sair. Mande só UMA linha que gasta o turno por fala do jogador:
 - \`atacar <quem>\` golpe com a arma
 - \`improvisar "o que faz" --efeito abalar --alvo <quem>\` empurrar, derrubar, atrapalhar. \`--efeito desarmar\` tira a arma da mão dele e a deixa no chão. Outros efeitos: ferir (golpe improvisado), proteger, render (mandar parar), vantagem, nenhum
-- \`folego\` · \`usar <item>\` · \`aproximar <quem>\` · \`passar\` · \`fugir <lugar>\` · \`entrar <quem> aliado\` · \`sair <quem> "motivo"\` quando alguém desiste · \`encerrar "motivo"\`
+- \`folego\` · \`usar <item>\` · \`aproximar <quem>\` · \`passar\` · \`fugir <lugar>\` (por passagem fechada o teste é difícil) · \`entrar <quem> aliado\` · \`sair <quem> "motivo"\` quando alguém desiste · \`encerrar "motivo"\` quando a luta acaba por outro motivo, como ela pular na água
 
 Atributos (--com): atletismo, persuasao, forca, constituicao, destreza, carisma, inteligencia, sabedoria. Dificuldade: facil, media, dificil.
 Consultas que não mudam nada: \`ver\` (a cena toda) e \`sabe <pessoa>\`.`
@@ -93,10 +93,11 @@ function executarLinha(m, linha) {
   if (!partes.length || proibidos.includes(partes[0])) return { ok: false, linhas: ['Comando não disponível para o mestre.'] }
   let cmd
   try { cmd = interpretar(partes) } catch (erro) { return { ok: false, linhas: [erro.message] } }
+  const onde = m.estado.local
   const r = passo(m, cmd, null)
   const feito = r.resultado !== 'recusado'
-  // Quem chega precisa ver o lugar antes de narrar.
-  return { ok: feito, linhas: feito && cmd.tipo === 'mover' ? [...r.linhas, '', ...cena(m)] : r.linhas }
+  // Quem chega, também fugindo ou derrotado, precisa ver o lugar antes de narrar.
+  return { ok: feito, linhas: feito && m.estado.local !== onde ? [...r.linhas, '', ...cena(m)] : r.linhas }
 }
 
 // `barrar` pode devolver um motivo para não executar a linha ainda.
@@ -115,7 +116,7 @@ const mostrar = saida => saida.map(r => '> ' + r.comando + '\n' + (r.ok ? '' : '
 // O que o jogador vê de número vem daqui, e só daqui.
 function numeros(m, desde, antes) {
   const lances = m.registro.slice(desde).filter(r => r.resultado === 'feito').flatMap(r => r.linhas)
-    .filter(l => /\bd20 \d|, que cai no chão|está sem arma \(|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
+    .filter(l => /\bd20 \d|, que cai no chão|está sem arma \(|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|se levanta, com|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
   const a = antes.p
   const b = m.estado.p
   const mudou = []
@@ -145,7 +146,7 @@ function recentes(anteriores) {
 
 function mensagens({ aventura, anteriores, partida, fala }) {
   const s = partida.estado
-  const longe = s.pessoas.filter(p => p.local !== s.local).map(p => p.nome + ' (' + p.id + ') em ' + p.local)
+  const longe = s.pessoas.filter(p => p.local !== s.local).map(p => p.nome + ' (' + p.id + (p.visto ? ', nome não ouvido' : '') + ') em ' + p.local)
   const diario = (s.diario ?? []).slice(-limites.diario)
   return [
     { role: 'system', content: regras + '\n\n# A AVENTURA (só você lê)\n\n' + aventura },
@@ -167,17 +168,21 @@ const retirada = 'arranca|arrancam|perde|solta|larga|entrega|entregou|toma|tira|
 // “o escudo bate no chão” ou “arranca o escudo”: o verbo perto do item, na mesma frase.
 const saiuDaMao = (frase, item) => new RegExp('(?<!\\p{L})(?:' + item + '(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+(?:' + sumico + ')|(?:' + retirada + ')(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+' + item + ')(?!\\p{L})', 'iu').test(frase)
 
+const semFalas = t => t.replace(/“[^”]*”|"[^"]*"/gu, ' ')
+
 // O programa confere a narração antes de mostrar. Só aponta o que dá para ver sem outra IA.
-function conferirNarracao({ n, partida, antes, fala }) {
+function conferirNarracao({ n, partida, antes, fala, barrado }) {
   const s = partida.estado
   const avisos = []
   const fatos = partida.historia.fatos ?? []
   const declarados = new Set(n.descobertas.map(d => d.fato))
   const ditas = raizes(n.narracao)
+  // Nome de quem está na história aparece em toda cena, então não indica segredo contado.
+  const nomes = raizes(lutadores(partida).map(x => x.nome).join(' '))
   for (const f of fatos) {
     if (s.revelados.includes(f.id) || declarados.has(f.id)) continue
     const alvo = [...raizes(f.texto)]
-    const iguais = alvo.filter(p => ditas.has(p)).length
+    const iguais = alvo.filter(p => ditas.has(p) && !nomes.has(p)).length
     if (iguais >= 3 && iguais / alvo.length >= 0.35) avisos.push('O texto parece contar o fato ' + f.id + ' (' + f.texto + ') Se contou, no todo ou em parte, declare em descobertas. Se não contou, deixe como está.')
   }
   for (const d of declarados) if (!fatos.some(f => f.id === d)) avisos.push('Não existe o fato "' + d + '". Use os ids do estado, ou ponha em aprenderam.')
@@ -185,7 +190,21 @@ function conferirNarracao({ n, partida, antes, fala }) {
     if (!x.visto || n.nomes_ouvidos.includes(x.id)) continue
     const nome = x.nome.split(/\s+/).filter(p => /^\p{Lu}\p{L}{2,}/u.test(p) && !['Dona', 'Seu', 'Dom', 'Frei', 'Mestre'].includes(p))
       .find(p => temPalavra(n.narracao, p) && !temPalavra(fala, p) && !temPalavra(x.visto, p))
-    if (nome) avisos.push('A protagonista ainda não ouviu o nome ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em nomes_ouvidos se alguém disse o nome em voz alta.')
+    // Nome dentro de uma fala foi dito em voz alta: o programa mesmo registra.
+    if (nome && !temPalavra(semFalas(n.narracao), nome)) { n.nomes_ouvidos.push(x.id); continue }
+    if (nome) avisos.push('A protagonista ainda não ouviu o nome ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em nomes_ouvidos se alguém disse o nome em voz alta ou ela o leu.')
+  }
+  // Quem está em outro lugar não ouve a protagonista: ou ela foi até lá, ou a pessoa veio.
+  const lugar = id => s.lugares.find(l => l.id === id)?.nome ?? id
+  const longe = new Set([...n.aprenderam.map(a => a.pessoa), ...n.descobertas.flatMap(d => d.ouviram)])
+  for (const x of s.pessoas) {
+    if (!longe.has(x.id) || x.local === s.local) continue
+    avisos.push('Você disse que ' + (x.visto ?? x.nome) + ' ficou sabendo de algo, mas no motor essa pessoa está em ' + lugar(x.local) + ', e a protagonista em ' + lugar(s.local) + '. Se a protagonista foi até lá, mande mover ' + x.local + '. Se a pessoa veio, mande levar ' + x.id + ' ' + s.local + '. Se soube de longe, deixe como está.')
+  }
+  // Mudança de lugar que ficou sem confirmação, mas o texto já mostra o destino.
+  if (barrado && barrado.id !== s.local) {
+    const ali = s.pessoas.filter(x => x.local === barrado.id).map(x => x.visto ?? x.nome).join(' ')
+    if ([...raizes(barrado.nome + ' ' + ali)].some(p => ditas.has(p))) avisos.push('A protagonista continua em ' + lugar(s.local) + '. Se o texto já mostra ' + barrado.nome + ' por dentro, mande mover ' + barrado.id + ' antes de narrar. Se ela parou antes, deixe como está.')
   }
   if (/\d/.test(n.narracao)) avisos.push('Há número em algarismos no texto. Números de regra ficam fora da narração.')
   // Item da bolsa que cai, quebra ou muda de mãos no texto, sem comando que o tire dela.
@@ -240,8 +259,8 @@ function gravarNarracao(partida, n) {
   if (n.diario) comando('diario', n.diario)
 }
 
-// Quem diz que segue, entra, sai ou volta já pediu para mudar de lugar, mesmo sem dizer o nome dele.
-const vaiJunto = /(?<!\p{L})(sigo|seguimos|acompanho|acompanhamos|entro|entramos|saio|saímos|volto|voltamos|subo|subimos|desço|descemos|atravesso|atravessamos|(?:vou|vamos|ir) (?:atrás|com|junto|embora|lá)|vamos)(?!\p{L})/iu
+// Quem diz que segue, leva, entra, sai ou volta já pediu para mudar de lugar, mesmo sem dizer o nome dele.
+const vaiJunto = /(?<!\p{L})(sigo|seguimos|levo|levamos|invado|invadimos|fujo|fugimos|escapo|escapamos|acompanho|acompanhamos|entro|entramos|saio|saímos|volto|voltamos|subo|subimos|desço|descemos|atravesso|atravessamos|(?:vou|vamos|ir) (?:atrás|com|junto|embora|lá)|vamos)(?!\p{L})/iu
 
 // Uma fala do jogador. `pedir` recebe { mensagens, ferramentas, final } e devolve a mensagem do modelo.
 async function turno({ aventura, anteriores, partida, fala, pedir }) {
@@ -251,7 +270,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
   const chamadas = []
   let avisos = null
   // Mudar de lugar sem o jogador citar o lugar pede uma confirmação do mestre, uma vez por fala.
-  let confirmado = false
+  let confirmado = null
   const ditoPeloJogador = raizes(fala)
   const barrar = linha => {
     const [tipo, ...resto] = separar(linha)
@@ -260,8 +279,10 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
     // Passagem que se abriu nesta fala: atravessar era o que o jogador tentava.
     const fechadaAntes = antes.lugares.find(l => l.id === partida.estado.local)?.saidas.find(i => i.para === destino?.id)?.fechada
     const abriuAgora = fechadaAntes && !partida.estado.lugares.find(l => l.id === partida.estado.local).saidas.find(i => i.para === destino.id).fechada
-    if (!destino || abriuAgora || [...raizes(destino.nome + ' ' + destino.id)].some(p => ditoPeloJogador.has(p))) return null
-    confirmado = true
+    // Citar quem está lá é citar o lugar: “vou ver o preso”.
+    const la = partida.estado.pessoas.filter(x => x.local === destino?.id).map(x => x.nome + ' ' + (x.visto ?? '')).join(' ')
+    if (!destino || abriuAgora || [...raizes(destino.nome + ' ' + destino.id + ' ' + la)].some(p => ditoPeloJogador.has(p))) return null
+    confirmado = destino
     return 'O jogador não citou ' + destino.nome + '. Se a fala dele leva mesmo até lá, mande o mesmo comando de novo. Se ele parou antes, não mova: narre só até onde ele foi.'
   }
   const terminar = n => {
@@ -289,7 +310,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
         if (usouMotor) { devolver('Ainda não mostrei ao jogador. Leia o resultado do motor e chame narrar de novo.'); continue }
         if (!n) { devolver('Pedido inválido: narracao vazia ou mal formada.'); continue }
         // Uma devolução por fala. Na segunda vez vale o que o mestre escreveu, e o aviso fica guardado para a conferência.
-        const problemas = conferirNarracao({ n, partida, antes, fala })
+        const problemas = conferirNarracao({ n, partida, antes, fala, barrado: confirmado })
         if (!problemas.length || avisos || final) { if (problemas.length) avisos = [...(avisos ?? []), ...problemas.map(p => 'Ficou: ' + p)]; return terminar(n) }
         avisos = problemas
         devolver('Ainda não mostrei ao jogador. Confira e chame narrar de novo, com o texto inteiro:\n- ' + problemas.join('\n- '))

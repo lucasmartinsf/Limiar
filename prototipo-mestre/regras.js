@@ -300,6 +300,9 @@ function executar(h, inicial, d20s, cmd) {
   function alvoDe(texto) {
     const lista = vivos()
     const achados = combinar(lista, texto)
+    // Nunca trocar de alvo quando o citado já caiu, está ao lado dela ou nem entrou na luta.
+    const outro = texto && !achados.length ? combinar(gente(s), texto)[0] : null
+    exigir(!outro, outro?.nome + ' não é adversário de pé nesta luta. De pé: ' + lista.map(x => x.nome + ' (' + x.id + ')').join(', ') + '.')
     const opcoes = achados.length ? achados : lista
     const escolhido = opcoes.length === 1 ? opcoes[0] : opcoes.find(x => x.id === c().foco) ??
       [...opcoes].sort((a, b) => c().campo[a.id].distancia - c().campo[b.id].distancia)[0]
@@ -325,18 +328,28 @@ function executar(h, inicial, d20s, cmd) {
     x.fora = como
     diz(x.nome + texto)
   }
+  // Quem lutou ao lado dela e caiu volta a ficar de pé quando a luta termina.
+  function fecharLuta() {
+    for (const x of c().ordem.map(lutador)) if (x && x.fora === 'derrotado' && c().campo[x.id].aliado) {
+      x.fora = null
+      x.pv = 1
+      diz(x.nome + ' se levanta, com 1 PV.')
+    }
+    s.combate = null
+  }
   function acabou() {
     if (!c() || vivos().length) return false
-    s.combate = null
+    fecharLuta()
     diz('A luta acabou. PV de ' + p.nome + ': ' + p.pv.atuais + '/' + p.pv.maximo + '.')
     return true
   }
   function derrota() {
     for (const x of lutam()) x.pv = x.max
-    s.combate = null
+    fecharLuta()
     s.local = h.derrota.local
     if (!s.visitados.includes(s.local)) s.visitados.push(s.local)
     p.pv.atuais = 1
+    avancar(60)
     diz('DERROTA. ' + p.nome + ' cai e acorda em ' + lugarDe(s, s.local).nome + ' com 1 PV. ' + (h.derrota.texto ?? ''))
   }
   function inimigos() {
@@ -577,23 +590,27 @@ function executar(h, inicial, d20s, cmd) {
     passar() { minhaVez(); diz(p.nome + ' espera.'); inimigos() },
     fugir() {
       minhaVez()
-      const saidas = lugarDe(s, s.local).saidas.filter(i => !i.fechada).map(i => lugarDe(s, i.para))
-      const para = args.length ? um(saidas, args.join(' '), 'a saída') : saidas[0]
-      exigir(para, 'Não há saída aberta.')
+      const saidas = lugarDe(s, s.local).saidas
+      const lugares = lista => lista.map(i => lugarDe(s, i.para))
+      const para = args.length ? um(lugares(saidas), args.join(' '), 'a saída') : lugares(saidas.filter(i => !i.fechada))[0]
+      exigir(para, 'Não há saída aberta. Por uma passagem fechada, diga qual: fugir <lugar>.')
+      const fechada = saidas.find(i => i.para === para.id).fechada
       const extra = s.vantagem
       s.vantagem = false
-      if (!lance(p.atributos.destreza.modificador, dificuldade(op.dificuldade), 'Fuga (destreza)', extra)) return inimigos()
-      s.combate = null
+      if (!lance(p.atributos.destreza.modificador, dificuldade(op.dificuldade ?? (fechada ? 'dificil' : undefined)), 'Fuga (destreza)', extra)) return inimigos()
+      fecharLuta()
+      if (fechada) abrir(para.id)
       chegar(para)
     },
     encerrar() {
       minhaVez()
       const t = motivo(0)
-      s.combate = null
+      fecharLuta()
       diz('A luta termina sem vencedor: ' + t + '.')
     },
     mover() {
       foraDeCombate()
+      exigir(args.join(' ') !== s.local, s.p.nome + ' já está em ' + lugarDe(s, s.local).nome + '.')
       const destino = um(s.lugares.filter(l => l.id !== s.local), args.join(' '), 'o lugar')
       const rota = caminho(destino.id)
       exigir(rota, 'Não há caminho aberto até ' + destino.nome + '. Saídas daqui: ' + saidas() + '.')
@@ -614,6 +631,13 @@ function executar(h, inicial, d20s, cmd) {
       s.pessoas.push({ id, nome, papel: op.papel ?? '', local: s.local, atitude: 0, ...lutaPadrao, max: lutaPadrao.pv, fora: null })
       diz('Pessoa criada aqui: ' + nome + ' (' + id + ').')
     },
+    matar() {
+      const x = um(aqui(s), args[0], 'a pessoa')
+      exigir(['derrotado', 'dominado', 'rendido'].includes(x.fora), x.nome + ' ainda está de pé. Primeiro é preciso vencer: combate ou atacar.')
+      const t = motivo(1)
+      x.pv = 0
+      sair(x, 'morto', ' morre. Motivo: ' + t + '.')
+    },
     levar() {
       const x = um(gente(s), args[0], 'a pessoa')
       exigir(!c()?.ordem.includes(x.id) || x.fora, x.nome + ' está na luta.')
@@ -630,7 +654,7 @@ function executar(h, inicial, d20s, cmd) {
     },
     comprar() {
       foraDeCombate()
-      const vendas = (h.vendas ?? []).filter(v => aqui(s).some(x => x.id === v.pessoa && x.fora !== 'derrotado'))
+      const vendas = (h.vendas ?? []).filter(v => aqui(s).some(x => x.id === v.pessoa && !['derrotado', 'morto'].includes(x.fora)))
         .map(v => ({ ...s.itens.find(i => i.id === v.item), preco: v.preco }))
       const x = um(vendas, args[0], 'a oferta')
       const n = Number(args[1] ?? 1)
@@ -704,6 +728,11 @@ function executar(h, inicial, d20s, cmd) {
       p.pv.atuais = p.pv.maximo
       p.folego.atual = p.folego.maximo
       avancar(480)
+      // Quem caiu numa luta não fica caído para sempre: amanhece de pé, ainda machucado.
+      for (const x of s.pessoas) if (x.fora && x.fora !== 'morto') {
+        x.fora = null
+        x.pv = Math.max(x.pv, Math.ceil(x.max / 2))
+      }
       diz('Descanso de 8 horas' + (preco ? ' por ' + plural(preco) : ', sem custo: ' + t) + '. PV e fôlego completos.')
     },
     tempo() {
@@ -748,6 +777,7 @@ function executar(h, inicial, d20s, cmd) {
       exigir(Number.isSafeInteger(n) && n && Math.abs(n) <= tetoPv, 'Mude de 1 a ' + tetoPv + ' PV por vez: pv -2 "motivo".')
       const t = motivo(1)
       const x = op.alvo ? um(aqui(s), op.alvo, 'a pessoa') : null
+      exigir(x?.fora !== 'morto', x?.nome + ' morreu.')
       const antes = x ? x.pv : p.pv.atuais
       const nova = Math.max(x ? 0 : 1, Math.min(x ? x.max : p.pv.maximo, antes + n))
       exigir(nova !== antes, 'Os PV já estão no limite.')

@@ -22,6 +22,7 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - nome que a protagonista ainda não ouviu;
 - número em algarismos no texto;
 - golpe com uma arma que o adversário já perdeu;
+- alguém que está em outro lugar e teria ouvido, ou lugar novo no texto sem o `mover` confirmado;
 - item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras).
 
 Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
@@ -34,7 +35,7 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 
 | Arquivo | Função |
 |---|---|
-| `mesa.js`, `regras.js`, `motor/` | ferramenta da mesa de teste, com cópia do motor da `master` a8af193. Novos: efeito `desarmar`, campo `visto`, comandos `conhecer` e `diario` |
+| `mesa.js`, `regras.js`, `motor/` | ferramenta da mesa de teste, com cópia do motor da `master` a8af193. Novos: efeito `desarmar`, campo `visto`, comandos `conhecer`, `diario` e `matar`; fuga por passagem fechada; quem cai na luta amanhece de pé |
 | `mestre.js` | instruções do mestre, ferramentas, conferência da narração e ciclo de um turno |
 | `ia.js` | cotação e chamadas pagas, com reserva antes de cada uma e teto de gasto |
 | `partida.js` | salvar, retomar, jogar uma fala e desfazer |
