@@ -100,14 +100,22 @@ function executarLinha(m, linha) {
   return { ok: feito, linhas: feito && m.estado.local !== onde ? [...r.linhas, '', ...cena(m)] : r.linhas }
 }
 
-// `barrar` pode devolver um motivo para não executar a linha ainda.
-function executarLista(m, comandos, barrar = () => null) {
+// `barrar` pode devolver um motivo para não executar a linha ainda. `aoFazer` avisa do que foi feito durante uma luta.
+function executarLista(m, comandos, barrar = () => null, aoFazer = () => {}) {
   const saida = []
-  for (const linha of comandos.slice(0, limites.comandos)) {
+  const linhas = comandos.slice(0, limites.comandos)
+  for (const [i, linha] of linhas.entries()) {
     const motivo = barrar(linha)
+    const emLuta = Boolean(m.estado.combate)
     const r = motivo ? { ok: false, barrado: true, linhas: [motivo] } : executarLinha(m, linha)
+    if (emLuta && r.ok) aoFazer(linha)
     saida.push({ comando: linha, ...r })
     if (!r.ok) break
+    // O que vinha depois contava com o acerto. Quem decide de novo é o mestre, já sabendo que falhou.
+    if (i + 1 < linhas.length && r.linhas.some(l => / contra \d+\. FALHA\./.test(l))) {
+      saida.at(-1).linhas = [...r.linhas, 'O dado falhou, então as linhas seguintes não foram executadas: ' + linhas.slice(i + 1).join(' · ') + '. Mande só o que ainda couber.']
+      break
+    }
   }
   return saida
 }
@@ -272,8 +280,12 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
   // Mudar de lugar sem o jogador citar o lugar pede uma confirmação do mestre, uma vez por fala.
   let confirmado = null
   const ditoPeloJogador = raizes(fala)
+  // Em luta, uma fala do jogador vale um turno.
+  const gastaTurno = ['atacar', 'improvisar', 'teste', 'usar', 'passar', 'fugir']
+  let turnoGasto = false
   const barrar = linha => {
     const [tipo, ...resto] = separar(linha)
+    if (partida.estado.combate && gastaTurno.includes(tipo) && turnoGasto) return 'O turno desta fala já foi gasto. Narre o que aconteceu e espere a próxima fala do jogador.'
     if (tipo !== 'mover' || confirmado || vaiJunto.test(fala)) return null
     const destino = partida.estado.lugares.find(l => l.id === resto.join(' ') || semAcento(l.nome) === semAcento(resto.join(' ')))
     // Passagem que se abriu nesta fala: atravessar era o que o jogador tentava.
@@ -281,7 +293,10 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
     const abriuAgora = fechadaAntes && !partida.estado.lugares.find(l => l.id === partida.estado.local).saidas.find(i => i.para === destino.id).fechada
     // Citar quem está lá é citar o lugar: “vou ver o preso”.
     const la = partida.estado.pessoas.filter(x => x.local === destino?.id).map(x => x.nome + ' ' + (x.visto ?? '')).join(' ')
-    if (!destino || abriuAgora || [...raizes(destino.nome + ' ' + destino.id + ' ' + la)].some(p => ditoPeloJogador.has(p))) return null
+    // Depois de um corte de uma hora ou mais, a cena seguinte já é outra.
+    const minutos = r => r.dia * 1440 + r.minuto
+    const corte = minutos(partida.estado.relogio) - minutos(antes.relogio) >= 60
+    if (!destino || abriuAgora || corte || [...raizes(destino.nome + ' ' + destino.id + ' ' + la)].some(p => ditoPeloJogador.has(p))) return null
     confirmado = destino
     return 'O jogador não citou ' + destino.nome + '. Se a fala dele leva mesmo até lá, mande o mesmo comando de novo. Se ele parou antes, não mova: narre só até onde ele foi.'
   }
@@ -319,7 +334,7 @@ async function turno({ aventura, anteriores, partida, fala, pedir }) {
       let comandos = null
       try { comandos = JSON.parse(c.function.arguments).comandos } catch {}
       const valida = c.function.name === 'motor' && Array.isArray(comandos) && comandos.length && comandos.every(x => typeof x === 'string')
-      const saida = valida ? executarLista(partida, comandos, barrar) : [{ comando: '?', ok: false, linhas: ['Pedido inválido: mande { "comandos": ["..."] }.'] }]
+      const saida = valida ? executarLista(partida, comandos, barrar, linha => { if (gastaTurno.includes(separar(linha)[0])) turnoGasto = true }) : [{ comando: '?', ok: false, linhas: ['Pedido inválido: mande { "comandos": ["..."] }.'] }]
       chamadas.push(...saida)
       devolver(mostrar(saida))
     }

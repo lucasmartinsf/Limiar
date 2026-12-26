@@ -399,6 +399,7 @@ test('mudar para um lugar que o jogador não citou pede confirmação uma vez', 
   assert.deepEqual(await jogar('Corro até a porta', motor('mover galpao'), fala('Você para na porta.')), ['cais', 2])
   assert.deepEqual(await jogar('Continuo pela viela', motor('mover galpao'), motor('mover galpao'), fala('Você entra.')), ['galpao', 3])
   assert.deepEqual(await jogar('Vou atrás dela', motor('mover galpao'), fala('Você entra.')), ['galpao', 2])
+  assert.deepEqual(await jogar('Espero a noite', motor('tempo 300', 'mover galpao'), fala('É noite no galpão.')), ['galpao', 2])
   assert.deepEqual(await jogar('Entro no galpão', motor('mover galpao'), fala('Você entra.')), ['galpao', 2])
 })
 
@@ -615,4 +616,26 @@ test('quem cai na luta amanhece de pé; só morre quem o jogador mata depois de 
   assert.match(cena(morto).join('\n'), /Otto Ramalho.*morto/)
   assert.equal(executarLista(morto, ['combate otto'])[0].ok, false)
   assert.deepEqual([conferir(vivo), conferir(morto)], [null, null])
+})
+
+test('o que vinha depois de um dado que falhou não acontece', () => {
+  const visto = new Set()
+  for (let i = 0; i < 40 && visto.size < 2; i++) {
+    const partida = iniciar(historia, String(i).padStart(64, '0'))
+    const r = executarLista(partida, ['improvisar "convence o vigia" --efeito nenhum --com persuasao', 'moedas +4 "propina"'])
+    const falhou = r[0].linhas.some(l => l.includes('FALHA'))
+    visto.add(falhou)
+    assert.equal(r.length, falhou ? 1 : 2)
+    assert.equal(/não foram executadas: moedas/.test(r[0].linhas.at(-1)), falhou)
+  }
+  assert.equal(visto.size, 2)
+})
+
+test('em luta, uma fala do jogador vale um turno só', async () => {
+  const partida = nova()
+  const x = roteiro(motor('combate otto --perto', 'improvisar "se protege" --efeito proteger'), motor('improvisar "se protege" --efeito proteger'), fala('Você ergue a guarda.'))
+  const r = await turno(base({ partida, fala: 'Levanto a guarda', pedir: x.pedir }))
+  const ultima = r.chamadas.at(-1)
+  assert.equal(partida.estado.combate ? ultima.ok : false, false)
+  if (partida.estado.combate) assert.match(ultima.linhas[0], /já foi gasto/)
 })
