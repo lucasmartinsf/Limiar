@@ -20,12 +20,14 @@ vestir(document.cookie.match(/limiar-aparencia=(gravura|penumbra)/)?.[1] ?? (mat
   color-scheme: light; --texto: Georgia, 'Noto Serif', serif;
   --papel: #F4F5F0; --tinta: #121418; --lapis: #565C68; --vazio: #C9CCD0; --luz: #2B59FF; --na-luz: #fff; --perda: #A61B0E; --na-perda: #fff;
   --chao: #121418; --campo: #262932; --no-chao: #F4F5F0; --apagado: #A7AEBC; --luz-chao: #8FAEFF; --perda-chao: #FF9C8A; --acao: #2B59FF; --na-acao: #fff;
+  --folha: #fff;
   --porta: repeating-linear-gradient(90deg, var(--luz) 0 1.5px, transparent 1.5px 9px) 0 100% / 100% 7px no-repeat, repeating-linear-gradient(90deg, transparent 0 18px, var(--luz) 18px 20px, transparent 20px 37px) 0 100% / 100% 13px no-repeat, repeating-linear-gradient(90deg, transparent 0 54px, var(--luz) 54px 56.5px, transparent 56.5px 91px) 0 100% / 100% 17px no-repeat, linear-gradient(to top, var(--papel) 18px, transparent);
 }
 [data-aparencia=penumbra] {
   color-scheme: dark; --texto: 'Segoe UI', system-ui, sans-serif;
   --papel: #0F0F17; --tinta: #E9E4DA; --lapis: #B5B1BA; --vazio: #35353F; --luz: #A9C1FF; --na-luz: #0D0D15; --perda: #FFB09C; --na-perda: #0D0D15;
   --chao: #0A0A11; --campo: #1C1C27; --no-chao: #F5F2EC; --apagado: #BDBAC4; --luz-chao: #A9C1FF; --perda-chao: #FFB09C; --acao: #DCE6FF; --na-acao: #0D0D15;
+  --folha: #1B1B25;
   --porta: linear-gradient(to top, color-mix(in srgb, var(--luz) 30%, transparent), transparent 24px), linear-gradient(to top, #241D25 14px, transparent);
 }
 :root { --corpo: clamp(1.1875rem, .95rem + .3vw, 1.375rem); --largura: calc(var(--corpo) * 35); --lado: 16rem; --vao: 5.25rem; --topo: 6rem; --pe: 8.5rem; --dados: 400 clamp(1rem, .875rem + .15vw, 1.125rem)/1.45 'Segoe UI', system-ui, sans-serif }
@@ -55,9 +57,22 @@ ul { list-style: none }
   background: linear-gradient(var(--luz) 0 0) 0 0 / calc(var(--passo) * var(--v)) 100% no-repeat var(--vazio); -webkit-mask: var(--riscos); mask: var(--riscos) }
 .contra { --luz: var(--perda); --na-luz: var(--na-perda) }
 summary { cursor: pointer }
-#bolsa[open] { flex-basis: 100% }
+summary:focus-visible { outline-offset: 0 }
+details[open] { flex-basis: 100% }
 #bolsa li { display: inline-block; margin-right: .3em; color: var(--lapis) }
 #bolsa li:not(:last-child)::after { content: ' ·' }
+
+/* O caderno: folha pautada. A tinta diz o quê; o lápis, onde, quando e como acabou. Na folha larga, o assunto fica na margem. */
+#retomada, #caderno[open] { container-type: inline-size }
+.notas { --linha: 1.625rem; display: grid; line-height: var(--linha); background: repeating-linear-gradient(transparent 0 calc(var(--linha) - 1px), var(--vazio) 0 var(--linha)) 0 -3px }
+.notas dt { font-weight: 700; color: var(--luz) }
+.notas dd { padding-left: 1rem; text-indent: -1rem; overflow-wrap: anywhere }
+.lapis { color: var(--lapis) }
+@container (min-width: 32rem) {
+  .notas { grid-template-columns: max-content 1fr }
+  .notas dt { grid-column: 1; padding-right: 1rem }
+  .notas dd { grid-column: 2; padding-left: 2rem; border-left: 2px solid var(--luz) }
+}
 
 /* A história */
 main { padding-block: calc(var(--topo) + 2rem) calc(var(--pe) + 3.5rem) }
@@ -82,6 +97,10 @@ main p { overflow-wrap: anywhere; white-space: pre-line }
 .chegou > .lances ~ * { animation-delay: .4s }
 @keyframes chegar { from { opacity: 0; transform: translateY(.5rem) } }
 #dormiu { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 4px solid var(--luz) }
+#retomada { margin-top: 2rem; padding: 1rem 1.25rem 1.25rem; font: var(--dados); background: var(--folha) }
+#retomada header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1.5rem; padding-bottom: .5rem }
+#retomada h2 { font: 700 1.25em/1.4 var(--texto) }
+[data-vez=mestre] :is(#dormiu, #retomada) { display: none }
 #volta { margin-top: 1rem; text-decoration: underline; text-underline-offset: 4px; color: var(--lapis) }
 #volta:hover { color: var(--tinta) }
 
@@ -112,7 +131,7 @@ main p { overflow-wrap: anywhere; white-space: pre-line }
 @media (min-width: 66rem) {
   html { scroll-padding-top: 1.5rem }
   .mesa, #f { padding-inline: max(1.25rem, calc((100% - var(--lado) - var(--vao) - var(--largura)) / 2)) }
-  #ficha { inset: 0 auto auto; width: var(--lado); max-height: calc(100vh - var(--pe)); flex-flow: column; align-items: stretch; gap: 1.25rem; overflow-y: auto; padding: 3rem 0 2.5rem; border: 0; background: none }
+  #ficha { inset: 0 auto auto; width: calc(var(--lado) + .5rem); max-height: calc(100vh - var(--pe)); flex-flow: column; align-items: stretch; gap: 1.25rem; overflow-y: auto; margin-left: -.25rem; padding: 3rem .25rem 2.5rem; border: 0; background: none }
   #luta ul { display: block }
   #luta .vida { display: grid; margin-top: .625rem }
   .vida { grid-template-columns: 1fr auto }
@@ -141,14 +160,19 @@ main p { overflow-wrap: anywhere; white-space: pre-line }
     <div id="eu"></div>
     <div id="luta" hidden><h2>Em luta</h2><ul></ul></div>
     <p id="lugar"></p>
+    <details id="caderno" hidden><summary>Caderno</summary><p class="lapis">Pode faltar alguma coisa</p><dl class="notas"></dl></details>
     <p id="resto"></p>
     <details id="bolsa"><summary></summary><ul></ul></details>
   </aside>
   <main>
     <h1 class="so-leitor">Limiar</h1>
     <div id="conversa"></div>
-    <p id="dormiu" hidden></p>
     <button type="button" id="volta" hidden>Desfazer esta fala</button>
+    <p id="dormiu" hidden></p>
+    <section id="retomada" aria-labelledby="titulo" hidden>
+      <header><h2 id="titulo">Caderno</h2><p class="lapis">Pode faltar alguma coisa</p></header>
+      <dl class="notas"></dl>
+    </section>
   </main>
 </div>
 <form id="f" aria-label="Sua fala">
@@ -171,19 +195,21 @@ function el(tag, classe, ...dentro) {
 
 let v = null // a partida, como o servidor a mostra
 let ocupado = false // o mestre está respondendo
+let naVolta = false // quem joga está voltando de outra sessão
 let relogio
 
 // A frase é guardada a cada letra e só é esquecida quando a partida mostra que ela valeu.
 let frase = { fala: '', enviada: 0 }
 try { frase = JSON.parse(localStorage.getItem('limiar-fala')) ?? frase } catch {}
-function guardar(fala, enviada = 0, sono = frase.sono) {
-  frase = { fala, enviada, n: v?.n, sono }
+function guardar(fala, enviada = 0, jogada = frase.jogada) {
+  frase = { fala, enviada, n: v?.n, onde: location.pathname, jogada }
   try { localStorage.setItem('limiar-fala', JSON.stringify(frase)) } catch {}
 }
 const valeu = () => frase.enviada > 0 && v?.n > frase.n && v.turnos.at(-1)?.j === frase.fala
-// Quem acabou de dormir deve parar. Quem abriu o programa outra vez está voltando, e o endereço da página já é outro.
-const agora = () => location.pathname + ' ' + v.n
-const horaDeParar = () => v?.dormiu && frase.sono === agora()
+// `jogada` é a última fala que valeu. Está voltando quem não jogou neste endereço, que muda quando o programa abre, ou jogou há mais de três horas.
+const voltou = () => v?.turnos.length > 0 && (frase.jogada?.onde !== location.pathname || Date.now() - frase.jogada.hora > 3 * 60 * 60 * 1000)
+// Quem acabou de dormir deve parar. Quem está voltando, não.
+const horaDeParar = () => v?.dormiu && !naVolta && frase.jogada?.n === v.n
 
 // ---- desenho: só o que vem do servidor
 function pessoa(linha, minha) {
@@ -207,6 +233,28 @@ function desenharFicha() {
   $('resto').textContent = 'Defesa\u00a0' + f.defesa + ' · Fôlego\u00a0' + f.folego + ' · Moedas\u00a0' + f.moedas
   $('bolsa').firstElementChild.textContent = f.bolsa.length ? 'Bolsa (' + f.bolsa.length + ')' : 'Bolsa vazia'
   $('bolsa').lastElementChild.replaceChildren(...f.bolsa.map(i => el('li', '', i)))
+}
+
+// Só o que o servidor mandou, na ordem dele. O lugar é onde ela viu a pessoa pela última vez, e o dia só aparece quando há mais de um.
+function notas() {
+  const { missoes = [], combinados = [], pessoas = [] } = v.caderno ?? {}
+  const variosDias = new Set([...combinados, ...pessoas].map(x => x.dia)).size > 1
+  const lapis = texto => el('span', 'lapis', texto)
+  const acabou = { cumprida: ' (já feito)', perdida: ' (não deu certo)' }
+  const lugares = {}
+  for (const p of pessoas) (lugares[p.lugar + (variosDias ? ', dia\u00a0' + p.dia : '')] ??= []).push(p)
+  return [
+    ['Você aceitou', [...missoes].sort((a, b) => (a.estado in acabou) - (b.estado in acabou)).map(m => [m.titulo, lapis(acabou[m.estado] ?? '')])],
+    ['Ficou combinado', combinados.map(c => [c.texto, lapis(variosDias ? ' (dia\u00a0' + c.dia + ')' : '')])],
+    ['Quem você viu', Object.entries(lugares).map(([lugar, gente]) => [lapis(lugar + ': '), ...gente.flatMap((p, i) =>
+      [i ? '\u00a0· ' : '', p.nomeOuvido ? el('b', '', p.nome) : p.nome, p.descricao ? ', ' + p.descricao : ''])])]
+  ].flatMap(([assunto, linhas]) => (linhas.length ? [el('dt', '', assunto), ...linhas.map(l => el('dd', '', ...l))] : []))
+}
+// Durante a partida, fica fechado na ficha. Na volta, aparece aberto no fim da história, até a primeira fala.
+function desenharCaderno() {
+  for (const lugar of [$('caderno'), $('retomada')]) lugar.lastElementChild.replaceChildren(...notas())
+  $('caderno').hidden = !$('caderno').lastElementChild.children.length
+  $('retomada').hidden = $('caderno').hidden || !naVolta
 }
 
 function prosa(texto) {
@@ -289,7 +337,9 @@ function desenharConversa() {
 
 function desenhar() {
   if (!v) return
+  naVolta = voltou()
   desenharFicha()
+  desenharCaderno()
   desenharConversa()
 }
 function ajustar() {
@@ -298,7 +348,7 @@ function ajustar() {
   campo.readOnly = ocupado
   $('ir').disabled = ocupado || !v
   $('volta').hidden = ocupado || !v?.podeDesfazer
-  campo.placeholder = horaDeParar() ? 'Para seguir mesmo assim, escreva aqui.' : 'O que você faz ou diz?'
+  campo.placeholder = horaDeParar() ? 'Para seguir mesmo assim, escreva aqui.' : v?.dormiu ? 'O que ' + v.ficha.nome + ' faz ao acordar?' : 'O que você faz ou diz?'
 }
 function avisar(texto, erro = false) {
   if ($('aviso').textContent !== texto) $('aviso').textContent = texto
@@ -309,7 +359,12 @@ function avisar(texto, erro = false) {
 const parado = matchMedia('(prefers-reduced-motion: reduce)')
 const jeito = () => (parado.matches ? 'auto' : 'smooth')
 const ultima = () => $('conversa').lastElementChild
-const rolar = (behavior = 'auto') => ultima()?.scrollIntoView({ block: 'start', behavior })
+// A página para na última fala ou, na volta, no caderno: inteiro, se couber; senão, a partir da primeira linha.
+const fim = () => ($('retomada').offsetHeight ? $('retomada') : ultima())
+function rolar(behavior = 'auto') {
+  encaixar()
+  fim()?.scrollIntoView({ block: fim() === ultima() ? 'start' : 'nearest', behavior })
+}
 const naTela = e => e.getBoundingClientRect().bottom > 0 && e.getBoundingClientRect().top < innerHeight - $('f').offsetHeight
 
 // ---- conversa com o servidor
@@ -360,13 +415,15 @@ function concluir(erro) {
   clearInterval(relogio)
   $('tempo').textContent = ''
   const jogou = valeu()
-  if (jogou) guardar('', 0, v.dormiu ? agora() : '')
-  else if (frase.enviada) {
+  if (jogou) {
+    campo.value = ''
+    guardar('', 0, { onde: frase.onde, hora: frase.enviada, n: v.n })
+  } else if (frase.enviada) {
     campo.value = frase.fala
     if (v) guardar(frase.fala)
   }
   // Quem subiu para reler continua onde está.
-  const lendoAqui = !ultima() || naTela(ultima())
+  const lendoAqui = !fim() || naTela(fim())
   desenhar()
   ajustar()
   if (lendoAqui) rolar(jogou ? jeito() : 'auto')
@@ -422,6 +479,15 @@ async function abrir() {
   }
 }
 
+// Aba que ficou aberta de um dia para o outro: quem chega nela também está voltando.
+setInterval(() => {
+  if (ocupado || naVolta || !voltou()) return
+  desenhar()
+  ajustar()
+  rolar()
+  avisar('Sua vez.')
+}, 60 * 1000)
+
 const outra = () => (raiz.dataset.aparencia === 'gravura' ? 'Penumbra' : 'Gravura')
 function nomearTroca() {
   $('aparencia').textContent = outra()
@@ -449,13 +515,14 @@ campo.onkeydown = e => {
   }
 }
 // O pé cresce com a frase, e a ficha com a luta. A história acompanha, sem linha escondida.
-const medir = new ResizeObserver(() => {
+function encaixar() {
   const pe = $('f').offsetHeight
   const cresceu = pe - (parseFloat(raiz.style.getPropertyValue('--pe')) || pe)
   raiz.style.setProperty('--pe', pe + 'px')
   raiz.style.setProperty('--topo', $('ficha').offsetHeight + 'px')
   if (cresceu > 0) scrollBy(0, cresceu)
-})
+}
+const medir = new ResizeObserver(encaixar)
 medir.observe($('f'))
 medir.observe($('ficha'))
 
