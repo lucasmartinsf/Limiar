@@ -9,7 +9,7 @@ const { turno } = require('./mestre')
 const formato = 'partida-ia-1'
 
 function criarPartida(aventura, semente = randomBytes(32).toString('hex')) {
-  return { formato, versao: aventura.versao, motor: iniciar(aventura.historia, semente), turnos: [], desfeitos: [],
+  return { formato, versao: aventura.versao, motor: iniciar(aventura.historia, semente), turnos: [], desfeitos: [], mudancas: 0,
     abertura: aventura.abertura, caixa: { itens: [] } }
 }
 
@@ -29,7 +29,11 @@ function carregar(arquivo, aventura) {
   const erro = conferir(p.motor)
   if (erro) throw new Error('A partida salva não confere com os dados: ' + erro)
   // Texto do mestre novo entra sem mais nada. História nova entra como jogada do motor, para o registro continuar repetível.
-  if (JSON.stringify(p.motor.historia) !== JSON.stringify(aventura.historia)) passo(p.motor, { tipo: 'historia', historia: structuredClone(aventura.historia) }, null)
+  if (JSON.stringify(p.motor.historia) !== JSON.stringify(aventura.historia)) {
+    try { passo(p.motor, { tipo: 'historia', historia: structuredClone(aventura.historia) }, null) } catch (recusa) {
+      throw new Error(recusa.message + '\nA partida salva está inteira em ' + arquivo + '. Use o arquivo do jogo com que ela começou, ou mova a partida para outra pasta para começar outra.')
+    }
+  }
   p.versao = aventura.versao
   return p
 }
@@ -40,6 +44,7 @@ async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().to
   const chamadasPagas = p.caixa.itens.length
   const r = await turno({ aventura: aventura.mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
   p.motor = motor
+  p.mudancas++
   p.turnos.push({ j: fala, m: r.texto, numeros: r.numeros, quando: agora(), ms: Date.now() - inicio, feitos: r.comandos.filter(c => c.resultado === 'feito').length,
     pagas: p.caixa.itens.length - chamadasPagas, dormiu: r.comandos.some(c => c.cmd.tipo === 'descansar' && c.resultado === 'feito'),
     chamadas: r.chamadas, declarado: r.declarado, avisos: r.avisos })
@@ -55,6 +60,7 @@ function desfazer(p) {
   const t = p.turnos.pop()
   for (let i = 0; i < t.feitos; i++) passo(p.motor, { tipo: 'desfazer', args: [], op: {} }, null)
   p.desfeitos.push(t)
+  p.mudancas++
   return true
 }
 
@@ -63,7 +69,7 @@ function vista(p) {
   const eu = s.p
   const bolsa = s.itens.filter(i => eu.bolsa[i.id]).map(i => i.nome + (eu.bolsa[i.id] > 1 ? ' × ' + eu.bolsa[i.id] : '') + (Object.values(eu.equipamento).includes(i.id) ? ' (em uso)' : ''))
   return {
-    n: p.turnos.length + p.desfeitos.length, abertura: p.abertura, podeDesfazer: podeDesfazer(p), dormiu: p.turnos.at(-1)?.dormiu === true,
+    n: p.mudancas, abertura: p.abertura, podeDesfazer: podeDesfazer(p), dormiu: p.turnos.at(-1)?.dormiu === true,
     turnos: p.turnos.map(({ j, m, numeros }) => ({ j, m, numeros })),
     ficha: { nome: eu.nome, vida: eu.pv.atuais + ' de ' + eu.pv.maximo, defesa: ca(s), folego: eu.folego.atual, moedas: eu.moedas,
       lugar: lugarDe(s, s.local).nome, hora: hora(s.relogio), bolsa },

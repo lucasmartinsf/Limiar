@@ -37,7 +37,7 @@ function relatar(p) {
     improvisos: testes.filter(c => tipo(c) === 'improvisar' && efeito(c) !== 'nenhum' && !falhou.includes(c)).length,
     testes: testes.length, falhasNoDado: falhou.length,
     falhasComConsequencia: falhou.filter(c => tem(c, /^Consequência: |^Atitude de .+ → |sofre \d+ de dano/)).length,
-    recusados: p.turnos.flatMap(t => t.chamadas).filter(c => !c.ok).length,
+    recusados: p.turnos.flatMap(t => t.chamadas).filter(c => !c.ok && !c.barrado).length,
     avisos: p.turnos.filter(t => t.avisos.length).length, avisosQueFicaram: p.turnos.filter(t => t.avisos.some(a => a.startsWith('Ficou: '))).length,
     falhasDeChamada: falhas, descobertas: p.motor.estado.revelados.length, dormiu: p.turnos.some(t => t.dormiu),
     confere: conferir(p.motor) ?? 'sim'
@@ -45,7 +45,7 @@ function relatar(p) {
 }
 
 const suspeitas = p => [...p.turnos, ...p.desfeitos.map(t => ({ ...t, desfeita: true }))]
-  .filter(t => t.desfeita || t.avisos.length || t.chamadas.some(c => !c.ok))
+  .filter(t => t.desfeita || t.avisos.length || t.chamadas.some(c => !c.ok && !c.barrado))
 
 function escrever(r) {
   const n = (v, casas = 1) => v.toFixed(casas).replace('.', ',')

@@ -102,7 +102,7 @@ function executarLista(m, comandos, barrar = () => null) {
   const saida = []
   for (const linha of comandos.slice(0, limites.comandos)) {
     const motivo = barrar(linha)
-    const r = motivo ? { ok: false, linhas: [motivo] } : executarLinha(m, linha)
+    const r = motivo ? { ok: false, barrado: true, linhas: [motivo] } : executarLinha(m, linha)
     saida.push({ comando: linha, ...r })
     if (!r.ok) break
   }

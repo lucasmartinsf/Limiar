@@ -309,6 +309,7 @@ test('página: não vaza segredo, clique repetido não joga duas vezes e erro n�
     assert.equal(p.turnos.length, 1)
     assert.equal((await enviar('/fala', { n: 1, fala: '  ' })).status, 400)
     assert.equal((await enviar('/desfazer', { n: 1 })).status, 200)
+    assert.equal((await enviar('/desfazer', { n: 1 })).status, 409)
     assert.equal(p.turnos.length, 0)
     assert.equal((await fetch(new URL('/', s.url))).status, 404)
   } finally { s.servidor.close(); s.servidor.closeAllConnections() }
@@ -379,7 +380,7 @@ test('conserto no texto e capítulo novo não derrubam a partida salva', async (
   assert.equal(conferir(q.motor), null)
   salvar(arquivo, q)
   assert.equal(carregar(arquivo, { ...aventura, historia: maior }).motor.registro.length, q.motor.registro.length)
-  assert.throws(() => carregar(arquivo, { ...aventura, historia: { ...maior, itens: [] } }), /falta lanca/)
+  assert.throws(() => carregar(arquivo, { ...aventura, historia: { ...maior, itens: [] } }), /falta lanca[^]*está inteira em/)
 })
 
 test('mudar para um lugar que o jogador não citou pede confirmação uma vez', async () => {
@@ -420,4 +421,32 @@ test('relatório conta sem mostrar nada da história', async () => {
   assert.deepEqual([r.avisosQueFicaram, r.falhasDeChamada, r.confere], [1, { TEMPO: 1 }, 'sim'])
   assert.equal(suspeitas(p).length, 2)
   for (const x of ['Otto', 'Nina', 'Exemplo', 'cais', 'Tento']) assert.ok(!escrever(r).toLowerCase().includes(x.toLowerCase()), x)
+})
+
+test('conserto pega no que a partida ainda não tocou e respeita o que ela já mudou', () => {
+  const { ampliar } = require('./regras')
+  const velha = structuredClone(historia)
+  velha.lugares[0].saidas = [{ para: 'galpao', fechada: 'trancada' }]
+  velha.inimigos = [{ id: 'rato', nome: 'Rato', local: 'galpao', pv: 6, ca: 10, ataque: 1, dano: 1 }, { id: 'cao', nome: 'Cão', local: 'cais', pv: 6, ca: 10, ataque: 1, dano: 1 }]
+  velha.itens.push({ id: 'cha', nome: 'Chá', local: 'cais', cura: 1 })
+  const partida = iniciar(velha, semente)
+  lutar(partida, 'pv -2 "tropeço" --alvo cao', 'pegar cha', 'levar nina galpao')
+  const s0 = partida.estado
+  const nova = structuredClone(velha)
+  nova.lugares[0].saidas = ['galpao']
+  for (const x of nova.inimigos) Object.assign(x, { ca: 14, pv: 9 })
+  nova.itens.find(i => i.id === 'cha').cura = 3
+  nova.itens.find(i => i.id === 'cha').local = 'galpao'
+  nova.pessoas[0].local = 'galpao'
+  const s = ampliar(velha, nova, s0)
+  assert.equal(s.lugares[0].saidas[0].fechada, null)
+  assert.deepEqual(s.inimigos.map(x => [x.ca, x.pv, x.max]), [[14, 9, 9], [14, 4, 9]])
+  assert.deepEqual([s.itens.find(i => i.id === 'cha').cura, s.onde.cha, s.p.bolsa.cha], [3, undefined, 1])
+  assert.deepEqual(s.pessoas.map(x => x.local), ['galpao', 'galpao'])
+  // Voltar a trancar no papel não fecha o que o jogador abriu.
+  const aberta = structuredClone(s0)
+  aberta.lugares[0].saidas[0].fechada = null
+  const outra = structuredClone(velha)
+  outra.lugares[0].saidas[0].fechada = 'emperrada'
+  assert.equal(ampliar(velha, outra, aberta).lugares[0].saidas[0].fechada, null)
 })

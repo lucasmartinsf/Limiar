@@ -165,7 +165,8 @@ function criar(h) {
   }
 }
 
-// Uma história corrigida ou ampliada no meio da partida. O que já aconteceu fica; só entra o que é novo.
+// Uma história corrigida ou ampliada no meio da partida. O que a partida já mudou fica como está;
+// o que ela ainda não tocou recebe o valor novo.
 function ampliar(anterior, nova, inicial) {
   const erros = validar(nova)
   for (const grupo of ['lugares', 'pessoas', 'inimigos', 'itens', 'missoes', 'fatos']) {
@@ -173,21 +174,34 @@ function ampliar(anterior, nova, inicial) {
   }
   if (erros.length) recusar('A história nova não serve para esta partida:\n- ' + erros.join('\n- '))
   const s = structuredClone(inicial)
+  const base = criar(anterior)
   const cru = criar(nova)
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const trocar = (alvo, velho, novo, k) => {
+    if (!igual(alvo[k], velho?.[k]) || igual(alvo[k], novo[k])) return
+    if (novo[k] === undefined) delete alvo[k]
+    else alvo[k] = structuredClone(novo[k])
+  }
   for (const grupo of ['lugares', 'pessoas', 'inimigos', 'itens']) {
     for (const x of cru[grupo]) {
       const atual = s[grupo].find(y => y.id === x.id)
       if (!atual) {
         exigir(!gente(s).concat(s.lugares, s.itens).some(y => y.id === x.id), 'O id ' + x.id + ' já foi usado na partida para outra coisa.')
         s[grupo].push(x)
-        if (cru.onde[x.id]) s.onde[x.id] = cru.onde[x.id]
         continue
       }
-      for (const k of ['nome', 'papel', 'apelido']) if (x[k] !== undefined) atual[k] = x[k]
-      if (atual.visto && x.visto) atual.visto = x.visto
-      for (const saida of x.saidas ?? []) if (!atual.saidas.some(i => i.para === saida.para)) atual.saidas.push(saida)
+      const velho = base[grupo].find(y => y.id === x.id)
+      // Nome já ouvido não volta a ser segredo, e quem está lutando não some da luta.
+      for (const k of new Set([...Object.keys(velho), ...Object.keys(x)])) if (k !== 'saidas' && (k !== 'visto' || atual.visto) && !(k === 'local' && s.combate?.ordem.includes(x.id))) trocar(atual, velho, x, k)
+      if (atual.pv > atual.max) atual.pv = atual.max
+      for (const saida of x.saidas ?? []) {
+        const minha = atual.saidas.find(i => i.para === saida.para)
+        if (minha) trocar(minha, velho.saidas.find(i => i.para === saida.para), saida, 'fechada')
+        else atual.saidas.push(saida)
+      }
     }
   }
+  for (const id of new Set([...Object.keys(base.onde), ...Object.keys(cru.onde)])) if (!s.p.bolsa[id]) trocar(s.onde, base.onde, cru.onde, id)
   for (const id of Object.keys(cru.missoes)) s.missoes[id] ??= cru.missoes[id]
   return s
 }

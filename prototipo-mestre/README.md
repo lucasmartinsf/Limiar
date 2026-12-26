@@ -26,7 +26,7 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 
 Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
 
-Uma aventura corrigida ou ampliada serve para a partida já começada. Texto do mestre novo entra direto. História nova entra como jogada do motor: pode acrescentar lugares, pessoas, itens, fatos, missões e saídas, e corrigir textos, mas não tirar nada nem mudar vida, posição ou atitude de quem já existe. Desfazer não atravessa essa atualização.
+Uma aventura corrigida ou ampliada serve para a partida já começada. Texto do mestre novo entra direto. História nova entra como jogada do motor: acrescenta o que é novo e corrige o que a partida ainda não tocou, como a defesa de um inimigo ou uma saída fechada. O que o jogador já mudou fica como está. Não pode tirar nada nem trocar id ou título. Nenhuma fala anterior à atualização pode ser desfeita depois dela.
 
 Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 
