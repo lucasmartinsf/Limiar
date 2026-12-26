@@ -611,9 +611,11 @@ test('quem cai na luta amanhece de pé; só morre quem o jogador mata depois de 
   }
   const otto = p => p.estado.pessoas.find(x => x.id === 'otto')
   const vivo = vencer()
+  lutar(vivo, 'pv -3 "queda" --alvo nina')
   assert.equal(otto(vivo).fora, 'derrotado')
   lutar(vivo, 'descansar "no cais"')
   assert.deepEqual([otto(vivo).fora, otto(vivo).pv], [null, 4])
+  assert.equal(vivo.estado.pessoas.find(x => x.id === 'nina').pv, 2)
   const morto = vencer()
   lutar(morto, 'matar otto "ela disse que mata"', 'descansar "no cais"')
   assert.deepEqual([otto(morto).fora, otto(morto).pv], ['morto', 0])

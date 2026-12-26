@@ -737,8 +737,8 @@ function executar(h, inicial, d20s, cmd) {
       p.pv.atuais = p.pv.maximo
       p.folego.atual = p.folego.maximo
       avancar(480)
-      // Quem caiu numa luta não fica caído para sempre: amanhece de pé, ainda machucado.
-      for (const x of s.pessoas) if (x.fora && x.fora !== 'morto') {
+      // Quem caiu ou se machucou numa luta amanhece de pé, com pelo menos metade da vida.
+      for (const x of s.pessoas) if (x.fora !== 'morto') {
         x.fora = null
         x.pv = Math.max(x.pv, Math.ceil(x.max / 2))
       }
