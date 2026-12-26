@@ -8,6 +8,10 @@ Um único modelo conduz a cena e chama o motor antes de narrar. O motor decide d
 
 Feito em 26/12/2026. O GPT-6 Luna não foi reprovado, na conferência de Typhon. Isso não prova que ele sabe conduzir uma partida. O código daquele teste está no commit 16f2877 (`dia1.js`, `pagina.html`, `referencia.js`).
 
+## Prova técnica
+
+Feita em 26/12/2026 no commit f342304: 12 respostas do modelo real, US$ 0,0069. Typhon leu e aprovou os dois consertos nestas cenas. Os acertos que ele pediu depois disso, desarme fora de luta e item perdido só no texto, foram testados só com modelo falso.
+
 ## Versão mínima
 
 Um turno: o mestre chama `motor` quantas vezes precisar, lê o resultado e entrega o texto pela ferramenta `narrar`. Ela obriga a declarar segredos contados, quem ouviu, nomes ouvidos, combinados e uma frase de diário. O programa grava isso como comandos do motor.
@@ -17,7 +21,7 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - segredo que parece contado e não foi declarado (por palavras em comum: pode errar nos dois sentidos);
 - nome que a protagonista ainda não ouviu;
 - número em algarismos no texto;
-- item ou moeda que teria mudado de mãos sem o motor registrar, quando o próprio mestre declara a mudança.
+- item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras).
 
 Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
 

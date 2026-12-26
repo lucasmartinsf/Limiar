@@ -158,6 +158,19 @@ test('desarmar com sucesso tira a arma do estado, e o golpe seguinte é de mão 
   assert.equal(conferir(partida), null)
 })
 
+test('desarmar fora de luta tira a arma sem começar briga', () => {
+  let certo = false
+  for (let i = 0; i < 40 && !certo; i++) {
+    const partida = iniciar(historia, String(i).padStart(64, '0'))
+    const linhas = lutar(partida, 'improvisar "puxa a lança" --efeito desarmar --alvo otto')
+    assert.equal(partida.estado.combate, null)
+    certo = linhas.some(l => l.includes('SUCESSO'))
+    assert.equal(partida.estado.onde.lanca, certo ? 'cais' : 'otto')
+  }
+  assert.ok(certo)
+  assert.equal(executarLista(nova(), ['improvisar "puxa" --efeito desarmar --alvo nina'])[0].ok, false)
+})
+
 test('desarmar quem não tem arma é recusado e não gasta o turno', () => {
   const partida = nova()
   lutar(partida, 'combate nina --perto')
@@ -189,13 +202,16 @@ test('o declarado em narrar entra no motor: fato, quem ouviu, nome, combinado e 
 
 test('fato contado e não declarado, nome cedo demais, algarismo e item sem motor voltam uma vez ao mestre', async () => {
   const casos = [['Ele conta que a caixa azul tem fundo falso.', {}, /o fato fundo/], ['Otto coça a barba.', {}, /o vigia de barba/],
-    ['Você sofre 3 de dano.', {}, /algarismos/], ['Ela lhe dá um anel.', { itens_mudaram: true }, /o motor não registrou/]]
+    ['Você sofre 3 de dano.', {}, /algarismos/], ['O golpe pega em cheio. Seu escudo cai no chão.', {}, /entregar escudo/], ['Ela lhe dá um anel.', { itens_mudaram: true }, /o motor não registrou/]]
   for (const [ruim, extra, aviso] of casos) {
     const r = roteiro(fala(ruim, extra), fala('O vento sopra.'))
     const t = await turno(base({ partida: nova(), pedir: r.pedir }))
     assert.equal(t.texto, 'O vento sopra.')
     assert.match(r.vistas[1].mensagens.at(-1).content, aviso)
   }
+  const largou = roteiro(motor('entregar escudo'), fala('Seu escudo cai no chão.', { itens_mudaram: true }))
+  await turno(base({ partida: nova(), pedir: largou.pedir }))
+  assert.equal(largou.vistas.length, 2)
   const teimoso = await turno(base({ partida: nova(), pedir: roteiro(fala('Otto ri.'), fala('Otto ri.')).pedir }))
   assert.equal(teimoso.texto, 'Otto ri.')
   assert.match(teimoso.avisos.at(-1), /^Ficou: /)

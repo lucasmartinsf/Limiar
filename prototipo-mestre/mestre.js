@@ -35,12 +35,12 @@ Mande uma lista de linhas, na ordem em que as coisas acontecem. Textos e motivos
 
 Fora de luta:
 - \`teste "o que tenta" --com atletismo --dificuldade media\` tentativa com dado, sem efeito mecânico
-- \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1\`
+- \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, desarmar (tira a arma da mão de alguém, sem começar luta), vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1\`
 - \`mover <lugar>\` (10 minutos por trecho) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
 - \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` · \`usar <item>\` · \`equipar <item>\`
 - \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso · \`descansar "onde dorme"\` a protagonista dorme oito horas; só quando o jogador disser que vai dormir
 - \`atitude <pessoa> +1 "motivo"\`
-- \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo
+- \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo. Só quando alguém quer mesmo ferir. Um golpe de palco, um empurrão ou um desarme não abrem luta
 
 Em luta, cada linha gasta o turno e já resolve a vez dos outros, menos aproximar, folego, entrar, lado e sair. Mande só UMA linha que gasta o turno por fala do jogador:
 - \`atacar <quem>\` golpe com a arma
@@ -110,7 +110,7 @@ const mostrar = saida => saida.map(r => '> ' + r.comando + '\n' + (r.ok ? '' : '
 // O que o jogador vê de número vem daqui, e só daqui.
 function numeros(m, desde, antes) {
   const lances = m.registro.slice(desde).filter(r => r.resultado === 'feito').flatMap(r => r.linhas)
-    .filter(l => /\bd20 \d|, que cai no chão|agora luta sem arma|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
+    .filter(l => /\bd20 \d|, que cai no chão|está sem arma \(|sofre \d|recupera \d|\bperde \d|DERROTA|fora da luta|perde o próximo ataque|^Defesa \d|^Iniciativa/.test(l))
   const a = antes.p
   const b = m.estado.p
   const mudou = []
@@ -157,6 +157,11 @@ const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const raizes = t => new Set(semAcento(t).split(/[^a-z0-9]+/).filter(p => p.length > 3 && !comuns.has(p)).map(p => p.slice(0, 5)))
 const temPalavra = (t, p) => new RegExp('(?<![\\p{L}])' + p + '(?![\\p{L}])', 'u').test(t)
 
+const sumico = 'cai|caem|caiu|tomba|quebra|parte-se|racha|estilhaça|escapa|solta-se|se solta|voa|rola|bate|some|fica para trás'
+const retirada = 'arranca|arrancam|perde|solta|larga|entrega|entregou|toma|tira|leva|quebra|racha'
+// “o escudo bate no chão” ou “arranca o escudo”: o verbo perto do item, na mesma frase.
+const saiuDaMao = (frase, item) => new RegExp('(?<!\\p{L})(?:' + item + '(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+(?:' + sumico + ')|(?:' + retirada + ')(?:[^\\p{L},;.]+\\p{L}+){0,2}[^\\p{L},;.]+' + item + ')(?!\\p{L})', 'iu').test(frase)
+
 // O programa confere a narração antes de mostrar. Só aponta o que dá para ver sem outra IA.
 function conferirNarracao({ n, partida, antes, fala }) {
   const s = partida.estado
@@ -178,7 +183,16 @@ function conferirNarracao({ n, partida, antes, fala }) {
     if (nome) avisos.push('A protagonista ainda não ouviu o nome ' + nome + '. Escreva “' + x.visto + '”, ou declare ' + x.id + ' em nomes_ouvidos se alguém disse o nome em voz alta.')
   }
   if (/\d/.test(n.narracao)) avisos.push('Há número em algarismos no texto. Números de regra ficam fora da narração.')
-  const posse = e => JSON.stringify([e.p.moedas, e.p.bolsa])
+  // Item da bolsa que cai, quebra ou muda de mãos no texto, sem comando que o tire dela.
+  // Se o motor já moveu alguma coisa nesta fala, a frase deve ser sobre ela.
+  const nadaMudou = JSON.stringify(antes.onde) === JSON.stringify(s.onde)
+  for (const id of nadaMudou ? Object.keys(antes.p.bolsa) : []) {
+    if ((s.p.bolsa[id] ?? 0) !== antes.p.bolsa[id]) continue
+    const nome = s.itens.find(i => i.id === id).nome.split(/\s+/)[0].toLowerCase()
+    const frase = n.narracao.split(/(?<=[.!?])\s+/).find(f => saiuDaMao(f, nome))
+    if (frase) avisos.push('O texto diz “' + frase + '”, mas ' + nome + ' continua com a protagonista no motor. Se ela perdeu mesmo, chame entregar ' + id + ' antes de narrar. Se não, mude a frase. Se é o de outra pessoa, deixe como está.')
+  }
+  const posse = e => JSON.stringify([e.p.moedas, e.p.bolsa, e.onde])
   if (n.itens_mudaram && posse(antes) === posse(s)) avisos.push('Você disse que item ou moeda mudou de mãos, mas o motor não registrou nada. Chame o motor (pegar, entregar, usar, moedas, comprar) antes de narrar, ou tire isso do texto.')
   return avisos
 }

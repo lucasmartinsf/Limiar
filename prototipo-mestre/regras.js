@@ -358,16 +358,18 @@ function executar(h, inicial, d20s, cmd) {
   }
 
   // ---- efeitos de uma ação improvisada
+  const exigirArma = x => exigir(armasDe(s, x).length, x.nome + ' não tem arma na mão. Use ' + (c() ? 'abalar.' : 'o efeito nenhum.'))
+  function desarmar(x) {
+    for (const arma of armasDe(s, x)) { s.onde[arma.id] = s.local; diz(x.nome + ' larga ' + arma.nome + ', que cai no chão.') }
+    x.desarmado = true
+    diz(x.nome + ' está sem arma (dano ' + danoDe(s, x) + ').')
+  }
   function efeitoEmLuta(efeito, alvos, bom) {
     if (efeito === 'proteger') { c().guarda = true; diz('Defesa ' + (ca(s) + improviso.guarda) + ' até o próximo turno.') }
     for (const x of alvos) {
       const campo = c().campo[x.id]
       if (efeito === 'ferir') ferir(x, improviso.ferir)
-      else if (efeito === 'desarmar') {
-        for (const arma of armasDe(s, x)) { s.onde[arma.id] = s.local; diz(x.nome + ' larga ' + arma.nome + ', que cai no chão.') }
-        x.desarmado = true
-        diz(x.nome + ' agora luta sem arma (dano ' + danoDe(s, x) + ').')
-      }
+      else if (efeito === 'desarmar') desarmar(x)
       else if (efeito === 'render' && (campo.exposto || x.pv * 2 <= x.max || vivos().length === 1)) {
         sair(x, 'rendido', ' desiste da luta: rende-se ou foge, como couber na cena.')
       } else if (efeito === 'abalar' && campo.exposto) sair(x, 'dominado', ' está dominado e fora da luta.')
@@ -386,10 +388,10 @@ function executar(h, inicial, d20s, cmd) {
     const risco = op.risco ?? 'nenhum'
     exigir(efeitos.includes(efeito), 'Efeitos: ' + efeitos.join(', ') + '.')
     exigir(riscos.includes(risco), 'Riscos: ' + riscos.join(', ') + '.')
-    const daLuta = ['ferir', 'abalar', 'desarmar', 'proteger', 'render']
+    const daLuta = ['ferir', 'abalar', 'proteger', 'render']
     const doMundo = ['atitude', 'abrir', 'revelar']
-    if (c()) exigir(!doMundo.includes(efeito), 'Em luta, use ' + [...daLuta, 'vantagem', 'nenhum'].join(', ') + '.')
-    else exigir(!daLuta.includes(efeito), 'Fora de luta, use ' + [...doMundo, 'vantagem', 'nenhum'].join(', ') + '. Para lutar, comece com: combate <quem>.')
+    if (c()) exigir(!doMundo.includes(efeito), 'Em luta, use ' + [...daLuta, 'desarmar', 'vantagem', 'nenhum'].join(', ') + '.')
+    else exigir(!daLuta.includes(efeito), 'Fora de luta, use ' + [...doMundo, 'desarmar', 'vantagem', 'nenhum'].join(', ') + '. Para lutar, comece com: combate <quem>.')
     const bonus = bonusDe(op.com ?? (efeito === 'render' ? 'persuasao' : ['atitude'].includes(efeito) ? 'persuasao' : efeito === 'proteger' ? 'destreza' : 'atletismo'))
     diz(p.nome + ': ' + jeito + '.')
     if (c()) {
@@ -399,7 +401,7 @@ function executar(h, inicial, d20s, cmd) {
       const alvos = !precisa ? [] : todos ? vivos() : [alvoDe(op.alvo)]
       if (efeito === 'desarmar') {
         exigir(!todos, 'Desarme uma pessoa por vez.')
-        exigir(armasDe(s, alvos[0]).length, alvos[0].nome + ' não tem arma na mão. Use abalar.')
+        exigirArma(alvos[0])
       }
       if (['ferir', 'abalar', 'desarmar'].includes(efeito)) {
         if (!todos && !alcancar(alvos[0])) return inimigos()
@@ -422,6 +424,10 @@ function executar(h, inicial, d20s, cmd) {
       const x = quem(aqui(s).filter(n => s.pessoas.includes(n)), op.alvo, 'a pessoa')
       diz('Com ' + x.nome + '.')
       aplicar = () => mudarAtitude(x, 1)
+    } else if (efeito === 'desarmar') {
+      const x = quem(aqui(s), op.alvo, 'quem está armado')
+      exigirArma(x)
+      aplicar = () => desarmar(x)
     } else if (efeito === 'abrir') {
       const saida = um(lugarDe(s, s.local).saidas.filter(i => i.fechada).map(i => lugarDe(s, i.para)), op.alvo, 'a passagem fechada')
       aplicar = () => abrir(saida.id)
