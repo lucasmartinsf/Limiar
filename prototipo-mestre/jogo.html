@@ -29,7 +29,7 @@ function campo(nome,valor){const s=el('span');s.append(nome+' ',el('b',null,valo
 function desenhar(){
  const f=v.ficha,d=el('div');d.append(el('b',null,f.nome),campo('Vida',f.vida),campo('Defesa',f.defesa),campo('Fôlego',f.folego),campo('Moedas',f.moedas),el('span',null,f.lugar+', '+f.hora),el('span','larga','Bolsa: '+(f.bolsa.join(', ')||'vazia')))
  if(v.luta?.length)d.append(el('span','luta','Em luta com '+v.luta.join('; ')));$('ficha').replaceChildren(d)
- const c=$('conversa');c.replaceChildren();if(ensaio)c.append(el('p','num','ENSAIO: respostas de mentira.'));c.append(mestre(v.abertura));for(const t of v.turnos)c.append(el('div','j',t.j),mestre(t.m,t.numeros))
+ const c=$('conversa');c.replaceChildren();if(ensaio)c.append(el('p','num','ENSAIO: respostas de mentira.'));c.append(mestre(v.abertura));for(const t of v.turnos)c.append(el('div','j',t.j),mestre(t.m,t.numeros));if(v.dormiu)c.append(el('p','num','Lia dormiu, e a partida está salva. Aqui é um bom ponto para parar e continuar outro dia.'))
  estado()}
 function estado(){$('ir').disabled=ocupado||!v;$('volta').disabled=ocupado||!v?.podeDesfazer;$('fala').readOnly=ocupado}
 function avisar(t,erro){$('aviso').textContent=t;$('aviso').className=erro?'erro':''}

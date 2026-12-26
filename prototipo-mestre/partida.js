@@ -38,7 +38,8 @@ async function jogarFala({ p, aventura, fala, pedir, agora = () => new Date().to
   const r = await turno({ aventura: aventura.mestre, anteriores: [{ j: null, m: p.abertura }, ...p.turnos], partida: motor, fala, pedir })
   p.motor = motor
   p.turnos.push({ j: fala, m: r.texto, numeros: r.numeros, quando: agora(), ms: Date.now() - inicio, feitos: r.comandos.filter(c => c.resultado === 'feito').length,
-    pagas: p.caixa.itens.length - chamadasPagas, chamadas: r.chamadas, declarado: r.declarado, avisos: r.avisos })
+    pagas: p.caixa.itens.length - chamadasPagas, dormiu: r.comandos.some(c => c.cmd.tipo === 'descansar' && c.resultado === 'feito'),
+    chamadas: r.chamadas, declarado: r.declarado, avisos: r.avisos })
 }
 
 // Desfazer volta a fala inteira. O motor guarda só as últimas jogadas, e o gasto não volta.
@@ -59,7 +60,7 @@ function vista(p) {
   const eu = s.p
   const bolsa = s.itens.filter(i => eu.bolsa[i.id]).map(i => i.nome + (eu.bolsa[i.id] > 1 ? ' × ' + eu.bolsa[i.id] : '') + (Object.values(eu.equipamento).includes(i.id) ? ' (em uso)' : ''))
   return {
-    n: p.turnos.length + p.desfeitos.length, abertura: p.abertura, podeDesfazer: podeDesfazer(p),
+    n: p.turnos.length + p.desfeitos.length, abertura: p.abertura, podeDesfazer: podeDesfazer(p), dormiu: p.turnos.at(-1)?.dormiu === true,
     turnos: p.turnos.map(({ j, m, numeros }) => ({ j, m, numeros })),
     ficha: { nome: eu.nome, vida: eu.pv.atuais + ' de ' + eu.pv.maximo, defesa: ca(s), folego: eu.folego.atual, moedas: eu.moedas,
       lugar: lugarDe(s, s.local).nome, hora: hora(s.relogio), bolsa },

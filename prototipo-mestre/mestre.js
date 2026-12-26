@@ -38,7 +38,7 @@ Fora de luta:
 - \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1\`
 - \`mover <lugar>\` (10 minutos por trecho) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
 - \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` · \`usar <item>\` · \`equipar <item>\`
-- \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso
+- \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso · \`descansar "onde dorme"\` a protagonista dorme oito horas; só quando o jogador disser que vai dormir
 - \`atitude <pessoa> +1 "motivo"\`
 - \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo
 

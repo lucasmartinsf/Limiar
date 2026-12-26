@@ -1,7 +1,7 @@
 'use strict'
 // Junta código, página e aventura num arquivo só: node empacotar.js <pasta-da-aventura> <destino.js>
 // Com --prova, a origem é um JSON { mestre, cenas }, e o arquivo roda a prova técnica em vez do jogo.
-// A pasta tem historia.mesa, mestre.md e abertura.md. Fica fora do repositório.
+// A pasta tem historia.mesa e mestre.mesa, fechados e com qualquer prefixo no nome, e abertura.md. Fica fora do repositório.
 const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
@@ -11,13 +11,17 @@ const { validar } = require('./regras')
 const limiteMestre = 9 * 1024
 
 function lerAventura(pasta) {
-  const ler = f => fs.readFileSync(path.join(pasta, f), 'utf8').trim()
+  const ler = fim => {
+    const nomes = fs.readdirSync(pasta).filter(n => n.endsWith(fim))
+    if (nomes.length !== 1) throw new Error('Esperava um arquivo terminado em ' + fim + ' em ' + pasta + ' e achei ' + nomes.length + '.')
+    return fs.readFileSync(path.join(pasta, nomes[0]), 'utf8').trim()
+  }
   const historia = abrir(ler('historia.mesa'))
   const erros = validar(historia)
   if (erros.length) throw new Error('História com erro:\n- ' + erros.join('\n- '))
-  const a = { titulo: historia.titulo, historia, mestre: ler('mestre.md'), abertura: ler('abertura.md') }
-  if (!a.mestre || !a.abertura) throw new Error('mestre.md ou abertura.md está vazio.')
-  if (Buffer.byteLength(a.mestre) > limiteMestre) throw new Error('mestre.md passou de 9 KB: ' + Buffer.byteLength(a.mestre) + ' bytes.')
+  const a = { titulo: historia.titulo, historia, mestre: abrir(ler('mestre.mesa')).trim(), abertura: ler('abertura.md') }
+  if (!a.mestre || !a.abertura) throw new Error('mestre.mesa ou abertura.md está vazio.')
+  if (Buffer.byteLength(a.mestre) > limiteMestre) throw new Error('O texto do mestre passou de 9 KB: ' + Buffer.byteLength(a.mestre) + ' bytes.')
   a.versao = createHash('sha256').update(JSON.stringify(a)).digest('hex').slice(0, 12)
   return a
 }

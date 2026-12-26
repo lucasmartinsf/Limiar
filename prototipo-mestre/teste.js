@@ -306,3 +306,28 @@ test('prova técnica repete a cena pedida e para quando a chave é recusada', as
   const ruins = await provar({ dados: { mestre: '', cenas: [cena] }, pedir: async () => { throw new Error('HTTP_401') }, dizer() {} })
   assert.equal(ruins.length, 1)
 })
+
+test('dormir avisa que é hora de parar, e só na fala em que acontece', async () => {
+  const p = criarPartida(aventura, semente)
+  const jogar = (...r) => jogarFala({ p, aventura, fala: 'Vou dormir', pedir: roteiro(...r).pedir })
+  await jogar(motor('descansar "no galpão"'), fala('Você dorme.'))
+  assert.equal(vista(p).dormiu, true)
+  assert.match(vista(p).ficha.hora, /16:00/)
+  await jogar(fala('Amanhece.'))
+  assert.equal(vista(p).dormiu, false)
+})
+
+test('a aventura fechada, com prefixo no nome, vira um arquivo que abre', () => {
+  const { lerAventura } = require('./empacotar')
+  const { fechar } = require('./mesa')
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'aventura-'))
+  const por = (nome, x) => fs.writeFileSync(path.join(pasta, nome), x)
+  por('NÃO ABRA - historia.mesa', fechar(historia))
+  por('NÃO ABRA - mestre.mesa', fechar('Segredo.'))
+  assert.throws(() => lerAventura(pasta), /abertura.md/)
+  por('abertura.md', 'Você chega.')
+  const a = lerAventura(pasta)
+  assert.deepEqual([a.mestre, a.abertura, a.titulo], ['Segredo.', 'Você chega.', 'Exemplo'])
+  por('NÃO ABRA - mestre.mesa', fechar('x'.repeat(9 * 1024 + 1)))
+  assert.throws(() => lerAventura(pasta), /9 KB/)
+})
