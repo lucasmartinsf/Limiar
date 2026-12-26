@@ -432,4 +432,4 @@ async function turno({ aventura, anteriores, partida, fala, pedir, limite = null
   throw new Error('SEM_NARRACAO')
 }
 
-module.exports = { turno, mensagens, executarLista, mostrar, numeros, esconder, separar, conferirNarracao, ferramentas, limites, regras }
+module.exports = { semFalas, semAcento, turno, mensagens, executarLista, mostrar, numeros, esconder, separar, conferirNarracao, ferramentas, limites, regras }

@@ -5,6 +5,7 @@ const { randomBytes } = require('node:crypto')
 const { iniciar, passo, conferir, fechar, abrir, hora } = require('./mesa')
 const { ca, lugarDe } = require('./regras')
 const { turno } = require('./mestre')
+const { caderno } = require('./caderno')
 
 const formato = 'partida-ia-1'
 
@@ -107,7 +108,8 @@ function vista(p) {
     ficha: { nome: eu.nome, vida: eu.pv.atuais + ' de ' + eu.pv.maximo, defesa: ca(s), folego: eu.folego.atual, moedas: eu.moedas,
       lugar: lugarDe(s, s.local).nome, hora: hora(s.relogio), bolsa },
     luta: s.combate ? s.combate.ordem.filter(id => id !== eu.id).map(id => [...s.pessoas, ...s.inimigos].find(x => x.id === id)).filter(x => !x.fora)
-      .map(x => (x.visto ?? x.nome) + (s.combate.campo[x.id].aliado ? ', ao seu lado' : '') + ': vida ' + x.pv + ' de ' + x.max) : null
+      .map(x => (x.visto ?? x.nome) + (s.combate.campo[x.id].aliado ? ', ao seu lado' : '') + ': vida ' + x.pv + ' de ' + x.max) : null,
+    caderno: caderno(p)
   }
 }
 

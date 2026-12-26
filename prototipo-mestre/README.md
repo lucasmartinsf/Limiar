@@ -28,6 +28,8 @@ Antes de mostrar o texto, o programa confere o que dá para ver sem outra IA e d
 - dez palavras seguidas iguais às de uma das últimas oito respostas, fora das falas das pessoas e da chegada a um lugar;
 - item ou moeda que teria mudado de mãos sem o motor registrar: quando o mestre declara a mudança, ou quando o texto diz que um item da bolsa cai, quebra ou é tirado (por proximidade de palavras, fora das falas entre aspas ou com travessão). Posição de objeto dentro da cena, como algo da bolsa deixado sobre a mesa, não é conferida.
 
+Medida nas 83 falas gravadas (26/12, sem modelo real): a conferência de lugar e presença pega 7 das 8 falas com tropeço, contra nenhuma antes. As declarações foram escritas à mão, e as das outras falas foram copiadas do motor, então a medida não diz nada sobre alarmes falsos nem se a Luna declara certo. Três outros tropeços de lugar, da partida às cegas, foram resolvidos na aventura, não aqui.
+
 Frase que fala de comando ou de motor volta uma vez e, se insistir, sai do texto. Pedido quebrado, cortado ou com nome errado é pedido de novo. Uma fala cabe em 14 envios e só começa um envio novo até 90 segundos, contando rodadas, recomeço e repetição de rede. Se o limite chega, vale a última narração já conferida, desde que o motor não tenha mudado depois dela; se não houver, a fala dá erro e nada muda. `LIMIAR_TETO` baixa o teto de gasto da partida, nunca aumenta.
 
 Uma fala entra inteira ou não entra. Desfazer volta a fala inteira, e o mesmo teste dá o mesmo dado. O gasto não volta. A partida é salva a cada fala e repetida a partir da semente ao abrir.
@@ -44,6 +46,7 @@ Mudar para um lugar que o jogador não citou pede uma confirmação do mestre.
 | `mestre.js` | instruções do mestre, ferramentas, conferência da narração e ciclo de um turno |
 | `ia.js` | cotação e chamadas pagas, com reserva antes de cada uma e teto de gasto |
 | `partida.js` | salvar, retomar, jogar uma fala e desfazer |
+| `caderno.js` | caderno do jogador, calculado da partida salva: pessoas vistas, combinados e missões aceitas. Linha com nome não ouvido, palavra que o jogador nunca leu ou parecida com um segredo fica de fora. Um segredo recontado só com palavras já lidas ainda pode passar |
 | `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
 | `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
 | `relatorio.js` | contagens, tempos e custo de uma partida salva, sem mostrar a história. Com um segundo arquivo, grava em cópia fechada as falas com aviso, recusa ou desfeitas |

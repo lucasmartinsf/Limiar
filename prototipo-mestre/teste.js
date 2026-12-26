@@ -816,7 +816,7 @@ test('ordem gritada por alguém não é item perdido; item que cai no texto cont
   const partida = p()
   partida.estado.p.bolsa.sino = 1
   const { conferirNarracao } = require('./mestre')
-  const ler = narracao => conferirNarracao({ n: { narracao, presentes: [], ...vazio }, partida, antes: structuredClone(partida.estado), fala: 'Oi' })
+  const ler = narracao => conferirNarracao({ n: { narracao, onde: '', presentes: [], ...vazio }, partida, antes: structuredClone(partida.estado), fala: 'Oi' })
   assert.deepEqual(ler('“Larga o sino agora mesmo!”\n\nNina se encosta na parede.'), [])
   assert.deepEqual(ler('— Larga o sino! — diz Nina. — Larga o sino já!\nEla espera.'), [])
   assert.match(ler('“Cuidado!” O sino cai no chão.')[0], /continua com a protagonista/)
@@ -842,4 +842,44 @@ test('a iniciativa aparece com o total', () => {
   const linha = require('./mestre').numeros(partida, 0, antes).find(l => l.startsWith('Iniciativa'))
   assert.ok(linha)
   assert.doesNotMatch(linha, /\d [+−-] \d/)
+})
+
+const comMissao = () => {
+  const h = structuredClone(historia)
+  h.pessoas.push({ id: 'rute', nome: 'Dona Rute', visto: 'a moça do chapéu verde', local: 'galpao', sabe: ['O cofre fica atrás do moinho velho.'] })
+  h.missoes = [{ id: 'carta', nome: 'Levar a carta ao galpão', pessoa: 'nina', recompensa: 2 }, { id: 'cofre', nome: 'Abrir o cofre do prefeito', pessoa: 'nina', recompensa: 2 }]
+  return { ...aventura, historia: h }
+}
+
+test('caderno: quem ela viu, onde, o que combinou e as missões aceitas; desfazer e reabrir dão o mesmo', async () => {
+  const a = comMissao()
+  const p = criarPartida(a, semente)
+  const jogar = (f, ...r) => jogarFala({ p, aventura: a, fala: f, pedir: roteiro(...r).pedir })
+  await jogar('Eu levo', motor('missao carta aceitar'), fala('Nina entrega a carta, para o galpão. Ao fundo, um vigia de barba boceja.', { combinados: ['Levar a carta de Nina ao galpão antes do almoço.', 'Voltar e contar tudo a Nina.'] }))
+  const { caderno } = vista(p)
+  assert.deepEqual(caderno.pessoas, [{ nome: 'o vigia de barba', nomeOuvido: false, lugar: 'Cais', dia: 1 }, { nome: 'Nina', nomeOuvido: true, lugar: 'Cais', dia: 1 }])
+  // “Almoço” nunca apareceu para o jogador: na dúvida, a linha fica de fora.
+  assert.deepEqual(caderno.combinados.map(c => c.texto).filter(t => /almoço/.test(t)), [])
+  assert.deepEqual(caderno.missoes, [{ titulo: 'Levar a carta ao galpão', estado: 'em aberto' }])
+  await jogar('Vou ao galpão', motor('mover galpao'), fala('Nina acena do cais. No galpão, uma moça de chapéu verde. “Rute”, ela diz.', { nomes_ouvidos: ['rute'] }))
+  const depois = vista(p).caderno
+  assert.equal(depois.pessoas.find(x => x.nome === 'Nina').lugar, 'Cais')
+  assert.deepEqual(depois.pessoas.at(-1), { nome: 'Rute', nomeOuvido: true, lugar: 'Galpão', dia: 1 })
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'caderno-')), 'p.mesa')
+  salvar(arquivo, p)
+  assert.deepEqual(vista(carregar(arquivo, a)).caderno, depois)
+  desfazer(p)
+  assert.deepEqual(vista(p).caderno, caderno)
+})
+
+test('caderno não conta nome não ouvido, segredo, gente que não apareceu nem missão de título estranho', async () => {
+  const a = comMissao()
+  const p = criarPartida(a, semente)
+  const combinados = ['Lia prometeu ajudar Otto Ramalho.', 'Lia vai procurar a caixa azul de fundo falso no galpão.', 'Lia vai abrir o cofre atrás do moinho velho.', 'Lia prometeu ajudar Dona Rute.', 'Lia prometeu ajudar Bento.', 'Lia prometeu ajudar Nina.']
+  const narrado = fala('Nina ri. O vigia de barba olha uma caixa azul, um saco de moedas e um caixote falso no fundo do cais.', { combinados })
+  await jogarFala({ p, aventura: a, fala: 'Ajudo o vigia. E o moinho velho? O cofre? Atrás dele?', pedir: roteiro(motor('missao cofre aceitar'), narrado, narrado).pedir })
+  const { caderno } = vista(p)
+  assert.deepEqual(caderno.combinados.map(c => c.texto), ['Lia prometeu ajudar o vigia de barba.', 'Lia prometeu ajudar Nina.'])
+  assert.deepEqual(caderno.missoes, [])
+  assert.doesNotMatch(JSON.stringify(vista(p)), /Otto|Ramalho|Rute|chapéu|prefeito|Bento/)
 })

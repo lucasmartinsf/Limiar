@@ -39,7 +39,7 @@ function lerAventura(pasta) {
   return a
 }
 
-const arquivos = ['jogar.js', 'prova.js', 'partida.js', 'terminal.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
+const arquivos = ['jogar.js', 'prova.js', 'partida.js', 'terminal.js', 'caderno.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
 const fonte = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^#!.*\n/, '')
 
 function empacotar(origem, destino, prova = false) {
