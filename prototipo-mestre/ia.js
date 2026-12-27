@@ -16,8 +16,8 @@ async function cotar(buscar = fetch, { rotas = uso.rotas, maximo = precoMaximo }
   if (!r.ok) throw new Error('Não consegui ler o catálogo público de preços (HTTP ' + r.status + ').')
   const lista = (await r.json()).data?.endpoints ?? []
   let instavel = false
-  // A marca de falha (-2) continua no catálogo depois que a rota volta: aí valem os últimos 5 minutos.
-  const boa = x => x.status === 0 || (x.status === -2 && x.uptime_last_5m >= 95)
+  // A marca de falha (-2 ou -5) continua no catálogo depois que a rota volta: aí valem os últimos 5 minutos.
+  const boa = x => x.status === 0 || ([-2, -5].includes(x.status) && x.uptime_last_5m >= 95)
   for (const tag of rotas) {
     const e = lista.find(x => x.tag === tag && ['tools', 'reasoning', 'max_tokens'].every(p => x.supported_parameters?.includes(p)))
     if (!e) continue

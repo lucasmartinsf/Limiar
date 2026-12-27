@@ -1256,7 +1256,8 @@ test('teste de velocidade: ordem intercalada, sem repetição, parada no teto e 
 test('cotação: rota marcada como instável abre se os últimos 5 minutos estão bons, e não abre se estão falhando', async () => {
   // Caso real de 27/12: a OpenRouter mantém a marca por um tempo depois que a rota volta.
   const rota = extra => async () => resposta(200, { data: { endpoints: [{ tag: 'openai', status: -2, supported_parameters: ['tools', 'reasoning', 'max_tokens'], pricing: { prompt: '0.0000001', completion: '0.0000005' }, ...extra }] } })
-  assert.equal((await cotar(rota({ uptime_last_5m: 100 }))).tag, 'openai')
+  for (const status of [-2, -5]) assert.equal((await cotar(rota({ status, uptime_last_5m: 100 }))).tag, 'openai')
+  await assert.rejects(cotar(rota({ status: -5, uptime_last_5m: 0 })), /instável/)
   await assert.rejects(cotar(rota({ uptime_last_5m: 60 })), /instável[^]*alguns minutos/)
   await assert.rejects(cotar(rota({ uptime_last_5m: null })), /instável/)
   // Desligada de vez não abre, seja qual for o número.
