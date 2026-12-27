@@ -3,7 +3,7 @@
 const fs = require('node:fs')
 const { randomBytes } = require('node:crypto')
 const { iniciar, passo, conferir, fechar, abrir, hora } = require('./mesa')
-const { ca, lugarDe } = require('./regras')
+const { ca, lugarDe, objetivo } = require('./regras')
 const { turno } = require('./mestre')
 const { caderno } = require('./caderno')
 
@@ -99,12 +99,14 @@ function desfazer(p) {
 }
 
 function vista(p) {
+  const alvo = objetivo(p.motor.historia, p.motor.estado)
   const s = p.motor.estado
   const eu = s.p
   const bolsa = s.itens.filter(i => eu.bolsa[i.id]).map(i => i.nome + (eu.bolsa[i.id] > 1 ? ' × ' + eu.bolsa[i.id] : '') + (Object.values(eu.equipamento).includes(i.id) ? ' (em uso)' : ''))
   return {
     n: p.mudancas, abertura: p.abertura, podeDesfazer: podeDesfazer(p), dormiu: !p.capitulo && p.turnos.at(-1)?.dormiu === true,
     turnos: p.turnos.map(({ j, m, numeros }) => ({ j, m, numeros })),
+    objetivo: alvo && { texto: alvo.texto, motivo: alvo.motivo },
     ficha: { nome: eu.nome, vida: eu.pv.atuais + ' de ' + eu.pv.maximo, defesa: ca(s), folego: eu.folego.atual, moedas: eu.moedas,
       lugar: lugarDe(s, s.local).nome, hora: hora(s.relogio), bolsa },
     luta: s.combate ? s.combate.ordem.filter(id => id !== eu.id).map(id => [...s.pessoas, ...s.inimigos].find(x => x.id === id)).filter(x => !x.fora)

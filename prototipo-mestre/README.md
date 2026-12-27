@@ -57,6 +57,13 @@ Uma aventura corrigida ou ampliada serve para a partida já começada. Texto do 
 
 O segundo dia pode ir no mesmo arquivo, em `historia-dia2.mesa` e `mestre-dia2.mesa`. Ele passa a valer sozinho na primeira fala depois que a protagonista dorme.
 
+Depois da partida de Lucas (27/12/2026), quatro mudanças pequenas, testadas só com modelo falso:
+
+- `chegada`, em um lugar da história: a cena da primeira visita. O mestre a recebe só na resposta do comando que levou até lá; nas voltas, recebe o aviso de não contar a chegada de novo;
+- `objetivos`, na raiz da história: lista de `texto` e `motivo`, que o jogador vê sempre na página. O primeiro vale desde o começo; os outros têm `quando`, com o id de um fato descoberto, item na bolsa ou missão cumprida, e vale o último que se cumpriu;
+- `usar` com item que não cura pede confirmação uma vez, porque o item some da bolsa; e moeda que muda de mãos só no texto do mestre volta uma vez a ele;
+- `teto.txt`, na pasta da aventura, baixa o teto de gasto daquela partida, em dólares.
+
 Mudar para um lugar que o jogador não citou pede uma confirmação do mestre, a não ser que a resposta anterior já tenha terminado lá.
 
 Para não gastar chamada à toa: a resposta do motor ao mestre troca o nome de quem a protagonista não conhece pela descrição; abrir passagem já aberta vale como feito; `convencer` e `agradar` valem como `atitude`. Tentar abrir o que já está aberto continua rolando o dado e cobrando o risco. Nos números, o jogador vê que o item gastou o turno e que as moedas vieram com recompensa de missão.

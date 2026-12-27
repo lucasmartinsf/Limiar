@@ -44,7 +44,9 @@ ul { list-style: none }
 /* A ficha: em cima na janela estreita, ao lado da história na larga. */
 #ficha, main, #f { padding-inline: max(1.25rem, calc((100% - var(--largura)) / 2)) }
 #ficha { position: fixed; inset: 0 0 auto; z-index: 1; max-height: 45vh; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; padding-block: .625rem; background: var(--papel); border-bottom: 1px solid var(--vazio); font: var(--dados) }
-#luta { flex-basis: 100% }
+#luta, #objetivo { flex-basis: 100% }
+#objetivo p:first-child { font: 700 1.0625em/1.4 var(--texto) }
+#objetivo p:first-child::before { content: 'Objetivo: '; color: var(--luz) }
 #luta h2 { font: 700 1.125em/1.4 var(--texto); color: var(--perda) }
 #luta ul { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 0 .75rem }
 #luta .vida { display: contents }
@@ -159,6 +161,7 @@ main p { overflow-wrap: anywhere; white-space: pre-line }
     <p id="ensaio" hidden>ENSAIO: respostas de mentira.</p>
     <div id="eu"></div>
     <div id="luta" hidden><h2>Em luta</h2><ul></ul></div>
+    <div id="objetivo" hidden><p></p><p class="lapis"></p></div>
     <p id="lugar"></p>
     <details id="caderno" hidden><summary>Caderno</summary><p class="lapis">Pode faltar algo ou ter alguém repetido</p><dl class="notas"></dl></details>
     <p id="resto"></p>
@@ -229,6 +232,9 @@ function desenharFicha() {
   $('eu').replaceChildren(el('ul', '', pessoa(f.nome + ': vida ' + f.vida, true)))
   $('luta').hidden = !luta.length
   $('luta').lastElementChild.replaceChildren(...luta.map(l => pessoa(l)))
+  $('objetivo').hidden = !v.objetivo
+  $('objetivo').firstElementChild.textContent = v.objetivo?.texto ?? ''
+  $('objetivo').lastElementChild.textContent = v.objetivo?.motivo ?? ''
   $('lugar').textContent = f.lugar + ', ' + f.hora
   $('resto').textContent = 'Defesa\u00a0' + f.defesa + ' · Fôlego\u00a0' + f.folego + ' · Moedas\u00a0' + f.moedas
   $('bolsa').firstElementChild.textContent = f.bolsa.length ? 'Bolsa (' + f.bolsa.length + ')' : 'Bolsa vazia'

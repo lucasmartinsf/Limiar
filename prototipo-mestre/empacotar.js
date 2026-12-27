@@ -3,6 +3,7 @@
 // Com --prova, a origem é um JSON { mestre, cenas }, e o arquivo roda a prova técnica em vez do jogo.
 // Com --velocidade, a origem é o JSON de `montar`, em velocidade.js, e o arquivo roda o teste de velocidade.
 // A pasta tem historia.mesa e mestre.mesa, fechados e com qualquer prefixo no nome, e abertura.md. Fica fora do repositório.
+// teto.txt, opcional, baixa o teto de gasto da partida, em dólares.
 // Se houver historia-dia2.mesa e mestre-dia2.mesa, eles passam a valer depois que a protagonista dormir.
 const fs = require('node:fs')
 const path = require('node:path')
@@ -31,6 +32,10 @@ function lerAventura(pasta) {
   const primeira = lerParte('')
   const a = { titulo: primeira.historia.titulo, ...primeira, abertura: ler('abertura.md') }
   if (!a.abertura) throw new Error('abertura.md está vazio.')
+  if (achar('teto.txt').length) {
+    a.teto = Number(ler('teto.txt').replace(',', '.'))
+    if (!(a.teto > 0)) throw new Error('teto.txt precisa ter um valor em dólares, como 0,10.')
+  }
   if (achar('-dia2.mesa').length) {
     a.depois = lerParte('-dia2')
     if (a.depois.historia.titulo !== a.titulo) throw new Error('O título do segundo dia precisa ser igual ao do primeiro.')

@@ -388,6 +388,12 @@ test('a aventura fechada, com prefixo no nome, vira um arquivo que abre', () => 
   assert.throws(() => lerAventura(pasta), /falta lanca/)
   por('NÃO ABRA - historia-dia2.mesa', fechar(historia))
   assert.equal(lerAventura(pasta).depois.mestre, 'Manhã.')
+  assert.equal(lerAventura(pasta).teto, undefined)
+  por('teto.txt', '0,10\n')
+  assert.equal(lerAventura(pasta).teto, 0.1)
+  por('teto.txt', 'dez')
+  assert.throws(() => lerAventura(pasta), /teto.txt/)
+  por('teto.txt', '0,10')
   por('NÃO ABRA - mestre.mesa', fechar('x'.repeat(9 * 1024 + 1)))
   assert.throws(() => lerAventura(pasta), /9 KB/)
 })
@@ -1303,3 +1309,83 @@ test('bancada: roda, para no teto, retoma sem repetir e não mistura modelos', a
   }
 })
 const historiaDaBancada = { formato: 'mesa-1', titulo: 'Teste', inicio: { local: 'praca' }, lugares: [{ id: 'praca', nome: 'Praça', descricao: 'Uma praça.' }], derrota: { local: 'praca', texto: 'Fim.' } }
+
+test('a cena de chegada aparece só na primeira visita', () => {
+  const h = structuredClone(historia)
+  h.lugares[1].chegada = 'Um gato cinzento foge pela janela.'
+  assert.deepEqual(validar(h), [])
+  const partida = iniciar(h, 'a'.repeat(64))
+  const ida = lutar(partida, 'mover galpao').join('\n')
+  assert.match(ida, /CHEGADA, só nesta primeira vez: Um gato cinzento/)
+  assert.doesNotMatch(ida, /já esteve aqui/)
+  assert.doesNotMatch(cena(partida).join('\n'), /gato cinzento/)
+  for (const linha of ['mover cais', 'mover galpao']) {
+    const volta = lutar(partida, linha).join('\n')
+    assert.match(volta, /já esteve aqui/)
+    assert.doesNotMatch(volta, /gato cinzento/)
+  }
+})
+
+test('o objetivo segue fato, item e missão, aparece para o jogador e não adianta o próximo', () => {
+  const h = structuredClone(historia)
+  h.missoes = [{ id: 'recado', nome: 'Levar o recado', pessoa: 'nina', pedido: 'Leve o recado.', recompensa: 2 }]
+  h.objetivos = [
+    { texto: 'Falar com o vigia.', motivo: 'Nina pediu.' }, { quando: 'fundo', texto: 'Achar a caixa azul.', motivo: 'Há moedas nela.' },
+    { quando: 'lanca', texto: 'Guardar a lança.', motivo: 'Ela é perigosa.' }, { quando: 'recado', texto: 'Descansar.', motivo: 'O trato acabou.' }
+  ]
+  assert.deepEqual(validar(h), [])
+  const p = criarPartida({ ...aventura, historia: h }, semente)
+  const agora = () => vista(p).objetivo.texto
+  assert.deepEqual(vista(p).objetivo, { texto: 'Falar com o vigia.', motivo: 'Nina pediu.' })
+  assert.doesNotMatch(JSON.stringify(vista(p)), /caixa azul/)
+  assert.match(cena(p.motor).join('\n'), /OBJETIVO, que o jogador vê na tela: Falar com o vigia\. Por quê: Nina pediu\./)
+  lutar(p.motor, 'revelar fundo'); assert.equal(agora(), 'Achar a caixa azul.')
+  lutar(p.motor, 'pegar lanca "ganhou"'); assert.equal(agora(), 'Guardar a lança.')
+  lutar(p.motor, 'missao recado aceitar'); assert.equal(agora(), 'Guardar a lança.')
+  lutar(p.motor, 'missao recado cumprir'); assert.equal(agora(), 'Descansar.')
+  lutar(p.motor, 'missao recado pagar'); assert.equal(agora(), 'Descansar.')
+  assert.equal(vista(criarPartida(aventura, semente)).objetivo, null)
+})
+
+test('objetivo com gatilho inexistente ou sem motivo é recusado', () => {
+  const com = objetivos => validar({ ...historia, objetivos })
+  assert.equal(com([{ texto: 'A.', motivo: 'B.' }, { quando: 'nada', texto: 'C.', motivo: 'D.' }]).length, 1)
+  assert.equal(com([{ texto: 'A.' }]).length, 1)
+  assert.equal(com([{ quando: 'fundo', texto: 'A.', motivo: 'B.' }]).length, 1)
+})
+
+test('gastar um item que não cura pede confirmação uma vez; remédio não pede', async () => {
+  const h = structuredClone(historia)
+  h.itens.push({ id: 'capa', nome: 'Capa verde', local: 'cais' })
+  for (const insiste of [false, true]) {
+    const partida = iniciar(h, 'a'.repeat(64))
+    lutar(partida, 'pegar capa "achou"')
+    const r = roteiro(motor('usar capa'), ...(insiste ? [motor('usar capa')] : []), fala('Você ajeita a gola.'))
+    await turno(base({ partida, fala: 'Visto a capa', pedir: r.pedir }))
+    assert.match(r.vistas[1].mensagens.at(-1).content, /Usar faz Capa verde sumir da bolsa/)
+    assert.equal(partida.estado.p.bolsa.capa ?? 0, insiste ? 0 : 1)
+  }
+  const partida = nova()
+  const remedio = partida.estado.itens.find(i => i.cura && partida.estado.p.bolsa[i.id])
+  lutar(partida, 'pv -3 "queda"')
+  const r = roteiro(motor('usar ' + remedio.id), fala('O gosto é amargo.'))
+  await turno(base({ partida, fala: 'Bebo o remédio', pedir: r.pedir }))
+  assert.doesNotMatch(r.vistas[1].mensagens.at(-1).content, /sumir da bolsa/)
+})
+
+test('moeda que muda de mãos só no texto volta uma vez ao mestre; promessa em fala e pagamento no motor passam', async () => {
+  const jogar = async (...respostas) => {
+    const r = roteiro(...respostas, fala('Ela sorri.'))
+    await turno(base({ partida: nova(), fala: 'Certo', pedir: r.pedir }))
+    return r.vistas.length
+  }
+  assert.equal(await jogar(fala('Nina coloca cinco moedas na sua mão.')), 2)
+  assert.equal(await jogar(fala('Nina aperta sua mão. “Pago cinco moedas quando você voltar.”')), 1)
+  assert.equal(await jogar(motor('moedas +5 "adiantamento"'), fala('Nina coloca cinco moedas na sua mão.')), 2)
+})
+
+test('teto.txt da aventura só baixa o limite de gasto', () => {
+  assert.equal(tetoDaVez(0.1), 0.1)
+  assert.equal(tetoDaVez(99), teto)
+  assert.equal(tetoDaVez(undefined), teto)
+})

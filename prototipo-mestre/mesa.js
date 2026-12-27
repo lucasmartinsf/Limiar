@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { randomBytes, createHash } = require('node:crypto')
 const { rolar } = require('./motor/rolagens')
-const { validar, criar, ampliar, semArma, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente } = require('./regras')
+const { validar, criar, ampliar, semArma, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente, objetivo } = require('./regras')
 
 const pasta = process.env.MESA_PARTIDA || path.join(__dirname, 'partida')
 const arquivo = path.join(pasta, 'partida.mesa')
@@ -132,6 +132,8 @@ function cena(m) {
   const fichaDe = id => (h.pessoas ?? []).find(p => p.id === id) ?? {}
   const linhas = [...placar(m), '', '== ' + lugarDe(s, s.local).nome + ' (' + s.local + ')', lugar?.descricao ?? '(lugar criado na mesa)']
   linhas.push('Saídas: ' + (lugarDe(s, s.local).saidas.map(i => lugarDe(s, i.para).nome + ' (' + i.para + ')' + (i.fechada ? ' FECHADA: ' + i.fechada : '')).join('; ') || 'nenhuma'))
+  const alvo = objetivo(h, s)
+  if (alvo) linhas.push('OBJETIVO, que o jogador vê na tela: ' + alvo.texto + ' Por quê: ' + alvo.motivo)
   for (const x of aqui(s)) {
     if (!s.pessoas.includes(x)) { linhas.push('Inimigo: ' + x.nome + ' (' + x.id + ')' + (x.visto ? ', cujo NOME a protagonista não ouviu: na narração é “' + x.visto + '”' : '') + ' PV ' + x.pv + '/' + x.max + (semArma(s, x) ? ' · SEM ARMA NA MÃO' : '') + (x.fora ? ' · ' + x.fora : '')); continue }
     const f = fichaDe(x.id)

@@ -11,7 +11,8 @@ const { dolar, pedirChave, perguntar, explicar } = require('./terminal')
 // Teto do arquivo da partida inteira, somando as sessões. O da semana, US$ 1,00, é de Lucas.
 const teto = 0.30
 // LIMIAR_TETO só serve para baixar o teto, por exemplo num ensaio.
-const tetoDaVez = () => { const v = Number(process.env.LIMIAR_TETO); return v > 0 && v < teto ? v : teto }
+// A aventura também pode trazer um teto menor, combinado com quem joga.
+const tetoDaVez = daAventura => Math.min(teto, ...[Number(process.env.LIMIAR_TETO), Number(daAventura)].filter(v => v > 0))
 const falaMaxima = 2000
 // Sempre a mesma porta, para o navegador guardar a frase e a aparência de um dia para o outro.
 const portaFixa = 47821
@@ -72,7 +73,7 @@ async function principal({ dados: aventura, pagina, pasta, ensaio = null }) {
   const arquivo = path.join(pasta, ensaio ? 'partida-ensaio.mesa' : 'partida.mesa')
   const existe = fs.existsSync(arquivo)
   const p = existe ? carregar(arquivo, aventura) : criarPartida(aventura)
-  p.caixa.teto = tetoDaVez()
+  p.caixa.teto = tetoDaVez(aventura.teto)
   // Cada vez que o programa abre, com quantas falas a partida tinha. Prova a retomada.
   ;(p.aberturas ??= []).push({ quando: new Date().toISOString(), falas: p.turnos.length })
   let salvo

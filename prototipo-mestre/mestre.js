@@ -21,7 +21,9 @@ const regras = `Você é o mestre de uma mesa de RPG em português do Brasil. O 
 4. Cada pessoa só usa o que está em "sabe" ou "soube na partida", o que vê e ouve nesta cena e as cenas passadas em que estava, marcadas com \`ali:\` em [O QUE JÁ ACONTECEU], menos o que foi dito só a outra pessoa. O que está em "NÃO sabe" ela não diz, nem dá a entender, a menos que tenha aprendido assim. Quem "acredita, errado" defende aquilo de boa-fé. Quem o estado põe em "Longe daqui" não aparece nem fala, a menos que você traga a pessoa com \`levar\`.
 5. Role quando o resultado for incerto e a falha também render cena. Conversa que toca no que move a pessoa funciona sem dado. Falha nunca tranca a história: custa tempo, confiança ou pele.
 6. Quem aparece no estado com “cujo NOME a protagonista não ouviu” é chamado pela descrição dada ali. Alguém pode dizer o nome em voz alta; fora das falas, ele só entra depois que a protagonista souber de quem é, e aí vai em \`reconheceu\`.
-7. Se o jogador perguntar algo ou disser que não entendeu, responda de forma clara, de preferência pela boca de alguém da cena.
+7. O jogador precisa saber sempre o que fazer, para quem e por quê: é o OBJETIVO do estado, quando houver. Se ele perguntar algo ou disser que não entendeu, alguém da cena que sabe responde tudo, na hora, com palavras simples. Diga quem é cada pessoa na primeira vez que citar o nome dela.
+8. Se ele só fala ou pergunta no meio de uma briga, os outros param e respondem. Briga não se arrasta: quem está perdendo ou foi convencido desiste.
+9. Dinheiro e item só mudam de mãos no texto depois do comando. Quem promete pagar depois ainda não pagou.
 
 # Como escrever
 - De 60 a 120 palavras. Português direto. Falas entre aspas curvas “assim”.
@@ -37,7 +39,7 @@ Fora de luta:
 - \`teste "o que tenta" --com atletismo --dificuldade media\` tentativa com dado, sem efeito mecânico
 - \`improvisar "o que tenta" --efeito abrir --alvo torre --com atletismo --risco pv\` tentativa que muda o mundo. Efeitos: atitude (convencer, agradar), abrir, revelar, desarmar (tira a arma da mão de alguém, sem começar luta), vantagem, nenhum. Riscos na falha: nenhum, pv, atitude, tempo. Empurrar ou segurar alguém fora de luta é \`--efeito nenhum\`, e quem não gostou recebe \`atitude <pessoa> -1 "motivo"\`
 - \`mover <lugar>\` (10 minutos por trecho; a resposta já traz a cena nova) · \`tempo 10\` · \`levar <pessoa> <lugar>\` · \`abrir <lugar> "motivo"\`
-- \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` (sem pessoa, o item fica no lugar) · \`usar <item>\` (também para o que foi queimado ou destruído) · \`equipar <item>\`
+- \`moedas +2 "motivo"\` · \`comprar <item> 1\` · \`pegar <item> "motivo"\` · \`entregar <item> <pessoa>\` (sem pessoa, o item fica no lugar) · \`usar <item>\` gasta o item, que some da bolsa: remédio, comida ou algo destruído (vestir, mostrar ou segurar não pede comando) · \`equipar <item>\`
 - \`pv -2 "motivo"\` · \`folego\` recupera vida, uma vez por descanso · \`descansar "onde dorme"\` a protagonista dorme oito horas; só quando o jogador disser que vai dormir. Narre só o adormecer: segredo que ninguém perguntou fica para depois
 - \`atitude <pessoa> +1 "motivo"\`
 - \`missao <id> aceitar\` (cumprir, pagar, recusar, falhar) · \`combate <pessoa>\` começa uma luta; \`--perto\` se já estão corpo a corpo. Só quando alguém quer mesmo ferir. Quem cai está vencido, não morto: \`matar <pessoa> "motivo"\` só vale para quem já caiu, e só quando o jogador disser claramente que mata. Um golpe de palco, um empurrão ou um desarme não abrem luta
@@ -83,6 +85,13 @@ const chegada = m => {
   return 'A protagonista agora está em ' + lugares.find(l => l.id === local).nome + ', e a ficha do jogador já mostra isso. Conte a chegada: o texto termina com ela lá, não a caminho.'
 }
 
+// A cena de chegada vai só na resposta do comando que levou até lá. No estado das falas seguintes ela não aparece, para não ser contada de novo.
+function primeiraVez(m, jaViu) {
+  if (jaViu.includes(m.estado.local)) return ['', 'Ela já esteve aqui. Não conte a chegada de novo: mostre só o que mudou desde então, e quem ela conhece a trata como conhecida.']
+  const texto = m.historia.lugares.find(l => l.id === m.estado.local)?.chegada
+  return texto ? ['', 'CHEGADA, só nesta primeira vez: ' + texto] : []
+}
+
 function executarLinha(m, linha) {
   const partes = separar(linha)
   if (partes[0] === 'ver') return { ok: true, linhas: cena(m) }
@@ -97,6 +106,7 @@ function executarLinha(m, linha) {
   let cmd
   try { cmd = interpretar(partes) } catch (erro) { return { ok: false, linhas: [erro.message] } }
   const onde = m.estado.local
+  const jaViu = m.estado.visitados
   const notas = []
   if (!m.estado.combate) {
     if (['convencer', 'agradar'].includes(cmd.op.efeito)) cmd.op.efeito = 'atitude'
@@ -123,7 +133,7 @@ function executarLinha(m, linha) {
   // Quem chega, também fugindo ou derrotado, precisa ver o lugar antes de narrar.
   // O mestre copiava daqui o nome de quem a protagonista não conhece. A ficha da pessoa, em `cena`, continua com ele.
   const linhas = [...r.linhas.map(l => esconder(m, l)), ...(feito ? notas.map(n => n()).filter(Boolean) : [])]
-  return { ok: feito, linhas: feito && m.estado.local !== onde ? [...linhas, chegada(m), '', ...cena(m)] : linhas }
+  return { ok: feito, linhas: feito && m.estado.local !== onde ? [...linhas, chegada(m), '', ...cena(m), ...primeiraVez(m, jaViu)] : linhas }
 }
 
 // `barrar` pode devolver um motivo para não executar a linha ainda. `aoFazer` avisa do que foi feito durante uma luta.
@@ -266,6 +276,7 @@ const nomeLido = (x, n, lido) => [...partesDoNome(x), x.nome].some(p => temPalav
 
 // O programa confere a narração antes de mostrar. Só aponta o que dá para ver sem outra IA.
 const comMotor = /(?<!\p{L})(pego|entrego|devolvo|dou(?! uma? (?:olhad|passo|volta|ris|sorris|abraç|beij|tempo|suspir))|pago|compro|vendo|bebo|uso(?! a cabeça)|ataco|golpeio|bato(?! (?:à|na|a|de leve na) porta)|empurro|agarro|pulo(?! de alegria)|salto|escalo|arrombo|roubo|durmo|descanso|vou dormir)(?!\p{L})/iu
+const pagou = /(?<!\p{L})(?:entreg|coloc|põe|pôs|cont|enfi|pag|dá|deu|despej|deposit|empurr|estend|receb|guard|jog|tir)\p{L}*(?:[^\p{L}.;]+\p{L}+){0,5}[^\p{L}.;]+moedas?(?!\p{L})/iu
 function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes = [], lido = '', agiu = true, desde = partida.registro.length, anterior = null }) {
   const s = partida.estado
   const avisos = []
@@ -323,6 +334,11 @@ function conferirNarracao({ n, partida, antes, fala, barrado, ultima, recentes =
   if (barrado && barrado.id !== s.local && !outroLugar) {
     const ali = s.pessoas.filter(x => x.local === barrado.id).map(x => x.visto ?? x.nome).join(' ')
     if ([...raizes(barrado.nome + ' ' + ali)].some(p => ditas.has(p))) avisos.push('A protagonista continua em ' + lugar(s.local) + '. Se o texto já mostra ' + barrado.nome + ' por dentro, mande mover ' + barrado.id + ' antes de narrar. Se ela parou antes, deixe como está.')
+  }
+  // Moeda que muda de mãos no texto do mestre, sem o saldo mudar.
+  if (s.p.moedas === antes.p.moedas) {
+    const frase = frasesDoMestre(n.narracao).find(f => pagou.test(f))
+    if (frase) avisos.push('O texto diz “' + frase + '”, mas as moedas da protagonista não mudaram no motor. Se ela recebeu ou pagou, mande moedas ou missao pagar antes de narrar. Se não, mude a frase. Se o dinheiro é entre outras pessoas, deixe como está.')
   }
   if (/\d/.test(n.narracao)) avisos.push('Há número em algarismos no texto. Números de regra ficam fora da narração.')
   // Item da bolsa que cai, quebra ou muda de mãos no texto, sem comando que o tire dela.
@@ -434,8 +450,15 @@ async function turno({ aventura, anteriores, partida, fala, pedir, limite = null
   // Em luta, uma fala do jogador vale um turno.
   const gastaTurno = ['atacar', 'improvisar', 'teste', 'usar', 'passar', 'fugir']
   let turnoGasto = false
+  const gastar = new Set()
   const barrar = linha => {
     const [tipo, ...resto] = separar(linha)
+    // Vestir ou mostrar um item com `usar` fazia ele sumir da ficha e seguir no texto.
+    const item = tipo === 'usar' && achar(partida.estado.itens.filter(i => partida.estado.p.bolsa[i.id]), resto.join(' '))
+    if (item && !item.cura && !item.slot && !gastar.has(item.id)) {
+      gastar.add(item.id)
+      return 'Usar faz ' + item.nome + ' sumir da bolsa. Se foi mesmo gasto ou destruído, mande o mesmo comando de novo. Se ela só veste, mostra ou segura, narre sem comando.'
+    }
     if (partida.estado.combate && gastaTurno.includes(tipo) && turnoGasto) return 'O turno desta fala já foi gasto. Narre o que aconteceu e espere a próxima fala do jogador.'
     if (tipo !== 'mover' || confirmado || vaiJunto.test(fala)) return null
     const destino = partida.estado.lugares.find(l => l.id === resto.join(' ') || semAcento(l.nome) === semAcento(resto.join(' ')))

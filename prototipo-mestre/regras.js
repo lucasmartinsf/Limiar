@@ -39,7 +39,7 @@ function validar(h) {
   }
   if (!h || typeof h !== 'object' || h.formato !== 'mesa-1') return ['formato: esperado "mesa-1"']
   conhecidos(h, 'raiz', ['formato', 'titulo', 'inicio', 'protagonista', 'lugares', 'pessoas', 'inimigos', 'itens', 'vendas',
-    'descanso', 'missoes', 'fatos', 'derrota'])
+    'descanso', 'missoes', 'fatos', 'derrota', 'objetivos'])
   const lista = nome => {
     if (h[nome] === undefined) return []
     if (!Array.isArray(h[nome])) { erro(nome, 'precisa ser uma lista'); return [] }
@@ -76,7 +76,8 @@ function validar(h) {
   if (!lista('lugares').length) erro('lugares', 'lista vazia')
   lista('lugares').forEach((l, i) => {
     const onde = 'lugares[' + i + ']'
-    conhecidos(l, onde, ['id', 'nome', 'descricao', 'saidas'])
+    conhecidos(l, onde, ['id', 'nome', 'descricao', 'chegada', 'saidas'])
+    if (l.chegada !== undefined && !texto(l.chegada)) erro(onde, 'chegada vazia')
     if (l.saidas !== undefined && !Array.isArray(l.saidas)) return erro(onde, 'saidas precisa ser uma lista')
     for (const s of l.saidas ?? []) {
       const para = typeof s === 'string' ? s : s?.para
@@ -127,6 +128,12 @@ function validar(h) {
     if (!int(m.recompensa, 0)) erro('missoes[' + i + ']', 'recompensa inválida')
   })
   lista('fatos').forEach((f, i) => { if (f.local !== undefined) lugar(f.local, 'fatos[' + i + ']') })
+  lista('objetivos').forEach((o, i) => {
+    const onde = 'objetivos[' + i + ']'
+    conhecidos(o, onde, ['texto', 'motivo', 'quando'])
+    if (!texto(o.texto) || !texto(o.motivo)) erro(onde, 'precisa de texto e motivo')
+    if (i ? !em('fatos', o.quando) && !em('missoes', o.quando) && !existe(o.quando) : o.quando !== undefined) erro(onde, i ? 'quando precisa ser o id de um fato, item ou missão' : 'o primeiro vale desde o começo, sem quando')
+  })
   if (!h.derrota) erro('derrota', 'ausente')
   else lugar(h.derrota.local, 'derrota')
   if (!erros.length) {
@@ -857,4 +864,7 @@ function executar(h, inicial, d20s, cmd) {
   return { estado: s, linhas }
 }
 
-module.exports = { validar, criar, ampliar, semArma, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente, cds, efeitos, riscos, tetoMoedas }
+// O que o jogador vê como objetivo. Vale o último da lista cujo fato foi descoberto, item está na bolsa ou missão foi cumprida.
+const objetivo = (h, s) => (h.objetivos ?? []).findLast(o => !o.quando || s.revelados.includes(o.quando) || s.p.bolsa[o.quando] > 0 || ['cumprida', 'paga'].includes(s.missoes[o.quando])) ?? null
+
+module.exports = { objetivo, validar, criar, ampliar, semArma, executar, Recusa, ca, aqui, lugarDe, danoDe, um, gente, cds, efeitos, riscos, tetoMoedas }
