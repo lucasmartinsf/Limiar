@@ -1256,3 +1256,50 @@ test('cotação: rota marcada como instável abre se os últimos 5 minutos estã
   // Desligada de vez não abre, seja qual for o número.
   await assert.rejects(cotar(rota({ status: -10, uptime_last_5m: 100 })), /instável/)
 })
+
+// ---------------------------------------------------------------- bancada
+test('bancada: roda, para no teto, retoma sem repetir e não mistura modelos', async () => {
+  const bancada = require('./bancada')
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'bancada-'))
+  const dados = { teto: 1, sementes: ['a'.repeat(64), 'b'.repeat(64)], mestre: 'Aventura de teste.', abertura: 'Começo.', historia: historiaDaBancada, cenas: {},
+    partes: { T: { inicio: null, falas: ['Olá', 'Tudo bem?', 'Até logo'] } },
+    candidatos: ['um', 'dois'].map(id => ({ id, modelo: 'x/' + id, rotas: ['r'], escolha: 'auto', esforco: 'medium', cache: id === 'dois', maximo: { entrada: 1, saida: 5 }, teto: 0.5 })) }
+  const pedidos = []
+  let cair = false
+  const buscar = async (url, op) => {
+    if (url.endsWith('/endpoints')) return Response.json({ data: { endpoints: [{ tag: 'r', pricing: { prompt: '0.0000001', completion: '0.0000005' } }] } })
+    const corpo = JSON.parse(op.body)
+    pedidos.push(corpo)
+    if (cair && corpo.model === 'x/um') return Response.json({ error: { message: 'não' } }, { status: 400 })
+    const narrar = { narracao: 'Resposta de ' + corpo.model + ' número ' + pedidos.length + '.', onde: 'praca', presentes: [], reconheceu: [], descobertas: [], combinados: [], diario: 'Algo.' }
+    return Response.json({ provider: 'R', usage: { cost: 0.001, prompt_tokens: 10, completion_tokens: 5 }, choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: null, tool_calls: [{ id: 'c' + pedidos.length, type: 'function', function: { name: 'narrar', arguments: JSON.stringify(narrar) } }] } }] })
+  }
+  const antes = process.env.LIMIAR_OPENROUTER_KEY
+  const log = console.log
+  process.env.LIMIAR_OPENROUTER_KEY = 'sk-or-falsa'
+  console.log = () => {}
+  try {
+    const rodar = extra => bancada.principal({ dados, pasta, buscar, pausa: 1, argumentos: ['--sim', '--partes', 'T', ...extra] })
+    cair = true
+    let res = await rodar(['--so', 'um'])
+    assert.equal(res.partidas['um/T/1'].perdidas.length, 3)
+    assert.equal(res.partidas['um/T/1'].caixa.itens.reduce((n, i) => n + i.custo, 0), 0)
+    cair = false
+    res = await rodar(['--so', 'dois'])
+    const p = res.partidas['dois/T/1']
+    assert.equal(p.turnos.length, 3)
+    assert.ok(p.turnos.every(t => t.m.includes('x/dois')))
+    assert.ok(pedidos.filter(c => c.model === 'x/dois').every(c => c.messages[0].content[0].cache_control && c.tool_choice === 'auto'))
+    const n = pedidos.length
+    await rodar(['--so', 'dois'])
+    assert.equal(pedidos.length, n)
+    dados.teto = 0.0035
+    res = await rodar(['--so', 'dois', '--rodada', '2'])
+    assert.equal(res.partidas['dois/T/2'].turnos.length, 0)
+    assert.equal(pedidos.length, n)
+  } finally {
+    console.log = log
+    if (antes === undefined) delete process.env.LIMIAR_OPENROUTER_KEY; else process.env.LIMIAR_OPENROUTER_KEY = antes
+  }
+})
+const historiaDaBancada = { formato: 'mesa-1', titulo: 'Teste', inicio: { local: 'praca' }, lugares: [{ id: 'praca', nome: 'Praça', descricao: 'Uma praça.' }], derrota: { local: 'praca', texto: 'Fim.' } }

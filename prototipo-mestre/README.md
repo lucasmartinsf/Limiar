@@ -84,6 +84,7 @@ node empacotar.js <pedidos.json> limiar-velocidade.js --velocidade
 | `jogar.js`, `jogo.html`, `terminal.js` | página local e conversa no PowerShell |
 | `prova.js` | prova técnica paga: o modelo real usa as ferramentas novas? |
 | `velocidade.js` | teste pago de tempo e custo por rota e esforço, com teto próprio |
+| `bancada.js` | teste pago que põe vários modelos para conduzir as mesmas falas, com teto único; roteiro e história ficam fora do Git |
 | `relatorio.js` | contagens, tempos e custo de uma partida salva, sem mostrar a história. Com um segundo arquivo, grava em cópia fechada as falas com aviso, recusa ou desfeitas |
 | `empacotar.js` | junta tudo num arquivo só para rodar no PC do jogador |
 

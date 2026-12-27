@@ -40,7 +40,7 @@ function lerAventura(pasta) {
   return a
 }
 
-const arquivos = ['jogar.js', 'prova.js', 'velocidade.js', 'partida.js', 'terminal.js', 'caderno.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
+const arquivos = ['jogar.js', 'prova.js', 'velocidade.js', 'bancada.js', 'partida.js', 'terminal.js', 'caderno.js', 'mestre.js', 'ia.js', 'mesa.js', 'regras.js', 'motor/rolagens.js', 'motor/integridade.js', 'motor/estado.js', 'motor/conteudo.js', 'motor/ficha.json']
 const fonte = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^#!.*\n/, '')
 
 function empacotar(origem, destino, entrada = 'jogar.js') {
@@ -77,7 +77,7 @@ else module.exports = { dados, pagina, carregar }
 
 if (require.main === module) {
   const [origem, destino, modo] = process.argv.slice(2)
-  console.log(destino + ' · versão ' + empacotar(origem, destino, { '--prova': 'prova.js', '--velocidade': 'velocidade.js' }[modo]))
+  console.log(destino + ' · versão ' + empacotar(origem, destino, { '--prova': 'prova.js', '--velocidade': 'velocidade.js', '--bancada': 'bancada.js' }[modo]))
 }
 
 module.exports = { lerAventura, empacotar }
