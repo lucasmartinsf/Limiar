@@ -63,6 +63,8 @@ Para não gastar chamada à toa: a resposta do motor ao mestre troca o nome de q
 
 ## Velocidade
 
+Ao abrir, uma rota que o catálogo marca com falha (-2) só vale se funcionou em pelo menos 95% dos últimos 5 minutos; senão, o programa pede para tentar mais tarde e não gasta. Ele nunca troca de rota sozinho.
+
 Rota e esforço ficam só em `uso`, em `ia.js`: rota normal, esforço médio. Medido em 26/12/2026 (US$ 0,0232, 4 falas por combinação, mediana por fala de duas chamadas): normal e médio, 7,0 s; normal e baixo, 2,8 s; rápida e médio, 4,9 s; rápida e baixo, 2,1 s. No esforço baixo, 2 de 8 narrações pediram o motor de novo, e ele nunca conduziu uma partida. O teto da partida (`jogar.js`) e o preço máximo por milhão (`precoMaximo`) são outra coisa e só mudam com decisão de Lucas.
 
 `velocidade.js` refaz pedidos de uma partida gravada em quatro combinações (rota normal ou rápida, esforço médio ou baixo). A ordem é intercalada, para uma hora ruim pesar em todas. Não repete chamada que falha, para sozinho em US$ 0,08 e só roda uma vez por pasta. Só nele o preço máximo de entrada sobe de 0,20 para 0,25 por milhão, que é o de gravar cache na rota rápida. Mostra tempo por fala de duas chamadas; no ensaio do modelo real, a média foi de 2,8. Preparar não gasta:

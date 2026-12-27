@@ -15,9 +15,13 @@ async function cotar(buscar = fetch, { rotas = uso.rotas, maximo = precoMaximo }
   const r = await buscar(base + '/models/' + modelo + '/endpoints', { signal: AbortSignal.timeout(20000) })
   if (!r.ok) throw new Error('Não consegui ler o catálogo público de preços (HTTP ' + r.status + ').')
   const lista = (await r.json()).data?.endpoints ?? []
+  let instavel = false
+  // A marca de falha (-2) continua no catálogo depois que a rota volta: aí valem os últimos 5 minutos.
+  const boa = x => x.status === 0 || (x.status === -2 && x.uptime_last_5m >= 95)
   for (const tag of rotas) {
-    const e = lista.find(x => x.tag === tag && x.status === 0 && ['tools', 'reasoning', 'max_tokens'].every(p => x.supported_parameters?.includes(p)))
+    const e = lista.find(x => x.tag === tag && ['tools', 'reasoning', 'max_tokens'].every(p => x.supported_parameters?.includes(p)))
     if (!e) continue
+    if (!boa(e)) { instavel = true; continue }
     const entrada = Math.max(Number(e.pricing.prompt), Number(e.pricing.input_cache_write ?? 0))
     const saida = Math.max(Number(e.pricing.completion), Number(e.pricing.internal_reasoning ?? 0))
     const taxa = Number(e.pricing.request ?? 0)
@@ -25,7 +29,7 @@ async function cotar(buscar = fetch, { rotas = uso.rotas, maximo = precoMaximo }
     if (entrada > maximo.entrada || saida > maximo.saida) throw new Error('O preço subiu além do combinado. Nada foi gasto.')
     return { tag, entrada, saida, prompt: Number(e.pricing.prompt), completion: Number(e.pricing.completion) }
   }
-  throw new Error('O modelo não está disponível na rota combinada. Nada foi gasto.')
+  throw new Error(instavel ? 'O serviço do modelo está instável agora. Nada foi gasto. Tente de novo em alguns minutos.' : 'O modelo não está disponível na rota combinada. Nada foi gasto.')
 }
 
 function criarIA({ chave, preco, caixa, salvar = () => {}, buscar = fetch, pausa = 8000, esforco = uso.esforco, tentativas = 3 }) {
